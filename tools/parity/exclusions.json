@@ -1,0 +1,253 @@
+{
+  "_doc": "Routes in the parity scope that the current corpus does not cover, each with a reason. The inventory gate fails on any scoped OLD route that is neither covered nor listed here, on stale entries, and on entries for covered routes. Remove an entry when its corpus lands.",
+  "exclusions": [
+    {
+      "route": "POST api/check-auth-error",
+      "reason": "Write route; write parity on fresh clone pairs (strategy 1.5)."
+    },
+    {
+      "route": "POST api/cities",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/cities/{city}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/course-events",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "POST api/course-events",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/course-events/{courseEvent}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/courses",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/courses/{course}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/courses/{course}/logo",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/lecturers",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/lecturers/{lecturer}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/lecturers/{lecturer}/avatar",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/lnurl-auth-callback",
+      "reason": "LNURL-auth callback: signature-verified login side effect (writes login_keys); belongs to the auth/token domain with signed fixtures, not to anonymous reads."
+    },
+    {
+      "route": "POST api/meetup",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/meetup-events",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/meetup-events/{meetupEvent}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/meetup-events/{meetupEvent}/rsvp",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "POST api/meetup-events/{meetupEvent}/rsvp",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/meetup/{meetup}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/meetup/{meetup}/leaders",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "POST api/meetup/{meetup}/leaders",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "DELETE api/meetup/{meetup}/leaders/{user}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/meetup/{meetup}/logo",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/mobile/nostr/challenge",
+      "reason": "Issues a random k1 per request and stores it; needs the per-request-secret normalizer (strategy 1.4, shape check + DB hash). User/tokens domain."
+    },
+    {
+      "route": "POST api/mobile/nostr/token",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "POST api/mobile/token",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "DELETE api/mobile/token",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/my-cities",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/my-cities/{city}",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/my-lecturers",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/my-lecturers/{lecturer}",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/my-meetup-events",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/my-meetup-events/{meetupEvent}",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/my-meetups",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "POST api/my-meetups/{meetup:slug}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "DELETE api/my-meetups/{meetup:slug}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/my-meetups/{meetup}",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "GET|HEAD api/nostr-login-callback",
+      "reason": "Nostr login callback: signed-event login side effect; auth/token domain with signed fixtures (strategy 1.6)."
+    },
+    {
+      "route": "GET|HEAD api/user",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "PATCH api/user",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD api/verein/gated-meetups",
+      "reason": "Guarded by the VEREIN_GATE_TOKEN shared secret (VereinGateToken middleware); needs a known test token in both apps. Meetups domain, after the token fixture exists."
+    },
+    {
+      "route": "GET|HEAD api/webhook-subscriptions",
+      "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
+    },
+    {
+      "route": "POST api/webhook-subscriptions",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "PATCH api/webhook-subscriptions/{webhookSubscription}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "DELETE api/webhook-subscriptions/{webhookSubscription}",
+      "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
+    },
+    {
+      "route": "GET|HEAD error/{code}",
+      "reason": "HTML error page; compared in the per-page phase (content sets / Playwright), not by the JSON read diff."
+    },
+    {
+      "route": "GET|HEAD img-public/{path}",
+      "reason": "Image endpoint: media files are not in the dump and OLD reads its local storage dir; needs a media fixture decision before status/type/dimension parity (strategy 1.4 non-JSON)."
+    },
+    {
+      "route": "GET|HEAD img/{path}",
+      "reason": "Image endpoint: media files are not in the dump and OLD reads its local storage dir; needs a media fixture decision before status/type/dimension parity (strategy 1.4 non-JSON)."
+    },
+    {
+      "route": "GET|HEAD mcp",
+      "reason": "MCP JSON-RPC transport; covered by the MCP scope (strategy 1.3 MCP: initialize per protocol version, tools/list, 6 scenarios per tool), phase MCP."
+    },
+    {
+      "route": "DELETE mcp",
+      "reason": "MCP JSON-RPC transport; covered by the MCP scope (strategy 1.3 MCP: initialize per protocol version, tools/list, 6 scenarios per tool), phase MCP."
+    },
+    {
+      "route": "POST mcp",
+      "reason": "MCP JSON-RPC transport; covered by the MCP scope (strategy 1.3 MCP: initialize per protocol version, tools/list, 6 scenarios per tool), phase MCP."
+    },
+    {
+      "route": "GET|HEAD oauth/authorize",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "POST oauth/authorize",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "DELETE oauth/authorize",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "GET|HEAD oauth/device",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "GET|HEAD oauth/device/authorize",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "POST oauth/device/authorize",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "DELETE oauth/device/authorize",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "POST oauth/device/code",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "POST oauth/register",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "POST oauth/token",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "route": "POST oauth/token/refresh",
+      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    }
+  ]
+}

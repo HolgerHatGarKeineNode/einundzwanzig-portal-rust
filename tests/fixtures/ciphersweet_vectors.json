@@ -1,0 +1,54 @@
+{
+    "note": "Known-answer vectors produced by the PHP app's own CipherSweet stack with a throwaway random key, never a real one.",
+    "generator": "paragonie/ciphersweet v4.10.0, spatie/laravel-ciphersweet 1.9.0, PHP 8.5.12",
+    "table": "users",
+    "key": "1a985fb6963e629e74ee2030ea24154c4b4850590cc844acc70d55ab5ffe82fa",
+    "null_indexes": {
+        "public_key_index": "a4d7272e4e35a1116c6ea856c50123d397f35609e997d2be0f4b4bda86d8d4b2",
+        "email_index": "1729f237691d2f504773b6d1196012fdd7279a597e29220e535f717547b6f6bb"
+    },
+    "vectors": [
+        {
+            "plaintext": "",
+            "public_key_ciphertext": "nacl:Km2NKvAUKk7WOeJplh7KA5XzpMdjuBEyvpqaXzqVeyBuyc1ArDBj_g==",
+            "email_ciphertext": "nacl:R4LfSQyOTCCl81WyMV2YcPBYWCtfkKRP_EvoYAnnHnuZH4ZYXw8HGA==",
+            "public_key_index": "a4d7272e4e35a1116c6ea856c50123d397f35609e997d2be0f4b4bda86d8d4b2",
+            "email_index": "1729f237691d2f504773b6d1196012fdd7279a597e29220e535f717547b6f6bb"
+        },
+        {
+            "plaintext": "alice@example.com",
+            "public_key_ciphertext": "nacl:EA8zntYqYdLMINHzuJHxPB8AUkUObjLqGLYktg9RglEbnSRrGWJ_BFGYnNLfXL4GFq45dB427jyQ",
+            "email_ciphertext": "nacl:cJoLuTA3nSadhhNVClbjnz_xT_1wGtdASIuYC-ElNTcmQ3jJANiGEd-4cC5tGVXi2Er_YxFxebZa",
+            "public_key_index": "03bac4958cfd2b27b45f91d7ad78a27aee15668a24f13dce9a9504af38682744",
+            "email_index": "a99804a84f48c7441c114402114891bbbc14582bfff007ca947074d711763271"
+        },
+        {
+            "plaintext": "Alice@Example.COM",
+            "public_key_ciphertext": "nacl:FphnG4cvXFd_Dvwwd6Rp-aEch6p8lq_1hj7ZEpGwkCdq4J5-iWexUzUNJCs5evjCXEO-35tEoFUI",
+            "email_ciphertext": "nacl:AAs4B_oSB8i3JfA2sY_E7nrkU9_r_Harf18EIS6VjoiAVV5Eot4JNBxx8pPSXAwJt0U_nFdd_cwk",
+            "public_key_index": "74a4d35a804913418bbcf3af17757bd49b077d8b24e8f6a91a0be64570a2e234",
+            "email_index": "1a04916f3450fd4db811d9ba13d0097220561751722cc6103a654cd730123c1f"
+        },
+        {
+            "plaintext": "grüße@bücher.de",
+            "public_key_ciphertext": "nacl:60IjdEZKq3M8lNrxYOG1I3Cfnm2epZ6PVzENp_07Qb615V_ZhGM2mT1v37V2VrewfGnBdwyAYmz6Qg==",
+            "email_ciphertext": "nacl:Nb4_TKQyV38J-pfyGliXfBwstvnw2_2oZvoz2XqyRfGkH8oewJizqvgEBkBnnStTyL6eV-Dv3PjORQ==",
+            "public_key_index": "d6e0eb833a741cd8171416c28e5cdf2002db133a1275ddc4b3a3b236271beef6",
+            "email_index": "950e766f2656390855d8f667c4de20fae63b07a79c306a5b7104a9f53ef4aca1"
+        },
+        {
+            "plaintext": "02c3b844b8104f0c1b15c507774c9ba7fc609f58f343b9b149122e944dd20c9362",
+            "public_key_ciphertext": "nacl:s5AqkuIwP-McAtNMm5LxGmbNsHGKClsHFqoG8wLFWZc69uJLAsqIfnT1fIXwXKa3VDD8xEkgs7-Klj47htrOSjd8l_QhfMIN5ZurD21cgYpG3oFLzTdkiIwpaSrp-jjKJRZBpFf-4avhOw==",
+            "email_ciphertext": "nacl:qtiKGnuG0tTtg_xthAYYuxSxN6CLLmgDhOUveodFxHMNYeVmY-okNQWSMIYAVwudNEbGD42zwfuoekwfqZ7toRLSiVy--Kv-KG4nbgiJdSrLC75LOo3ABlG8VzOIG65WQGVXkman60LPbQ==",
+            "public_key_index": "71648607c2edaeaa5051505592997035e4ef4766a2aa1e766beb3f8a40d41ffd",
+            "email_index": "dbfe96363744252f3d392517ee956f923c717f4f23bc90eb7b9f9a153f2b0795"
+        },
+        {
+            "plaintext": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "public_key_ciphertext": "nacl:geD8HH1lP57rYDG9pwzkewuIGNvqMoaLyI6uGaAh5kxsWgA3cpRjXocMxAAc1PsFkvUWoGShKYUQ3LhU-KpD96hhYP18tEq2-o6pAaFUmjK0Co3vVXDFb0yKI9OM4ncmi4K8HpSjcJrJpRrXoWAYA57RYCE5UL_btGqbut8POjDTA-Ro-HXGJOARK9o4SqGu3-3k35iB7pOqaSthmzSzlF6XLX2b5XVmT_O9ajGZlR7MRd_fpBvbmTq0rn1KANZjQq2Mhhef1-I4oj3m_TSO7DL3cDmp194Z8217R3nmB79C4k2eom7r_sp9XMDFMOC8xSfuk9MwrLVnUhBoNt3gxflqTDpOufwHiVJevkCx9JEBZYXqevfH2QCc8ls4qd3jymGVK_PyBWfj-fZ8iXN2Pmvm_OnQ1sigRbLZEcFOiQ-7b1FAq75xPiaKQng0XQwJCu4Nwg==",
+            "email_ciphertext": "nacl:g3BYRpHNecjsZpCso82XXhdkrv9fK5f35IUBwlYEf7bBoWonTnKj_aEdpT927hhx4BMFewQTwDMQ1zdD0oCqTaKo5blOMmtmqaFapie84ZemhJiYSarbbFkDpVyH7eMGJuFug_28rtNQuffj_zFjtrBZICzTF228F2jbR1pPkhke03n6ti_mSHgdNIhU9xQFvs62PdTZ9Is04nlshu-3nDR_21pJ7vrRgbxbK5m3_xYb7dCmwK3O9w-yfAq62-BtJEDVoF5WKIjNxQKRr7mTQlJDPv2yowPYim6ICabL6zNs6G5gcoK_Trc-mRBx0_Y484snfa5C_7oL_roGauQ5vxXxuAWEJUT_bAG-6Ge9Oj48MbFoGF04quKwy0yMqSSqRDiA5ZNA0Llyp7kDDCTF_wx3xksq4pVWyR1D9zObKgnYBzfKhrDuwIKPFt4G_yhdtFoDMw==",
+            "public_key_index": "dc8230291b9504e4dce79ed6cd53e0df450491f895cdf7c57114425fb12cf21d",
+            "email_index": "8920d2a3bdc7e493bebc449d50adf98d339b7d68f1875f85f35afb7d78627392"
+        }
+    ]
+}

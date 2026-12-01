@@ -1,0 +1,359 @@
+"""Response diff engine for the parity harness (test-strategy section 1.4).
+
+A capture is a dict: {"status": int, "headers": [[name, value], ...],
+"body": bytes, "t0": float, "t1": float} with t0/t1 the client-side wall clock
+(epoch seconds) right before sending and right after reading the response.
+
+Rules:
+- JSON is compared after parsing, with strict types: "12.5" != 12.5, 1 != 1.0,
+  true != 1, [] != {}. Object key order is ignored, array order is strict.
+- An array whose length differs is ONE difference at the array path (with the
+  first diverging index as detail), not one per shifted element.
+- Headers are strict by default; only the transport-noise set is dropped.
+- Normalizations each carry a reason (see NORMALIZATIONS); nothing is sorted.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import fnmatch
+import json
+import re
+
+DROPPED_HEADERS = {"date", "server", "x-powered-by", "content-length", "connection"}
+SESSION_VALUE_HEADERS = {"mcp-session-id"}
+THROTTLE_ONLY_HEADERS = {"x-ratelimit-remaining"}
+
+# Request-time timestamps that only exist on writes; replaced by "<now>" only if
+# the value lies inside [t0 - 1 s, t1 + 1 s] of the side that produced it.
+NOW_FIELDS = {"created_at", "updated_at", "occurred_at", "approved_at", "last_used_at"}
+NOW_BOUNDARY_KEYS = {"next_event", "future_events_count"}
+NOW_BOUNDARY_WINDOW_S = 60.0
+
+NORMALIZATIONS = {
+    "dropped-headers": "Date, Server, X-Powered-By, Content-Length, Connection: transport noise",
+    "set-cookie": "cookie value -> <session>, Expires -> <date>: random per run / wall clock; name and other attributes strict",
+    "mcp-session-id": "value -> <session>: random per run; presence strict",
+    "x-ratelimit-remaining": "compared only in throttle scenarios: depends on pacing",
+    "now-fields": "write scenarios only: created_at/updated_at/*_iso/... -> <now> inside [t0-1s, t1+1s]",
+    "ics-dtstamp": "ICS DTSTAMP ignored: generation time",
+    "ics-noop-transition": "ICS VTIMEZONE STANDARD/DAYLIGHT with TZOFFSETFROM == TZOFFSETTO: DTSTART -> <no-op>; the transition changes nothing and OLD stamps it with the current time of day",
+    "cookie-max-age": "Set-Cookie Max-Age = Expires - now: compared with +-2 s tolerance",
+    "random-by-design": "text bodies: values OLD randomizes on purpose (see RANDOM_BY_DESIGN), replaced only if they match the documented shape",
+}
+
+# (pattern, replacement, source). Applied to non-JSON text bodies on both sides.
+RANDOM_BY_DESIGN = [
+    (re.compile(r"img/vin_diesel/vin_diesel[1-9]\.webp"), "img/vin_diesel/vin_diesel<rand 1-9>.webp",
+     "einundzwanzig-portal resources/views/layouts/error.blade.php: asset('img/vin_diesel/vin_diesel' . rand(1, 9) . '.webp')"),
+]
+COOKIE_MAX_AGE_TOLERANCE_S = 2
+
+DECIMAL_STRING = re.compile(r"^-?\d+\.\d+$")
+
+
+def header_map(headers):
+    out: dict[str, list[str]] = {}
+    for name, value in headers:
+        out.setdefault(name.lower(), []).append(value)
+    return out
+
+
+def content_type(capture) -> str:
+    values = header_map(capture["headers"]).get("content-type", [""])
+    return values[0].lower()
+
+
+def json_type(value) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "array"
+    return "object"
+
+
+def _key_path(path: str, key: str) -> str:
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+        return f"{path}.{key}"
+    return f"{path}[{json.dumps(key, ensure_ascii=False)}]"
+
+
+def _short(value, limit=120):
+    text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def json_diff(a, b, path="$"):
+    """Yield (path, detail, left, right) for every strict difference."""
+    ta, tb = json_type(a), json_type(b)
+    if ta != tb:
+        yield path, f"type {ta} != {tb}", a, b
+        return
+    if ta == "object":
+        for key in sorted(set(a) | set(b)):
+            sub = _key_path(path, key)
+            if key not in b:
+                yield sub, "missing on right", a[key], None
+            elif key not in a:
+                yield sub, "missing on left", None, b[key]
+            else:
+                yield from json_diff(a[key], b[key], sub)
+    elif ta == "array":
+        if len(a) != len(b):
+            first = next((i for i in range(min(len(a), len(b))) if not strict_equal(a[i], b[i])), min(len(a), len(b)))
+            yield path, f"array length {len(a)} != {len(b)}, first divergence at index {first}", len(a), len(b)
+            return
+        for i, (x, y) in enumerate(zip(a, b)):
+            yield from json_diff(x, y, f"{path}[{i}]")
+    elif a != b:
+        yield path, "value", a, b
+
+
+def strict_equal(a, b) -> bool:
+    return next(json_diff(a, b), None) is None
+
+
+def _parse_iso(value):
+    if not isinstance(value, str) or len(value) < 10:
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.timestamp()
+
+
+def normalize_now_fields(value, t0, t1):
+    """Write scenarios: replace request-time timestamps inside the side's own window."""
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            is_now_key = key in NOW_FIELDS or key.endswith("_iso")
+            ts = _parse_iso(item) if is_now_key else None
+            if ts is not None and t0 - 1.0 <= ts <= t1 + 1.0:
+                out[key] = "<now>"
+            else:
+                out[key] = normalize_now_fields(item, t0, t1)
+        return out
+    if isinstance(value, list):
+        return [normalize_now_fields(item, t0, t1) for item in value]
+    return value
+
+
+def _timestamps_in(value):
+    if isinstance(value, dict):
+        for item in value.values():
+            yield from _timestamps_in(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _timestamps_in(item)
+    else:
+        ts = _parse_iso(value)
+        if ts is not None:
+            yield ts
+
+
+def _now_boundary(path, left, right, t0) -> bool:
+    if not any(re.search(rf"\.{k}\b", path) for k in NOW_BOUNDARY_KEYS):
+        return False
+    return any(abs(ts - t0) <= NOW_BOUNDARY_WINDOW_S for side in (left, right) for ts in _timestamps_in(side))
+
+
+def _cookie_shape(raw: str):
+    """(shape, max_age): value and Expires normalized, Max-Age split out for a tolerance check."""
+    parts = [p.strip() for p in raw.split(";")]
+    name = parts[0].split("=", 1)[0]
+    attrs, max_age = [], None
+    for attr in parts[1:]:
+        key, _, value = attr.partition("=")
+        key = key.strip().lower()
+        if key == "expires":
+            attrs.append("expires=<date>")
+        elif key == "max-age" and value.strip().lstrip("-").isdigit():
+            attrs.append("max-age=<n>")
+            max_age = int(value)
+        else:
+            attrs.append(attr.lower())
+    return f"{name}=<session>; " + "; ".join(attrs), max_age
+
+
+def _cookies_equal(left, right) -> bool:
+    if len(left) != len(right):
+        return False
+    for (shape_l, age_l), (shape_r, age_r) in zip(left, right):
+        if shape_l != shape_r:
+            return False
+        if (age_l is None) != (age_r is None):
+            return False
+        if age_l is not None and abs(age_l - age_r) > COOKIE_MAX_AGE_TOLERANCE_S:
+            return False
+    return True
+
+
+def compare_headers(left, right, scenario):
+    hl, hr = header_map(left["headers"]), header_map(right["headers"])
+    for name in sorted(set(hl) | set(hr)):
+        if name in DROPPED_HEADERS:
+            continue
+        if name in THROTTLE_ONLY_HEADERS and scenario != "throttle":
+            continue
+        vl, vr = hl.get(name), hr.get(name)
+        if name == "set-cookie":
+            cl = [_cookie_shape(v) for v in vl or []]
+            cr = [_cookie_shape(v) for v in vr or []]
+            if not _cookies_equal(cl, cr):
+                yield f"header:{name}", "", [c[0] for c in cl], [c[0] for c in cr]
+            continue
+        if name in SESSION_VALUE_HEADERS:
+            vl = ["<session>"] * len(vl) if vl else vl
+            vr = ["<session>"] * len(vr) if vr else vr
+        if vl != vr:
+            yield f"header:{name}", "", vl, vr
+
+
+def parse_ics(text: str):
+    """Unfold an iCalendar body into a component tree {name, props, children}.
+
+    Properties keep their parameters ("DTSTART;TZID=Europe/Berlin") in the name.
+    Normalized: DTSTAMP is dropped (generation time); DTSTART of a VTIMEZONE
+    transition whose TZOFFSETFROM equals TZOFFSETTO becomes "<no-op>"."""
+    lines = []
+    for raw in text.replace("\r\n", "\n").split("\n"):
+        if raw.startswith((" ", "\t")) and lines:
+            lines[-1] += raw[1:]
+        elif raw:
+            lines.append(raw)
+    root = {"name": "ROOT", "props": [], "children": []}
+    stack = [root]
+    for line in lines:
+        name, _, value = line.partition(":")
+        upper = name.upper()
+        if upper == "BEGIN":
+            node = {"name": value.upper(), "props": [], "children": []}
+            stack[-1]["children"].append(node)
+            stack.append(node)
+        elif upper == "END":
+            if len(stack) > 1:
+                stack.pop()
+        elif upper.split(";", 1)[0] != "DTSTAMP":
+            stack[-1]["props"].append([name, value])
+    _normalize_noop_transitions(root)
+    return root
+
+
+def _normalize_noop_transitions(node):
+    if node["name"] in ("STANDARD", "DAYLIGHT"):
+        props = {k.upper(): v for k, v in node["props"]}
+        if props.get("TZOFFSETFROM") is not None and props.get("TZOFFSETFROM") == props.get("TZOFFSETTO"):
+            node["props"] = [[k, "<no-op>" if k.upper().split(";", 1)[0] == "DTSTART" else v] for k, v in node["props"]]
+    for child in node["children"]:
+        _normalize_noop_transitions(child)
+
+
+def apply_random_by_design(text: str) -> str:
+    for pattern, replacement, _source in RANDOM_BY_DESIGN:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def compare_bodies(left, right, scenario):
+    ct_l, ct_r = content_type(left), content_type(right)
+    bl, br = left["body"], right["body"]
+    if "json" in ct_l and "json" in ct_r:
+        try:
+            jl = json.loads(bl) if bl else None
+            jr = json.loads(br) if br else None
+        except (ValueError, UnicodeDecodeError) as exc:
+            if bl != br:
+                yield "body", f"unparseable JSON ({exc.__class__.__name__})", None, None, False
+            return
+        if scenario == "write":
+            jl = normalize_now_fields(jl, left["t0"], left["t1"])
+            jr = normalize_now_fields(jr, right["t0"], right["t1"])
+        for path, detail, a, b in json_diff(jl, jr):
+            yield "body", path + " :: " + detail, a, b, _now_boundary(path, a, b, left["t0"])
+        return
+    if "text/calendar" in ct_l and "text/calendar" in ct_r:
+        tree_l = parse_ics(bl.decode("utf-8", "replace"))
+        tree_r = parse_ics(br.decode("utf-8", "replace"))
+        for path, detail, a, b in json_diff(tree_l, tree_r):
+            yield "body", path + " :: " + detail, a, b, False
+        return
+    if bl == br:
+        return
+    tl, tr = bl.decode("utf-8", "replace"), br.decode("utf-8", "replace")
+    if apply_random_by_design(tl) != apply_random_by_design(tr):
+        at = next((i for i, (x, y) in enumerate(zip(tl, tr)) if x != y), min(len(tl), len(tr)))
+        yield "body", f"text differs at offset {at}", tl[max(0, at - 60):at + 60], tr[max(0, at - 60):at + 60], False
+
+
+def compare(left, right, scenario="read"):
+    """Return (differences, infos). Each difference is a dict with where/path/detail/left/right/flag."""
+    diffs, infos = [], []
+    if left["status"] != right["status"]:
+        diffs.append({"where": "status", "path": "", "detail": "status", "left": left["status"], "right": right["status"], "flag": None})
+    for where, detail, a, b in compare_headers(left, right, scenario):
+        diffs.append({"where": where, "path": "", "detail": detail, "left": a, "right": b, "flag": None})
+    body_diffs = list(compare_bodies(left, right, scenario))
+    for where, detail, a, b, boundary in body_diffs:
+        path, _, rest = detail.partition(" :: ")
+        diffs.append({
+            "where": where,
+            "path": path if rest else "",
+            "detail": rest or detail,
+            "left": _short(a),
+            "right": _short(b),
+            "flag": "now-boundary" if boundary else None,
+        })
+    if not body_diffs and left["body"] != right["body"]:
+        infos.append({"where": "body", "detail": "semantically equal after parsing/normalization, bytes differ"})
+    return diffs, infos
+
+
+class Accepted:
+    """accepted.json: owner-approved differences. Matched diffs are reported, never hidden."""
+
+    REQUIRED = ("route", "where", "path", "reason", "approved")
+
+    def __init__(self, entries):
+        for i, entry in enumerate(entries):
+            missing = [k for k in self.REQUIRED if not entry.get(k) and k != "path"]
+            if missing:
+                raise ValueError(f"accepted.json entry {i} lacks {missing}")
+        self.entries = entries
+        self.hits = [0] * len(entries)
+
+    @classmethod
+    def load(cls, path):
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return cls(data.get("entries", []))
+
+    @staticmethod
+    def _path_matches(pattern: str, path: str) -> bool:
+        regex = re.escape(pattern).replace(r"\[\*\]", r"\[\d+\]")
+        return re.fullmatch(regex, path) is not None
+
+    def match(self, route: str, diff) -> int | None:
+        for i, entry in enumerate(self.entries):
+            if not fnmatch.fnmatchcase(route, entry["route"]):
+                continue
+            if entry["where"] != diff["where"]:
+                continue
+            if self._path_matches(entry.get("path", ""), diff["path"]):
+                self.hits[i] += 1
+                return i
+        return None
+
+    def stale(self):
+        return [self.entries[i] for i, hits in enumerate(self.hits) if hits == 0]

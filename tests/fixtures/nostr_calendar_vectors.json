@@ -1,0 +1,504 @@
+{
+    "json": [
+        {
+            "input": "plain",
+            "json": "[31923,[[\"t\",\"plain\"]],\"plain\"]"
+        },
+        {
+            "input": "a/b\\c\"d",
+            "json": "[31923,[[\"t\",\"a/b\\\\c\\\"d\"]],\"a/b\\\\c\\\"d\"]"
+        },
+        {
+            "input": "tab\tnew\nline\rcr\bbs\fff",
+            "json": "[31923,[[\"t\",\"tab\\tnew\\nline\\rcr\\bbs\\fff\"]],\"tab\\tnew\\nline\\rcr\\bbs\\fff\"]"
+        },
+        {
+            "input": "\u0000\u0001\u001f",
+            "json": "[31923,[[\"t\",\"\\u0000\\u0001\\u001f\"]],\"\\u0000\\u0001\\u001f\"]"
+        },
+        {
+            "input": "äöü ß €",
+            "json": "[31923,[[\"t\",\"äöü ß €\"]],\"äöü ß €\"]"
+        },
+        {
+            "input": "😀 emoji",
+            "json": "[31923,[[\"t\",\"😀 emoji\"]],\"😀 emoji\"]"
+        },
+        {
+            "input": "line\u2028sep\u2029para",
+            "json": "[31923,[[\"t\",\"line\\u2028sep\\u2029para\"]],\"line\\u2028sep\\u2029para\"]"
+        },
+        {
+            "input": "<html> & 'quote'",
+            "json": "[31923,[[\"t\",\"<html> & 'quote'\"]],\"<html> & 'quote'\"]"
+        },
+        {
+            "input": "",
+            "json": "[31923,[[\"t\",\"\"]],\"\"]"
+        }
+    ],
+    "ascii": [
+        {
+            "input": "München",
+            "ascii": "Munchen"
+        },
+        {
+            "input": "Łódź",
+            "ascii": "Lodz"
+        },
+        {
+            "input": "Székesfehérvár",
+            "ascii": "Szekesfehervar"
+        },
+        {
+            "input": "Plzeň",
+            "ascii": "Plzen"
+        },
+        {
+            "input": "Rīga",
+            "ascii": "Riga"
+        },
+        {
+            "input": "Groß-Gerau",
+            "ascii": "Gross-Gerau"
+        },
+        {
+            "input": "Ελλάδα",
+            "ascii": "Ellada"
+        },
+        {
+            "input": "ΑΥ",
+            "ascii": "AU"
+        },
+        {
+            "input": "東京",
+            "ascii": ""
+        },
+        {
+            "input": "München",
+            "ascii": "Munchen"
+        },
+        {
+            "input": "tab\there",
+            "ascii": "tab here"
+        },
+        {
+            "input": "Čáslav",
+            "ascii": "Caslav"
+        },
+        {
+            "input": "Île-de-France",
+            "ascii": "Ile-de-France"
+        },
+        {
+            "input": "Ærøskøbing",
+            "ascii": "AEroskobing"
+        },
+        {
+            "input": "São Paulo",
+            "ascii": "Sao Paulo"
+        },
+        {
+            "input": "İstanbul",
+            "ascii": "Istanbul"
+        },
+        {
+            "input": "Œuvre",
+            "ascii": "OEuvre"
+        },
+        {
+            "input": "ﬁne",
+            "ascii": "fine"
+        },
+        {
+            "input": "Ğ",
+            "ascii": "G"
+        },
+        {
+            "input": "Plain ASCII",
+            "ascii": "Plain ASCII"
+        }
+    ],
+    "topics": [
+        {
+            "city": "Indianapolis",
+            "region_name": "Indiana",
+            "region_code": "IN",
+            "country_code": "US",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "indianapolis",
+                "indiana",
+                "in-us",
+                "in",
+                "us"
+            ]
+        },
+        {
+            "city": "New York",
+            "region_name": "New York",
+            "region_code": "NY",
+            "country_code": "US",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "new-york",
+                "ny-us",
+                "ny",
+                "us"
+            ]
+        },
+        {
+            "city": "St. Gallen",
+            "region_name": "St. Gallen",
+            "region_code": "SG",
+            "country_code": "ch",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "st-gallen",
+                "sg-ch",
+                "sg",
+                "ch"
+            ]
+        },
+        {
+            "city": "München",
+            "region_name": "Bayern",
+            "region_code": "BY",
+            "country_code": "DE",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "münchen",
+                "munchen",
+                "bayern",
+                "by-de",
+                "by",
+                "de"
+            ]
+        },
+        {
+            "city": "Łódź",
+            "region_name": "Łódzkie",
+            "region_code": "10",
+            "country_code": "PL",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "łódź",
+                "lodz",
+                "łódzkie",
+                "lodzkie",
+                "10-pl",
+                "10",
+                "pl"
+            ]
+        },
+        {
+            "city": "München",
+            "region_name": null,
+            "region_code": null,
+            "country_code": "DE",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "münchen",
+                "munchen",
+                "de"
+            ]
+        },
+        {
+            "city": "  Berlin  ",
+            "region_name": "",
+            "region_code": " ",
+            "country_code": "de",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "berlin",
+                "de"
+            ]
+        },
+        {
+            "city": "Delhi",
+            "region_name": "Indiana",
+            "region_code": "IN",
+            "country_code": "IN",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "delhi",
+                "indiana",
+                "in-in",
+                "in"
+            ]
+        },
+        {
+            "city": "---",
+            "region_name": null,
+            "region_code": "X",
+            "country_code": " ",
+            "topics": [
+                "bitcoin",
+                "meetup",
+                "x"
+            ]
+        }
+    ],
+    "geohash": [
+        {
+            "lat": 52.52,
+            "lon": 13.405,
+            "geohash": "u33dc"
+        },
+        {
+            "lat": -33.8688,
+            "lon": 151.2093,
+            "geohash": "r3gx2"
+        },
+        {
+            "lat": 0,
+            "lon": 0,
+            "geohash": "s0000"
+        },
+        {
+            "lat": 90,
+            "lon": 180,
+            "geohash": "zzzzz"
+        },
+        {
+            "lat": -90,
+            "lon": -180,
+            "geohash": "00000"
+        },
+        {
+            "lat": 47.3769,
+            "lon": 8.5417,
+            "geohash": "u0qjd"
+        },
+        {
+            "lat": 39.7684031,
+            "lon": -86.158068,
+            "geohash": "dp4dp"
+        }
+    ],
+    "timezone": [
+        {
+            "country_code": "DE",
+            "lat": null,
+            "lon": null,
+            "timezone": "Europe/Berlin"
+        },
+        {
+            "country_code": "US",
+            "lat": 39.7684,
+            "lon": -86.158,
+            "timezone": "America/Indiana/Indianapolis"
+        },
+        {
+            "country_code": "US",
+            "lat": 40.7128,
+            "lon": -74.006,
+            "timezone": "America/New_York"
+        },
+        {
+            "country_code": "US",
+            "lat": null,
+            "lon": null,
+            "timezone": null
+        },
+        {
+            "country_code": "ES",
+            "lat": 28.1,
+            "lon": -15.4,
+            "timezone": "Atlantic/Canary"
+        },
+        {
+            "country_code": "ES",
+            "lat": 40.4,
+            "lon": -3.7,
+            "timezone": "Europe/Madrid"
+        },
+        {
+            "country_code": "BR",
+            "lat": -23.55,
+            "lon": -46.63,
+            "timezone": "America/Sao_Paulo"
+        },
+        {
+            "country_code": "ID",
+            "lat": -6.2,
+            "lon": 106.8,
+            "timezone": "Asia/Jakarta"
+        },
+        {
+            "country_code": "de",
+            "lat": 0,
+            "lon": 0,
+            "timezone": "Europe/Berlin"
+        },
+        {
+            "country_code": " at ",
+            "lat": null,
+            "lon": null,
+            "timezone": "Europe/Vienna"
+        },
+        {
+            "country_code": "XX",
+            "lat": 1,
+            "lon": 1,
+            "timezone": null
+        },
+        {
+            "country_code": "",
+            "lat": 1,
+            "lon": 1,
+            "timezone": null
+        },
+        {
+            "country_code": null,
+            "lat": 1,
+            "lon": 1,
+            "timezone": null
+        },
+        {
+            "country_code": "PT",
+            "lat": 32.65,
+            "lon": -16.9,
+            "timezone": "Atlantic/Madeira"
+        }
+    ],
+    "events": [
+        {
+            "label": "plain",
+            "id": 100,
+            "meetup_name": "Einundzwanzig München",
+            "city": {
+                "name": "München",
+                "latitude": 48.137154,
+                "longitude": 11.576124,
+                "region_name": "Bayern",
+                "region_code": "BY",
+                "country_name": "Deutschland",
+                "country_code": "DE"
+            },
+            "attributes": {
+                "title": null,
+                "description": "Stammtisch\r\nab 19 Uhr / \"Bar\"",
+                "location": "Bar 21",
+                "osm_name": null,
+                "osm_lat": null,
+                "osm_lon": null,
+                "links": null,
+                "link": null,
+                "end": null,
+                "cancelled_at": null,
+                "start": "2026-06-30 17:30:00"
+            },
+            "pubkey": "abababababababababababababababababababababababababababababababab",
+            "payload": "[31923,[[\"d\",\"meetup-event-100\"],[\"title\",\"Einundzwanzig München\"],[\"start\",\"1782840600\"],[\"D\",\"20634\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Bar 21\"],[\"g\",\"u281z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"münchen\"],[\"t\",\"munchen\"],[\"t\",\"bayern\"],[\"t\",\"by-de\"],[\"t\",\"by\"],[\"t\",\"de\"],[\"a\",\"31924:abababababababababababababababababababababababababababababababab:meetup-7\"]],\"Stammtisch\\r\\nab 19 Uhr / \\\"Bar\\\"\"]",
+            "fingerprint": "90a11618e40b0d08d29f35c2c9bdc0efcf8829415f019e6c3337b78ffdea4b51"
+        },
+        {
+            "label": "cancelled with links and osm",
+            "id": 101,
+            "meetup_name": "Einundzwanzig München",
+            "city": {
+                "name": "München",
+                "latitude": 48.137154,
+                "longitude": 11.576124,
+                "region_name": "Bayern",
+                "region_code": "BY",
+                "country_name": "Deutschland",
+                "country_code": "DE"
+            },
+            "attributes": {
+                "title": "Sommerfest",
+                "description": "Grillen",
+                "location": "",
+                "osm_name": "Biergarten",
+                "osm_lat": "48.1351253",
+                "osm_lon": "11.5819806",
+                "links": [
+                    {
+                        "url": " https://a.example/x ",
+                        "label": "A"
+                    },
+                    {
+                        "url": "  "
+                    },
+                    "https://b.example"
+                ],
+                "link": "https://ignored.example",
+                "end": "2026-07-01 22:00:00",
+                "cancelled_at": "2026-06-01 10:00:00",
+                "start": "2026-06-30 17:30:00"
+            },
+            "pubkey": "abababababababababababababababababababababababababababababababab",
+            "payload": "[31923,[[\"d\",\"meetup-event-101\"],[\"title\",\"CANCELLED: Sommerfest\"],[\"status\",\"canceled\"],[\"L\",\"status\"],[\"l\",\"canceled\",\"status\"],[\"start\",\"1782840600\"],[\"D\",\"20634\"],[\"end\",\"1782943200\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Biergarten\"],[\"g\",\"u281z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"münchen\"],[\"t\",\"munchen\"],[\"t\",\"bayern\"],[\"t\",\"by-de\"],[\"t\",\"by\"],[\"t\",\"de\"],[\"r\",\"https://a.example/x\"],[\"r\",\"https://b.example\"],[\"a\",\"31924:abababababababababababababababababababababababababababababababab:meetup-7\"]],\"CANCELLED: this event is not taking place.\\n\\nGrillen\"]",
+            "fingerprint": "93aec67189225894cbc686fdaea44148ee4ba88f0b5519df87f6e420e1da4b13"
+        },
+        {
+            "label": "cancelled without description, title zero",
+            "id": 102,
+            "meetup_name": "Einundzwanzig München",
+            "city": {
+                "name": "München",
+                "latitude": 48.137154,
+                "longitude": 11.576124,
+                "region_name": "Bayern",
+                "region_code": "BY",
+                "country_name": "Deutschland",
+                "country_code": "DE"
+            },
+            "attributes": {
+                "title": "0",
+                "description": null,
+                "location": "0",
+                "osm_name": "Ort",
+                "osm_lat": null,
+                "osm_lon": null,
+                "links": [],
+                "link": "https://legacy.example",
+                "end": null,
+                "cancelled_at": "2026-06-01 10:00:00",
+                "start": "2026-06-30 17:30:00"
+            },
+            "pubkey": "abababababababababababababababababababababababababababababababab",
+            "payload": "[31923,[[\"d\",\"meetup-event-102\"],[\"title\",\"CANCELLED: Einundzwanzig München\"],[\"status\",\"canceled\"],[\"L\",\"status\"],[\"l\",\"canceled\",\"status\"],[\"start\",\"1782840600\"],[\"D\",\"20634\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Ort\"],[\"g\",\"u281z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"münchen\"],[\"t\",\"munchen\"],[\"t\",\"bayern\"],[\"t\",\"by-de\"],[\"t\",\"by\"],[\"t\",\"de\"],[\"a\",\"31924:abababababababababababababababababababababababababababababababab:meetup-7\"]],\"CANCELLED: this event is not taking place.\"]",
+            "fingerprint": "f2d1f3ef4cea81953377d2ab97f1a625a1dbae81a92fe954ed3dd976f5a92fd4"
+        },
+        {
+            "label": "legacy link fallback, US multi-zone",
+            "id": 103,
+            "meetup_name": "Einundzwanzig Indianapolis",
+            "city": {
+                "name": "Indianapolis",
+                "latitude": 39.7684,
+                "longitude": -86.158,
+                "region_name": "Indiana",
+                "region_code": "IN",
+                "country_name": "United States",
+                "country_code": "US"
+            },
+            "attributes": {
+                "title": "T",
+                "description": "x\u2028y",
+                "location": null,
+                "osm_name": null,
+                "osm_lat": null,
+                "osm_lon": null,
+                "links": null,
+                "link": " https://legacy.example ",
+                "end": null,
+                "cancelled_at": null,
+                "start": "2026-06-30 17:30:00"
+            },
+            "pubkey": "abababababababababababababababababababababababababababababababab",
+            "payload": "[31923,[[\"d\",\"meetup-event-103\"],[\"title\",\"T\"],[\"start\",\"1782840600\"],[\"D\",\"20634\"],[\"start_tzid\",\"America/Indiana/Indianapolis\"],[\"g\",\"dp4dp\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"indianapolis\"],[\"t\",\"indiana\"],[\"t\",\"in-us\"],[\"t\",\"in\"],[\"t\",\"us\"],[\"r\",\"https://legacy.example\"],[\"a\",\"31924:abababababababababababababababababababababababababababababababab:meetup-7\"]],\"x\\u2028y\"]",
+            "fingerprint": "084e29e4712ed3caa476b3ab9375a9cb6a471b4fcd4c0eb2b31e469818716ee3"
+        }
+    ]
+}

@@ -1,0 +1,4 @@
+{
+  "_doc": "Owner-approved differences. Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\"), where (status | header:<name> | body), path (JSONPath, [*] = any index), reason, approved (YYYY-MM-DD of owner approval). Matched diffs are listed in the report, never hidden; an entry with 0 hits is reported as stale and fails the run.",
+  "entries": []
+}
