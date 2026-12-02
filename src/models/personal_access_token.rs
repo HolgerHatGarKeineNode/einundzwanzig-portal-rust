@@ -1,5 +1,5 @@
 use laravel::model::{Faker, IntoCreate, MorphRelation, MorphTo, MorphType, create, factory, model, morph};
-use laravel::time::{Dates, Timestamp};
+use laravel::time::{Dates, ExactDuration, Timestamp};
 use sha2::{Digest, Sha256};
 
 use crate::models::User;
@@ -54,8 +54,15 @@ impl PersonalAccessToken {
         hex::encode(Sha256::digest(secret))
     }
 
-    pub fn is_expired(&self) -> bool {
-        self.expires_at.as_ref().is_some_and(Dates::is_past)
+    /// Sanctum's `isValidAccessToken` dates: past `expires_at`, or created longer than `expiration`
+    /// ago. A token without `created_at` counts as expired once an expiration is configured.
+    pub fn is_expired(&self, expiration: Option<ExactDuration>) -> bool {
+        let too_old = expiration.is_some_and(|expiration| {
+            self.created_at
+                .is_none_or(|created_at| created_at <= laravel::now().timestamp() - *expiration)
+        });
+
+        too_old || self.expires_at.as_ref().is_some_and(Dates::is_past)
     }
 }
 

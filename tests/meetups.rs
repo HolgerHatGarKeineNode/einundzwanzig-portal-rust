@@ -121,6 +121,26 @@ async fn presence_flags_add_the_intro_and_logo(app: Application) -> laravel::Res
     Ok(())
 }
 
+#[laravel::test]
+async fn a_logo_url_stays_on_app_url_whatever_host_the_client_forwards(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("verein.einundzwanzig.space/*", 503);
+    let meetup = franken().await?;
+    let logo = create!(Media::factory() { model: &meetup, file_name: "logo.png" }).await?;
+    let origin = &laravel::config().app.url;
+
+    let response = app
+        .get("/api/meetups?withLogos=0")
+        .header("x-forwarded-host", "evil.example")
+        .await;
+
+    assert_eq!(
+        response.assert_ok().json()[0]["logo"],
+        format!("{origin}/storage/{}/logo.png", logo.id)
+    );
+
+    Ok(())
+}
+
 async fn another_meetup() -> laravel::Result<Meetup> {
     let city = City::query().first().await?.unwrap();
 

@@ -8,6 +8,11 @@
 #                     passes when exactly those 4 are reported
 #   --inventory       route-inventory gate only (OLD route:list vs corpus + exclusions.json)
 #   --read            OLD (8001) vs NEW (8002); default
+#   --schema          schema of a bare parity_base clone vs an empty DB NEW migrated
+#   --schema-selftest base clone vs base clone; passes with differences=0
+#   --schema-mutation-probe  base clone vs a clone with planted schema mutations;
+#                     passes when exactly those are reported
+#   --scenario compat-sanctum  OLD-minted Sanctum tokens against OLD and NEW
 # Options: --only GLOBS (route-URI globs, e.g. api/meetups,api/cities), --new-binary PATH,
 #          --keep (keep clone databases), --workers N (default 4). Details: README.md.
 #
@@ -43,7 +48,8 @@ conf() { grep -E "^$1=" "$WORK/parity.env" | tail -n1 | cut -d= -f2- | tr -d '"'
 DB_HOST=$(conf DB_HOST)
 DB_PORT=$(conf DB_PORT)
 
-SOCK="$WORK/run/pg.sock"
+# One socket per run: a second run.sh must not replace (or, on exit, delete) the bridge of a running one.
+SOCK="$WORK/run/pg-$$.sock"
 if [ "${#SOCK}" -gt 100 ]; then
   echo "parity: result=ERROR unix socket path too long (${#SOCK} > 100): $SOCK"
   exit 2

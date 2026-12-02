@@ -1,12 +1,18 @@
 use laravel::model::{Faker, IntoCreate, MorphTo, MorphType, create, factory, model, morph};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::Meetup;
+use crate::models::{Course, Lecturer, LibraryItem, Meetup, ProjectProposal, SelfHostedService};
 
-/// The models whose spatie/laravel-medialibrary files the Rust app reads so far.
+/// The models that use spatie/laravel-medialibrary's `InteractsWithMedia` in the PHP app.
 #[morph]
 pub enum MediaOwner {
+    Course(Course),
+    Lecturer(Lecturer),
+    LibraryItem(LibraryItem),
     Meetup(Meetup),
+    ProjectProposal(ProjectProposal),
+    SelfHostedService(SelfHostedService),
 }
 
 /// A spatie/laravel-medialibrary row; files live on the `public` disk under `<id>/<file_name>`.
@@ -15,10 +21,13 @@ pub struct Media {
     pub id: i64,
     pub model_type: MorphType<MediaOwner>,
     pub model_id: i64,
+    pub uuid: Option<Uuid>,
     pub collection_name: String,
     pub name: String,
     pub file_name: String,
+    pub mime_type: Option<String>,
     pub disk: String,
+    pub conversions_disk: Option<String>,
     pub size: i64,
     pub manipulations: serde_json::Value,
     pub custom_properties: serde_json::Value,
@@ -34,9 +43,7 @@ pub struct Media {
 
 impl Media {
     pub async fn url(&self) -> laravel::Result<String> {
-        laravel::storage::disk("public")?
-            .url(&format!("{}/{}", self.id, self.file_name))
-            .await
+        crate::http::url::public_storage(&format!("{}/{}", self.id, self.file_name)).await
     }
 }
 

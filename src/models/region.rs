@@ -1,4 +1,4 @@
-use laravel::model::{BelongsTo, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::Country;
@@ -15,4 +15,18 @@ pub struct Region {
 
     #[belongs_to]
     pub country: BelongsTo<Country>,
+}
+
+#[factory(Region)]
+pub struct RegionFactory;
+
+impl RegionFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Region> {
+        create!(Region {
+            country: Country::factory(),
+            code: fake.unique().alphanumeric(2).to_lowercase(),
+            name: fake.state(),
+            slug: fake.unique().slug(),
+        })
+    }
 }

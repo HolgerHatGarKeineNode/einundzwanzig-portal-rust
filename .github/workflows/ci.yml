@@ -38,6 +38,13 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
+            # The tests load database/schema/postgres-schema.sql with psql, and the `\restrict`
+            # line that pg_dump 18 writes needs psql 17.6 or newer.
+            - name: Install the PostgreSQL 18 client
+              run: |
+                  sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+                  sudo apt-get install -y postgresql-client-18
+
             - uses: dtolnay/rust-toolchain@stable
               with:
                   components: rustfmt, clippy

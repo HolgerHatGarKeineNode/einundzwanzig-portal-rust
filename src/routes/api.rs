@@ -19,4 +19,7 @@ pub fn routes(route: &mut Router) {
         .group(|route| {
             route.get("/user", user::show);
         });
+
+    // The PHP app answers an unknown API path with `{"message": ""}`, abort(404)'s empty message.
+    route.fallback(async || laravel::abort_with(404, ""));
 }

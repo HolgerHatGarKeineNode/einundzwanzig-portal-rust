@@ -5,7 +5,6 @@ use laravel::validation::Sometimes;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::http::secure_url;
 use crate::models::{City, Meetup, MeetupEvent};
 use crate::php;
 use crate::verein;
@@ -47,7 +46,7 @@ pub async fn index(Query(options): Query<MapOptions>) -> laravel::Result<Json<Ve
         let logo = if with_logos {
             Some(match &*meetup.logo {
                 Some(media) => media.url().await?,
-                None => secure_url("img/domains/de-DE.jpg"),
+                None => crate::http::url::to("img/domains/de-DE.jpg"),
             })
         } else {
             None
@@ -109,7 +108,7 @@ impl MapMeetup {
     fn new(meetup: Meetup, has_room: bool, with_intro: bool, logo: Option<String>) -> Self {
         let city = &*meetup.city;
         let country = &*city.country;
-        let portal_link = secure_url(&format!("{}/meetup/{}", country.code, meetup.slug));
+        let portal_link = crate::http::url::to(&format!("{}/meetup/{}", country.code, meetup.slug));
         let github = |key: &str| {
             meetup
                 .github_data

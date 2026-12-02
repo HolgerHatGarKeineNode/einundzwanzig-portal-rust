@@ -5,6 +5,7 @@ mod console;
 pub mod events;
 pub mod http;
 pub mod listeners;
+pub mod localization;
 pub mod models;
 pub mod nostr;
 pub mod php;

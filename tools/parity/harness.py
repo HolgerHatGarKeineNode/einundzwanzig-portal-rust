@@ -21,6 +21,8 @@ sys.path.insert(0, HERE)
 
 from lib import corpus as corpus_mod  # noqa: E402
 from lib import inventory  # noqa: E402
+from lib import sanctum  # noqa: E402
+from lib import schema  # noqa: E402
 from lib.accepted import Accepted  # noqa: E402
 from lib.client import PREFLIGHT_IP, send  # noqa: E402
 from lib.config import WORK, dotenv_passthrough, load_config  # noqa: E402
@@ -32,7 +34,9 @@ from lib.mutation_proxy import MutationProxy  # noqa: E402
 from lib.report import status_histogram, verdict  # noqa: E402
 from lib.runner import diff_pairs, preflight, route_list, run_corpus, select_routes  # noqa: E402
 from lib.servers import (DEFAULT_NEW_BINARY, PORT_NEW, PORT_OLD, PORT_OLD_B, PORT_PROXY,  # noqa: E402
-                         start_new, start_old)
+                         migrate_new, start_new, start_old)
+
+SCHEMA_MODES = ("schema", "schema-selftest", "schema-mutation-probe")
 
 
 def log(msg):
@@ -71,10 +75,17 @@ def start_right(mode, config, clone_b, run_dir, new_binary, public_get_routes):
     return right
 
 
+def mode_of(args):
+    for mode in ("selftest", "mutation-probe", "inventory", "schema", "schema-selftest", "schema-mutation-probe"):
+        if getattr(args, mode.replace("-", "_")):
+            return mode
+    return args.scenario or "read"
+
+
 def inner(args):
     config = load_config()
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    mode = "selftest" if args.selftest else "mutation-probe" if args.mutation_probe else "inventory" if args.inventory else "read"
+    mode = mode_of(args)
     run_dir = os.path.join(WORK, "runs", f"{stamp}-{mode}")
     os.makedirs(run_dir, mode=0o700)
     os.makedirs(os.path.join(WORK, "home"), mode=0o700, exist_ok=True)
@@ -89,6 +100,14 @@ def inner(args):
     for name in stale_clones(db.clone_names(), dt.datetime.now(dt.timezone.utc)):
         db.drop(name)
         log(f"dropped stale clone {name}")
+    if mode in SCHEMA_MODES:
+        return schema_run(mode, args, config, db, stamp, run_dir)
+    if mode == "compat-sanctum":
+        return sanctum_run(args, config, db, stamp, run_dir)
+    return corpus_run(mode, args, config, db, stamp, run_dir, facts)
+
+
+def corpus_run(mode, args, config, db, stamp, run_dir, facts):
     clone_a, clone_b = clone_name(stamp, "a"), clone_name(stamp, "b")
     servers, proxy, clones = [], None, []
     try:
@@ -185,6 +204,159 @@ def inner(args):
                 db.drop(name)
 
 
+def schema_run(mode, args, config, db, stamp, run_dir):
+    """OLD = a bare base clone; right = NEW migrated from scratch, a second bare clone, or a mutated one."""
+    left_db = clone_name(stamp, "a")
+    right_db = clone_name(stamp, "n" if mode == "schema" else "b")
+    created = []
+    try:
+        db.clone(left_db, fixtures=False)
+        created.append(left_db)
+        log(f"left: {left_db} (TEMPLATE {db.base}, no harness fixtures)")
+        if mode == "schema":
+            if not os.access(args.new_binary, os.X_OK):
+                print(f"parity: mode=schema result=NOT-IMPLEMENTED side=new reason=no-release-binary({args.new_binary})")
+                return 3
+            db.create_empty(right_db)
+            created.append(right_db)
+            outcome = migrate_new(config, right_db, run_dir, args.new_binary)
+            if outcome is None:
+                print(f"parity: mode=schema result=NOT-IMPLEMENTED side=new reason=binary-not-runnable({args.new_binary})")
+                return 3
+            code, migrate_log = outcome
+            log(f"right: {right_db} (empty, then `migrate --force` of {args.new_binary}, exit {code}, log {migrate_log})")
+            if code != 0:
+                print(f"parity: mode=schema result=FAIL reason=migrate-failed exit={code} log={migrate_log}")
+                return 1
+        else:
+            db.clone(right_db, fixtures=False)
+            created.append(right_db)
+            log(f"right: {right_db} (TEMPLATE {db.base}, no harness fixtures)")
+
+        entries = schema.load_exclusions(os.path.join(HERE, "schema-exclusions.json"))
+        plan = []
+        if mode == "schema-mutation-probe":
+            plan = schema.plan_mutations(schema.snapshot(db, right_db), {e["table"] for e in entries})
+            for m in plan:
+                db.execute(right_db, m["sql"])
+                log(f"planted {m['kind']}: {m['sql']}")
+        left, right = schema.snapshot(db, left_db), schema.snapshot(db, right_db)
+        # Calibration compares a clone with a clone; exclusions are OLD-vs-NEW facts and stay out of it.
+        excluded, excl_rows, excl_problems = (schema.resolve_exclusions(left, right, entries) if mode == "schema"
+                                              else (set(), [], []))
+        differences, skipped = schema.diff_snapshots(left, right, excluded)
+        differences = excl_problems + differences
+        counts = {side: {cls: len(objs) for cls, objs in snap.items()} for side, snap in (("left", left), ("right", right))}
+        report = {"mode": mode, "left": left_db, "right": right_db, "differences": differences,
+                  "classes": schema.classes_summary(differences), "excluded": excl_rows, "excluded_objects": skipped,
+                  "unexercised_exclusions": [r for r in excl_rows if not r["present_on"]],
+                  "object_counts": counts, "normalizations": schema.NORMALIZATIONS, "planted": plan}
+        for side, snap in (("left", left), ("right", right)):
+            with open(os.path.join(run_dir, f"schema-{side}.json"), "w") as fh:
+                json.dump(snap, fh, indent=1, default=str)
+        common = (f"differences={len(differences)} tables_left={counts['left']['table']} "
+                  f"tables_right={counts['right']['table']} excluded_tables={len(excluded)} "
+                  f"excluded_objects={skipped} unexercised_exclusions={len(report['unexercised_exclusions'])}")
+        if mode == "schema-mutation-probe":
+            planted = {e for m in plan for e in m["expect"]}
+            reported = {schema.identity(d) for d in differences}
+            ok = planted == reported and len(differences) == len(planted) and bool(planted)
+            line = (f"parity: mode={mode} result={'PASS' if ok else 'FAIL'} mutations={len(plan)} "
+                    f"planted={len(planted)} reported={len(reported)} matched={len(planted & reported)} "
+                    f"missed={len(planted - reported)} unexpected={len(reported - planted)} {common}")
+            report["missed"] = sorted(planted - reported)
+            report["unexpected"] = sorted(reported - planted)
+        else:
+            ok = not differences
+            classes = ",".join(f"{k}={v}" for k, v in sorted(report["classes"].items()))
+            line = f"parity: mode={mode} result={'PASS' if ok else 'FAIL'} {common}" + (f" classes={classes}" if classes else "")
+        with open(os.path.join(run_dir, "report.json"), "w") as fh:
+            json.dump(report, fh, indent=1, default=str)
+        log(f"report: {os.path.join(run_dir, 'report.json')}")
+        for d in differences[:25]:
+            log(f"diff {d['class']} {d['object']} {d['kind']} {d['property'] or ''}: "
+                f"{str(d['left'])[:80]} | {str(d['right'])[:80]}")
+        print(line)
+        return 0 if ok else 1
+    finally:
+        if not args.keep:
+            for name in created:
+                db.drop(name)
+
+
+def sanctum_run(args, config, db, stamp, run_dir):
+    """compat-sanctum: OLD-minted tokens against OLD (left) and NEW (right), diffed like --read."""
+    clone_a, clone_b = clone_name(stamp, "a"), clone_name(stamp, "b")
+    servers, clones = [], []
+    try:
+        for name in (clone_a, clone_b):
+            db.clone(name)
+            clones.append(name)
+        log(f"clones: {clone_a} {clone_b} (TEMPLATE {db.base})")
+        left = start_old("old-a", PORT_OLD, config, clone_a, run_dir)
+        servers.append(left)
+        right = start_new("new", PORT_NEW, config, clone_b, run_dir, args.new_binary)
+        if right is None:
+            print(f"parity: mode=compat-sanctum result=NOT-IMPLEMENTED side=new reason=no-release-binary({args.new_binary})")
+            return 3
+        servers.append(right)
+        for s in servers:
+            s.wait_ready()
+        sides = [{"name": "left", "port": PORT_OLD, "db": clone_a}, {"name": "right", "port": PORT_NEW, "db": clone_b}]
+        try:
+            preflight(db, sides, db.rows(clone_a, "select min(id) from countries")[0][0])
+        except HarnessError as exc:
+            print(f"parity: mode=compat-sanctum result=NOT-IMPLEMENTED side=new reason=preflight-failed ({exc})")
+            return 3
+
+        one = lambda q: db.rows(clone_a, q)[0][0]
+        user, other_user = [r[0] for r in db.rows(clone_a, "select id from users order by id limit 2")]
+        tokens = sanctum.plan_tokens(int(one("select coalesce(max(id), 0) + 1 from personal_access_tokens")),
+                                     user, other_user, one("select min(id) from lecturers"),
+                                     int(one("select max(id) + 1000 from users")))
+        for side in sides:
+            db.execute(side["db"], sanctum.mint_sql(tokens))
+        log(f"minted {len(tokens)} tokens in both clones for users {user}, {other_user} "
+            f"(ids {min(t['id'] for t in tokens.values())}..{max(t['id'] for t in tokens.values())}; plaintext never logged)")
+        requests = sanctum.requests_for(sanctum.cases(tokens, user, other_user))
+
+        started = time.time()
+        pairs = run_corpus(requests, PORT_OLD, PORT_NEW, args.workers, os.path.join(run_dir, "captures.jsonl"))
+        elapsed = time.time() - started
+        report = diff_pairs(pairs, Accepted.load(os.path.join(HERE, "accepted.json")))
+        calibration = sanctum.calibration_failures(pairs)
+        db_diffs = sanctum.db_differences(tokens, sanctum.last_used_rows(db, clone_a, tokens),
+                                          sanctum.last_used_rows(db, clone_b, tokens))
+        for s in servers:
+            s.stop()
+        report.update({"cases": [{"request": r["id"], "expect_status": r["expect_status"],
+                                  "expect_user": r["expect_user"]} for r in requests],
+                       "calibration_failures": calibration, "db_differences": db_diffs,
+                       "statuses": {rid: [l["status"], r["status"]] for _, rid, _, l, r in pairs},
+                       "normalizations": NORMALIZATIONS,
+                       "egress_attempts_in_app_logs": count_egress_log_lines([s.log_path for s in servers])})
+        ok, line = sanctum.verdict_line(report, pairs, calibration, db_diffs, elapsed)
+        with open(os.path.join(run_dir, "report.json"), "w") as fh:
+            json.dump(report, fh, indent=1, default=str)
+        log(f"report: {os.path.join(run_dir, 'report.json')}")
+        for c in calibration:
+            log(f"calibration FAIL {c}")
+        # /api/user answers with personal data (decrypted email): values stay in report.json, never on stderr.
+        for d in report["differences"][:25]:
+            values = "" if d["where"] == "body" else f": {d['left']} | {d['right']}"
+            log(f"diff {d['request']} {d['where']} {d['path']} {d['detail']}{values}")
+        for d in db_diffs:
+            log(f"diff {d}")
+        print(line)
+        return 0 if ok else 1
+    finally:
+        for s in servers:
+            s.stop()
+        if not args.keep:
+            for name in clones:
+                db.drop(name)
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="parity harness (inner part; use run.sh)")
     group = parser.add_mutually_exclusive_group()
@@ -192,6 +364,11 @@ def parse_args(argv=None):
     group.add_argument("--mutation-probe", action="store_true")
     group.add_argument("--inventory", action="store_true")
     group.add_argument("--read", action="store_true")
+    group.add_argument("--schema", action="store_true", help="NEW migrated from scratch vs a bare base clone")
+    group.add_argument("--schema-selftest", action="store_true", help="base clone vs base clone; passes with 0")
+    group.add_argument("--schema-mutation-probe", action="store_true",
+                       help="base clone vs a clone with planted schema mutations; passes when exactly those are reported")
+    group.add_argument("--scenario", choices=["compat-sanctum"], help="compatibility scenario OLD vs NEW")
     parser.add_argument("--inner", action="store_true")
     parser.add_argument("--keep", action="store_true", help="keep the two clone databases")
     parser.add_argument("--workers", type=int, default=4)
@@ -199,7 +376,7 @@ def parse_args(argv=None):
                         help="comma-separated globs over the route URI (e.g. api/meetups,api/cities); "
                              "diff only those corpus requests, the inventory gate still runs on the full corpus")
     parser.add_argument("--new-binary", default=DEFAULT_NEW_BINARY,
-                        help="NEW release binary for --read (default: target/release/einundzwanzig-portal-rust)")
+                        help="NEW release binary for --read, --schema, --scenario (default: target/release/einundzwanzig-portal-rust)")
     args = parser.parse_args(argv)
     # run.sh keeps the caller's cwd; NEW itself starts with cwd=NEW_ROOT, so resolve here.
     args.new_binary = os.path.abspath(args.new_binary)

@@ -1,7 +1,7 @@
 use app::models::{PersonalAccessToken, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
-use laravel::time::ToSpan;
+use laravel::time::{Timestamp, ToSpan};
 
 async fn token_for(user: &User, secret: &str) -> laravel::Result<PersonalAccessToken> {
     create!(PersonalAccessToken::factory() {
@@ -159,6 +159,51 @@ async fn a_request_without_a_token_is_rejected(app: Application) -> laravel::Res
         .await
         .assert_unauthorized()
         .assert_json(json!({ "message": "Unauthenticated." }));
+
+    Ok(())
+}
+
+/// Laravel's `bearerToken()` takes what follows the last `Bearer ` and stops at the first comma.
+#[laravel::test]
+async fn the_token_is_read_the_way_laravel_reads_the_header(app: Application) -> laravel::Result<()> {
+    let token = token_for(&User::factory().create().await?, "s3cret").await?;
+    let bearer = format!("Bearer {}|s3cret", token.id);
+
+    // The last `Bearer ` counts, as PHP's `strripos` finds it.
+    for header in [
+        format!("{bearer}, parity"),
+        format!("Basic dXNlcjpwYXNz, {bearer}"),
+        format!("Bearer stale, {bearer}"),
+    ] {
+        app.get("/api/user").header("authorization", header).await.assert_ok();
+    }
+
+    // The second space becomes part of the token, so the id no longer parses.
+    app.get("/api/user")
+        .header("authorization", format!("Bearer  {}|s3cret", token.id))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+fn app_with_a_one_hour_expiration() -> Application {
+    app::testing::configure().with_env("SANCTUM_EXPIRATION", "60").create()
+}
+
+#[laravel::test(app = app_with_a_one_hour_expiration)]
+async fn the_expiration_setting_limits_a_tokens_age(app: Application) -> laravel::Result<()> {
+    // A whole second, because `created_at` is a `timestamp(0)` column.
+    let created_at: Timestamp = "2026-12-02T12:00:00Z".parse()?;
+    app.travel_to(created_at);
+    let token = token_for(&User::factory().create().await?, "s3cret").await?;
+    let secret = format!("{}|s3cret", token.id);
+
+    app.travel_to(created_at + 59.minutes() + 59.seconds());
+    app.get("/api/user").token(&secret).await.assert_ok();
+
+    app.travel_to(created_at + 1.hour());
+    app.get("/api/user").token(&secret).await.assert_unauthorized();
 
     Ok(())
 }

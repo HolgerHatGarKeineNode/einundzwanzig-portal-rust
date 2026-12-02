@@ -11,6 +11,7 @@
 #   gap           what the framework lacks, as `docs_checked` states it
 #   docs_checked  framework docs pages read, with the version they belong to
 #   delete_when   the condition under which the bridge can go
+#   cutover       (optional) what the P7 production cutover must do for the bridge to keep working
 
 framework = "laravel-rust 0.1.3"
 checked_on = "2026-12-02"
@@ -25,11 +26,20 @@ delete_when = "The PHP app no longer reads or writes users.email/public_key, and
 
 [[bridge]]
 id = "sanctum-guard"
-paths = ["src/http/guards/sanctum.rs", "src/models/personal_access_token.rs"]
-replaces = "laravel/sanctum ^4.0 bearer guard (Guard::__invoke, PersonalAccessToken::findToken)"
+paths = ["src/http/guards/sanctum.rs", "src/models/personal_access_token.rs", "src/config/services.rs"]
+replaces = "laravel/sanctum ^4.0 bearer guard (Guard::__invoke, Guard::isValidAccessToken with sanctum.expiration, PersonalAccessToken::findToken)"
 gap = "No token package; only the session guard and custom RequestGuard implementations"
 docs_checked = ["docs/authentication.md#request-guards"]
 delete_when = "laravel-rust ships a Sanctum-compatible personal access token guard, or every PHP-issued token has been reissued by the Rust app."
+cutover = "The PHP app has no config/sanctum.php, so `expiration` is the package default null; leave SANCTUM_EXPIRATION empty unless the PHP side sets one."
+
+[[bridge]]
+id = "sanctum-bearer-header"
+paths = ["src/http/guards/sanctum.rs"]
+replaces = "Illuminate\\Http\\Concerns\\InteractsWithInput::bearerToken (strripos 'Bearer ', cut at the first comma, no trim)"
+gap = "Request::bearer_token splits the header at its first space and trims the rest, so `Bearer <t>, x` and `Basic ..., Bearer <t>` find no token and `Bearer  <t>` (two spaces) finds one; Laravel answers the other way round in all three cases (parity scenario compat-sanctum)"
+docs_checked = ["docs/requests.md#request-headers"]
+delete_when = "Request::bearer_token matches Laravel's bearerToken, or no API client sends an unusual Authorization header (check the access logs before the cutover)."
 
 [[bridge]]
 id = "passport-guard"
@@ -38,6 +48,16 @@ replaces = "laravel/passport ^13.7 api guard (TokenGuard::authenticateViaBearerT
 gap = "No JWT or OAuth server; only the session guard and custom RequestGuard implementations"
 docs_checked = ["docs/authentication.md#request-guards"]
 delete_when = "/mcp and /oauth/* stay on PHP for good (P6 decision), or laravel-rust ships an OAuth server that reads Passport's tables and keys."
+cutover = "Give the Rust app the PHP app's public key: PASSPORT_PUBLIC_KEY with `\\n` for line breaks, as Passport reads it, or the same storage/oauth-public.key file. Without either the guard is not built and every Passport request fails closed. Client ids are parsed like Postgres' uuid type (braces and missing hyphens accepted, urn:uuid: rejected), because the PHP lookup compares them in SQL."
+
+[[bridge]]
+id = "app-urls"
+paths = ["src/http/url.rs"]
+replaces = "URL::forceScheme('https') in the PHP app's AppServiceProvider (production only), and the public disk's `'url' => env('APP_URL').'/storage'` that spatie/laravel-medialibrary and Jetstream's profile photos build on"
+gap = "No forced scheme: url::to takes the scheme and host the request arrived with (urls.md#configuration). A local disk has only a mount path, and Disk::url puts the request's origin in front of it (filesystem.md#file-urls), so a forwarded host would end up in storage URLs"
+docs_checked = ["docs/urls.md#configuration", "docs/filesystem.md#file-urls", "docs/middleware.md#trusting-proxies"]
+delete_when = "laravel-rust offers a forced URL scheme and an absolute base URL for a local disk."
+cutover = "src/app.rs trusts every proxy and every host, as the PHP app does (trustProxies(at: '*'), no host check; partner portals arrive by CNAME). nginx must therefore overwrite X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host with its own values (proxy_set_header ... $remote_addr / $scheme / $host), never pass the client's on. Links then follow the host nginx reports, at parity with PHP; https is forced in production regardless, and storage URLs always come from APP_URL."
 
 [[bridge]]
 id = "php-str-ascii"
@@ -80,14 +100,6 @@ docs_checked = ["docs/time.md#timezones"]
 delete_when = "Jiff or the framework exposes zone.tab; recheck the snapshot against PHP's tzdb at P7 either way."
 
 [[bridge]]
-id = "secure-url"
-paths = ["src/http/mod.rs"]
-replaces = "URL::forceScheme('https') in the PHP app's AppServiceProvider"
-gap = "url::to uses the request's scheme; there is no forced scheme"
-docs_checked = ["docs/urls.md", "docs/middleware.md#trusting-proxies"]
-delete_when = "P2 configures trusted proxies so requests behind nginx arrive as https."
-
-[[bridge]]
 id = "medialibrary"
 paths = ["src/models/media.rs"]
 replaces = "spatie/laravel-medialibrary ^11.13 (media table, getFirstMediaUrl)"
@@ -104,16 +116,26 @@ docs_checked = ["docs/filesystem.md"]
 delete_when = "The avatar is redesigned in the Rust frontend and /api/user no longer has to match PHP."
 
 [[bridge]]
-id = "interim-schema-migrations"
-paths = [
-    "database/migrations/2026_12_02_000000_create_places_tables.rs",
-    "database/migrations/2026_12_02_000001_create_meetups_tables.rs",
-    "database/migrations/2026_12_02_000002_create_media_table.rs",
-    "database/migrations/2026_12_02_000003_create_personal_access_tokens_table.rs",
-    "database/migrations/2026_12_02_000004_create_oauth_tables.rs",
-    "database/migrations/2026_12_02_000005_create_blind_indexes_table.rs",
-]
-replaces = "The PHP app's migrations for the tables the Rust app reads (copied from the live schema, checked against parity_base)"
-gap = "None; these use the schema builder. They are interim because the plan takes the whole schema as a schema:dump baseline."
-docs_checked = ["docs/migrations.md", "docs/schema.md"]
-delete_when = "P2 lands the database/schema baseline; delete them together with the skeleton migrations."
+id = "translator"
+paths = ["src/localization/mod.rs", "src/config/localization.rs", "lang/"]
+replaces = "Illuminate\\Translation\\Translator (__(), trans(), JSON and group files, fallback locale, :key/:Key/:KEY replacements); lang/ holds the PHP app's lang files with the PHP groups converted to JSON"
+gap = "No translator, locale or lang directory support; no page covers localization"
+docs_checked = ["docs/configuration.md", "docs/context.md", "docs/container.md", "docs/views.md", "docs/inertia.md"]
+delete_when = "laravel-rust ships a translator that reads Laravel's lang files."
+
+[[bridge]]
+id = "locale-middleware"
+paths = ["src/localization/domain.rs", "src/http/middleware/locale.rs"]
+replaces = "App\\Http\\Middleware\\DomainMiddleware, stefro/laravel-lang-country ^4.1 (LangCountrySession, PreferredLanguage), SetApiLocale and SetTimezone"
+gap = "No locale negotiation and no application timezone (time.md: Laravel has no application-wide timezone setting); the request's locale and timezone live in the request context"
+docs_checked = ["docs/middleware.md", "docs/session.md", "docs/context.md", "docs/time.md#timezones"]
+delete_when = "laravel-rust ships locale negotiation and a per-request timezone, or the portal domains get one fixed language each."
+
+[[bridge]]
+id = "queue-table-prefix"
+paths = ["src/config/queue.rs", "database/migrations/2026_12_02_120000_create_queue_tables.rs"]
+replaces = "Nothing in PHP: the framework's queue tables are renamed queue_jobs, queue_failed_jobs, queue_job_batches and queue_job_batch_jobs"
+gap = "None; the names are set through the native queue config. The defaults jobs and failed_jobs belong to the PHP app in the shared database, jobs with integer timestamps; the batch tables take the same prefix to keep the set together."
+docs_checked = ["docs/queues.md", "docs/migrations.md#squashing-migrations"]
+delete_when = "The PHP app's jobs and failed_jobs tables are dropped after the cutover."
+

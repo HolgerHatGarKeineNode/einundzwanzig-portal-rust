@@ -15,6 +15,9 @@ use crate::php;
 /// The user provider Passport's `api` guard authenticates against.
 const USER_PROVIDER: &str = "users";
 
+/// Where Passport keeps its key pair by default (`Passport::keyPath`).
+const PUBLIC_KEY_FILE: &str = "oauth-public.key";
+
 #[derive(Debug, thiserror::Error)]
 #[error("the Passport public key is not a valid RSA PEM key")]
 pub struct InvalidPublicKey(#[source] jsonwebtoken::errors::Error);
@@ -52,15 +55,25 @@ pub struct PassportTokens {
     validation: Validation,
 }
 
-/// Fails while `PASSPORT_PUBLIC_KEY` is unset, so the guard never runs without a key.
+/// Passport's `makeCryptKey('public')`: `PASSPORT_PUBLIC_KEY` with literal `\n` turned into line
+/// breaks, or `storage/oauth-public.key` when the variable is empty. Without a readable, valid key
+/// the guard cannot be built, so every request it guards fails instead of passing.
 #[singleton]
 async fn passport_tokens(config: Section<PassportConfig>) -> laravel::Result<PassportTokens> {
-    let pem = config
-        .public_key
-        .as_deref()
-        .ok_or_else(|| laravel::Error::msg("PASSPORT_PUBLIC_KEY is not set"))?;
+    let pem = match config.public_key.as_deref().map(|key| key.replace("\\n", "\n")) {
+        Some(pem) if php::truthy(Some(&pem)).is_some() => pem,
+        _ => {
+            let path = laravel::config().app.storage_path(PUBLIC_KEY_FILE);
+            tokio::fs::read_to_string(&path).await.map_err(|error| {
+                laravel::Error::msg(format!(
+                    "PASSPORT_PUBLIC_KEY is not set and {} is not readable: {error}",
+                    path.display()
+                ))
+            })?
+        }
+    };
 
-    Ok(PassportTokens::from_public_key(pem)?)
+    Ok(PassportTokens::from_public_key(&pem)?)
 }
 
 impl RequestGuard for PassportTokens {
@@ -192,10 +205,10 @@ impl AccessToken {
         Ok(user.ok_or(Rejection::UnknownUser))
     }
 
-    /// Passport's `findActive` plus the guard's provider check. An audience that is not a UUID
-    /// makes PHP's lookup throw; here it finds no client.
+    /// Passport's `findActive` plus the guard's provider check. An audience Postgres would not
+    /// read as a `uuid` makes PHP's lookup throw; here it finds no client.
     async fn active_client(&self) -> laravel::Result<Option<PassportClient>> {
-        let Ok(id) = Uuid::parse_str(&self.client_id) else {
+        let Some(id) = postgres_uuid(&self.client_id) else {
             return Ok(None);
         };
 
@@ -203,6 +216,28 @@ impl AccessToken {
             !client.revoked && php::truthy(client.provider.as_deref()).is_none_or(|provider| provider == USER_PROVIDER)
         }))
     }
+}
+
+/// Postgres's `uuid` input syntax: 32 hex digits, a hyphen allowed after any group of four but the
+/// last, optionally in braces. Stricter than `Uuid::parse_str`, which also takes `urn:uuid:…`.
+fn postgres_uuid(input: &str) -> Option<Uuid> {
+    let digits = match input.strip_prefix('{') {
+        Some(inner) => inner.strip_suffix('}')?,
+        None => input,
+    };
+
+    let mut bytes = [0u8; 16];
+    let mut rest = digits.as_bytes();
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        let pair = rest.get(..2).filter(|pair| pair.iter().all(u8::is_ascii_hexdigit))?;
+        *byte = u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok()?;
+        rest = &rest[2..];
+        if index % 2 == 1 && index < 15 && rest.first() == Some(&b'-') {
+            rest = &rest[1..];
+        }
+    }
+
+    rest.is_empty().then(|| Uuid::from_bytes(bytes))
 }
 
 /// lcobucci/jwt reads a numeric date claim as `U.u`, i.e. rounded to whole microseconds.

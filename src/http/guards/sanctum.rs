@@ -3,6 +3,7 @@ use laravel::container::singleton;
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::config::services::SanctumConfig;
 use crate::models::{PersonalAccessToken, Tokenable, User};
 
 /// Laravel Sanctum's bearer guard (v4) over the PHP app's `personal_access_tokens`, so tokens
@@ -15,7 +16,7 @@ impl RequestGuard for SanctumTokens {
     type User = User;
 
     async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
-        let Some(bearer) = request.bearer_token().filter(|bearer| is_well_formed(bearer)) else {
+        let Some(bearer) = bearer_token(request).filter(|bearer| is_well_formed(bearer)) else {
             return Ok(None);
         };
 
@@ -23,7 +24,7 @@ impl RequestGuard for SanctumTokens {
             return Ok(None);
         };
 
-        if token.is_expired() {
+        if token.is_expired(laravel::config().section::<SanctumConfig>().expiration) {
             return Ok(None);
         }
 
@@ -35,6 +36,17 @@ impl RequestGuard for SanctumTokens {
 
         Ok(Some(user))
     }
+}
+
+/// Laravel's `Request::bearerToken`: whatever follows the last `Bearer ` (any case) up to the first
+/// comma, untrimmed. The framework's `bearer_token()` (laravel-rust-http 0.1.3) only reads a
+/// leading `Bearer` word and trims the rest, which accepts and rejects different headers.
+fn bearer_token(request: &Request) -> Option<&str> {
+    let header = request.header("authorization")?;
+    let position = header.to_ascii_lowercase().rfind("bearer ")?;
+    let token = &header[position + "bearer ".len()..];
+
+    Some(token.split_once(',').map_or(token, |(token, _)| token))
 }
 
 /// Sanctum's `isValidBearerToken`, including PHP's `empty()`, which also rejects `"0"`.

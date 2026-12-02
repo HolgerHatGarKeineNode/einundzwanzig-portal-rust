@@ -1,88 +1,18 @@
+//! Passport access tokens: the JWT checks and the database checks, in league/oauth2-server's order.
+
+mod passport_fixture;
+
 use app::http::guards::{AccessToken, PassportTokens, Rejection};
-use app::models::{PassportClient, PassportToken, User};
+use app::models::PassportToken;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use laravel::auth::RequestGuard;
-use laravel::http::Request;
-use laravel::model::{create, update};
-use laravel::str::Uuid;
+use laravel::model::update;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-struct Fixture {
-    public_key: String,
-    token: String,
-    token_id: String,
-    client_id: String,
-    user_id: String,
-    issued_at: f64,
-    expires_at: f64,
-    foreign_key_token: String,
-}
-
-fn fixture() -> Fixture {
-    serde_json::from_str(include_str!("fixtures/passport_tokens.json")).unwrap()
-}
+use passport_fixture::{Fixture, at, fixture, store_token, token_holder, while_valid};
 
 fn tokens(fixture: &Fixture) -> PassportTokens {
     PassportTokens::from_public_key(&fixture.public_key).unwrap()
-}
-
-fn at(seconds: f64) -> Timestamp {
-    Timestamp::from_microsecond((seconds * 1_000_000.0).round() as i64).unwrap()
-}
-
-fn while_valid(fixture: &Fixture) -> Timestamp {
-    at(fixture.issued_at + 3600.0)
-}
-
-fn app_with_public_key(public_key: &str) -> Application {
-    app::testing::configure()
-        .with_env("PASSPORT_PUBLIC_KEY", public_key)
-        .create()
-}
-
-fn app_with_the_fixture_key() -> Application {
-    app_with_public_key(&fixture().public_key)
-}
-
-fn app_with_a_broken_key() -> Application {
-    app_with_public_key("not a key")
-}
-
-fn bearer_request(token: &str) -> Request {
-    Request::from_http(
-        laravel::axum::extract::Request::builder()
-            .header("authorization", format!("Bearer {token}"))
-            .body(laravel::axum::body::Body::empty())
-            .unwrap(),
-    )
-}
-
-/// The fixture's client and token record, as the PHP app stored them when it minted the token.
-async fn store_token(fixture: &Fixture, token_revoked: bool, client_revoked: bool) -> laravel::Result<PassportClient> {
-    let client = create!(PassportClient::factory() {
-        id: Uuid::parse_str(&fixture.client_id).unwrap(),
-        revoked: client_revoked,
-    })
-    .await?;
-    create!(PassportToken::factory() {
-        id: fixture.token_id.clone(),
-        user_id: 1,
-        client_id: client.id,
-        scopes: "[\"mcp:use\"]",
-        revoked: token_revoked,
-    })
-    .await?;
-
-    Ok(client)
-}
-
-/// The fixture token names user 1 as its subject.
-async fn token_holder() -> laravel::Result<User> {
-    create!(User::factory() { id: 1 }).await
 }
 
 #[laravel::test]
@@ -104,25 +34,43 @@ async fn passport_accepts_a_php_minted_token(app: Application) -> laravel::Resul
     Ok(())
 }
 
-#[laravel::test(app = app_with_the_fixture_key)]
-async fn the_passport_guard_resolves_the_token_holder(app: Application) -> laravel::Result<()> {
+/// Passport checks the token record before the client, so a token that fails both is revoked.
+#[laravel::test]
+async fn passport_reports_a_revoked_token_before_a_revoked_client(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
-    store_token(&fixture, false, false).await?;
+    store_token(&fixture, true, true).await?;
     token_holder().await?;
     app.travel_to(while_valid(&fixture));
-    let guard = laravel::resolve::<PassportTokens>().await?;
 
-    let user = guard.user(&bearer_request(&fixture.token)).await?;
-
-    assert_eq!(user.map(|user| user.id), Some(1));
-    assert!(guard.user(&bearer_request("not-a-token")).await?.is_none());
+    assert_eq!(
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::Revoked)
+    );
 
     Ok(())
 }
 
-#[laravel::test(app = app_with_a_broken_key)]
-async fn the_passport_guard_is_not_built_from_a_broken_key(_app: Application) -> laravel::Result<()> {
-    assert!(laravel::resolve::<PassportTokens>().await.is_err());
+/// Postgres reads a client id in braces or without hyphens, but not as a `urn:uuid:` URN.
+#[laravel::test]
+async fn passport_reads_the_client_id_the_way_postgres_does(_app: Application) -> laravel::Result<()> {
+    let fixture = fixture();
+    store_token(&fixture, false, false).await?;
+    token_holder().await?;
+    let with_client = |client_id: String| AccessToken {
+        client_id,
+        ..tokens(&fixture).verify(&fixture.token, while_valid(&fixture)).unwrap()
+    };
+
+    for accepted in [format!("{{{}}}", fixture.client_id), fixture.client_id.replace('-', "")] {
+        assert!(with_client(accepted).user().await?.is_ok());
+    }
+    assert_eq!(
+        with_client(format!("urn:uuid:{}", fixture.client_id))
+            .user()
+            .await?
+            .err(),
+        Some(Rejection::InactiveClient)
+    );
 
     Ok(())
 }

@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -49,6 +50,25 @@ class NewBinary(unittest.TestCase):
             self.start("target/release/einundzwanzig-portal-rust")
 
 
+class Modes(unittest.TestCase):
+    def mode(self, *argv):
+        return harness.mode_of(harness.parse_args(["--inner", *argv]))
+
+    def test_each_flag_selects_its_mode(self):
+        self.assertEqual(self.mode(), "read")
+        self.assertEqual(self.mode("--schema"), "schema")
+        self.assertEqual(self.mode("--schema-selftest"), "schema-selftest")
+        self.assertEqual(self.mode("--schema-mutation-probe"), "schema-mutation-probe")
+        self.assertEqual(self.mode("--scenario", "compat-sanctum"), "compat-sanctum")
+        self.assertEqual(self.mode("--mutation-probe"), "mutation-probe")
+
+    def test_modes_are_exclusive_and_scenarios_are_a_closed_list(self):
+        with open(os.devnull, "w") as devnull, unittest.mock.patch("sys.stderr", devnull):
+            for argv in (["--schema", "--read"], ["--schema", "--scenario", "compat-sanctum"], ["--scenario", "nope"]):
+                with self.assertRaises(SystemExit, msg=argv):
+                    harness.parse_args(["--inner", *argv])
+
+
 class StaleClones(unittest.TestCase):
     NOW = dt.datetime(2026, 12, 2, 12, 0, 0, tzinfo=dt.timezone.utc)
 
@@ -59,9 +79,11 @@ class StaleClones(unittest.TestCase):
         names = ["parity_run_20261201_115959_a", "parity_run_20261201_115959_b",  # 24 h + 1 s
                  "parity_run_20261201_120000_a",                                  # exactly 24 h
                  "parity_run_20261202_115000_a",                                  # running now
+                 "parity_run_20261201_115959_n",                                  # --schema, 24 h + 1 s
                  "parity_base", "parity_run_x_a", "parity_run_20261101_000000_c"]
         self.assertEqual(stale_clones(names, self.NOW),
-                         ["parity_run_20261201_115959_a", "parity_run_20261201_115959_b"])
+                         ["parity_run_20261201_115959_a", "parity_run_20261201_115959_b",
+                          "parity_run_20261201_115959_n"])
 
 
 if __name__ == "__main__":

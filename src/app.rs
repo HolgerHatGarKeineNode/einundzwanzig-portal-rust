@@ -2,7 +2,9 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::SecurityHeaders;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, default_cache_control, example_middleware};
+use crate::http::middleware::{
+    HandleInertiaRequests, default_cache_control, example_middleware, localize, set_api_locale, set_timezone,
+};
 use crate::models::User;
 use crate::routes;
 
@@ -13,24 +15,35 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
+
+            if config.app.env.is_local() {
+                routing.web(routes::dev::routes);
+            }
         })
         .with_middleware(|middleware, _| {
+            // The PHP app trusts every proxy (`trustProxies(at: '*')`) and checks no host: partner
+            // domains reach it by CNAME and get the German portal (see `localization::Domain`).
+            // So nginx must overwrite X-Forwarded-For/-Proto/-Host (bridges.toml, `app-urls`).
             // Like the PHP app, only web pages carry security headers; the API answers without them.
             middleware
+                .trust_proxies(["*"])
+                .trust_hosts(["*"])
                 .remove::<SecurityHeaders>()
                 .web(|web| {
                     web.prepend(SecurityHeaders)
+                        .append(localize)
+                        .append(set_timezone)
                         .append(inertia::middleware(HandleInertiaRequests))
                         .append(example_middleware);
                 })
                 .api(|api| {
-                    api.append(default_cache_control);
+                    api.append(set_api_locale).append(default_cache_control);
                 });
         })
 }

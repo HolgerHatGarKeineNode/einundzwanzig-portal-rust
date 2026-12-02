@@ -12,7 +12,10 @@ from .errors import HarnessError
 
 
 CLONE_PREFIX = "parity_run_"
-CLONE_NAME = re.compile(r"parity_run_(\d{8}_\d{6})_[ab]")
+# Sides: a = left clone, b = right clone, n = empty database NEW migrates (--schema).
+CLONE_NAME = re.compile(r"parity_run_(\d{8}_\d{6})_[abn]")
+APPLICATION_NAME = "parity-harness"
+BASE_BUSY = "is being accessed by other users"
 # A run takes minutes; --keep clones stay this long for inspection before a later run drops them.
 STALE_CLONE_AGE = dt.timedelta(hours=24)
 
@@ -42,7 +45,12 @@ class Db:
         self.base = config["PARITY_BASE_DB"]
 
     def _psql(self, database, sql):
-        env = {"PATH": os.environ["PATH"], "PGPASSWORD": self.password, "PGCONNECT_TIMEOUT": "10"}
+        # The base is only ever read by CREATE DATABASE ... TEMPLATE, which runs on `postgres`.
+        # A session on the base itself would block every clone (and could modify the quarantined dump).
+        if database == self.base:
+            raise HarnessError(f"refusing to connect to {self.base}: it is only ever used as a TEMPLATE")
+        env = {"PATH": os.environ["PATH"], "PGPASSWORD": self.password, "PGCONNECT_TIMEOUT": "10",
+               "PGAPPNAME": APPLICATION_NAME}
         proc = subprocess.run(["psql", "-h", self.host, "-p", self.port, "-U", self.user, "-d", database,
                                "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql],
                               capture_output=True, text=True, env=env, timeout=600)
@@ -57,8 +65,16 @@ class Db:
     def execute(self, database, sql):
         return self._psql(database, sql)
 
-    def clone(self, name):
-        self.execute("postgres", f'CREATE DATABASE "{name}" TEMPLATE "{self.base}"')
+    def clone(self, name, fixtures=True):
+        """CREATE DATABASE ... TEMPLATE base. fixtures=False gives the bare schema (--schema compares it)."""
+        try:
+            self.execute("postgres", f'CREATE DATABASE "{name}" TEMPLATE "{self.base}"')
+        except HarnessError as exc:
+            if BASE_BUSY not in str(exc):
+                raise
+            raise HarnessError(self.busy_message()) from None
+        if not fixtures:
+            return
         # Production keeps its cache in Redis, so the dump has no cache tables;
         # CACHE_STORE=database needs them. Same harness fixture on every clone.
         self.execute(name, """
@@ -67,6 +83,21 @@ class Db:
             CREATE TABLE IF NOT EXISTS cache_locks (key varchar(255) PRIMARY KEY, owner varchar(255) NOT NULL, expiration bigint NOT NULL);
             CREATE INDEX IF NOT EXISTS cache_locks_expiration_index ON cache_locks (expiration);
         """)
+
+    def busy_message(self):
+        """Who holds the base: pid and application_name only (no user, address or query text)."""
+        sessions = self.rows("postgres", "select pid, coalesce(nullif(application_name, ''), '<none>') "
+                                         f"from pg_stat_activity where datname = '{self.base}' order by pid")
+        who = ", ".join(f"pid={pid} application_name={app}" for pid, app in sessions) or "none left by now"
+        return (f"{self.base} is busy: CREATE DATABASE ... TEMPLATE needs it without sessions; "
+                f"connected: {who}. Close those sessions (or wait for them) and run again.")
+
+    def create_empty(self, name):
+        """An empty database with the base's encoding and locale, for NEW to migrate from scratch."""
+        enc, collate, ctype = self.rows("postgres", "select pg_encoding_to_char(encoding), datcollate, datctype "
+                                                    f"from pg_database where datname = '{self.base}'")[0]
+        self.execute("postgres", f"CREATE DATABASE \"{name}\" TEMPLATE template0 ENCODING '{enc}' "
+                                 f"LC_COLLATE '{collate}' LC_CTYPE '{ctype}'")
 
     def reset_volatile(self, name):
         self.execute(name, "TRUNCATE cache, cache_locks, sessions, jobs")

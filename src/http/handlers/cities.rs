@@ -3,7 +3,6 @@ use laravel::validation::Sometimes;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::http::secure_url;
 use crate::models::City;
 use crate::php;
 
@@ -86,7 +85,8 @@ impl CityOption {
         Self {
             id: city.id,
             country_id: city.country_id,
-            flag: with_details.then(|| secure_url(&format!("vendor/blade-flags/country-{}.svg", country.code))),
+            flag: with_details
+                .then(|| crate::http::url::to(&format!("vendor/blade-flags/country-{}.svg", country.code))),
             country: CountryOption {
                 id: country.id,
                 name: country.name.clone(),

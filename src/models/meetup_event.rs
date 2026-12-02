@@ -1,10 +1,25 @@
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::Enum;
+use laravel::auth::policy;
+use laravel::model::{BelongsTo, Faker, IntoCreate, MorphToMany, create, factory, model};
 use laravel::numeric::Decimal;
+use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
+use serde::{Deserialize, Serialize};
 
-use crate::models::Meetup;
+use crate::models::{Meetup, Tag, Tagging, User};
 
-#[model]
+/// The PHP app's `App\Enums\RecurrenceType`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum RecurrenceType {
+    Daily,
+    Weekly,
+    Monthly,
+    Yearly,
+    Custom,
+}
+
+#[model(morph = "App\\Models\\MeetupEvent")]
 pub struct MeetupEvent {
     pub id: i64,
     pub meetup_id: i64,
@@ -29,11 +44,30 @@ pub struct MeetupEvent {
     pub nostr_status: Option<String>,
     pub nostr_coordinate: Option<String>,
     pub nostr_payload_hash: Option<String>,
+    #[default]
+    pub nostr_publish_attempts: i16,
+    pub nostr_publish_failed_hash: Option<String>,
+    pub recurrence_type: Option<RecurrenceType>,
+    pub recurrence_day_of_week: Option<String>,
+    pub recurrence_day_position: Option<String>,
+    #[default]
+    pub recurrence_interval: Option<i32>,
+    /// When a recurring series stops producing occurrences; [`MeetupEvent::end`] ends this one.
+    pub recurrence_end_date: Option<Timestamp>,
+    pub recurrence_group: Option<Uuid>,
+    /// How often the organiser changed the event's calendar status, added to the ICS `SEQUENCE`.
+    #[default]
+    pub calendar_sequence_offset: i32,
+    pub created_by: Option<i64>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 
+    #[belongs_to(foreign_key = "created_by")]
+    pub creator: BelongsTo<Option<User>>,
     #[belongs_to]
     pub meetup: BelongsTo<Meetup>,
+    #[morph_to_many(Tagging::taggable)]
+    pub tags: MorphToMany<Tag>,
 }
 
 impl MeetupEvent {
@@ -53,6 +87,45 @@ impl MeetupEvent {
         let after = status.split_once("Sent event ").map_or(status, |(_, rest)| rest);
 
         after.split_once(" to ").map_or(after, |(note, _)| note)
+    }
+}
+
+/// The creator, a super admin, or a leader of the event's meetup.
+pub struct MeetupEventPolicy;
+
+#[policy]
+impl MeetupEventPolicy {
+    pub fn view_any(_: &User) -> bool {
+        true
+    }
+
+    pub async fn view(user: &User, event: &MeetupEvent) -> laravel::Result<bool> {
+        user.owns(event.created_by).await
+    }
+
+    pub fn create(_: &User) -> bool {
+        true
+    }
+
+    pub async fn update(user: &User, event: &MeetupEvent) -> laravel::Result<bool> {
+        Self::edits(user, event).await
+    }
+
+    pub async fn delete(user: &User, event: &MeetupEvent) -> laravel::Result<bool> {
+        Self::edits(user, event).await
+    }
+}
+
+impl MeetupEventPolicy {
+    async fn edits(user: &User, event: &MeetupEvent) -> laravel::Result<bool> {
+        if user.owns(event.created_by).await? {
+            return Ok(true);
+        }
+
+        match event.meetup().first().await? {
+            Some(meetup) => meetup.is_leader(user).await,
+            None => Ok(false),
+        }
     }
 }
 
