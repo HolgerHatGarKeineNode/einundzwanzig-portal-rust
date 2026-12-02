@@ -8,7 +8,8 @@
 #                     passes when exactly those 4 are reported
 #   --inventory       route-inventory gate only (OLD route:list vs corpus + exclusions.json)
 #   --read            OLD (8001) vs NEW (8002); default
-# Options: --keep (keep clone databases), --workers N (default 4)
+# Options: --only GLOBS (route-URI globs, e.g. api/meetups,api/cities), --new-binary PATH,
+#          --keep (keep clone databases), --workers N (default 4). Details: README.md.
 #
 # Exit codes: 0 pass, 1 differences / calibration failed, 2 harness error or gate
 # failure, 3 NEW side not implemented.

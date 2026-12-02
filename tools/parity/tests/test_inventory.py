@@ -1,8 +1,12 @@
 """Unit tests for the route-inventory gate."""
 
+import os
+import sys
 import unittest
 
-from lib import inventory
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from lib import inventory  # noqa: E402
 
 
 def route(method, uri, middleware=()):

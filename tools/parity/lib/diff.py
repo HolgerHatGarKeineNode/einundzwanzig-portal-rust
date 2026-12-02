@@ -1,22 +1,24 @@
 """Response diff engine for the parity harness (test-strategy section 1.4).
 
 A capture is a dict: {"status": int, "headers": [[name, value], ...],
-"body": bytes, "t0": float, "t1": float} with t0/t1 the client-side wall clock
-(epoch seconds) right before sending and right after reading the response.
+"body": bytes, "t0": float, "t1": float, "request_host": str} with t0/t1 the
+client-side wall clock (epoch seconds) right before sending and right after
+reading the response, and request_host the Host header that was sent.
 
 Rules:
 - JSON is compared after parsing, with strict types: "12.5" != 12.5, 1 != 1.0,
   true != 1, [] != {}. Object key order is ignored, array order is strict.
 - An array whose length differs is ONE difference at the array path (with the
   first diverging index as detail), not one per shifted element.
-- Headers are strict by default; only the transport-noise set is dropped.
+- Headers are strict by default; only the transport-noise set is dropped, plus
+  three one-sided framework headers, each only in its documented shape
+  (_one_sided_framework_header). Left is OLD, right is NEW.
 - Normalizations each carry a reason (see NORMALIZATIONS); nothing is sorted.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import fnmatch
 import json
 import re
 
@@ -40,6 +42,9 @@ NORMALIZATIONS = {
     "ics-noop-transition": "ICS VTIMEZONE STANDARD/DAYLIGHT with TZOFFSETFROM == TZOFFSETTO: DTSTART -> <no-op>; the transition changes nothing and OLD stamps it with the current time of day",
     "cookie-max-age": "Set-Cookie Max-Age = Expires - now: compared with +-2 s tolerance",
     "random-by-design": "text bodies: values OLD randomizes on purpose (see RANDOM_BY_DESIGN), replaced only if they match the documented shape",
+    "old-host-echo": "Host response header present only on OLD and equal to the request Host: `php artisan serve` (PHP built-in server) echoes the request Host; dropped only when NEW sends no Host and OLD sends exactly the request Host once",
+    "new-cors-vary": "Vary: access-control-request-method, access-control-request-headers present only on NEW: added by the framework CORS layer to every response; dropped only when OLD sends no Vary and NEW sends exactly this one value",
+    "new-request-id": "X-Request-Id present only on NEW: laravel-rust logging.md \"Every response includes its request ID in the `X-Request-Id` header\"; dropped only when OLD sends none and NEW sends exactly one generated ID of 32 lowercase hex digits",
 }
 
 # (pattern, replacement, source). Applied to non-JSON text bodies on both sides.
@@ -48,6 +53,12 @@ RANDOM_BY_DESIGN = [
      "einundzwanzig-portal resources/views/layouts/error.blade.php: asset('img/vin_diesel/vin_diesel' . rand(1, 9) . '.webp')"),
 ]
 COOKIE_MAX_AGE_TOLERANCE_S = 2
+
+# The literal value NEW's framework CORS layer (tower-http CorsLayer, allow-origin *) sends.
+CORS_VARY = "access-control-request-method, access-control-request-headers"
+# laravel-rust-http 0.1.3 src/http/request_id.rs: "Otherwise, the request gets a new ID of 32 hex
+# digits" (hex::encode, lowercase). The harness never sends X-Request-Id, so NEW always generates one.
+GENERATED_REQUEST_ID = re.compile(r"[0-9a-f]{32}")
 
 DECIMAL_STRING = re.compile(r"^-?\d+\.\d+$")
 
@@ -200,10 +211,24 @@ def _cookies_equal(left, right) -> bool:
     return True
 
 
+def _one_sided_framework_header(name, vl, vr, left) -> bool:
+    """True only for the three documented one-sided headers in their exact shape (see NORMALIZATIONS)."""
+    if name == "host":
+        host = left.get("request_host")
+        return vr is None and host is not None and vl == [host]
+    if name == "vary":
+        return vl is None and vr == [CORS_VARY]
+    if name == "x-request-id":
+        return vl is None and vr is not None and len(vr) == 1 and GENERATED_REQUEST_ID.fullmatch(vr[0]) is not None
+    return False
+
+
 def compare_headers(left, right, scenario):
     hl, hr = header_map(left["headers"]), header_map(right["headers"])
     for name in sorted(set(hl) | set(hr)):
         if name in DROPPED_HEADERS:
+            continue
+        if _one_sided_framework_header(name, hl.get(name), hr.get(name), left):
             continue
         if name in THROTTLE_ONLY_HEADERS and scenario != "throttle":
             continue
@@ -318,42 +343,3 @@ def compare(left, right, scenario="read"):
     if not body_diffs and left["body"] != right["body"]:
         infos.append({"where": "body", "detail": "semantically equal after parsing/normalization, bytes differ"})
     return diffs, infos
-
-
-class Accepted:
-    """accepted.json: owner-approved differences. Matched diffs are reported, never hidden."""
-
-    REQUIRED = ("route", "where", "path", "reason", "approved")
-
-    def __init__(self, entries):
-        for i, entry in enumerate(entries):
-            missing = [k for k in self.REQUIRED if not entry.get(k) and k != "path"]
-            if missing:
-                raise ValueError(f"accepted.json entry {i} lacks {missing}")
-        self.entries = entries
-        self.hits = [0] * len(entries)
-
-    @classmethod
-    def load(cls, path):
-        with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-        return cls(data.get("entries", []))
-
-    @staticmethod
-    def _path_matches(pattern: str, path: str) -> bool:
-        regex = re.escape(pattern).replace(r"\[\*\]", r"\[\d+\]")
-        return re.fullmatch(regex, path) is not None
-
-    def match(self, route: str, diff) -> int | None:
-        for i, entry in enumerate(self.entries):
-            if not fnmatch.fnmatchcase(route, entry["route"]):
-                continue
-            if entry["where"] != diff["where"]:
-                continue
-            if self._path_matches(entry.get("path", ""), diff["path"]):
-                self.hits[i] += 1
-                return i
-        return None
-
-    def stale(self):
-        return [self.entries[i] for i, hits in enumerate(self.hits) if hits == 0]

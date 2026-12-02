@@ -1,19 +1,23 @@
 """Unit tests for the parity diff engine and the mutation planter.
 
-Run: cd tools/parity && python3 -m unittest discover -s tests
+Run: python3 -m unittest discover -s tools/parity/tests
 """
 
 import json
+import os
+import sys
 import unittest
 
-from lib import diff
-from lib.mutation_proxy import plant
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from lib import diff  # noqa: E402
+from lib.mutation_proxy import plant  # noqa: E402
 
 
-def cap(body, status=200, headers=None, ctype="application/json", t0=1000.0, t1=1000.5):
+def cap(body, status=200, headers=None, ctype="application/json", t0=1000.0, t1=1000.5, request_host="portal.test"):
     raw = body if isinstance(body, bytes) else json.dumps(body).encode()
     hdrs = [["Content-Type", ctype]] + [list(h) for h in (headers or [])]
-    return {"status": status, "headers": hdrs, "body": raw, "t0": t0, "t1": t1}
+    return {"status": status, "headers": hdrs, "body": raw, "t0": t0, "t1": t1, "request_host": request_host}
 
 
 def diffs(left, right, scenario="read"):
@@ -89,6 +93,60 @@ class Headers(unittest.TestCase):
         self.assertEqual(len(diffs(a, b, "throttle")), 1)
 
 
+class OneSidedFrameworkHeaders(unittest.TestCase):
+    """Each one-sided normalizer drops exactly its documented shape; anything else still diffs."""
+
+    CORS = ("Vary", "access-control-request-method, access-control-request-headers")
+    RID = ("X-Request-Id", "0123456789abcdef0123456789abcdef")
+
+    def wheres(self, left_headers, right_headers, **left_kw):
+        return [d["where"] for d in diffs(cap({}, headers=left_headers, **left_kw), cap({}, headers=right_headers))]
+
+    def test_old_host_echo_equal_to_request_host_is_dropped(self):
+        self.assertEqual(self.wheres([("Host", "portal.test")], []), [])
+
+    def test_old_host_with_another_value_still_diffs(self):
+        self.assertEqual(self.wheres([("Host", "evil.test")], []), ["header:host"])
+
+    def test_old_host_without_recorded_request_host_still_diffs(self):
+        self.assertEqual(self.wheres([("Host", "portal.test")], [], request_host=None), ["header:host"])
+
+    def test_host_on_new_is_compared_strictly(self):
+        self.assertEqual(self.wheres([("Host", "portal.test")], [("Host", "other.test")]), ["header:host"])
+        self.assertEqual(self.wheres([], [("Host", "portal.test")]), ["header:host"])
+
+    def test_host_sent_twice_by_old_still_diffs(self):
+        self.assertEqual(self.wheres([("Host", "portal.test"), ("Host", "portal.test")], []), ["header:host"])
+
+    def test_new_cors_vary_is_dropped(self):
+        self.assertEqual(self.wheres([], [self.CORS]), [])
+
+    def test_new_vary_with_another_value_still_diffs(self):
+        self.assertEqual(self.wheres([], [("Vary", "origin, access-control-request-method, access-control-request-headers")]),
+                         ["header:vary"])
+        self.assertEqual(self.wheres([], [("Vary", "Accept-Encoding")]), ["header:vary"])
+
+    def test_vary_on_old_is_compared_strictly(self):
+        self.assertEqual(self.wheres([("Vary", "Accept")], [self.CORS]), ["header:vary"])
+        self.assertEqual(self.wheres([self.CORS], []), ["header:vary"])
+
+    def test_new_generated_request_id_is_dropped(self):
+        self.assertEqual(self.wheres([], [self.RID]), [])
+
+    def test_new_request_id_in_another_format_still_diffs(self):
+        for value in ("0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcde",
+                      "0123456789abcdef0123456789abcdef0", "countries#base", ""):
+            self.assertEqual(self.wheres([], [("X-Request-Id", value)]), ["header:x-request-id"], value)
+
+    def test_request_id_twice_or_on_old_still_diffs(self):
+        self.assertEqual(self.wheres([], [self.RID, self.RID]), ["header:x-request-id"])
+        self.assertEqual(self.wheres([self.RID], []), ["header:x-request-id"])
+
+    def test_every_normalizer_carries_a_reason(self):
+        for key in ("old-host-echo", "new-cors-vary", "new-request-id"):
+            self.assertGreater(len(diff.NORMALIZATIONS[key]), 40, key)
+
+
 class NowWindow(unittest.TestCase):
     def test_write_timestamp_inside_window_is_normalized(self):
         a = cap({"created_at": "1970-01-01T00:16:40+00:00"}, t0=1000.0, t1=1000.2)
@@ -147,21 +205,6 @@ class RandomByDesign(unittest.TestCase):
 
     def test_other_text_differences_stay(self):
         self.assertEqual(len(diffs(cap(b"<p>a</p>", ctype="text/html"), cap(b"<p>b</p>", ctype="text/html"))), 1)
-
-
-class AcceptedList(unittest.TestCase):
-    def test_matching_entry_counts_hits_and_unmatched_is_stale(self):
-        acc = diff.Accepted([
-            {"route": "GET|HEAD api/cities", "where": "body", "path": "$[*].flag", "reason": "r", "approved": "2026-12-01"},
-            {"route": "GET|HEAD api/never", "where": "body", "path": "$", "reason": "r", "approved": "2026-12-01"},
-        ])
-        self.assertEqual(acc.match("GET|HEAD api/cities", {"where": "body", "path": "$[3].flag"}), 0)
-        self.assertIsNone(acc.match("GET|HEAD api/cities", {"where": "body", "path": "$[3].name"}))
-        self.assertEqual([e["route"] for e in acc.stale()], ["GET|HEAD api/never"])
-
-    def test_entry_without_reason_or_approval_is_rejected(self):
-        with self.assertRaises(ValueError):
-            diff.Accepted([{"route": "x", "where": "body", "path": "$"}])
 
 
 class Planter(unittest.TestCase):

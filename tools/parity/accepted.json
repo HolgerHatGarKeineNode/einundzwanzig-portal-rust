@@ -1,4 +1,63 @@
 {
-  "_doc": "Owner-approved differences. Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\"), where (status | header:<name> | body), path (JSONPath, [*] = any index), reason, approved (YYYY-MM-DD of owner approval). Matched diffs are listed in the report, never hidden; an entry with 0 hits is reported as stale and fails the run.",
-  "entries": []
+  "_doc": "Owner-approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\"), where (status | header:<name> | body), path (JSONPath, [*] = any index; \"\" for status and headers), reason, approved (YYYY-MM-DD of owner approval). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted.",
+  "entries": [
+    {
+      "route": "GET|HEAD api/user",
+      "where": "status",
+      "path": "",
+      "when": {
+        "Accept": null,
+        "Authorization": "Bearer *"
+      },
+      "left": 302,
+      "right": 401,
+      "reason": "Owner/console decision 2026-12-02: GET /api/user without an Accept header and with an invalid bearer token. OLD (auth:sanctum, request does not expect JSON) redirects 302 to /login with an HTML redirect page; NEW answers 401 application/json {\"message\":\"Unauthenticated.\"}. With Accept: application/json both answer the same 401. Shape measured 2026-12-02 (OLD vs NEW probe); the four differences of that response are each pinned on both sides to their measured values (body: the first 60 characters of OLD's Symfony RedirectResponse page, which precede the URL and are fixed, and NEW's full JSON body).",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD api/user",
+      "where": "header:content-type",
+      "path": "",
+      "when": {
+        "Accept": null,
+        "Authorization": "Bearer *"
+      },
+      "left": [
+        "text/html; charset=utf-8"
+      ],
+      "right": [
+        "application/json"
+      ],
+      "reason": "Owner/console decision 2026-12-02: GET /api/user without an Accept header and with an invalid bearer token. OLD (auth:sanctum, request does not expect JSON) redirects 302 to /login with an HTML redirect page; NEW answers 401 application/json {\"message\":\"Unauthenticated.\"}. With Accept: application/json both answer the same 401. Shape measured 2026-12-02 (OLD vs NEW probe); the four differences of that response are each pinned on both sides to their measured values (body: the first 60 characters of OLD's Symfony RedirectResponse page, which precede the URL and are fixed, and NEW's full JSON body).",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD api/user",
+      "where": "header:location",
+      "path": "",
+      "when": {
+        "Accept": null,
+        "Authorization": "Bearer *"
+      },
+      "left": [
+        "https://portal.test/login"
+      ],
+      "right": null,
+      "reason": "Owner/console decision 2026-12-02: GET /api/user without an Accept header and with an invalid bearer token. OLD (auth:sanctum, request does not expect JSON) redirects 302 to /login with an HTML redirect page; NEW answers 401 application/json {\"message\":\"Unauthenticated.\"}. With Accept: application/json both answer the same 401. Shape measured 2026-12-02 (OLD vs NEW probe); the four differences of that response are each pinned on both sides to their measured values (body: the first 60 characters of OLD's Symfony RedirectResponse page, which precede the URL and are fixed, and NEW's full JSON body).",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD api/user",
+      "where": "body",
+      "path": "",
+      "when": {
+        "Accept": null,
+        "Authorization": "Bearer *"
+      },
+      "left": "\"<!DOCTYPE html>\\n<html>\\n    <head>\\n        <meta charset=\\\"UTF\"",
+      "right": "\"{\\\"message\\\":\\\"Unauthenticated.\\\"}\"",
+      "reason": "Owner/console decision 2026-12-02: GET /api/user without an Accept header and with an invalid bearer token. OLD (auth:sanctum, request does not expect JSON) redirects 302 to /login with an HTML redirect page; NEW answers 401 application/json {\"message\":\"Unauthenticated.\"}. With Accept: application/json both answer the same 401. Shape measured 2026-12-02 (OLD vs NEW probe); the four differences of that response are each pinned on both sides to their measured values (body: the first 60 characters of OLD's Symfony RedirectResponse page, which precede the URL and are fixed, and NEW's full JSON body).",
+      "approved": "2026-12-02"
+    }
+  ]
 }
