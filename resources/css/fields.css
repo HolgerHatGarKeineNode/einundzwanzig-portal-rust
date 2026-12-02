@@ -1,0 +1,53 @@
+/*
+ * Form-control borders for WCAG 2.2 1.4.11. Flux draws them zinc-200/zinc-300 (1.38:1 and 1.83:1 on white) and
+ * white/10 in dark (1.37:1), too faint to find the field. Only the controls change; dividers, cards and menus
+ * keep the quiet line role. Controls take the line-control role; the pairs are in check-contrast.mjs.
+ *
+ * Unlayered on purpose: Flux's border colours are utilities, and unlayered CSS outranks every layer. Invalid
+ * and disabled controls are left out so Flux's red invalid border and its faded disabled border still win.
+ */
+
+[data-flux-control]:is(input, select, textarea):not([type='file'], :disabled, [data-invalid]),
+[role='checkbox']:not([data-disabled], [data-checked], [data-indeterminate]) [data-flux-checkbox-indicator],
+[role='radio']:not([data-disabled], [data-checked]) [data-flux-radio-indicator] {
+    border-color: var(--color-line-control);
+}
+
+/* A checked box is accent on white (2.0:1); its edge takes the accent text colour, 6.01:1. */
+[role='checkbox']:is([data-checked], [data-indeterminate]):not([data-disabled]) [data-flux-checkbox-indicator],
+[role='radio'][data-checked]:not([data-disabled]) [data-flux-radio-indicator] {
+    border-color: var(--color-accent-content);
+}
+
+/*
+ * An off switch is a pale track on the card: zinc-800/15 on white (1.33:1, white thumb on it 1.33:1) and a
+ * white/20 border in dark (1.91:1). It now reads like Material 3's unselected switch: the track is outlined
+ * and the thumb is filled, both in line-control (5.13:1 on a light card, 6.86:1 dark). Light gains the 1px
+ * border dark already had, so the resting thumb takes dark's 0.125rem offset to stay centred. A checked switch
+ * keeps Flux's look: its zinc-950 thumb on the orange track carries the state (8.16:1).
+ */
+[data-flux-switch]:not([data-checked], [data-disabled]) {
+    border: 1px solid var(--color-line-control);
+    background-color: transparent;
+}
+
+[data-flux-switch]:not([data-checked], [data-disabled]) > * {
+    --tw-translate-x: 0.125rem;
+    background-color: var(--color-line-control);
+}
+
+[data-flux-switch]:not([data-checked], [data-disabled]):dir(rtl) > * {
+    --tw-translate-x: -0.125rem;
+}
+
+/*
+ * The selected segment of a segmented radio is white on a zinc-800/5 track (1.1:1) and white/20 on white/10 in
+ * dark (1.91:1); a 5% shadow is all that tells it apart. It now inverts: an ink fill (17.10:1 against the track in
+ * light, 13.35:1 in dark) with the raised-surface colour as text, and weight 600 so the choice does not rest on
+ * colour alone.
+ */
+[data-flux-radio-segmented][data-checked]:not([data-disabled]) {
+    background-color: var(--color-ink);
+    color: var(--color-surface-raised);
+    font-weight: 600;
+}

@@ -1,0 +1,156 @@
+import { Dropdown, Header, Main, Sidebar, Spacer } from '@fluxui-dev/react';
+import {
+    ArrowRightStartOnRectangleIcon,
+    Bars2Icon,
+    CodeBracketIcon,
+    Cog6ToothIcon,
+    GlobeEuropeAfricaIcon,
+} from '@fluxui-dev/react/icons';
+import { Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+import { AppMark } from '@/components/app-mark';
+import { AppearanceSwitch } from '@/components/appearance-switch';
+import { Plate } from '@/components/plate';
+import type { Domain } from '@/design/plates';
+
+type ShellUser = { name: string; avatar?: string | null };
+
+type AppShellProps = {
+    children: ReactNode;
+    /** Country code of the current view; every country-scoped link carries it, as in the old portal. */
+    country?: string;
+    user?: ShellUser | null;
+};
+
+/**
+ * The signed-in and public app frame, after the old `components/layouts/app/sidebar.blade.php`: a sidebar that is
+ * the mobile navigation as well (off-canvas below 1024 px), a header with the toggle below that width, and Main.
+ * Each item leads with its domain's plate, so the colour a page header shows is the colour its link wears.
+ */
+export function AppShell({ children, country = 'de', user = null }: AppShellProps) {
+    const c = `/${country}`;
+
+    return (
+        <div className="min-h-dvh bg-surface">
+            <Sidebar
+                sticky
+                collapsible="mobile"
+                breakpoint={1024}
+                role="region"
+                aria-label="Seitenleiste"
+                className="w-72 border-e border-line bg-surface-raised dark:bg-zinc-950"
+            >
+                <Sidebar.Header>
+                    <Sidebar.Brand href="/welcome" name="EINUNDZWANZIG Portal" logo={<AppMark />} />
+                    <Sidebar.Collapse className="lg:hidden" tooltip="Menü schließen" />
+                </Sidebar.Header>
+
+                <Sidebar.Nav aria-label="Hauptnavigation">
+                    <Sidebar.Group heading={<GroupHeading>App</GroupHeading>}>
+                        <Sidebar.Item icon={<NavPlate domain="dashboard" />} href={`${c}/dashboard`}>
+                            Dashboard
+                        </Sidebar.Item>
+                    </Sidebar.Group>
+                    <Sidebar.Group heading={<GroupHeading>Meetups</GroupHeading>}>
+                        <Sidebar.Item icon={<NavPlate domain="meetups" />} href={`${c}/meetups`}>
+                            Meetups
+                        </Sidebar.Item>
+                        <Sidebar.Item
+                            icon={<NavPlate domain="meetups" />}
+                            iconTrailing={GlobeEuropeAfricaIcon}
+                            href={`${c}/all-meetups`}
+                        >
+                            Alle Meetups
+                        </Sidebar.Item>
+                        <Sidebar.Item icon={<NavPlate domain="map" />} href={`${c}/map`}>
+                            Karte
+                        </Sidebar.Item>
+                        <Sidebar.Item
+                            icon={<NavPlate domain="map" />}
+                            iconTrailing={GlobeEuropeAfricaIcon}
+                            href={`${c}/map-world`}
+                        >
+                            Welt-Karte
+                        </Sidebar.Item>
+                    </Sidebar.Group>
+                    <Sidebar.Group heading={<GroupHeading>Community & Dienste</GroupHeading>}>
+                        <Sidebar.Item icon={<NavPlate domain="services" />} href={`${c}/services`}>
+                            Self Hosted Services
+                        </Sidebar.Item>
+                    </Sidebar.Group>
+                    <Sidebar.Group heading={<GroupHeading>Kurse</GroupHeading>}>
+                        <Sidebar.Item icon={<NavPlate domain="courses" />} href={`${c}/courses`}>
+                            Kurse
+                        </Sidebar.Item>
+                        <Sidebar.Item icon={<NavPlate domain="lecturers" />} href={`${c}/lecturers`}>
+                            Dozenten
+                        </Sidebar.Item>
+                    </Sidebar.Group>
+                    <Sidebar.Group heading={<GroupHeading>Diverses</GroupHeading>}>
+                        <Sidebar.Item icon={<NavPlate domain="cities" />} href={`${c}/cities`}>
+                            Städte/Gebiete
+                        </Sidebar.Item>
+                    </Sidebar.Group>
+                </Sidebar.Nav>
+
+                <Sidebar.Spacer />
+
+                <Sidebar.Nav aria-label="Weiteres">
+                    <Sidebar.Item icon={<NavPlate domain="assistant" />} href="/ki-assistent">
+                        KI-Assistent
+                    </Sidebar.Item>
+                    <Sidebar.Item icon={<NavPlate domain="docs" />} href="/docs/api">
+                        API Dokumentation
+                    </Sidebar.Item>
+                    <Sidebar.Item
+                        icon={CodeBracketIcon}
+                        href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-app"
+                    >
+                        Repository
+                    </Sidebar.Item>
+                </Sidebar.Nav>
+
+                <AppearanceSwitch />
+
+                {user ? (
+                    <Dropdown position="top" align="start">
+                        <Dropdown.Trigger>
+                            <Sidebar.Profile name={user.name} avatar={user.avatar ?? undefined} />
+                        </Dropdown.Trigger>
+                        <Dropdown.Menu>
+                            <Dropdown.Item icon={Cog6ToothIcon} href={`${c}/settings/profile`}>
+                                Einstellungen
+                            </Dropdown.Item>
+                            <Dropdown.Separator />
+                            <Dropdown.Item
+                                icon={ArrowRightStartOnRectangleIcon}
+                                render={<Link href="/logout" method="post" />}
+                            >
+                                Abmelden
+                            </Dropdown.Item>
+                        </Dropdown.Menu>
+                    </Dropdown>
+                ) : null}
+            </Sidebar>
+
+            <Header className="border-b border-line bg-surface-raised lg:hidden dark:bg-zinc-950">
+                <Sidebar.Toggle icon={Bars2Icon} inset="left" aria-label="Menü öffnen" data-test="sidebar-open" />
+                <Spacer />
+            </Header>
+
+            <Main>
+                <main className="flex flex-col gap-8">{children}</main>
+            </Main>
+        </div>
+    );
+}
+
+/** Flux paints group headings zinc-400, 3.05:1 on white; the muted ink role reaches 7.59:1 and 13:1 in dark. */
+function GroupHeading({ children }: { children: ReactNode }) {
+    return <span className="text-ink-muted">{children}</span>;
+}
+
+function NavPlate({ domain }: { domain: Domain }) {
+    return <Plate domain={domain} className="size-5 shrink-0 rounded-sm [--tx-size:6px]" />;
+}

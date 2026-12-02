@@ -14,7 +14,8 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        // Backend data, not frontend source: the fixtures are byte-pinned test vectors, so never reformat them.
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'src/**/*.json', 'tests/fixtures/**', 'tools/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

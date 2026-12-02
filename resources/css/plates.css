@@ -1,0 +1,322 @@
+/*
+ * Plates: the 20 textured gradients of the portal's palette ("die Platte"), each a gradient plus a print texture.
+ *
+ *   <div class="plate plate-autumn-ridge">            gradient + its own texture
+ *   <div class="plate plate-autumn-ridge tx-braille">  any gradient with any texture
+ *   <div class="plate plate-low-tide plate-across">    left-to-right instead of top-to-bottom, for wide bands
+ *   <div class="plate plate-low-tide [--tx-size:28px]"> a texture's period is a parameter
+ *
+ * A texture is one background layer blended onto the gradient (`background-blend-mode`), white ink brightens and
+ * black ink darkens the colour under it, so every texture fits every gradient without its own colours.
+ * Seventeen textures are SVG tiles in ./textures (written by hand as code, no images); hatching, fluted glass and
+ * contour bands are CSS gradients. Text never sits on a plate directly: put it on `plate-scrim`.
+ */
+
+:root {
+    --plate-indigo-hour: #23284f 0%, #403d6e 25%, #826897 50%, #dba29e 75%, #f4c99e 100%;
+    --plate-cedar-smoke: #1e1a17 0%, #3a312a 25%, #685b50 50%, #a09487 75%, #cfc6ba 100%;
+    --plate-moon-haze: #3a404e 0%, #a19d98 25%, #e2d8c7 50%, #747883 75%, #232836 100%;
+    --plate-kyoto-dusk: #0a1633 0%, #1e3d6e 25%, #8294a8 50%, #ebae7e 75%, #e66c27 100%;
+    --plate-harbor-dawn: #0f1a30 0%, #263953 25%, #62687c 50%, #b28887 75%, #d9ab9e 100%;
+    --plate-moss-light: #dfe3d3 0%, #a6b79c 25%, #5d765d 50%, #223225 75%, #090d0a 100%;
+    --plate-yuzu-grove: #f3efd2 0%, #e9dea1 25%, #cfc770 50%, #99a454 75%, #5b6e3b 100%;
+    --plate-aurora-field: #8aaedb 0%, #9bc79f 25%, #487f48 50%, #0f271a 75%, #050807 100%;
+    --plate-sage-horizon: #0e1a31 0%, #2b4872 25%, #7c9fc4 50%, #9dbb87 75%, #6f9658 100%;
+    --plate-kelp-forest: #08130f 0%, #15332f 25%, #51664d 50%, #a5a36e 75%, #e3d7a4 100%;
+    --plate-low-tide: #c8d5c7 0%, #86b1ac 25%, #3e767e 50%, #173c4a 75%, #0a1a24 100%;
+    --plate-fuji-morning: #f4eae2 0%, #ecc8b8 25%, #c0b7be 50%, #7989a7 75%, #3e5079 100%;
+    --plate-snow-country: #d6dadf 0%, #c7cdd4 25%, #9ba2ac 50%, #59606b 75%, #252a32 100%;
+    --plate-lantern-dusk: #28344f 0%, #65637a 25%, #c1ac9a 50%, #bda6a3 75%, #8e939e 100%;
+    --plate-tottori-dunes: #1a2b4a 0%, #476285 25%, #b2b4af 50%, #cca371 75%, #a9733f 100%;
+    --plate-autumn-ridge: #24160f 0%, #5d2e1c 25%, #a45631 50%, #d38d5c 75%, #eac08c 100%;
+    --plate-persimmon-haze: #c4ccd3 0%, #d3beb8 25%, #e0a68f 50%, #e28058 75%, #d45530 100%;
+    --plate-plum-ember: #2a0e16 0%, #8f302b 25%, #bb866c 50%, #8cbbc4 75%, #d8d3dc 100%;
+    --plate-shrine-gate: #10121e 0%, #2d1827 25%, #7c2d32 50%, #c57b71 75%, #e2d3ce 100%;
+    --plate-red-horizon: #0c0b0c 0%, #7a2621 25%, #d7585e 50%, #eeb0bd 75%, #c2c6cd 100%;
+}
+
+@utility plate {
+    background-color: var(--color-zinc-800);
+    background-image:
+        var(--tx-image, linear-gradient(transparent, transparent)),
+        linear-gradient(var(--plate-angle, 180deg), var(--plate-stops, var(--plate-moon-haze)));
+    background-size:
+        var(--tx-tile, var(--tx-size, auto)),
+        100% 100%;
+    background-position:
+        var(--tx-shift, 0 0),
+        0 0;
+    background-repeat: repeat, no-repeat;
+    background-blend-mode: var(--tx-blend, overlay), normal;
+    transition: background-position var(--duration-base) var(--ease-out-quart);
+}
+
+@utility plate-across {
+    --plate-angle: 90deg;
+}
+
+/* Hover and keyboard focus slide the texture half a period: the plate answers, nothing moves on its own. */
+@utility plate-live {
+    &:hover,
+    &:focus-within {
+        --tx-shift: calc(var(--tx-size, 12px) / 2) calc(var(--tx-size, 12px) / 2);
+    }
+}
+
+/* The surface text sits on over a plate. Its alpha is checked against pure black and white in both modes. */
+@utility plate-scrim {
+    background-color: var(--color-scrim);
+    color: var(--color-ink);
+    border-radius: var(--radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plate {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .plate {
+        background-image: none;
+    }
+}
+
+/* Textures. --tx-size is the documented period or cell; --tx-tile is derived when one tile spans several periods. */
+
+@utility tx-none {
+    --tx-image: linear-gradient(transparent, transparent);
+}
+
+@utility tx-hatching {
+    --tx-size: 11px;
+    --tx-image: repeating-linear-gradient(
+        45deg,
+        rgb(0 0 0 / 0.3) 0 calc(var(--tx-size) * 0.36),
+        transparent 0 var(--tx-size)
+    );
+    --tx-tile: 100% 100%;
+    --tx-blend: overlay;
+}
+
+@utility tx-flow-lines {
+    --tx-size: 12px;
+    --tx-image: url('./textures/flow-lines.svg');
+    --tx-tile: calc(var(--tx-size) * 8) var(--tx-size);
+    --tx-blend: overlay;
+}
+
+@utility tx-film-grain {
+    --tx-size: 160px;
+    --tx-image: url('./textures/film-grain.svg');
+    --tx-blend: soft-light;
+}
+
+@utility tx-digits {
+    --tx-size: 16px;
+    --tx-image: url('./textures/digits.svg');
+    --tx-tile: calc(var(--tx-size) * 5);
+    --tx-blend: overlay;
+}
+
+@utility tx-ring-halftone {
+    --tx-size: 13px;
+    --tx-image: url('./textures/ring-halftone.svg');
+    --tx-blend: overlay;
+}
+
+@utility tx-engraving {
+    --tx-size: 9px;
+    --tx-image: url('./textures/engraving.svg');
+    --tx-tile: calc(var(--tx-size) * 2);
+    --tx-blend: overlay;
+}
+
+@utility tx-triangle-dots {
+    --tx-size: 18px;
+    --tx-image: url('./textures/triangle-dots.svg');
+    --tx-blend: overlay;
+}
+
+@utility tx-led-matrix {
+    --tx-size: 13px;
+    --tx-image: url('./textures/led-matrix.svg');
+    --tx-blend: overlay;
+}
+
+@utility tx-hex-dots {
+    --tx-size: 13px;
+    --tx-image: url('./textures/hex-dots.svg');
+    --tx-tile: var(--tx-size) calc(var(--tx-size) * 1.7321);
+    --tx-blend: overlay;
+}
+
+@utility tx-fluted-glass {
+    --tx-size: 14px;
+    --tx-image: linear-gradient(
+        90deg,
+        rgb(255 255 255 / 0.22) 0%,
+        rgb(255 255 255 / 0) 35%,
+        rgb(0 0 0 / 0) 60%,
+        rgb(0 0 0 / 0.3) 100%
+    );
+    --tx-tile: var(--tx-size) 100%;
+    --tx-blend: overlay;
+}
+
+@utility tx-wave-lines {
+    --tx-size: 14px;
+    --tx-image: url('./textures/wave-lines.svg');
+    --tx-tile: calc(var(--tx-size) * 8) var(--tx-size);
+    --tx-blend: overlay;
+}
+
+/* A sawtooth every 5.5 % of the plate turns the smooth gradient into terraced bands. */
+@utility tx-contour-bands {
+    --tx-size: 5.5%;
+    --tx-image: repeating-linear-gradient(
+        var(--plate-angle, 180deg),
+        rgb(255 255 255 / 0.12) 0,
+        rgb(0 0 0 / 0.12) var(--tx-size)
+    );
+    --tx-tile: 100% 100%;
+    --tx-blend: soft-light;
+}
+
+@utility tx-ascii {
+    --tx-size: 10px;
+    --tx-image: url('./textures/ascii.svg');
+    --tx-tile: calc(var(--tx-size) * 8) calc(var(--tx-size) * 7);
+    --tx-blend: overlay;
+}
+
+@utility tx-braille {
+    --tx-size: 7px;
+    --tx-image: url('./textures/braille.svg');
+    --tx-tile: calc(var(--tx-size) * 12) calc(var(--tx-size) * 8);
+    --tx-blend: overlay;
+}
+
+@utility tx-mezzotint {
+    --tx-size: 4px;
+    --tx-image: url('./textures/mezzotint.svg');
+    --tx-tile: calc(var(--tx-size) * 32);
+    --tx-blend: overlay;
+}
+
+@utility tx-diamond-dots {
+    --tx-size: 13px;
+    --tx-image: url('./textures/diamond-dots.svg');
+    --tx-blend: overlay;
+}
+
+@utility tx-bayer-dither {
+    --tx-size: 5px;
+    --tx-image: url('./textures/bayer-dither.svg');
+    --tx-tile: calc(var(--tx-size) * 8);
+    --tx-blend: overlay;
+}
+
+@utility tx-pixel-dither {
+    --tx-size: 10px;
+    --tx-image: url('./textures/pixel-dither.svg');
+    --tx-tile: calc(var(--tx-size) * 6);
+    --tx-blend: overlay;
+}
+
+@utility tx-crt-scanlines {
+    --tx-size: 18px;
+    --tx-image: url('./textures/crt-scanlines.svg');
+    --tx-tile: var(--tx-size) calc(var(--tx-size) * 1.3333);
+    --tx-blend: overlay;
+}
+
+@utility tx-halftone {
+    --tx-size: 14px;
+    --tx-image: url('./textures/halftone.svg');
+    --tx-tile: calc(var(--tx-size) * 1.4142);
+    --tx-blend: overlay;
+}
+
+/* Gradient + its own texture, in palette order. The domain each plate stands for lives in resources/js/design/plates.ts. */
+
+@utility plate-indigo-hour {
+    --plate-stops: var(--plate-indigo-hour);
+    @apply tx-hatching;
+}
+@utility plate-cedar-smoke {
+    --plate-stops: var(--plate-cedar-smoke);
+    @apply tx-flow-lines;
+}
+@utility plate-moon-haze {
+    --plate-stops: var(--plate-moon-haze);
+    @apply tx-film-grain;
+}
+@utility plate-kyoto-dusk {
+    --plate-stops: var(--plate-kyoto-dusk);
+    @apply tx-digits;
+}
+@utility plate-harbor-dawn {
+    --plate-stops: var(--plate-harbor-dawn);
+    @apply tx-ring-halftone;
+}
+@utility plate-moss-light {
+    --plate-stops: var(--plate-moss-light);
+    @apply tx-engraving;
+}
+@utility plate-yuzu-grove {
+    --plate-stops: var(--plate-yuzu-grove);
+    @apply tx-triangle-dots;
+}
+@utility plate-aurora-field {
+    --plate-stops: var(--plate-aurora-field);
+    @apply tx-led-matrix;
+}
+@utility plate-sage-horizon {
+    --plate-stops: var(--plate-sage-horizon);
+    @apply tx-hex-dots;
+}
+@utility plate-kelp-forest {
+    --plate-stops: var(--plate-kelp-forest);
+    @apply tx-fluted-glass;
+}
+@utility plate-low-tide {
+    --plate-stops: var(--plate-low-tide);
+    @apply tx-wave-lines;
+}
+@utility plate-fuji-morning {
+    --plate-stops: var(--plate-fuji-morning);
+    @apply tx-contour-bands;
+}
+@utility plate-snow-country {
+    --plate-stops: var(--plate-snow-country);
+    @apply tx-ascii;
+}
+@utility plate-lantern-dusk {
+    --plate-stops: var(--plate-lantern-dusk);
+    @apply tx-braille;
+}
+@utility plate-tottori-dunes {
+    --plate-stops: var(--plate-tottori-dunes);
+    @apply tx-mezzotint;
+}
+@utility plate-autumn-ridge {
+    --plate-stops: var(--plate-autumn-ridge);
+    @apply tx-diamond-dots;
+}
+@utility plate-persimmon-haze {
+    --plate-stops: var(--plate-persimmon-haze);
+    @apply tx-bayer-dither;
+}
+@utility plate-plum-ember {
+    --plate-stops: var(--plate-plum-ember);
+    @apply tx-pixel-dither;
+}
+@utility plate-shrine-gate {
+    --plate-stops: var(--plate-shrine-gate);
+    @apply tx-crt-scanlines;
+}
+@utility plate-red-horizon {
+    --plate-stops: var(--plate-red-horizon);
+    @apply tx-halftone;
+}

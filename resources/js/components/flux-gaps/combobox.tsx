@@ -1,0 +1,101 @@
+import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
+import { Field } from '@fluxui-dev/react';
+import { CheckIcon, ChevronUpDownIcon, XMarkIcon } from '@fluxui-dev/react/icons';
+import type { ReactNode } from 'react';
+
+import { cx } from '@/lib/cx';
+
+import { Option, type OptionItem, optionsFrom } from './options';
+import { controlClasses, emptyClasses, iconButtonClasses, inputClasses, optionClasses, popupClasses } from './styles';
+
+type ComboboxProps = {
+    label?: ReactNode;
+    description?: ReactNode;
+    placeholder?: string;
+    name?: string;
+    required?: boolean;
+    value?: string | null;
+    defaultValue?: string | null;
+    onValueChange?: (value: string | null) => void;
+    empty?: ReactNode;
+    className?: string;
+    children: ReactNode;
+};
+
+/**
+ * Searchable single select. Stands in for `<flux:select variant="listbox" searchable>` and
+ * `<flux:select variant="combobox">`, which Flux React does not ship yet; options are written as
+ * `<Combobox.Option value="…">`, so moving to Flux means renaming the tags.
+ */
+function ComboboxRoot({
+    label,
+    description,
+    placeholder,
+    name,
+    required,
+    value,
+    defaultValue,
+    onValueChange,
+    empty = 'Keine Treffer',
+    className,
+    children,
+}: ComboboxProps) {
+    const items = optionsFrom(children);
+    const find = (v: string | null | undefined) => (v == null ? v : (items.find((item) => item.value === v) ?? null));
+
+    return (
+        <Field className={className}>
+            {label ? <Field.Label>{label}</Field.Label> : null}
+            {description ? <Field.Description>{description}</Field.Description> : null}
+            <BaseCombobox.Root<OptionItem>
+                items={items}
+                name={name}
+                required={required}
+                value={find(value)}
+                defaultValue={find(defaultValue)}
+                onValueChange={(item, details) => {
+                    // Base UI clears the value on Escape once the list is closed; Flux does not, and the clear
+                    // button already does that on purpose.
+                    if (details.reason === 'escape-key') return details.cancel();
+                    onValueChange?.(item?.value ?? null);
+                }}
+                onInputValueChange={(_text, details) => {
+                    if (details.reason === 'escape-key') details.cancel();
+                }}
+                itemToStringLabel={(item) => item.label}
+                itemToStringValue={(item) => item.value}
+            >
+                <BaseCombobox.InputGroup className={cx(controlClasses, 'flex h-10 items-center gap-1 ps-3 pe-2')}>
+                    <BaseCombobox.Input placeholder={placeholder} className={inputClasses} />
+                    <BaseCombobox.Clear className={iconButtonClasses} aria-label="Auswahl entfernen">
+                        <XMarkIcon variant="micro" />
+                    </BaseCombobox.Clear>
+                    <BaseCombobox.Trigger className={iconButtonClasses} aria-label="Liste öffnen">
+                        <ChevronUpDownIcon variant="micro" />
+                    </BaseCombobox.Trigger>
+                </BaseCombobox.InputGroup>
+                <BaseCombobox.Portal>
+                    <BaseCombobox.Positioner sideOffset={4} className="z-50">
+                        <BaseCombobox.Popup className={cx(popupClasses, 'w-(--anchor-width)')}>
+                            <BaseCombobox.Empty className={emptyClasses}>{empty}</BaseCombobox.Empty>
+                            <BaseCombobox.List>
+                                {(item: OptionItem) => (
+                                    <BaseCombobox.Item key={item.value} value={item} className={optionClasses}>
+                                        <span className="flex size-4 shrink-0 items-center">
+                                            <BaseCombobox.ItemIndicator>
+                                                <CheckIcon variant="micro" />
+                                            </BaseCombobox.ItemIndicator>
+                                        </span>
+                                        {item.label}
+                                    </BaseCombobox.Item>
+                                )}
+                            </BaseCombobox.List>
+                        </BaseCombobox.Popup>
+                    </BaseCombobox.Positioner>
+                </BaseCombobox.Portal>
+            </BaseCombobox.Root>
+        </Field>
+    );
+}
+
+export const Combobox = Object.assign(ComboboxRoot, { Option });

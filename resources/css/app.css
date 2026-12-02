@@ -1,4 +1,10 @@
 @import 'tailwindcss';
+@import '@fluxui-dev/react/flux.css';
+@import './theme.css';
+@import './plates.css';
+@import './fields.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @source '../js';
 
@@ -6,9 +12,21 @@
 @source not '../../storage';
 @source not '../../target';
 
-@theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+@layer base {
+    html {
+        background-color: var(--color-surface);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        line-height: var(--leading-body);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    :where(h1, h2, h3, h4) {
+        line-height: var(--leading-display);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent-content);
+        outline-offset: 2px;
+    }
 }
