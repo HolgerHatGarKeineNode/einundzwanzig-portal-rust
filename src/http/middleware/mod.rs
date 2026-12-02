@@ -9,3 +9,16 @@ pub use handle_inertia_requests::HandleInertiaRequests;
 pub async fn example_middleware(request: Request, next: Next) -> Response {
     next.run(request).await
 }
+
+/// Symfony's default for responses without a `Cache-Control` header, which every response of the
+/// PHP API carries. `CacheHeaders` writes `private, no-cache` and only on successful `GET`s.
+#[middleware]
+pub async fn default_cache_control(request: Request, next: Next) -> Response {
+    let response = next.run(request).await;
+
+    if response.headers().contains_key("cache-control") {
+        response
+    } else {
+        response.with_header("cache-control", "no-cache, private")
+    }
+}

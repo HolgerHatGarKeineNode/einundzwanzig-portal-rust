@@ -200,7 +200,8 @@ def start_new(name, port, config, database, run_dir):
     if not os.access(binary, os.X_OK):
         return None
     env = build_app_env(config, database)
-    env.update({"SERVER_HOST": "127.0.0.1", "SERVER_PORT": str(port), "DB_CONNECTION": "postgres",
+    # NEW's database cache expects a timestamp `expiration`; prod's Redis cache is unreachable in the netns.
+    env.update({"SERVER_HOST": "127.0.0.1", "SERVER_PORT": str(port), "DB_CONNECTION": "postgres", "CACHE_STORE": "memory",
                 "DATABASE_URL": f"postgres://{config['DB_USERNAME']}:{config['DB_PASSWORD']}@{config['DB_HOST']}:{config['DB_PORT']}/{database}"})
     return Server(name, port, [binary], NEW_ROOT, env, os.path.join(run_dir, f"{name}.log"))
 
