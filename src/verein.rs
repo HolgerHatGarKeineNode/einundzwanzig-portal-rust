@@ -11,6 +11,10 @@ use crate::models::{Meetup, User};
 
 const MEMBERS_URL: &str = "https://verein.einundzwanzig.space/api/members";
 
+#[derive(Debug, thiserror::Error)]
+#[error("the association's member API did not answer with members")]
+struct MembersUnavailable;
+
 /// Ids of the map meetups that have at least one EINUNDZWANZIG association member attached,
 /// which is what gives a meetup a Nostr room. Port of the PHP app's `VereinMeetupGate`, fail-soft
 /// like it: when the member API is unreachable, no meetup is gated.
@@ -59,17 +63,16 @@ async fn member_user_ids(year: &str) -> laravel::Result<Vec<i64>> {
 
 /// The members' hex pubkeys, preferring `pubkey` over a decoded `npub`.
 async fn member_pubkeys(year: &str) -> laravel::Result<HashSet<String>> {
-    let key = format!("verein.members.{year}");
+    let members = cache::remember(&format!("verein.members.{year}"), 5.minutes(), async || {
+        fetch_members(year).await
+    })
+    .await;
 
-    let members = match cache::get::<Value>(&key).await? {
-        Some(members) => members,
-        None => match fetch_members(year).await {
-            Some(members) => {
-                cache::put(&key, &members, 5.minutes()).await?;
-                members
-            }
-            None => Value::Null,
-        },
+    // A failed fetch is not cached, so the next request asks the API again, as PHP's gate does.
+    let members = match members {
+        Ok(members) => members,
+        Err(error) if error.is::<MembersUnavailable>() => Value::Null,
+        Err(error) => return Err(error),
     };
 
     let entries: Vec<&Value> = match &members {
@@ -87,18 +90,18 @@ async fn member_pubkeys(year: &str) -> laravel::Result<HashSet<String>> {
         .collect())
 }
 
-async fn fetch_members(year: &str) -> Option<Value> {
+async fn fetch_members(year: &str) -> laravel::Result<Value> {
     let response = client::get(format!("{MEMBERS_URL}/{year}"))
         .header("User-Agent", "curl/8.5.0")
         .timeout(8.seconds())
         .await
-        .ok()?;
+        .map_err(|_| MembersUnavailable)?;
 
     if !response.successful() {
-        return None;
+        return Err(MembersUnavailable.into());
     }
 
-    response.json().ok()
+    Ok(response.json().map_err(|_| MembersUnavailable)?)
 }
 
 /// Decodes an `npub1…` key to lowercase hex, rejecting what BIP-173 rejects.

@@ -12,3 +12,10 @@ pub struct CipherSweetConfig {
     #[env("CIPHERSWEET_KEY")]
     pub key: Option<String>,
 }
+
+#[derive(Clone, Section)]
+pub struct PassportConfig {
+    /// The PEM contents of the PHP app's `storage/oauth-public.key`, as Passport reads it from the same variable.
+    #[env("PASSPORT_PUBLIC_KEY")]
+    pub public_key: Option<String>,
+}

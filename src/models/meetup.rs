@@ -22,6 +22,9 @@ pub struct Meetup {
     pub nostr: Option<String>,
     pub simplex: Option<String>,
     pub signal: Option<String>,
+    /// The NIP-52 address `31923:<pubkey>:<d>` once the PHP app has published the meetup.
+    pub nostr_coordinate: Option<String>,
+    pub nostr_payload_hash: Option<String>,
     #[default]
     pub visible_on_map: bool,
     #[default]

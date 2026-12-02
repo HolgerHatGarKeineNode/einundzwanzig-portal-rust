@@ -4,14 +4,16 @@ use std::sync::LazyLock;
 
 use serde::Deserialize;
 
-use super::php;
+use crate::php;
 
-/// Zones whose zone.tab point lies far from the country they would otherwise win for...
+/// Zones whose zone.tab point lies far from the country they would otherwise win for.
 const EXCLAVE_ZONES: [&str; 2] = ["Europe/Busingen", "Africa/Ceuta"];
 
 const EARTH_RADIUS_KM: f64 = 6371.0088;
 
-/// zone.tab as the PHP app's bundled timezonedb reports it, so both pick the same nearest zone...
+/// zone.tab as the PHP app's bundled timezonedb 2026.6 reports it, so both pick the same nearest zone.
+/// Stands in for a country-to-zone lookup, which Jiff and the framework lack (time.md); recheck the
+/// snapshot against PHP's tzdb at P7.
 static ZONES: LazyLock<Zones> =
     LazyLock::new(|| serde_json::from_str(include_str!("zones.json")).expect("the bundled zone table is valid JSON"));
 

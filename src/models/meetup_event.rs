@@ -1,4 +1,5 @@
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::numeric::Decimal;
 use laravel::time::{Timestamp, ToSpan};
 
 use crate::models::Meetup;
@@ -7,7 +8,10 @@ use crate::models::Meetup;
 pub struct MeetupEvent {
     pub id: i64,
     pub meetup_id: i64,
+    pub title: Option<String>,
     pub start: Timestamp,
+    pub end: Option<Timestamp>,
+    pub cancelled_at: Option<Timestamp>,
     pub location: Option<String>,
     pub description: Option<String>,
     pub link: Option<String>,
@@ -15,10 +19,16 @@ pub struct MeetupEvent {
     pub osm_id: Option<i64>,
     pub osm_name: Option<String>,
     pub osm_address: Option<String>,
+    pub osm_lat: Option<Decimal>,
+    pub osm_lon: Option<Decimal>,
+    /// The event's links: a list of URLs or of `{"url": ...}` objects.
+    pub links: Option<serde_json::Value>,
     /// RSVP entries; mostly lists, though some old rows hold JSON objects.
     pub attendees: Option<serde_json::Value>,
     pub might_attendees: Option<serde_json::Value>,
     pub nostr_status: Option<String>,
+    pub nostr_coordinate: Option<String>,
+    pub nostr_payload_hash: Option<String>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 

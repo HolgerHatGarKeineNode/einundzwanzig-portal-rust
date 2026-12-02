@@ -1,18 +1,28 @@
 use std::collections::HashSet;
 
 use laravel::prelude::*;
+use laravel::validation::Sometimes;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::http::handlers::has_query_param;
 use crate::http::secure_url;
 use crate::models::{City, Meetup, MeetupEvent};
-use crate::services::verein;
+use crate::php;
+use crate::verein;
+
+/// The map's switches, which PHP's `$request->has()` turns on whenever they are sent, even as `0`.
+#[laravel::query]
+pub struct MapOptions {
+    #[serde(rename = "withIntro")]
+    with_intro: Sometimes<Option<Value>>,
+    #[serde(rename = "withLogos")]
+    with_logos: Sometimes<Option<Value>>,
+}
 
 /// The meetups on the community map, shaped exactly as the PHP app's `MeetupMapController`.
-pub async fn index(request: Request) -> laravel::Result<Json<Vec<MapMeetup>>> {
-    let with_intro = has_query_param(&request, "withIntro");
-    let with_logos = has_query_param(&request, "withLogos");
+pub async fn index(Query(options): Query<MapOptions>) -> laravel::Result<Json<Vec<MapMeetup>>> {
+    let with_intro = !options.with_intro.is_missing();
+    let with_logos = !options.with_logos.is_missing();
     let gated: HashSet<i64> = verein::gated_meetup_ids().await?.into_iter().collect();
 
     // No ORDER BY, as in PHP: the map shows the rows in the order PostgreSQL returns them.
@@ -105,7 +115,7 @@ impl MapMeetup {
                 .github_data
                 .as_ref()
                 .and_then(|data| data.get(key))
-                .map_or(Value::Null, php_json)
+                .map_or(Value::Null, php::json::round_trip)
         };
         let next_event = meetup
             .meetup_events
@@ -122,8 +132,8 @@ impl MapMeetup {
             country: country.code.to_uppercase(),
             state: github("state"),
             city: city.name.clone(),
-            longitude: php_float(city.longitude),
-            latitude: php_float(city.latitude),
+            longitude: php::json::float(city.longitude),
+            latitude: php::json::float(city.latitude),
             next_event,
             intro: if with_intro { meetup.intro.clone() } else { None },
             logo,
@@ -159,24 +169,5 @@ impl NextEvent {
             might_attendees: count(&event.might_attendees),
             nostr_note: event.nostr_note().to_owned(),
         }
-    }
-}
-
-/// PHP's `json_encode` writes a float without a fractional part as an integer (`13`, not `13.0`).
-fn php_float(value: f64) -> Value {
-    if value.fract() == 0.0 && value.abs() < 1e15 {
-        Value::from(value as i64)
-    } else {
-        Value::from(value)
-    }
-}
-
-/// A decoded JSON column re-encoded the way PHP's `json_decode` + `json_encode` round trip does.
-fn php_json(value: &Value) -> Value {
-    match value {
-        Value::Number(number) if number.is_f64() => number.as_f64().map_or(Value::Null, php_float),
-        Value::Array(list) => list.iter().map(php_json).collect(),
-        Value::Object(map) => map.iter().map(|(key, value)| (key.clone(), php_json(value))).collect(),
-        other => other.clone(),
     }
 }

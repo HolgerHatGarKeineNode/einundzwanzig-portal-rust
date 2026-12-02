@@ -2,12 +2,10 @@ use std::num::NonZeroUsize;
 use std::ops::AddAssign;
 use std::thread;
 
-use laravel::config::Section;
 use laravel::console::{Console, command};
 use laravel::db;
 
-use crate::config::services::CipherSweetConfig;
-use crate::services::ciphersweet::{CipherSweet, EncryptedField};
+use crate::ciphersweet::{CipherSweet, EncryptedField};
 
 const USER_MORPH_TYPE: &str = "App\\Models\\User";
 
@@ -32,13 +30,15 @@ struct Tally {
 
 /// Decrypt every encrypted user field and compare its recomputed blind index with the stored one.
 #[command("ciphersweet:verify")]
-async fn verify(console: &mut Console, config: Section<CipherSweetConfig>) -> laravel::Result<u8> {
-    let Some(key) = config.key.as_deref() else {
-        console.error("CIPHERSWEET_KEY is not set.");
+async fn verify(console: &mut Console) -> laravel::Result<u8> {
+    let engine = match laravel::resolve::<CipherSweet>().await {
+        Ok(engine) => engine,
+        Err(error) => {
+            console.error(format!("{error}."));
 
-        return Ok(1);
+            return Ok(1);
+        }
     };
-    let engine = CipherSweet::from_key(key)?;
 
     let morph_type = USER_MORPH_TYPE;
     let users = db::query!(
@@ -106,7 +106,8 @@ async fn verify(console: &mut Console, config: Section<CipherSweetConfig>) -> la
     Ok(u8::from(!(email.is_clean() && public_key.is_clean())))
 }
 
-/// Each pair is a stored ciphertext and the blind index stored for it...
+/// Each pair is a stored ciphertext and the blind index stored for it. Every index costs a
+/// 32 MiB Argon2id hash, so the rows are split across all cores.
 fn tally<'a>(
     field: &EncryptedField,
     index: &str,

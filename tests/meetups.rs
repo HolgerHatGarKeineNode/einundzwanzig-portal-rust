@@ -1,5 +1,3 @@
-mod support;
-
 use app::models::{City, Country, Media, Meetup, MeetupEvent, User};
 use bech32::{Bech32, Hrp};
 use laravel::http::client;
@@ -37,7 +35,6 @@ async fn franken() -> laravel::Result<Meetup> {
 
 #[laravel::test]
 async fn the_map_lists_visible_meetups_in_the_php_shape(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let _http = client::fake().with("verein.einundzwanzig.space/*", 503);
     let meetup = franken().await?;
     create!(Meetup::factory() { visible_on_map: false }).await?;
@@ -108,7 +105,6 @@ async fn the_map_lists_visible_meetups_in_the_php_shape(app: Application) -> lar
 
 #[laravel::test]
 async fn presence_flags_add_the_intro_and_logo(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let _http = client::fake().with("verein.einundzwanzig.space/*", 503);
     let meetup = franken().await?;
     let logo = create!(Media::factory() { model: &meetup, file_name: "logo==.png" }).await?;
@@ -133,7 +129,6 @@ async fn another_meetup() -> laravel::Result<Meetup> {
 
 #[laravel::test]
 async fn a_meetup_with_an_association_member_has_a_room(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let year = laravel::now().format("%Y");
     let http = client::fake().with(
         &format!("verein.einundzwanzig.space/api/members/{year}"),
@@ -160,7 +155,6 @@ async fn a_meetup_with_an_association_member_has_a_room(app: Application) -> lar
 
 #[laravel::test]
 async fn an_unreachable_member_api_gates_no_meetup(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let _http = client::fake().with("verein.einundzwanzig.space/*", client::failed_connection());
     let meetup = franken().await?;
     let member = create!(User::factory() { nostr: npub(MEMBER_HEX) }).await?;

@@ -3,7 +3,9 @@ use laravel::hash::PasswordHash;
 use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
+use crate::ciphersweet::CipherSweet;
 use crate::models::{Meetup, MeetupUser};
+use crate::php;
 
 /// A row of the PHP app's `users` table, which most users fill through Nostr or LNURL login.
 #[model(morph = "App\\Models\\User")]
@@ -11,7 +13,7 @@ use crate::models::{Meetup, MeetupUser};
 pub struct User {
     pub id: i64,
     pub name: String,
-    /// A CipherSweet ciphertext, see [`crate::services::ciphersweet`].
+    /// A CipherSweet ciphertext; [`User::email_address`] decrypts it.
     #[serde(skip)]
     pub email: Option<String>,
     pub email_verified_at: Option<Timestamp>,
@@ -28,6 +30,36 @@ pub struct User {
 
     #[belongs_to_many(filter = MeetupUser::is_leader.eq(true))]
     pub led_meetups: BelongsToMany<Meetup, MeetupUser>,
+}
+
+impl User {
+    /// The plaintext of the encrypted `email` column. The key is only needed for a user who has one.
+    pub async fn email_address(&self) -> laravel::Result<Option<String>> {
+        let Some(ciphertext) = self.email.as_deref() else {
+            return Ok(None);
+        };
+
+        let ciphersweet = laravel::resolve::<CipherSweet>().await?;
+        Ok(Some(ciphersweet.field("users", "email").decrypt(ciphertext)?))
+    }
+
+    /// Jetstream's `profile_photo_url`: the uploaded photo, or an ui-avatars.com image of the initials.
+    pub async fn profile_photo_url(&self) -> laravel::Result<String> {
+        if let Some(path) = self.profile_photo_path.as_deref().filter(|path| !path.is_empty()) {
+            return laravel::storage::disk("public")?.url(path).await;
+        }
+
+        let initials: Vec<String> = self
+            .name
+            .split(' ')
+            .map(|segment| segment.chars().take(1).collect())
+            .collect();
+
+        Ok(format!(
+            "https://ui-avatars.com/api/?name={}&color=7F9CF5&background=EBF4FF",
+            php::urlencode(php::trim(&initials.join(" ")))
+        ))
+    }
 }
 
 #[factory(User)]

@@ -3,7 +3,8 @@
 //! The PHP app stores `users.email` and `users.public_key` as `nacl:` ciphertexts and keeps one
 //! blind index per field in `blind_indexes`. This module reads and writes both formats so the two
 //! apps can share the same rows. Only the blind index configuration the PHP app uses is supported:
-//! 256 bits, slow hash, no transformations.
+//! 256 bits, slow hash, no transformations. The framework's encryption (encryption.md) is
+//! AES-256 with its own envelope, so it cannot read these columns.
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use base64::Engine;
@@ -14,8 +15,12 @@ use chacha20poly1305::aead::{Aead, Payload};
 use chacha20poly1305::{KeyInit, XChaCha20Poly1305, XNonce};
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
+use laravel::config::Section;
+use laravel::container::singleton;
 use sha2::{Sha256, Sha384};
 use zeroize::{Zeroize, Zeroizing};
+
+use crate::config::services::CipherSweetConfig;
 
 const MAGIC_HEADER: &str = "nacl:";
 const NONCE_SIZE: usize = 24;
@@ -24,7 +29,7 @@ const KEY_SIZE: usize = 32;
 const DS_BIDX: [u8; 32] = [0x7E; 32];
 const DS_FENC: [u8; 32] = [0xB4; 32];
 
-// ModernCrypto takes these from sodium_compat's constants, not ext-sodium's (2 ops, 64 MiB)...
+// ModernCrypto takes these from sodium_compat's constants, not ext-sodium's (2 ops, 64 MiB).
 const PWHASH_OPSLIMIT: u32 = 4;
 const PWHASH_MEMLIMIT_KIB: u32 = 33_554_432 / 1024;
 
@@ -59,6 +64,17 @@ pub enum CipherSweetError {
 /// The root key, from which every field and blind index key is derived.
 pub struct CipherSweet {
     root_key: Zeroizing<[u8; KEY_SIZE]>,
+}
+
+/// Only what reads or writes an encrypted column needs the key, so a missing key fails there.
+#[singleton]
+async fn ciphersweet(config: Section<CipherSweetConfig>) -> laravel::Result<CipherSweet> {
+    let key = config
+        .key
+        .as_deref()
+        .ok_or_else(|| laravel::Error::msg("CIPHERSWEET_KEY is not set"))?;
+
+    Ok(CipherSweet::from_key(key)?)
 }
 
 impl CipherSweet {

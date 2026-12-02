@@ -3,8 +3,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use super::calendar::City;
-use super::php;
-use crate::support::ascii;
+use crate::php::{self, ascii};
 
 const STATIC_TOPICS: [&str; 2] = ["bitcoin", "meetup"];
 
@@ -13,7 +12,7 @@ static SEPARATORS: LazyLock<Regex> =
 
 /// The `t` tags for a city: the static topics, then city, region, `<region>-<country>`, region code and country code.
 ///
-/// Every part appears normalised and, when it differs, ASCII-folded; duplicates keep their first position...
+/// Every part appears normalised and, when it differs, ASCII-folded; duplicates keep their first position.
 pub fn topic_tags(city: &City) -> Vec<String> {
     let region_code = city.region.as_ref().and_then(|region| non_empty(&region.code));
     let country_code = non_empty(&city.country.code);

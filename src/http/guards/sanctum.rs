@@ -6,7 +6,8 @@ use laravel::prelude::*;
 use crate::models::{PersonalAccessToken, Tokenable, User};
 
 /// Laravel Sanctum's bearer guard (v4) over the PHP app's `personal_access_tokens`, so tokens
-/// issued there keep working here.
+/// issued there keep working here. The framework ships no token package, only the custom
+/// `RequestGuard` this implements (authentication.md, "Stateless authentication").
 #[singleton]
 pub struct SanctumTokens;
 

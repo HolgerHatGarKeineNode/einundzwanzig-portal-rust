@@ -1,55 +1,12 @@
 use std::collections::HashMap;
 
 use laravel::console::{Console, command};
-use laravel::db;
+use laravel::numeric::Decimal;
+use laravel::prelude::*;
+use laravel::time::Timestamp;
 
-use crate::support::nostr::Payload;
-use crate::support::nostr::calendar::{self, City, Country, Meetup, MeetupEvent, Region, UnsupportedLink};
-
-#[derive(db::FromRow)]
-struct MeetupRow {
-    id: i64,
-    name: String,
-    intro: Option<String>,
-    webpage: Option<String>,
-    telegram_link: Option<String>,
-    twitter_username: Option<String>,
-    nostr: Option<String>,
-    nostr_coordinate: Option<String>,
-    nostr_payload_hash: Option<String>,
-    city_name: String,
-    latitude: f64,
-    longitude: f64,
-    region_name: Option<String>,
-    region_code: Option<String>,
-    country_name: String,
-    country_code: String,
-}
-
-#[derive(db::FromRow)]
-struct EventRow {
-    id: i64,
-    meetup_id: i64,
-    title: Option<String>,
-    description: Option<String>,
-    start: i64,
-    end: Option<i64>,
-    is_cancelled: bool,
-    location: Option<String>,
-    osm_name: Option<String>,
-    osm_lat: Option<f64>,
-    osm_lon: Option<f64>,
-    links: Option<String>,
-    link: Option<String>,
-    nostr_coordinate: String,
-    nostr_payload_hash: Option<String>,
-}
-
-#[derive(db::FromRow)]
-struct EventCoordinate {
-    meetup_id: i64,
-    nostr_coordinate: String,
-}
+use crate::models::{City, Meetup, MeetupEvent};
+use crate::nostr::{Payload, calendar};
 
 #[derive(Default)]
 struct Tally {
@@ -63,66 +20,48 @@ struct Tally {
 /// Rebuild the NIP-52 payload of every published meetup and meetup event and compare its fingerprint with the stored one.
 #[command("nostr:verify-fingerprints")]
 async fn verify(console: &mut Console) -> laravel::Result<u8> {
-    let meetup_rows = db::query!(
-        "SELECT m.id, m.name, m.intro, m.webpage, m.telegram_link, m.twitter_username, m.nostr,
-            m.nostr_coordinate, m.nostr_payload_hash,
-            c.name AS city_name, c.latitude, c.longitude,
-            r.name AS region_name, r.code AS region_code,
-            co.name AS country_name, co.code AS country_code
-        FROM meetups m
-        JOIN cities c ON c.id = m.city_id
-        JOIN countries co ON co.id = c.country_id
-        LEFT JOIN regions r ON r.id = c.region_id
-        ORDER BY m.id"
-    )
-    .select_as::<MeetupRow>()
-    .await?;
-    let event_rows = db::query!(
-        "SELECT id, meetup_id, title, description,
-            EXTRACT(EPOCH FROM start)::bigint AS start, EXTRACT(EPOCH FROM \"end\")::bigint AS \"end\",
-            cancelled_at IS NOT NULL AS is_cancelled, location, osm_name,
-            osm_lat::float8 AS osm_lat, osm_lon::float8 AS osm_lon, links::text AS links, link,
-            nostr_coordinate, nostr_payload_hash
-        FROM meetup_events
-        WHERE nostr_coordinate IS NOT NULL
-        ORDER BY id"
-    )
-    .select_as::<EventRow>()
-    .await?;
-    let coordinates = db::query!(
-        "SELECT meetup_id, nostr_coordinate FROM meetup_events
-        WHERE nostr_coordinate IS NOT NULL
-        ORDER BY meetup_id, start, id"
-    )
-    .select_as::<EventCoordinate>()
-    .await?;
+    let meetups = Meetup::query()
+        .with(Meetup::city.with((City::country, City::region)))
+        .order_by(Meetup::id)
+        .get()
+        .await?;
+    let events = MeetupEvent::query()
+        .filter(MeetupEvent::nostr_coordinate.is_not_null())
+        .order_by(MeetupEvent::id)
+        .get()
+        .await?;
 
-    let mut event_coordinates: HashMap<i64, Vec<String>> = HashMap::new();
-    for coordinate in coordinates {
-        event_coordinates
-            .entry(coordinate.meetup_id)
-            .or_default()
-            .push(coordinate.nostr_coordinate);
-    }
-
-    let meetups: HashMap<i64, Meetup> = meetup_rows.iter().map(|row| (row.id, meetup(row))).collect();
+    let calendar_meetups: HashMap<i64, calendar::Meetup> = meetups
+        .iter()
+        .map(|meetup| (meetup.id, calendar_meetup(meetup)))
+        .collect();
+    let event_coordinates = event_coordinates(&events);
 
     let mut meetup_tally = Tally::default();
-    for row in meetup_rows.iter().filter(|row| row.nostr_coordinate.is_some()) {
-        let coordinates = event_coordinates.get(&row.id).map_or(&[][..], Vec::as_slice);
-        let payload = calendar::meetup_payload(&meetups[&row.id], coordinates);
-        let fingerprint = meetup_tally.record(row.id, Ok(payload), row.nostr_payload_hash.as_deref());
-        console.verbose(format!("meetups {} {fingerprint}", row.id));
+    for meetup in meetups.iter().filter(|meetup| meetup.nostr_coordinate.is_some()) {
+        let coordinates = event_coordinates.get(&meetup.id).map_or(&[][..], Vec::as_slice);
+        let payload = calendar::meetup_payload(&calendar_meetups[&meetup.id], coordinates);
+        let fingerprint = meetup_tally.record(meetup.id, Some(payload), meetup.nostr_payload_hash.as_deref());
+        console.verbose(format!("meetups {} {fingerprint}", meetup.id));
     }
 
     let mut event_tally = Tally::default();
-    for row in &event_rows {
-        let payload = meetup_event(row).map(|event| {
-            let pubkey = row.nostr_coordinate.split(':').nth(1).unwrap_or_default();
-            calendar::meetup_event_payload(&event, &meetups[&row.meetup_id], pubkey)
+    for event in &events {
+        let payload = calendar_meetups.get(&event.meetup_id).and_then(|meetup| {
+            let pubkey = event
+                .nostr_coordinate
+                .as_deref()
+                .and_then(|coordinate| coordinate.split(':').nth(1));
+            let calendar_event = calendar_event(event).ok()?;
+
+            Some(calendar::meetup_event_payload(
+                &calendar_event,
+                meetup,
+                pubkey.unwrap_or_default(),
+            ))
         });
-        let fingerprint = event_tally.record(row.id, payload, row.nostr_payload_hash.as_deref());
-        console.verbose(format!("meetup_events {} {fingerprint}", row.id));
+        let fingerprint = event_tally.record(event.id, payload, event.nostr_payload_hash.as_deref());
+        console.verbose(format!("meetup_events {} {fingerprint}", event.id));
     }
 
     let tallies = [("meetups", &meetup_tally), ("meetup_events", &event_tally)];
@@ -153,60 +92,81 @@ async fn verify(console: &mut Console) -> laravel::Result<u8> {
     Ok(u8::from(!(meetup_tally.is_clean() && event_tally.is_clean())))
 }
 
-fn meetup(row: &MeetupRow) -> Meetup {
-    let region = row
-        .region_name
-        .clone()
-        .zip(row.region_code.clone())
-        .map(|(name, code)| Region { name, code });
+/// The published event coordinates of each meetup, ordered by start as the PHP app lists them.
+fn event_coordinates(events: &[MeetupEvent]) -> HashMap<i64, Vec<String>> {
+    let mut by_meetup: HashMap<i64, Vec<&MeetupEvent>> = HashMap::new();
+    for event in events {
+        by_meetup.entry(event.meetup_id).or_default().push(event);
+    }
 
-    Meetup {
-        id: row.id,
-        name: row.name.clone(),
-        intro: row.intro.clone(),
-        webpage: row.webpage.clone(),
-        telegram_link: row.telegram_link.clone(),
-        twitter_username: row.twitter_username.clone(),
-        nostr: row.nostr.clone(),
-        city: City {
-            name: row.city_name.clone(),
-            latitude: row.latitude,
-            longitude: row.longitude,
+    by_meetup
+        .into_iter()
+        .map(|(meetup_id, mut events)| {
+            events.sort_by_key(|event| (event.start, event.id));
+            let coordinates = events
+                .iter()
+                .filter_map(|event| event.nostr_coordinate.clone())
+                .collect();
+            (meetup_id, coordinates)
+        })
+        .collect()
+}
+
+fn calendar_meetup(meetup: &Meetup) -> calendar::Meetup {
+    let city = &*meetup.city;
+    let region = (*city.region).as_ref().map(|region| calendar::Region {
+        name: region.name.clone(),
+        code: region.code.clone(),
+    });
+
+    calendar::Meetup {
+        id: meetup.id,
+        name: meetup.name.clone(),
+        intro: meetup.intro.clone(),
+        webpage: meetup.webpage.clone(),
+        telegram_link: meetup.telegram_link.clone(),
+        twitter_username: meetup.twitter_username.clone(),
+        nostr: meetup.nostr.clone(),
+        city: calendar::City {
+            name: city.name.clone(),
+            latitude: city.latitude,
+            longitude: city.longitude,
             region,
-            country: Country {
-                name: row.country_name.clone(),
-                code: row.country_code.clone(),
+            country: calendar::Country {
+                name: city.country.name.clone(),
+                code: city.country.code.clone(),
             },
         },
     }
 }
 
-fn meetup_event(row: &EventRow) -> Result<MeetupEvent, UnsupportedLink> {
-    let links = row
-        .links
-        .as_deref()
-        .map(serde_json::from_str)
-        .transpose()
-        .map_err(|_| UnsupportedLink("document that does not parse"))?;
-    Ok(MeetupEvent {
-        id: row.id,
-        title: row.title.clone(),
-        description: row.description.clone(),
-        start: row.start,
-        end: row.end,
-        is_cancelled: row.is_cancelled,
-        location: row.location.clone(),
-        osm_name: row.osm_name.clone(),
-        osm_position: row.osm_lat.zip(row.osm_lon),
-        links: calendar::link_urls(links.as_ref(), row.link.as_deref())?,
+fn calendar_event(event: &MeetupEvent) -> Result<calendar::MeetupEvent, calendar::UnsupportedLink> {
+    let position = |degrees: &Option<Decimal>| degrees.as_ref().and_then(Decimal::to_f64);
+
+    Ok(calendar::MeetupEvent {
+        id: event.id,
+        title: event.title.clone(),
+        description: event.description.clone(),
+        start: unix_seconds(event.start),
+        end: event.end.map(unix_seconds),
+        is_cancelled: event.cancelled_at.is_some(),
+        location: event.location.clone(),
+        osm_name: event.osm_name.clone(),
+        osm_position: position(&event.osm_lat).zip(position(&event.osm_lon)),
+        links: calendar::link_urls(event.links.as_ref(), event.link.as_deref())?,
     })
 }
 
+/// Carbon's `timestamp`, which floors; Jiff's `as_second` truncates toward zero instead.
+fn unix_seconds(at: Timestamp) -> i64 {
+    at.as_microsecond().div_euclid(1_000_000)
+}
+
 impl Tally {
-    /// Count one record and return its recomputed fingerprint, or `unsupported`.
-    fn record(&mut self, id: i64, payload: Result<Payload, UnsupportedLink>, stored: Option<&str>) -> String {
+    /// Count one record and return its recomputed fingerprint, or `unsupported` when it cannot be rebuilt.
+    fn record(&mut self, id: i64, payload: Option<Payload>, stored: Option<&str>) -> String {
         self.checked += 1;
-        let Ok(payload) = payload else {
+        let Some(payload) = payload else {
             self.unsupported.push(id);
             return "unsupported".to_owned();
         };

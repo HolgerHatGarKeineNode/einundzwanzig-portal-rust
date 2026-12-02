@@ -7,9 +7,9 @@ static REPLACEMENTS: LazyLock<Replacements> = LazyLock::new(Replacements::load);
 
 /// PHP's `Str::ascii($value)`: voku/portable-ascii with its default `en` language.
 ///
-/// The framework's `Str::ascii` uses `deunicode`, which transliterates differently
-/// (`東京` becomes `Dong Jing` there and disappears here), so values published by the
-/// PHP app can only be reproduced with the PHP replacement table...
+/// Stands in for the framework's `Str::ascii` (strings.md), which uses `deunicode` and
+/// transliterates differently: `東京` becomes `Dong Jing` there and disappears here. Values the
+/// PHP app published can only be reproduced with the PHP replacement table.
 pub fn fold(value: &str) -> String {
     if value.bytes().all(is_printable) {
         return value.to_owned();
@@ -53,7 +53,7 @@ impl Replacements {
         replacements
     }
 
-    /// PHP's `strtr($value, $map)`: the longest key wins at each position, and replaced text is never rescanned...
+    /// PHP's `strtr($value, $map)`: the longest key wins at each position, and replaced text is never rescanned.
     fn apply(&self, value: &str) -> String {
         let mut result = String::with_capacity(value.len());
         let mut rest = value;

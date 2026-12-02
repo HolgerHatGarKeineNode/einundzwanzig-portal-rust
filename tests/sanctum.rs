@@ -1,5 +1,3 @@
-mod support;
-
 use app::models::{PersonalAccessToken, User};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
@@ -15,7 +13,6 @@ async fn token_for(user: &User, secret: &str) -> laravel::Result<PersonalAccessT
 
 #[laravel::test]
 async fn a_sanctum_token_authenticates_its_user(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let user = create!(User::factory() { name: "Satoshi Nakamoto", is_lecturer: true }).await?;
     let token = token_for(&user, "s3cret").await?;
 
@@ -42,7 +39,6 @@ async fn a_sanctum_token_authenticates_its_user(app: Application) -> laravel::Re
 
 #[laravel::test]
 async fn a_token_without_its_id_is_found_by_hash(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let user = User::factory().create().await?;
     token_for(&user, "s3cret").await?;
 
@@ -57,7 +53,6 @@ async fn a_token_without_its_id_is_found_by_hash(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn a_wrong_secret_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let token = token_for(&User::factory().create().await?, "s3cret").await?;
 
     app.get("/api/user")
@@ -70,7 +65,6 @@ async fn a_wrong_secret_is_rejected(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn another_tokens_id_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let user = User::factory().create().await?;
     let first = token_for(&user, "first").await?;
     token_for(&user, "second").await?;
@@ -85,7 +79,6 @@ async fn another_tokens_id_is_rejected(app: Application) -> laravel::Result<()> 
 
 #[laravel::test]
 async fn an_expired_token_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let mut token = token_for(&User::factory().create().await?, "s3cret").await?;
     update!(token {
         expires_at: laravel::now().minus(1.minute())
@@ -105,7 +98,6 @@ async fn an_expired_token_is_rejected(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn a_token_that_has_not_expired_yet_is_accepted(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let mut token = token_for(&User::factory().create().await?, "s3cret").await?;
     update!(token {
         expires_at: laravel::now().plus(1.minute())
@@ -122,7 +114,6 @@ async fn a_token_that_has_not_expired_yet_is_accepted(app: Application) -> larav
 
 #[laravel::test]
 async fn a_token_whose_user_is_gone_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let user = User::factory().create().await?;
     let token = token_for(&user, "s3cret").await?;
     user.delete().await?;
@@ -139,7 +130,6 @@ async fn a_token_whose_user_is_gone_is_rejected(app: Application) -> laravel::Re
 /// signed id is no id at all, although Rust's integer parsing would accept it.
 #[laravel::test]
 async fn a_token_with_a_signed_id_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let token = token_for(&User::factory().create().await?, "s3cret").await?;
 
     app.get("/api/user")
@@ -153,7 +143,6 @@ async fn a_token_with_a_signed_id_is_rejected(app: Application) -> laravel::Resu
 /// PHP's `empty("0")` is true, so Sanctum rejects a token whose secret is `0`.
 #[laravel::test]
 async fn a_secret_of_zero_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let token = token_for(&User::factory().create().await?, "0").await?;
 
     app.get("/api/user")
@@ -166,8 +155,6 @@ async fn a_secret_of_zero_is_rejected(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn a_request_without_a_token_is_rejected(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
-
     app.get("/api/user")
         .await
         .assert_unauthorized()

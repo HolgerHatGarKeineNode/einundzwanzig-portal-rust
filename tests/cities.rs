@@ -1,12 +1,9 @@
-mod support;
-
 use app::models::{City, Country};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn the_city_picker_searches_by_name(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let germany = create!(Country::factory() { name: "Germany", code: "de" }).await?;
     let husum = create!(City::factory() { country: &germany, name: "Husum" }).await?;
     create!(City::factory() { country: &germany, name: "Berlin" }).await?;
@@ -26,7 +23,6 @@ async fn the_city_picker_searches_by_name(app: Application) -> laravel::Result<(
 
 #[laravel::test]
 async fn selected_cities_come_with_details_and_without_a_limit(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     let germany = create!(Country::factory() { name: "Germany", code: "de" }).await?;
     let berlin = create!(City::factory() { country: &germany, name: "Berlin" }).await?;
     create!(City::factory() { country: &germany, name: "Husum" }).await?;
@@ -48,7 +44,6 @@ async fn selected_cities_come_with_details_and_without_a_limit(app: Application)
 
 #[laravel::test]
 async fn a_selection_without_numeric_ids_matches_nothing(app: Application) -> laravel::Result<()> {
-    support::create_php_tables().await?;
     City::factory().create().await?;
 
     app.get("/api/cities?selected=abc")

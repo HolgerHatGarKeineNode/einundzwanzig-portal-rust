@@ -1,0 +1,119 @@
+# Custom code that stands in for a PHP package or framework feature laravel-rust does not offer.
+#
+# One [[bridge]] per piece. P10's upstream-harvest tool reads this file: for every entry it
+# rechecks `docs_checked` in a newer laravel-rust release and reports bridges whose
+# `delete_when` condition may now hold.
+#
+# Fields:
+#   id            stable key
+#   paths         files of the bridge, relative to the repository root
+#   replaces      the PHP package, class or function the bridge reproduces
+#   gap           what the framework lacks, as `docs_checked` states it
+#   docs_checked  framework docs pages read, with the version they belong to
+#   delete_when   the condition under which the bridge can go
+
+framework = "laravel-rust 0.1.3"
+checked_on = "2026-12-02"
+
+[[bridge]]
+id = "ciphersweet"
+paths = ["src/ciphersweet.rs", "src/console/ciphersweet.rs"]
+replaces = "spatie/laravel-ciphersweet ^1.7 over paragonie/ciphersweet v4 (ModernCrypto backend): users.email and users.public_key ciphertexts and their blind_indexes rows"
+gap = "laravel::crypt and Encrypted<T> use AES-256 with the framework's own envelope and offer no blind index"
+docs_checked = ["docs/encryption.md"]
+delete_when = "The PHP app no longer reads or writes users.email/public_key, and both columns are re-encrypted with Encrypted<T> plus a hash column for lookups (not before the P7 cutover)."
+
+[[bridge]]
+id = "sanctum-guard"
+paths = ["src/http/guards/sanctum.rs", "src/models/personal_access_token.rs"]
+replaces = "laravel/sanctum ^4.0 bearer guard (Guard::__invoke, PersonalAccessToken::findToken)"
+gap = "No token package; only the session guard and custom RequestGuard implementations"
+docs_checked = ["docs/authentication.md#request-guards"]
+delete_when = "laravel-rust ships a Sanctum-compatible personal access token guard, or every PHP-issued token has been reissued by the Rust app."
+
+[[bridge]]
+id = "passport-guard"
+paths = ["src/http/guards/passport.rs", "src/models/passport_client.rs", "src/models/passport_token.rs"]
+replaces = "laravel/passport ^13.7 api guard (TokenGuard::authenticateViaBearerToken, league/oauth2-server BearerTokenValidator)"
+gap = "No JWT or OAuth server; only the session guard and custom RequestGuard implementations"
+docs_checked = ["docs/authentication.md#request-guards"]
+delete_when = "/mcp and /oauth/* stay on PHP for good (P6 decision), or laravel-rust ships an OAuth server that reads Passport's tables and keys."
+
+[[bridge]]
+id = "php-str-ascii"
+paths = ["src/php/ascii.rs", "src/php/ascii_map.json"]
+replaces = "Illuminate\\Support\\Str::ascii (voku/portable-ascii, language en)"
+gap = "str .ascii() transliterates with deunicode, which differs from PHP (Str::ascii('東京') is '' in PHP, 'Dong Jing' in Rust)"
+docs_checked = ["docs/strings.md"]
+delete_when = "No stored Nostr payload hash or other persisted value depends on PHP's transliteration, i.e. after the cutover and one republish of the calendar from Rust."
+
+[[bridge]]
+id = "php-json-encode"
+paths = ["src/php/json.rs"]
+replaces = "json_encode with JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE, and PHP's float-to-integer output in API responses"
+gap = "Json<T> serializes with serde_json, which leaves U+2028/U+2029 unescaped and writes 13.0 for a float"
+docs_checked = ["docs/responses.md"]
+delete_when = "No stored hash is computed over PHP's JSON and API clients accept serde_json's float form."
+
+[[bridge]]
+id = "php-builtins"
+paths = ["src/php/mod.rs"]
+replaces = "PHP trim(), truthiness/empty(), (int) cast of is_numeric strings, urlencode()"
+gap = "Rust's str::trim strips Unicode whitespace; the framework has no PHP-compatible helpers"
+docs_checked = ["docs/strings.md"]
+delete_when = "Together with the last bridge that calls it."
+
+[[bridge]]
+id = "nostr-geohash"
+paths = ["src/nostr/geohash.rs"]
+replaces = "App\\Support\\GeoHash::encode (the NIP-52 g tag)"
+gap = "geometry/geography columns need PostGIS; no geohash helper"
+docs_checked = ["docs/schema.md"]
+delete_when = "laravel-rust offers a geohash helper with PHP's precision and bit order."
+
+[[bridge]]
+id = "nostr-timezone"
+paths = ["src/nostr/timezone.rs", "src/nostr/zones.json"]
+replaces = "PHP's DateTimeZone::listIdentifiers(PER_COUNTRY) and getLocation() over its bundled timezonedb 2026.6"
+gap = "Jiff ships the IANA database but no country-to-zone map or zone.tab locations"
+docs_checked = ["docs/time.md#timezones"]
+delete_when = "Jiff or the framework exposes zone.tab; recheck the snapshot against PHP's tzdb at P7 either way."
+
+[[bridge]]
+id = "secure-url"
+paths = ["src/http/mod.rs"]
+replaces = "URL::forceScheme('https') in the PHP app's AppServiceProvider"
+gap = "url::to uses the request's scheme; there is no forced scheme"
+docs_checked = ["docs/urls.md", "docs/middleware.md#trusting-proxies"]
+delete_when = "P2 configures trusted proxies so requests behind nginx arrive as https."
+
+[[bridge]]
+id = "medialibrary"
+paths = ["src/models/media.rs"]
+replaces = "spatie/laravel-medialibrary ^11.13 (media table, getFirstMediaUrl)"
+gap = "Storage disks exist, but no media library over polymorphic media rows"
+docs_checked = ["docs/filesystem.md"]
+delete_when = "laravel-rust ships a media library that reads Spatie's table and file layout, or media moves to a Rust-owned schema after cutover."
+
+[[bridge]]
+id = "jetstream-profile-photo"
+paths = ["src/models/user.rs"]
+replaces = "Laravel Jetstream HasProfilePhoto::profilePhotoUrl (User::profile_photo_url)"
+gap = "No starter-kit profile photo helper"
+docs_checked = ["docs/filesystem.md"]
+delete_when = "The avatar is redesigned in the Rust frontend and /api/user no longer has to match PHP."
+
+[[bridge]]
+id = "interim-schema-migrations"
+paths = [
+    "database/migrations/2026_12_02_000000_create_places_tables.rs",
+    "database/migrations/2026_12_02_000001_create_meetups_tables.rs",
+    "database/migrations/2026_12_02_000002_create_media_table.rs",
+    "database/migrations/2026_12_02_000003_create_personal_access_tokens_table.rs",
+    "database/migrations/2026_12_02_000004_create_oauth_tables.rs",
+    "database/migrations/2026_12_02_000005_create_blind_indexes_table.rs",
+]
+replaces = "The PHP app's migrations for the tables the Rust app reads (copied from the live schema, checked against parity_base)"
+gap = "None; these use the schema builder. They are interim because the plan takes the whole schema as a schema:dump baseline."
+docs_checked = ["docs/migrations.md", "docs/schema.md"]
+delete_when = "P2 lands the database/schema baseline; delete them together with the skeleton migrations."

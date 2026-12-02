@@ -1,23 +1,38 @@
 use laravel::prelude::*;
+use laravel::validation::Sometimes;
 use serde::Serialize;
+use serde_json::Value;
 
-use crate::http::handlers::{has_query_param, query_pairs};
 use crate::http::secure_url;
 use crate::models::City;
+use crate::php;
+
+/// The query of `CityController::index`, read as PHP reads it: a blank `withDetails` or
+/// `selected` still counts as sent, and `selected` may be one id or a list.
+#[laravel::query]
+pub struct CityFilters {
+    search: Option<String>,
+    #[serde(rename = "withDetails")]
+    with_details: Sometimes<Option<Value>>,
+    selected: Sometimes<Option<Value>>,
+}
 
 /// The city picker's options, shaped exactly as the PHP app's `CityController::index`.
-pub async fn index(request: Request) -> laravel::Result<Json<Vec<CityOption>>> {
-    let params = CityParams::from(&request);
-    let limited = params.selected.is_none() && !params.with_details;
+pub async fn index(Query(filters): Query<CityFilters>) -> laravel::Result<Json<Vec<CityOption>>> {
+    let with_details = !filters.with_details.is_missing();
+    // PHP's truthiness: a blank search and "0" both mean no search.
+    let search = filters.search.filter(|search| search != "0");
+    let selected = filters.selected.present().map(numeric_ids);
+    let limited = selected.is_none() && !with_details;
 
     let cities = City::query()
         .with(City::country)
         .order_by(City::name)
         // PHP's `whereLike` doesn't escape `%` or `_` in the search either.
-        .when_some(params.search, |query, search| {
+        .when_some(search, |query, search| {
             query.filter(City::name.like(format!("%{search}%")))
         })
-        .when_some(params.selected, |query, ids| query.filter(City::id.is_in(ids)))
+        .when_some(selected, |query, ids| query.filter(City::id.is_in(ids)))
         .when(limited, |query| query.limit(10))
         .get()
         .await?;
@@ -25,65 +40,25 @@ pub async fn index(request: Request) -> laravel::Result<Json<Vec<CityOption>>> {
     Ok(Json(
         cities
             .into_iter()
-            .map(|city| CityOption::new(city, params.with_details))
+            .map(|city| CityOption::new(city, with_details))
             .collect(),
     ))
 }
 
-struct CityParams {
-    with_details: bool,
-    search: Option<String>,
-    selected: Option<Vec<i64>>,
-}
+/// `FiltersNumericIds::numericIds`: the values of `selected` that PHP's `is_numeric` accepts, cast with `(int)`.
+fn numeric_ids(selected: &Option<Value>) -> Vec<i64> {
+    let values: Vec<&Value> = match selected {
+        None => Vec::new(),
+        Some(Value::Array(values)) => values.iter().collect(),
+        Some(Value::Object(values)) => values.values().collect(),
+        Some(value) => vec![value],
+    };
 
-impl From<&Request> for CityParams {
-    fn from(request: &Request) -> Self {
-        let pairs = query_pairs(request);
-        let selected_list = values(&pairs, "selected[");
-        let selected_plain = values(&pairs, "selected");
-        let has_selected = !selected_list.is_empty() || !selected_plain.is_empty();
-        let selected = if selected_list.is_empty() {
-            selected_plain.last().copied().into_iter().collect()
-        } else {
-            selected_list
-        };
-
-        Self {
-            with_details: has_query_param(request, "withDetails"),
-            // PHP's truthiness: a blank search and "0" both mean no search.
-            search: values(&pairs, "search")
-                .last()
-                .filter(|search| !search.is_empty() && **search != "0")
-                .map(|search| search.to_string()),
-            selected: has_selected.then(|| selected.into_iter().filter_map(php_int).collect()),
-        }
-    }
-}
-
-/// The trimmed values of `name`, or of every `name[...]` key when `name` ends in `[`.
-fn values<'a>(pairs: &'a [(String, String)], name: &str) -> Vec<&'a str> {
-    pairs
-        .iter()
-        .filter(|(key, _)| {
-            if name.ends_with('[') {
-                key.starts_with(name)
-            } else {
-                key == name
-            }
-        })
-        .map(|(_, value)| value.trim())
+    values
+        .into_iter()
+        .filter_map(Value::as_str)
+        .filter_map(php::int)
         .collect()
-}
-
-/// `(int) $id` for the values PHP's `is_numeric` accepts; anything else is dropped.
-fn php_int(value: &str) -> Option<i64> {
-    value.parse::<i64>().ok().or_else(|| {
-        value
-            .parse::<f64>()
-            .ok()
-            .filter(|number| number.is_finite())
-            .map(|number| number as i64)
-    })
 }
 
 #[derive(Serialize)]

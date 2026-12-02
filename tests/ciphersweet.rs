@@ -1,4 +1,4 @@
-use app::services::ciphersweet::{CipherSweet, CipherSweetError, EncryptedField};
+use app::ciphersweet::{CipherSweet, CipherSweetError, EncryptedField};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE;
 use serde::Deserialize;

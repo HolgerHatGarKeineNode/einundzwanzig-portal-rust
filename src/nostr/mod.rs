@@ -1,10 +1,14 @@
+//! The NIP-52 calendar the PHP app publishes to Nostr, rebuilt byte for byte so both apps agree on
+//! every stored `nostr_payload_hash`.
+
 pub mod calendar;
 pub mod geohash;
-mod php;
 pub mod timezone;
 pub mod topics;
 
 use sha2::{Digest, Sha256};
+
+use crate::php;
 
 /// The part of a Nostr event a reader sees: kind, tags and content, without clock, key or signature.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,25 +26,7 @@ impl Payload {
 
     /// `[kind, tags, content]` exactly as PHP's `NostrPayloadFingerprint` encodes it.
     pub fn to_json(&self) -> String {
-        let mut json = format!("[{},[", self.kind);
-        for (index, tag) in self.tags.iter().enumerate() {
-            if index > 0 {
-                json.push(',');
-            }
-            json.push('[');
-            for (index, value) in tag.iter().enumerate() {
-                if index > 0 {
-                    json.push(',');
-                }
-                php::push_json_string(&mut json, value);
-            }
-            json.push(']');
-        }
-        json.push_str("],");
-        php::push_json_string(&mut json, &self.content);
-        json.push(']');
-
-        json
+        php::json::encode(&(self.kind, &self.tags, &self.content))
     }
 
     fn tag(&mut self, values: &[&str]) {

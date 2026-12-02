@@ -1,7 +1,11 @@
-use app::services::passport::{PassportTokens, Rejection};
+use app::http::guards::{AccessToken, PassportTokens, Rejection};
+use app::models::{PassportClient, PassportToken, User};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use laravel::db;
+use laravel::auth::RequestGuard;
+use laravel::http::Request;
+use laravel::model::{create, update};
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde::Deserialize;
@@ -34,47 +38,63 @@ fn while_valid(fixture: &Fixture) -> Timestamp {
     at(fixture.issued_at + 3600.0)
 }
 
-/// The two Passport tables as the PHP schema defines them; the Rust app has no migration for them yet...
-async fn store_token(fixture: &Fixture, token_revoked: bool, client_revoked: bool) -> laravel::Result<()> {
-    db::query!(
-        "CREATE TABLE oauth_clients (
-            id uuid PRIMARY KEY, owner_type varchar(255), owner_id bigint, name varchar(255) NOT NULL,
-            secret varchar(255), provider varchar(255), redirect_uris text NOT NULL, grant_types text NOT NULL,
-            revoked boolean NOT NULL, created_at timestamp(0), updated_at timestamp(0)
-        );
-        CREATE TABLE oauth_access_tokens (
-            id char(80) PRIMARY KEY, user_id bigint, client_id uuid NOT NULL, name varchar(255), scopes text,
-            revoked boolean NOT NULL, created_at timestamp(0), updated_at timestamp(0), expires_at timestamp(0)
-        );"
+fn app_with_public_key(public_key: &str) -> Application {
+    app::testing::configure()
+        .with_env("PASSPORT_PUBLIC_KEY", public_key)
+        .create()
+}
+
+fn app_with_the_fixture_key() -> Application {
+    app_with_public_key(&fixture().public_key)
+}
+
+fn app_with_a_broken_key() -> Application {
+    app_with_public_key("not a key")
+}
+
+fn bearer_request(token: &str) -> Request {
+    Request::from_http(
+        laravel::axum::extract::Request::builder()
+            .header("authorization", format!("Bearer {token}"))
+            .body(laravel::axum::body::Body::empty())
+            .unwrap(),
     )
-    .unprepared()
+}
+
+/// The fixture's client and token record, as the PHP app stored them when it minted the token.
+async fn store_token(fixture: &Fixture, token_revoked: bool, client_revoked: bool) -> laravel::Result<PassportClient> {
+    let client = create!(PassportClient::factory() {
+        id: Uuid::parse_str(&fixture.client_id).unwrap(),
+        revoked: client_revoked,
+    })
+    .await?;
+    create!(PassportToken::factory() {
+        id: fixture.token_id.clone(),
+        user_id: 1,
+        client_id: client.id,
+        scopes: "[\"mcp:use\"]",
+        revoked: token_revoked,
+    })
     .await?;
 
-    let (client_id, token_id) = (&fixture.client_id, &fixture.token_id);
-    db::query!(
-        "INSERT INTO oauth_clients (id, name, provider, redirect_uris, grant_types, revoked)
-        VALUES (CAST({client_id} AS uuid), 'spike personal', 'users', '[]', '[\"personal_access\"]', {client_revoked})"
-    )
-    .insert()
-    .await?;
-    db::query!(
-        "INSERT INTO oauth_access_tokens (id, user_id, client_id, name, scopes, revoked)
-        VALUES ({token_id}, 1, CAST({client_id} AS uuid), 'spike', '[\"mcp:use\"]', {token_revoked})"
-    )
-    .insert()
-    .await?;
+    Ok(client)
+}
 
-    Ok(())
+/// The fixture token names user 1 as its subject.
+async fn token_holder() -> laravel::Result<User> {
+    create!(User::factory() { id: 1 }).await
 }
 
 #[laravel::test]
 async fn passport_accepts_a_php_minted_token(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     store_token(&fixture, false, false).await?;
+    token_holder().await?;
     app.travel_to(while_valid(&fixture));
 
-    let token = tokens(&fixture).validate(&fixture.token).await?.unwrap();
+    let (user, token) = tokens(&fixture).authenticate(&fixture.token).await?.unwrap();
 
+    assert_eq!(user.id, 1);
     assert_eq!(token.id, fixture.token_id);
     assert_eq!(token.client_id, fixture.client_id);
     assert_eq!(token.user_id, fixture.user_id);
@@ -84,15 +104,94 @@ async fn passport_accepts_a_php_minted_token(app: Application) -> laravel::Resul
     Ok(())
 }
 
+#[laravel::test(app = app_with_the_fixture_key)]
+async fn the_passport_guard_resolves_the_token_holder(app: Application) -> laravel::Result<()> {
+    let fixture = fixture();
+    store_token(&fixture, false, false).await?;
+    token_holder().await?;
+    app.travel_to(while_valid(&fixture));
+    let guard = laravel::resolve::<PassportTokens>().await?;
+
+    let user = guard.user(&bearer_request(&fixture.token)).await?;
+
+    assert_eq!(user.map(|user| user.id), Some(1));
+    assert!(guard.user(&bearer_request("not-a-token")).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_a_broken_key)]
+async fn the_passport_guard_is_not_built_from_a_broken_key(_app: Application) -> laravel::Result<()> {
+    assert!(laravel::resolve::<PassportTokens>().await.is_err());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn passport_rejects_a_token_whose_user_is_gone(app: Application) -> laravel::Result<()> {
+    let fixture = fixture();
+    store_token(&fixture, false, false).await?;
+    app.travel_to(while_valid(&fixture));
+
+    assert_eq!(
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::UnknownUser)
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn passport_rejects_an_empty_subject(_app: Application) -> laravel::Result<()> {
+    let fixture = fixture();
+    store_token(&fixture, false, false).await?;
+    token_holder().await?;
+
+    for subject in ["", "0"] {
+        let token = AccessToken {
+            user_id: subject.to_owned(),
+            ..tokens(&fixture).verify(&fixture.token, while_valid(&fixture)).unwrap()
+        };
+
+        assert_eq!(token.user().await?.err(), Some(Rejection::MissingSubject));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn passport_rejects_a_client_credentials_token_whose_subject_is_its_client(
+    _app: Application,
+) -> laravel::Result<()> {
+    let fixture = fixture();
+    let mut client = store_token(&fixture, false, false).await?;
+    let token = AccessToken {
+        user_id: fixture.client_id.clone(),
+        ..tokens(&fixture).verify(&fixture.token, while_valid(&fixture)).unwrap()
+    };
+
+    // A personal access client's id is no user id either, but only `client_credentials` names the client.
+    assert_eq!(token.user().await?.err(), Some(Rejection::UnknownUser));
+
+    update!(client {
+        grant_types: "[\"client_credentials\"]"
+    })
+    .await?;
+    assert_eq!(token.user().await?.err(), Some(Rejection::ClientSubject));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn passport_rejects_a_revoked_token(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     store_token(&fixture, true, false).await?;
+    token_holder().await?;
     app.travel_to(while_valid(&fixture));
 
     assert_eq!(
-        tokens(&fixture).validate(&fixture.token).await?,
-        Err(Rejection::Revoked)
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::Revoked)
     );
 
     Ok(())
@@ -102,15 +201,17 @@ async fn passport_rejects_a_revoked_token(app: Application) -> laravel::Result<(
 async fn passport_rejects_a_token_without_a_stored_record(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     store_token(&fixture, false, false).await?;
-    let token_id = &fixture.token_id;
-    db::query!("DELETE FROM oauth_access_tokens WHERE id = {token_id}")
+    token_holder().await?;
+    PassportToken::find(fixture.token_id.clone())
+        .await?
+        .unwrap()
         .delete()
         .await?;
     app.travel_to(while_valid(&fixture));
 
     assert_eq!(
-        tokens(&fixture).validate(&fixture.token).await?,
-        Err(Rejection::Revoked)
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::Revoked)
     );
 
     Ok(())
@@ -120,11 +221,12 @@ async fn passport_rejects_a_token_without_a_stored_record(app: Application) -> l
 async fn passport_rejects_a_token_of_a_revoked_client(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     store_token(&fixture, false, true).await?;
+    token_holder().await?;
     app.travel_to(while_valid(&fixture));
 
     assert_eq!(
-        tokens(&fixture).validate(&fixture.token).await?,
-        Err(Rejection::InactiveClient)
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::InactiveClient)
     );
 
     Ok(())
@@ -133,13 +235,13 @@ async fn passport_rejects_a_token_of_a_revoked_client(app: Application) -> larav
 #[laravel::test]
 async fn passport_rejects_a_token_of_an_unknown_client(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
-    store_token(&fixture, false, false).await?;
-    db::query!("DELETE FROM oauth_clients").delete().await?;
+    store_token(&fixture, false, false).await?.delete().await?;
+    token_holder().await?;
     app.travel_to(while_valid(&fixture));
 
     assert_eq!(
-        tokens(&fixture).validate(&fixture.token).await?,
-        Err(Rejection::InactiveClient)
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::InactiveClient)
     );
 
     Ok(())
@@ -148,15 +250,14 @@ async fn passport_rejects_a_token_of_an_unknown_client(app: Application) -> lara
 #[laravel::test]
 async fn passport_rejects_a_token_of_a_client_for_another_provider(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
-    store_token(&fixture, false, false).await?;
-    db::query!("UPDATE oauth_clients SET provider = 'admins'")
-        .update()
-        .await?;
+    let mut client = store_token(&fixture, false, false).await?;
+    update!(client { provider: "admins" }).await?;
+    token_holder().await?;
     app.travel_to(while_valid(&fixture));
 
     assert_eq!(
-        tokens(&fixture).validate(&fixture.token).await?,
-        Err(Rejection::InactiveClient)
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::InactiveClient)
     );
 
     Ok(())
@@ -166,11 +267,12 @@ async fn passport_rejects_a_token_of_a_client_for_another_provider(app: Applicat
 async fn passport_rejects_an_expired_token(app: Application) -> laravel::Result<()> {
     let fixture = fixture();
     store_token(&fixture, false, false).await?;
+    token_holder().await?;
     app.travel_to(at(fixture.expires_at));
 
     assert_eq!(
-        tokens(&fixture).validate(&fixture.token).await?,
-        Err(Rejection::Expired)
+        tokens(&fixture).authenticate(&fixture.token).await?.err(),
+        Some(Rejection::Expired)
     );
 
     Ok(())
