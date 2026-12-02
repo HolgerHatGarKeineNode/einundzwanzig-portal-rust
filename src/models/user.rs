@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, MorphToMany, create, factory, model};
@@ -6,6 +8,16 @@ use laravel::time::Timestamp;
 use crate::ciphersweet::CipherSweet;
 use crate::models::{Permission, PermissionAssignment, Role, RoleAssignment};
 use crate::php;
+
+/// The names of a user's roles, read once per request: a list page asks a policy for every row.
+#[laravel::once]
+async fn role_names(user_id: i64) -> laravel::Result<Arc<Vec<String>>> {
+    let Some(user) = User::query().with(User::roles).find(user_id).await? else {
+        return Ok(Arc::default());
+    };
+
+    Ok(Arc::new(user.roles.iter().map(|role| role.name.clone()).collect()))
+}
 
 /// A row of the PHP app's `users` table, which most users fill through Nostr or LNURL login.
 #[model(morph = "App\\Models\\User")]
@@ -69,11 +81,9 @@ impl User {
     }
 
     pub async fn has_any_role(&self, roles: &[&str]) -> laravel::Result<bool> {
-        self.roles()
-            .query()
-            .filter(Role::name.is_in(roles.iter().copied()))
-            .exists()
-            .await
+        let held = role_names(self.id).await?;
+
+        Ok(roles.iter().any(|role| held.iter().any(|name| name == role)))
     }
 
     /// The PHP policies' `owns`: the record's creator (`created_by`) or a super admin.

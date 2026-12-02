@@ -29,7 +29,8 @@ type AppShellProps = {
  * Each item leads with its domain's plate, so the colour a page header shows is the colour its link wears.
  */
 export function AppShell({ children, country = 'de', user = null }: AppShellProps) {
-    const c = `/${country}`;
+    // The country is the URL segment as typed; encoded, a crafted one such as `\evil.com` stays a path.
+    const c = `/${encodeURIComponent(country)}`;
 
     return (
         <div className="min-h-dvh bg-surface">

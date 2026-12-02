@@ -1,0 +1,36 @@
+{
+    "props": {
+        "seo": {
+            "title": "WebSockets",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "connection": {
+            "scheme": "wss",
+            "host": "portal.example",
+            "port": 443,
+            "has_path": true,
+            "ws_path": "/reverb",
+            "key": "fixture-app-key",
+            "url": "wss://portal.example/reverb/app/fixture-app-key",
+            "published": true
+        },
+        "changesUrl": "https://portal.example/api/changes",
+        "maxBroadcastBytes": 10000,
+        "pruneDays": 90,
+        "resourceNames": ["meetup", "meetup-event", "city", "course", "course-event", "lecturer"],
+        "apiReferenceUrl": "/docs/api",
+        "webhooksUrl": "/docs/webhooks"
+    }
+}

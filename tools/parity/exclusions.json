@@ -1,5 +1,5 @@
 {
-  "_doc": "Routes in the parity scope that the current corpus does not cover, each with a reason. The inventory gate fails on any scoped OLD route that is neither covered nor listed here, on stale entries, and on entries for covered routes. Remove an entry when its corpus lands.",
+  "_doc": "Routes in the parity scope that the current corpus does not cover, each with a reason. The scope is every GET route of OLD plus the non-GET API, MCP and OAuth routes (lib/inventory.py SCOPE). An entry names one `route` or a `routes` list sharing one reason. The inventory gate fails on any scoped OLD route that is neither covered nor listed here, on stale entries, and on entries for covered routes. Remove an entry when its corpus lands.",
   "exclusions": [
     {
       "route": "POST api/check-auth-error",
@@ -162,10 +162,6 @@
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "GET|HEAD api/verein/gated-meetups",
-      "reason": "Guarded by the VEREIN_GATE_TOKEN shared secret (VereinGateToken middleware); needs a known test token in both apps. Meetups domain, after the token fixture exists."
-    },
-    {
       "route": "GET|HEAD api/webhook-subscriptions",
       "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
     },
@@ -180,18 +176,6 @@
     {
       "route": "DELETE api/webhook-subscriptions/{webhookSubscription}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
-    },
-    {
-      "route": "GET|HEAD error/{code}",
-      "reason": "HTML error page; compared in the per-page phase (content sets / Playwright), not by the JSON read diff."
-    },
-    {
-      "route": "GET|HEAD img-public/{path}",
-      "reason": "Image endpoint: media files are not in the dump and OLD reads its local storage dir; needs a media fixture decision before status/type/dimension parity (strategy 1.4 non-JSON)."
-    },
-    {
-      "route": "GET|HEAD img/{path}",
-      "reason": "Image endpoint: media files are not in the dump and OLD reads its local storage dir; needs a media fixture decision before status/type/dimension parity (strategy 1.4 non-JSON)."
     },
     {
       "route": "GET|HEAD mcp",
@@ -248,6 +232,149 @@
     {
       "route": "POST oauth/token/refresh",
       "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+    },
+    {
+      "routes": [
+        "GET|HEAD welcome",
+        "GET|HEAD kaninchenbau",
+        "GET|HEAD ki-assistent",
+        "GET|HEAD docs/websockets",
+        "GET|HEAD docs/webhooks",
+        "GET|HEAD {country?}/dashboard",
+        "GET|HEAD {country?}/tags/moderation",
+        "GET|HEAD {country:code}/meetups",
+        "GET|HEAD {country:code}/all-meetups",
+        "GET|HEAD {country:code}/map",
+        "GET|HEAD {country:code}/map-world",
+        "GET|HEAD {country:code}/meetup/{meetup:slug}",
+        "GET|HEAD {country:code}/meetup/{meetup:slug}/event/{event}",
+        "GET|HEAD {country:code}/meetup/meetup-events/l/{event}",
+        "GET|HEAD {country:code}/courses",
+        "GET|HEAD {country:code}/course/{course}",
+        "GET|HEAD {country:code}/course/{course}/event/{event}",
+        "GET|HEAD {country:code}/lecturers",
+        "GET|HEAD {country:code}/cities",
+        "GET|HEAD {country:code}/services",
+        "GET|HEAD {country:code}/service/{service:slug}",
+        "GET|HEAD {country:code}/{region}/meetups",
+        "GET|HEAD {country:code}/{region}/map",
+        "GET|HEAD {country:code}/{region}/cities",
+        "GET|HEAD login",
+        "GET|HEAD forgot-password",
+        "GET|HEAD reset-password/{token}"
+      ],
+      "reason": "HTML page (Livewire/Volt/Blade): a redesign (plan: HTML differences are not objected to), compared by page-level checks (P4 pages: Inertia prop tests, entity-set diff vs OLD HTML; P6: redesign gate), not by this response diff."
+    },
+    {
+      "routes": [
+        "GET|HEAD confirm-password",
+        "GET|HEAD verify-email",
+        "GET|HEAD {country:code}/admin/webhooks",
+        "GET|HEAD {country:code}/city-create",
+        "GET|HEAD {country:code}/city-edit/{city}",
+        "GET|HEAD {country:code}/course-create",
+        "GET|HEAD {country:code}/course-edit/{course}",
+        "GET|HEAD {country:code}/course/{course}/events/create",
+        "GET|HEAD {country:code}/course/{course}/events/{event}/edit",
+        "GET|HEAD {country:code}/lecturer-create",
+        "GET|HEAD {country:code}/lecturer-edit/{lecturer}",
+        "GET|HEAD {country:code}/meetup-create",
+        "GET|HEAD {country:code}/meetup-edit/{meetup}",
+        "GET|HEAD {country:code}/meetup/{meetup}/events/create",
+        "GET|HEAD {country:code}/meetup/{meetup}/events/{event}/edit",
+        "GET|HEAD {country:code}/service-create",
+        "GET|HEAD {country:code}/service-edit/{service}",
+        "GET|HEAD {country:code}/settings/api-tokens",
+        "GET|HEAD {country:code}/settings/appearance",
+        "GET|HEAD {country:code}/settings/link-identity",
+        "GET|HEAD {country:code}/settings/password",
+        "GET|HEAD {country:code}/settings/profile",
+        "GET|HEAD {country:code}/settings/webhooks"
+      ],
+      "reason": "HTML page behind login (auth middleware): a redesign compared page by page (P5 flows, P6 redesign gate); anonymously it only redirects to /login, which the corpus already pins through {country:code}/settings and dashboard."
+    },
+    {
+      "routes": [
+        "GET|HEAD app/auth",
+        "GET|HEAD auth/complete-lightning/{k1}",
+        "GET|HEAD auth/mobile",
+        "GET|HEAD auth/mobile/complete/{k1}",
+        "GET|HEAD auth/mobile/nostr",
+        "GET|HEAD auth/mobile/signed/{payload}",
+        "GET|HEAD verify-email/{id}/{hash}"
+      ],
+      "reason": "Login flow (LNURL, mobile/NIP-55, e-mail verification): signed or one-time inputs with session side effects; P5 login domain with its own feature tests and fixtures."
+    },
+    {
+      "routes": [
+        "GET|HEAD horizon/api/batches",
+        "GET|HEAD horizon/api/batches/{id}",
+        "GET|HEAD horizon/api/jobs/completed",
+        "GET|HEAD horizon/api/jobs/failed",
+        "GET|HEAD horizon/api/jobs/failed/{id}",
+        "GET|HEAD horizon/api/jobs/pending",
+        "GET|HEAD horizon/api/jobs/silenced",
+        "GET|HEAD horizon/api/jobs/{id}",
+        "GET|HEAD horizon/api/masters",
+        "GET|HEAD horizon/api/metrics/jobs",
+        "GET|HEAD horizon/api/metrics/jobs/{id}",
+        "GET|HEAD horizon/api/metrics/queues",
+        "GET|HEAD horizon/api/metrics/queues/{id}",
+        "GET|HEAD horizon/api/monitoring",
+        "GET|HEAD horizon/api/monitoring/{tag}",
+        "GET|HEAD horizon/api/stats",
+        "GET|HEAD horizon/api/workload",
+        "GET|HEAD horizon/{view?}"
+      ],
+      "reason": "Laravel Horizon dashboard and its JSON API (package, behind the viewHorizon npub gate): replaced together with the PHP queue (P5 jobs), not reproduced route by route (inventory 1h)."
+    },
+    {
+      "routes": [
+        "GET|HEAD flux/editor.css",
+        "GET|HEAD flux/editor.js",
+        "GET|HEAD flux/editor.min.js",
+        "GET|HEAD flux/flags/{country}",
+        "GET|HEAD flux/flux.js",
+        "GET|HEAD flux/flux.min.js",
+        "GET|HEAD livewire-7e6ffd6c/css/{component}.css",
+        "GET|HEAD livewire-7e6ffd6c/css/{component}.global.css",
+        "GET|HEAD livewire-7e6ffd6c/js/{component}.js",
+        "GET|HEAD livewire-7e6ffd6c/livewire.csp.min.js.map",
+        "GET|HEAD livewire-7e6ffd6c/livewire.min.js",
+        "GET|HEAD livewire-7e6ffd6c/livewire.min.js.map",
+        "GET|HEAD livewire-7e6ffd6c/preview-file/{filename}"
+      ],
+      "reason": "Livewire/Flux front-end runtime assets of OLD's Livewire UI (versioned package routes); NEW ships its own Inertia/React build, so there is no counterpart to diff (P6 redesign)."
+    },
+    {
+      "route": "GET|HEAD docs/api",
+      "reason": "Scramble's HTML viewer for the OpenAPI document; MCP/OAuth decision in P6 (owner, console 2026-12-02), like /docs/api.json."
+    },
+    {
+      "route": "GET|HEAD sanctum/csrf-cookie",
+      "reason": "Sanctum SPA CSRF bootstrap (204 + XSRF-TOKEN cookie) for OLD's Livewire session UI; belongs to the session/login domain (P5)."
+    },
+    {
+      "route": "GET|HEAD change_lang_country/{lang_country}",
+      "reason": "Language switcher: writes the session and redirects back; UI/session behaviour of the page shell (P6), no API contract."
+    },
+    {
+      "route": "GET|POST|HEAD broadcasting/auth",
+      "reason": "Broadcast channel authorization; channels.php is empty and only public channels are used (inventory 1g), so there is no private-channel contract to diff; covered with the broadcast side effects in P5."
+    },
+    {
+      "route": "GET|HEAD storage/{path}",
+      "reason": "Framework local-disk serving (Laravel 'serve' => true): media file delivery depends on files absent from the dump; uploads and conversions are P5."
+    },
+    {
+      "routes": [
+        "GET|HEAD .well-known/oauth-authorization-server",
+        "GET|HEAD .well-known/oauth-authorization-server/{path}",
+        "GET|HEAD .well-known/oauth-protected-resource",
+        "GET|HEAD .well-known/oauth-protected-resource/{path}",
+        "GET|HEAD docs/api.json"
+      ],
+      "reason": "MCP/OAuth decision in P6 (owner, console 2026-12-02): OAuth discovery documents and the Scramble OpenAPI document leave the P4 corpus. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
     }
   ]
 }

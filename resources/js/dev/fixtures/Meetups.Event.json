@@ -1,0 +1,134 @@
+{
+    "props": {
+        "seo": {
+            "title": "Bitcoin Meetup Musterstadt – 2026-12-11",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "meetup": {
+            "id": 1,
+            "name": "Bitcoin Meetup Musterstadt",
+            "slug": "meetup-1",
+            "url": "/de/meetup/meetup-1",
+            "logo": null,
+            "city": "Musterstadt",
+            "country": "Deutschland"
+        },
+        "event": {
+            "location": "Hinterzimmer, Eingang über den Hof",
+            "osm_type": "node",
+            "osm_id": 1,
+            "osm_name": "Gasthaus Zur Linde",
+            "osm_address": "Musterweg 1, 12345 Musterstadt",
+            "id": 200,
+            "start": {
+                "iso": "2026-12-11T19:00:00+01:00",
+                "zone": "CET"
+            },
+            "description": "Offener Abend.\nDiesmal mit einem kurzen Vortrag über Lightning-Kanäle.",
+            "link": "https://stammtisch.example/dezember",
+            "recurrence_group": "g1",
+            "osm_lat": 48.14,
+            "osm_lon": 11.58,
+            "nostrAddress": {
+                "state": "published",
+                "kind": 31923,
+                "naddr": "naddr1fixtureqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+                "viewers": [
+                    {
+                        "label": "Flockstr",
+                        "url": "https://flockstr.example/naddr1fixture"
+                    },
+                    {
+                        "label": "njump",
+                        "url": "https://njump.example/naddr1fixture"
+                    }
+                ],
+                "relays": ["wss://relay.example.org", "wss://nos.example.net"]
+            }
+        },
+        "rsvpEnabled": true,
+        "attendeesPublic": true,
+        "canSeeAttendees": true,
+        "willShowUp": false,
+        "perhapsShowUp": false,
+        "name": "",
+        "attendees": [
+            {
+                "id": 1,
+                "user": {
+                    "id": 9,
+                    "name": "Fixture Nutzer",
+                    "profile_photo_url": null
+                },
+                "name": "Fixture Nutzer"
+            },
+            {
+                "id": 2,
+                "user": null,
+                "name": "Gast A."
+            },
+            {
+                "id": 3,
+                "user": null,
+                "name": "Gast B."
+            }
+        ],
+        "mightAttendees": [
+            {
+                "id": 4,
+                "user": null,
+                "name": "Gast C."
+            }
+        ],
+        "rsvpUrl": "/de/meetup/meetup-1/event/200/rsvp",
+        "calendar": {
+            "baseUrl": "https://portal.example/stream-calendar",
+            "countries": [
+                {
+                    "code": "de",
+                    "name": "Deutschland"
+                },
+                {
+                    "code": "at",
+                    "name": "Österreich"
+                },
+                {
+                    "code": "ch",
+                    "name": "Schweiz"
+                },
+                {
+                    "code": "nl",
+                    "name": "Niederlande"
+                }
+            ],
+            "languages": [
+                {
+                    "code": "de",
+                    "name": "Deutsch"
+                },
+                {
+                    "code": "en",
+                    "name": "English"
+                }
+            ],
+            "timezones": ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "UTC"],
+            "defaults": {
+                "country": "de",
+                "language": "de",
+                "timezone": "Europe/Berlin"
+            }
+        }
+    }
+}

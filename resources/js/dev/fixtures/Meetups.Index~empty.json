@@ -1,0 +1,119 @@
+{
+    "props": {
+        "seo": {
+            "title": "Meetups",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "scope": "region",
+        "meetups": {
+            "data": [],
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 15,
+            "total": 0,
+            "from": null,
+            "to": null,
+            "path": "/de/by/meetups",
+            "first_page_url": "/de/by/meetups?page=1",
+            "last_page_url": "/de/by/meetups?page=1",
+            "prev_page_url": null,
+            "next_page_url": "/de/by/meetups?page=2",
+            "links": [
+                {
+                    "url": null,
+                    "label": "&laquo; Previous",
+                    "active": false
+                },
+                {
+                    "url": "/de/by/meetups?page=1",
+                    "label": "1",
+                    "active": true
+                },
+                {
+                    "url": "/de/by/meetups?page=2",
+                    "label": "Next &raquo;",
+                    "active": false
+                }
+            ]
+        },
+        "search": "",
+        "regionName": "Bayern",
+        "regionChooser": {
+            "regions": [
+                {
+                    "id": 1,
+                    "code": "by",
+                    "name": "Bayern"
+                },
+                {
+                    "id": 2,
+                    "code": "nw",
+                    "name": "Nordrhein-Westfalen"
+                },
+                {
+                    "id": 3,
+                    "code": "be",
+                    "name": "Berlin"
+                }
+            ],
+            "selected": "by",
+            "urls": {
+                "by": "/de/by/meetups",
+                "nw": "/de/nw/meetups",
+                "be": "/de/be/meetups"
+            },
+            "allUrl": "/de/meetups"
+        },
+        "calendar": {
+            "baseUrl": "https://portal.example/stream-calendar",
+            "countries": [
+                {
+                    "code": "de",
+                    "name": "Deutschland"
+                },
+                {
+                    "code": "at",
+                    "name": "Österreich"
+                },
+                {
+                    "code": "ch",
+                    "name": "Schweiz"
+                },
+                {
+                    "code": "nl",
+                    "name": "Niederlande"
+                }
+            ],
+            "languages": [
+                {
+                    "code": "de",
+                    "name": "Deutsch"
+                },
+                {
+                    "code": "en",
+                    "name": "English"
+                }
+            ],
+            "timezones": ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "UTC"],
+            "defaults": {
+                "country": "de",
+                "language": "de",
+                "timezone": "Europe/Berlin"
+            }
+        },
+        "createUrl": null,
+        "countryUrl": "/de/meetups"
+    }
+}

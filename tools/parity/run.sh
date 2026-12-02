@@ -4,8 +4,8 @@
 #
 # Modes (exactly one):
 #   --selftest        OLD vs OLD on two clones; passes with differences=0
-#   --mutation-probe  as --selftest, right side behind a proxy that plants 4 diffs;
-#                     passes when exactly those 4 are reported
+#   --mutation-probe  as --selftest, right side behind a proxy that plants 7 diffs
+#                     (JSON, redirect, ICS, image); passes when exactly those 7 are reported
 #   --inventory       route-inventory gate only (OLD route:list vs corpus + exclusions.json)
 #   --read            OLD (8001) vs NEW (8002); default
 #   --schema          schema of a bare parity_base clone vs an empty DB NEW migrated
@@ -33,6 +33,9 @@ WORK="$HERE/.work"
 for tool in php psql socat unshare python3 ip git; do
   command -v "$tool" >/dev/null || { echo "parity: result=ERROR missing tool: $tool"; exit 2; }
 done
+# Pillow decodes /img responses (lib/images.py) and writes the image fixtures; WebP support is required.
+python3 -c 'from PIL import features; assert features.check("webp")' 2>/dev/null \
+  || { echo "parity: result=ERROR missing python3 Pillow with WebP support (lib/images.py)"; exit 2; }
 
 mkdir -p "$WORK/run" "$WORK/runs"
 chmod 700 "$WORK"

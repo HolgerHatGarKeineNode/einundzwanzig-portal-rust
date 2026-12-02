@@ -1,6 +1,5 @@
 import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
@@ -15,7 +14,15 @@ export default defineConfig({
         tabWidth: 4,
         singleQuote: true,
         // Backend data, not frontend source: the fixtures are byte-pinned test vectors, so never reformat them.
-        ignorePatterns: ['**/*.md', 'resources/views/**', 'src/**/*.json', 'tests/fixtures/**', 'tools/**'],
+        // `error_page.html` is the PHP error layout byte for byte; the parity run compares it exactly.
+        ignorePatterns: [
+            '**/*.md',
+            'resources/views/**',
+            'src/**/*.json',
+            'src/http/middleware/error_page.html',
+            'tests/fixtures/**',
+            'tools/**',
+        ],
     },
     plugins: lazyPlugins(() => [
         laravel({
@@ -27,7 +34,6 @@ export default defineConfig({
         inertia(),
         react(),
         tailwindcss(),
-        wgslVitePlugin(),
     ]),
     server: {
         host: 'localhost',

@@ -59,6 +59,18 @@ jobs:
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
+            # tests/ssr.rs renders a page through bootstrap/ssr/app.js and fails without it.
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install frontend dependencies
+              run: npm ci
+
+            - name: Build the SSR bundle
+              run: npm run build:ssr
+
             - name: Test
               run: cargo test
 

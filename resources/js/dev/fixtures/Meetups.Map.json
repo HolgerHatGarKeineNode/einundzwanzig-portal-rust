@@ -1,0 +1,216 @@
+{
+    "props": {
+        "seo": {
+            "title": "Karte",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "scope": "country",
+        "center": {
+            "latitude": 51.1,
+            "longitude": 10.4
+        },
+        "zoom": 6,
+        "regionChooser": {
+            "regions": [
+                {
+                    "id": 1,
+                    "code": "by",
+                    "name": "Bayern"
+                },
+                {
+                    "id": 2,
+                    "code": "nw",
+                    "name": "Nordrhein-Westfalen"
+                },
+                {
+                    "id": 3,
+                    "code": "be",
+                    "name": "Berlin"
+                }
+            ],
+            "selected": null,
+            "urls": {
+                "by": "/de/by/map",
+                "nw": "/de/nw/map",
+                "be": "/de/be/map"
+            },
+            "allUrl": "/de/map"
+        },
+        "meetups": [
+            {
+                "telegram_link": "https://t.me/fixture_stammtisch",
+                "webpage": "https://stammtisch.example",
+                "twitter_username": "fixture_btc",
+                "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                "simplex": "https://simplex.chat/contact#fixture",
+                "signal": "https://signal.group/#fixture",
+                "id": 1,
+                "name": "Bitcoin Meetup Beispielheim",
+                "slug": "meetup-1",
+                "url": "/de/meetup/meetup-1",
+                "is_active": true,
+                "latitude": 48.14,
+                "longitude": 11.58,
+                "last_event_at": {
+                    "iso": "2026-11-14T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "intro": "Wir treffen uns jeden zweiten Donnerstag im Monat zu einem offenen Abend rund um Bitcoin. Neue Gesichter sind herzlich willkommen, Vorwissen braucht es keines.",
+                "next_event": {
+                    "location": "Hinterzimmer, Eingang über den Hof",
+                    "osm_type": "node",
+                    "osm_id": 1,
+                    "osm_name": "Gasthaus Zur Linde",
+                    "osm_address": "Musterweg 1, 12345 Musterstadt",
+                    "url": "/de/meetup/meetup-1/event/101",
+                    "start": {
+                        "iso": "2026-12-11T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "attendees": 7,
+                    "might_attendees": 2
+                }
+            },
+            {
+                "telegram_link": "https://t.me/fixture_stammtisch",
+                "webpage": "https://stammtisch.example",
+                "twitter_username": "fixture_btc",
+                "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                "simplex": "https://simplex.chat/contact#fixture",
+                "signal": "https://signal.group/#fixture",
+                "id": 2,
+                "name": "Bitcoin Meetup Garmisch-Partenkirchen und Umgebung (Werdenfelser Land)",
+                "slug": "meetup-2",
+                "url": "/de/meetup/meetup-2",
+                "is_active": true,
+                "latitude": 52.52,
+                "longitude": 13.4,
+                "last_event_at": {
+                    "iso": "2026-11-14T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "intro": "Wir treffen uns jeden zweiten Donnerstag im Monat zu einem offenen Abend rund um Bitcoin. Neue Gesichter sind herzlich willkommen, Vorwissen braucht es keines.",
+                "next_event": {
+                    "location": "Hinterzimmer, Eingang über den Hof",
+                    "osm_type": "node",
+                    "osm_id": 1,
+                    "osm_name": "Gasthaus Zur Linde",
+                    "osm_address": "Musterweg 1, 12345 Musterstadt",
+                    "url": "/de/meetup/meetup-2/event/102",
+                    "start": {
+                        "iso": "2026-12-11T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "attendees": 7,
+                    "might_attendees": 2
+                }
+            },
+            {
+                "telegram_link": "https://t.me/fixture_stammtisch",
+                "webpage": "https://stammtisch.example",
+                "twitter_username": "fixture_btc",
+                "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                "simplex": "https://simplex.chat/contact#fixture",
+                "signal": "https://signal.group/#fixture",
+                "id": 3,
+                "name": "Bitcoin Meetup Neustadt an der Weinstraße",
+                "slug": "meetup-3",
+                "url": "/de/meetup/meetup-3",
+                "is_active": true,
+                "latitude": 50.94,
+                "longitude": 6.96,
+                "last_event_at": {
+                    "iso": "2026-11-14T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "intro": "Wir treffen uns jeden zweiten Donnerstag im Monat zu einem offenen Abend rund um Bitcoin. Neue Gesichter sind herzlich willkommen, Vorwissen braucht es keines.",
+                "next_event": {
+                    "location": "Hinterzimmer, Eingang über den Hof",
+                    "osm_type": "node",
+                    "osm_id": 1,
+                    "osm_name": "Gasthaus Zur Linde",
+                    "osm_address": "Musterweg 1, 12345 Musterstadt",
+                    "url": "/de/meetup/meetup-3/event/103",
+                    "start": {
+                        "iso": "2026-12-11T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "attendees": 7,
+                    "might_attendees": 2
+                }
+            },
+            {
+                "telegram_link": "https://t.me/fixture_stammtisch",
+                "webpage": "https://stammtisch.example",
+                "twitter_username": "fixture_btc",
+                "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                "simplex": "https://simplex.chat/contact#fixture",
+                "signal": "https://signal.group/#fixture",
+                "id": 4,
+                "name": "Bitcoin Meetup Altdorf",
+                "slug": "meetup-4",
+                "url": "/de/meetup/meetup-4",
+                "is_active": false,
+                "latitude": 53.55,
+                "longitude": 9.99,
+                "last_event_at": {
+                    "iso": "2026-11-14T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "intro": "Wir treffen uns jeden zweiten Donnerstag im Monat zu einem offenen Abend rund um Bitcoin. Neue Gesichter sind herzlich willkommen, Vorwissen braucht es keines.",
+                "next_event": null
+            },
+            {
+                "telegram_link": "https://t.me/fixture_stammtisch",
+                "webpage": "https://stammtisch.example",
+                "twitter_username": "fixture_btc",
+                "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                "simplex": "https://simplex.chat/contact#fixture",
+                "signal": "https://signal.group/#fixture",
+                "id": 5,
+                "name": "Bitcoin Meetup Seehausen",
+                "slug": "meetup-5",
+                "url": "/de/meetup/meetup-5",
+                "is_active": true,
+                "latitude": 49.45,
+                "longitude": 11.08,
+                "last_event_at": {
+                    "iso": "2026-11-14T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "intro": "Wir treffen uns jeden zweiten Donnerstag im Monat zu einem offenen Abend rund um Bitcoin. Neue Gesichter sind herzlich willkommen, Vorwissen braucht es keines.",
+                "next_event": {
+                    "location": "Hinterzimmer, Eingang über den Hof",
+                    "osm_type": "node",
+                    "osm_id": 1,
+                    "osm_name": "Gasthaus Zur Linde",
+                    "osm_address": "Musterweg 1, 12345 Musterstadt",
+                    "url": "/de/meetup/meetup-5/event/105",
+                    "start": {
+                        "iso": "2026-12-11T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "attendees": 7,
+                    "might_attendees": 2
+                }
+            }
+        ]
+    }
+}

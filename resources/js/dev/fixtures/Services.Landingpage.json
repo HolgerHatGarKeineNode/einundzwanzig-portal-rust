@@ -1,0 +1,45 @@
+{
+    "props": {
+        "seo": {
+            "title": "Mempool Musterstadt",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "service": {
+            "url_clearnet": "https://dienst1.example",
+            "url_onion": "http://fixtureonionaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion",
+            "url_i2p": null,
+            "url_pkdns": null,
+            "ip": null,
+            "id": 1,
+            "name": "Mempool Musterstadt",
+            "type": "mempool",
+            "created_by": {
+                "name": "Fixture Betreiber",
+                "profile_photo_url": null,
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2"
+            },
+            "created_at": {
+                "iso": "2026-10-01T12:00:00+02:00",
+                "zone": "CEST"
+            },
+            "updated_at": null,
+            "intro": "Ein öffentlicher Mempool-Explorer, betrieben auf eigener Hardware im Vereinsraum.\nKeine Logs, keine Cookies.",
+            "contact": "Nostr-DM an den Betreiber"
+        },
+        "editUrl": "/de/service-edit/1",
+        "deleteUrl": "/de/service/1",
+        "indexUrl": "/de/services"
+    }
+}

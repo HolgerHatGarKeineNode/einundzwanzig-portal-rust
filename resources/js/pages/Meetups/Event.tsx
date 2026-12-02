@@ -1,0 +1,328 @@
+import { Avatar, Badge, Button, Callout, Field, Heading, Input, Text } from '@fluxui-dev/react';
+import {
+    ArrowLeftIcon,
+    ArrowPathIcon,
+    ArrowTopRightOnSquareIcon,
+    CheckIcon,
+    ClockIcon,
+    ExclamationTriangleIcon,
+    EyeSlashIcon,
+    MapPinIcon,
+    QuestionMarkCircleIcon,
+    XMarkIcon,
+} from '@fluxui-dev/react/icons';
+import { Link, useForm } from '@inertiajs/react';
+
+import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
+import { DateChip } from '@/components/portal/date-chip';
+import { EntityAvatar } from '@/components/portal/entity-avatar';
+import { LeafletMap } from '@/components/portal/leaflet-map';
+import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address';
+import { OsmPlace } from '@/components/portal/osm-place';
+import { Panel } from '@/components/portal/section';
+import { plateClass, plates } from '@/design/plates';
+import { PublicPage } from '@/layouts/public-page';
+import { cx } from '@/lib/cx';
+import { asDate, asDateTime, asTime } from '@/lib/format';
+import { useShared } from '@/lib/shared';
+import type { Attendee, MeetupsEventProps } from '@/types/pages/meetups';
+
+/**
+ * `meetups.landingpage-event`: one date of a meetup, with the RSVP a guest can use without an account. The date is
+ * the page's title; the meetup it belongs to is the way back.
+ */
+export default function MeetupsEvent({
+    seo,
+    meetup,
+    event,
+    rsvpEnabled,
+    attendeesPublic,
+    canSeeAttendees,
+    willShowUp,
+    perhapsShowUp,
+    name,
+    attendees,
+    mightAttendees,
+    rsvpUrl,
+    calendar,
+}: MeetupsEventProps) {
+    const place = [meetup.city, meetup.country].filter(Boolean).join(', ');
+    const hasVenue = event.osm_lat !== null && event.osm_lon !== null;
+
+    return (
+        <PublicPage seo={seo}>
+            <nav aria-label="Brotkrumen" className="text-sm text-ink-muted">
+                <ol className="flex flex-wrap items-center gap-2">
+                    <li>
+                        <Link
+                            href={meetup.url}
+                            className="rounded-sm text-ink underline underline-offset-4 hover:decoration-accent-content"
+                        >
+                            {meetup.name}
+                        </Link>
+                    </li>
+                    <li aria-hidden>/</li>
+                    <li aria-current="page" className="font-mono tabular-nums">
+                        {asDate(event.start)}
+                    </li>
+                </ol>
+            </nav>
+
+            <div className="grid gap-8 lg:grid-cols-12">
+                <article className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+                    <header
+                        className={cx(
+                            'plate plate-across rounded-plate p-3 pt-12 shadow-plate sm:p-4 sm:pt-20',
+                            plateClass[plates.meetupEvents.plate],
+                        )}
+                    >
+                        <div className="plate-scrim flex flex-col gap-2 p-4 sm:p-6">
+                            <Heading level={1} size="xl" className="font-mono text-3xl font-bold tabular-nums">
+                                {asDateTime(event.start)}
+                            </Heading>
+                            {event.recurrence_group !== null ? (
+                                <p data-testid="series-note" className="flex items-start gap-2 text-sm text-ink-muted">
+                                    <ArrowPathIcon variant="micro" className="mt-0.5 size-4 shrink-0" aria-hidden />
+                                    <span>Dieser Termin gehört zu einer wiederkehrenden Serie.</span>
+                                </p>
+                            ) : null}
+                        </div>
+                    </header>
+
+                    <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-4 sm:p-6">
+                        <div className="grid gap-6 sm:grid-cols-2">
+                            <div className="flex items-start gap-3">
+                                <ClockIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
+                                <div>
+                                    <p className="font-mono text-lg font-semibold tabular-nums">{`${asTime(event.start)} Uhr`}</p>
+                                    <p className="font-mono text-sm text-ink-muted tabular-nums">
+                                        {asDate(event.start)}
+                                    </p>
+                                </div>
+                            </div>
+                            {event.osm_name || event.location ? (
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <MapPinIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
+                                    <div className="min-w-0">
+                                        <p className="font-semibold">Ort</p>
+                                        <OsmPlace place={event} showAddress />
+                                    </div>
+                                </div>
+                            ) : null}
+                        </div>
+
+                        {event.description ? (
+                            <div className="flex flex-col gap-2 border-t border-line pt-6">
+                                <Heading level={2} size="lg" className="text-lg font-semibold">
+                                    Beschreibung
+                                </Heading>
+                                <Text className="max-w-prose whitespace-pre-wrap wrap-anywhere text-ink">
+                                    {event.description}
+                                </Text>
+                            </div>
+                        ) : null}
+
+                        {event.link ? (
+                            <div>
+                                <Button
+                                    href={event.link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    variant="primary"
+                                    icon={ArrowTopRightOnSquareIcon}
+                                >
+                                    Mehr Informationen
+                                </Button>
+                            </div>
+                        ) : null}
+
+                        <div className="grid grid-cols-1">
+                            <NostrCalendarAddress address={event.nostrAddress} />
+                        </div>
+
+                        {rsvpEnabled ? (
+                            <Rsvp rsvpUrl={rsvpUrl} name={name} willShowUp={willShowUp} perhapsShowUp={perhapsShowUp} />
+                        ) : null}
+
+                        {canSeeAttendees && !attendeesPublic ? (
+                            <Callout variant="secondary" icon={EyeSlashIcon} inline>
+                                <Callout.Heading>Teilnehmerliste ist öffentlich verborgen</Callout.Heading>
+                                <Callout.Text>Nur du und weitere Leader sehen, wer sich angemeldet hat.</Callout.Text>
+                            </Callout>
+                        ) : null}
+
+                        <AttendeeList title="Zusagen" people={attendees} />
+                        <AttendeeList title="Vielleicht" people={mightAttendees} outline />
+                    </div>
+
+                    <div>
+                        <Button href={meetup.url} variant="ghost" icon={ArrowLeftIcon}>
+                            Zurück zum Meetup
+                        </Button>
+                    </div>
+                </article>
+
+                <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+                    <Panel title={meetup.name} className="plate-live">
+                        <div className="flex items-center gap-4">
+                            <EntityAvatar src={meetup.logo} domain="meetups" className="size-20" />
+                            <div className="flex min-w-0 flex-col gap-2">
+                                {place ? <Text className="text-ink-muted">{place}</Text> : null}
+                                <DateChip domain="meetups" href={meetup.url} aria-label={`Zum Meetup ${meetup.name}`}>
+                                    Zum Meetup
+                                </DateChip>
+                            </div>
+                        </div>
+                        <CalendarStreamPicker calendar={calendar} instance={1} />
+                    </Panel>
+
+                    {hasVenue ? (
+                        <section className="hidden flex-col gap-2 md:flex">
+                            <Heading level={2} size="lg" className="text-lg font-semibold">
+                                Anfahrt
+                            </Heading>
+                            <LeafletMap
+                                still
+                                label="Anfahrt"
+                                center={{ latitude: event.osm_lat ?? 0, longitude: event.osm_lon ?? 0 }}
+                                zoom={16}
+                                className="h-56"
+                                markers={[
+                                    {
+                                        id: event.id,
+                                        latitude: event.osm_lat ?? 0,
+                                        longitude: event.osm_lon ?? 0,
+                                        title: event.osm_name ?? event.location ?? meetup.name,
+                                    },
+                                ]}
+                            />
+                            <a
+                                href={
+                                    event.osm_type && event.osm_id
+                                        ? `https://www.openstreetmap.org/${event.osm_type}/${event.osm_id}`
+                                        : `https://www.openstreetmap.org/?mlat=${event.osm_lat}&mlon=${event.osm_lon}#map=17/${event.osm_lat}/${event.osm_lon}`
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-10 items-center gap-1 self-start rounded-sm text-sm font-medium text-ink underline underline-offset-4 hover:decoration-accent-content"
+                            >
+                                Auf OpenStreetMap öffnen
+                                <ArrowTopRightOnSquareIcon variant="micro" className="size-4" aria-hidden />
+                            </a>
+                        </section>
+                    ) : null}
+                </aside>
+            </div>
+        </PublicPage>
+    );
+}
+
+type RsvpProps = Pick<MeetupsEventProps, 'rsvpUrl' | 'name' | 'willShowUp' | 'perhapsShowUp'>;
+
+/** The old RSVP block: a name (typed by a guest, prefilled for an account) and three answers. */
+function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
+    const { auth, loginUrl } = useShared();
+    const form = useForm<{ name: string; answer: 'yes' | 'maybe' | 'no' }>({ name, answer: 'yes' });
+
+    const answer = (value: 'yes' | 'maybe' | 'no') => {
+        form.transform((data) => ({ ...data, answer: value }));
+        form.post(rsvpUrl, { preserveScroll: true });
+    };
+
+    return (
+        <section className="flex flex-col gap-4 border-t border-line pt-6" aria-labelledby="rsvp-heading">
+            <Heading level={2} size="lg" id="rsvp-heading" className="text-lg font-semibold">
+                Teilnahme
+            </Heading>
+            {auth.user === null ? (
+                <Callout
+                    variant="warning"
+                    className="callout-warn"
+                    icon={ExclamationTriangleIcon}
+                    inline
+                    actions={<Button href={loginUrl}>Anmelden</Button>}
+                >
+                    <Callout.Heading>
+                        Du bist nicht eingloggt und musst deshalb den Namen selbst eintippen.
+                    </Callout.Heading>
+                </Callout>
+            ) : null}
+            <Field>
+                <Field.Label>Dein Name</Field.Label>
+                <Input
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    placeholder="Name eingeben"
+                    value={form.data.name}
+                    onValueChange={(value) => form.setData('name', String(value))}
+                    invalid={Boolean(form.errors.name)}
+                />
+                <Field.Error message={form.errors.name} />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    variant={willShowUp ? 'primary' : 'outline'}
+                    icon={CheckIcon}
+                    aria-pressed={willShowUp}
+                    loading={form.processing}
+                    onClick={() => answer('yes')}
+                >
+                    Ich komme
+                </Button>
+                <Button
+                    variant={perhapsShowUp ? 'primary' : 'outline'}
+                    icon={QuestionMarkCircleIcon}
+                    aria-pressed={perhapsShowUp}
+                    loading={form.processing}
+                    onClick={() => answer('maybe')}
+                >
+                    Vielleicht
+                </Button>
+                {willShowUp || perhapsShowUp ? (
+                    <Button variant="outline" icon={XMarkIcon} loading={form.processing} onClick={() => answer('no')}>
+                        Absagen
+                    </Button>
+                ) : null}
+            </div>
+        </section>
+    );
+}
+
+function AttendeeList({ title, people, outline = false }: { title: string; people: Attendee[]; outline?: boolean }) {
+    if (people.length === 0) return null;
+
+    return (
+        <section className="flex flex-col gap-2 border-t border-line pt-6">
+            <Heading level={2} size="lg" className="text-lg font-semibold">
+                {`${title} (${people.length})`}
+            </Heading>
+            <ul className="flex flex-wrap gap-2">
+                {people.map((person) => (
+                    <li key={person.id}>
+                        {person.user ? (
+                            <span className="flex items-center gap-2 rounded-full bg-surface-sunken py-1 ps-1 pe-3">
+                                <Avatar
+                                    size="xs"
+                                    circle
+                                    name={person.name}
+                                    src={person.user.profile_photo_url ?? undefined}
+                                    alt=""
+                                />
+                                <span className="text-sm">{person.name}</span>
+                            </span>
+                        ) : (
+                            <Badge
+                                variant={outline ? 'default' : 'solid'}
+                                color="zinc"
+                                className={outline ? 'bg-transparent ring-1 ring-line-strong' : undefined}
+                            >
+                                {person.name}
+                            </Badge>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}

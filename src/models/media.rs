@@ -45,6 +45,55 @@ impl Media {
     pub async fn url(&self) -> laravel::Result<String> {
         crate::http::url::public_storage(&format!("{}/{}", self.id, self.file_name)).await
     }
+
+    /// The folder of the media's disk under `storage/app`, as `config/filesystems.php` roots them.
+    pub fn disk_folder(&self) -> &str {
+        match self.disk.as_str() {
+            "local" => "private",
+            disk => disk,
+        }
+    }
+
+    /// Spatie's `getUrl($conversion)`: conversions are JPEGs under `<id>/conversions/`.
+    pub async fn conversion_url(&self, conversion: &str) -> laravel::Result<String> {
+        let stem = self
+            .file_name
+            .rsplit_once('.')
+            .map_or(self.file_name.as_str(), |(stem, _)| stem);
+
+        crate::http::url::public_storage(&format!("{}/conversions/{stem}-{conversion}.jpg", self.id)).await
+    }
+
+    /// Spatie's `hasGeneratedConversion`: PHP truthiness of the flag in `generated_conversions`.
+    pub fn has_generated_conversion(&self, conversion: &str) -> bool {
+        match self.generated_conversions.get(conversion) {
+            Some(serde_json::Value::Bool(flag)) => *flag,
+            Some(serde_json::Value::Number(number)) => number.as_f64().is_some_and(|number| number != 0.0),
+            Some(serde_json::Value::String(text)) => !text.is_empty() && text != "0",
+            Some(serde_json::Value::Array(list)) => !list.is_empty(),
+            Some(serde_json::Value::Object(map)) => !map.is_empty(),
+            Some(serde_json::Value::Null) | None => false,
+        }
+    }
+
+    /// The conversion's URL once it is generated, the original's until then, as spatie's
+    /// `getFirstMediaUrl($collection, $conversion)` answers for an existing media row.
+    pub async fn conversion_url_or_original(&self, conversion: &str) -> laravel::Result<String> {
+        if self.has_generated_conversion(conversion) {
+            self.conversion_url(conversion).await
+        } else {
+            self.url().await
+        }
+    }
+
+    /// Spatie's `getFirstMedia($collection)` over loaded media: the lowest `order_column` of the
+    /// collection, the earliest loaded row on a tie, and a missing `order_column` first.
+    pub fn first_of<'a>(media: &'a [Media], collection: &str) -> Option<&'a Media> {
+        media
+            .iter()
+            .filter(|media| media.collection_name == collection)
+            .min_by_key(|media| media.order_column)
+    }
 }
 
 #[factory(Media)]

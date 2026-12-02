@@ -1,13 +1,36 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 
+use crate::http::pages::UserCard;
+use crate::localization::{self, Domain, languages::FALLBACK_LANG_COUNTRY};
+use crate::models::User;
+
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let session = request.session().ok();
+        let user = match request.user::<User>().await? {
+            Some(user) => Some(UserCard::of(&user).await?),
+            None => None,
+        };
+        let country = request
+            .route("country")
+            .map_or_else(|| Domain::current().country, str::to_lowercase);
+        let lang_country = session
+            .as_ref()
+            .and_then(|session| session.get::<String>("lang_country"))
+            .unwrap_or_else(|| FALLBACK_LANG_COUNTRY.to_owned());
+
         Ok(props! {
-            name => laravel::config().app.name.clone(),
-            status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            appName => laravel::config().app.name.clone(),
+            status => session.as_ref().and_then(|session| session.get::<String>("status")),
+            auth => props! { user => user },
+            country => country,
+            locale => localization::locale(),
+            langCountry => lang_country,
+            // The intended URL is stored by the login flow itself, which arrives in P5.
+            loginUrl => crate::http::url::to("login"),
         })
     }
 

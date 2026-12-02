@@ -31,9 +31,9 @@ class Only(unittest.TestCase):
             select_routes(CORPUS, PUBLIC_GET, ["api/meetups", "api/citys"])
 
 
-def pair(status=200):
+def pair(status=200, route=None, right_status=None):
     capture = {"status": status}
-    return ({}, "id", "/t", capture, dict(capture))
+    return ({"route": route} if route else {}, "id", "/t", capture, {"status": status if right_status is None else right_status})
 
 
 def report(differences=0):
@@ -59,6 +59,38 @@ class Verdict(unittest.TestCase):
     def test_filtered_run_with_no_request_fails(self):
         only = {"globs": ["x"], "routes": 0, "requests": 0, "public_get_routes": 0}
         self.assertFalse(verdict("read", report(), [], self.SUMMARY, 1.0, only=only)[0])
+
+    def test_required_route_without_an_exchange_fails_and_is_named(self):
+        required = ["GET|HEAD api/a", "GET|HEAD api/b"]
+        pairs = [pair(route="GET|HEAD api/a")] * 5
+        rep = report()
+        ok, line = verdict("read", rep, pairs, self.SUMMARY, 1.0, required_routes=required)
+        self.assertFalse(ok)
+        self.assertEqual(rep["unsent_routes"], ["GET|HEAD api/b"])
+        self.assertIn("unsent_routes=1", line)
+        self.assertIn("floor=2", line)
+        ok, _ = verdict("read", report(), pairs + [pair(route="GET|HEAD api/b")], self.SUMMARY, 1.0, required_routes=required)
+        self.assertTrue(ok)
+
+    def test_a_429_on_either_side_is_counted_per_side_and_fails(self):
+        rep = report()
+        ok, line = verdict("read", rep, [pair()] * 4 + [pair(200, right_status=429)], self.SUMMARY, 1.0)
+        self.assertFalse(ok)
+        self.assertEqual(rep["throttled_by_side"], {"left": 0, "right": 1})
+        self.assertIn("throttled=1", line)
+
+    def test_mutation_probe_needs_every_kind_planted_and_reported(self):
+        from lib.mutation_proxy import KINDS
+        ledger = [{"request": f"r{i}", "where": "body", "path": f"$.{k}", "kind": k} for i, k in enumerate(KINDS)]
+        rep = {**report(), "differences": [{"request": e["request"], "where": e["where"], "path": e["path"]} for e in ledger]}
+        ok, line = verdict("mutation-probe", rep, [pair()] * 4, self.SUMMARY, 1.0, ledger=ledger)
+        self.assertTrue(ok, line)
+        self.assertIn(f"planted={len(KINDS)}", line)
+        rep["differences"] = rep["differences"][1:]
+        self.assertFalse(verdict("mutation-probe", rep, [pair()] * 4, self.SUMMARY, 1.0, ledger=ledger)[0])
+        short = ledger[:-1]
+        rep = {**report(), "differences": [{"request": e["request"], "where": e["where"], "path": e["path"]} for e in short]}
+        self.assertFalse(verdict("mutation-probe", rep, [pair()] * 4, self.SUMMARY, 1.0, ledger=short)[0])
 
     def test_throttled_or_stale_fails(self):
         self.assertFalse(verdict("read", report(), [pair(429)] * 4, self.SUMMARY, 1.0)[0])

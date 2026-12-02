@@ -1,0 +1,137 @@
+//! `meetups.landingpage`: one meetup with its upcoming dates.
+
+use laravel::config::Section;
+use laravel::inertia::{self, Page};
+use laravel::prelude::*;
+use serde::Serialize;
+
+use super::meetup_parts::{self, MeetupLinks};
+use crate::config::services::NostrConfig;
+use crate::http::pages::calendar::{self, CalendarStream};
+use crate::http::pages::{self, LocalMoment, OsmPlace, Seo, Visit, markdown, seo};
+use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy};
+use crate::nostr::address::{self, AddressState};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MeetupsLandingpage {
+    seo: Seo,
+    meetup: LandingMeetup,
+    events: Vec<UpcomingEvent>,
+    lead_by_me: bool,
+    edit_url: Option<String>,
+    create_event_url: Option<String>,
+    calendar: CalendarStream,
+}
+
+#[derive(Serialize)]
+struct LandingMeetup {
+    #[serde(flatten)]
+    links: MeetupLinks,
+    id: i64,
+    name: String,
+    slug: String,
+    logo: Option<String>,
+    city: Option<String>,
+    country: Option<String>,
+    intro_html: Option<String>,
+    community: Option<String>,
+    latitude: Option<f64>,
+    longitude: Option<f64>,
+    #[serde(rename = "nostrAddress")]
+    nostr_address: Option<AddressState>,
+}
+
+#[derive(Serialize)]
+struct UpcomingEvent {
+    #[serde(flatten)]
+    place: OsmPlace,
+    id: i64,
+    url: String,
+    start: LocalMoment,
+    description: Option<String>,
+    recurrence_group: Option<String>,
+    attendees: Option<usize>,
+    might_attendees: Option<usize>,
+    edit_url: Option<String>,
+    delete_url: Option<String>,
+}
+
+pub async fn show(mut meetup: Meetup, nostr: Section<NostrConfig>, request: Request) -> laravel::Result<Page> {
+    let visit = Visit::of(&request).await?;
+    meetup
+        .load((
+            Meetup::city.with((City::country, City::region)),
+            Meetup::logo,
+            Meetup::leaders,
+        ))
+        .await?;
+    let lead_by_me = match &visit.user {
+        Some(user) => meetup.is_leader(user).await?,
+        None => false,
+    };
+    let may_update = request.can(MeetupPolicy::update, &meetup).await?;
+    // `Meetup::attendeesVisibleTo`.
+    let can_see_attendees = meetup.attendees_public || may_update;
+    let count = |entries: Option<&serde_json::Value>| can_see_attendees.then(|| MeetupEvent::count_of(entries));
+
+    let dates = MeetupEvent::query()
+        .filter(MeetupEvent::meetup_id.eq(meetup.id) & MeetupEvent::start.ge(laravel::now()))
+        .order_by(MeetupEvent::start.asc())
+        .get()
+        .await?;
+    let events = dates
+        .iter()
+        .map(|event| UpcomingEvent {
+            place: OsmPlace::of_meetup_date(event),
+            id: event.id,
+            url: visit.url(&format!("meetup/{}/event/{}", meetup.slug, event.id)),
+            start: LocalMoment::of(event.start),
+            description: event.description.clone(),
+            recurrence_group: event.recurrence_group.map(|group| group.to_string()),
+            attendees: count(event.attendees.as_ref()),
+            might_attendees: count(event.might_attendees.as_ref()),
+            edit_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}/edit", meetup.id, event.id))),
+            // The PHP page deleted through a Livewire action; the route for it comes with the
+            // event writes in P5, and until then no leader gets a button that cannot work.
+            delete_url: None,
+        })
+        .collect();
+
+    let seo = Seo::new(&visit, seo::MEETUPS_LANDINGPAGE)
+        .await?
+        .about(&meetup.name, meetup.intro.as_deref())
+        .with_external_image(meetup.logo_url().await?);
+    let place = meetup_parts::Place::of(&meetup);
+    let landing = LandingMeetup {
+        links: MeetupLinks::of(&meetup),
+        id: meetup.id,
+        name: meetup.name.clone(),
+        slug: meetup.slug.clone(),
+        logo: pages::thumb(&meetup.logo).await?,
+        city: place.city,
+        country: place.country,
+        intro_html: markdown::optional(meetup.intro.as_deref()),
+        community: meetup.community.clone(),
+        latitude: Some(meetup.city.latitude),
+        longitude: Some(meetup.city.longitude),
+        nostr_address: address::state(
+            meetup.nostr_coordinate.as_deref(),
+            meetup.nostr_publishing_enabled,
+            nostr.relays(),
+        ),
+    };
+
+    Ok(inertia::render(
+        "Meetups/Landingpage",
+        MeetupsLandingpage {
+            seo,
+            events,
+            lead_by_me,
+            edit_url: (lead_by_me || may_update).then(|| visit.url(&format!("meetup-edit/{}", meetup.id))),
+            create_event_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/create", meetup.id))),
+            calendar: calendar::stream(&visit, Some(meetup.id)).await?,
+            meetup: landing,
+        },
+    ))
+}

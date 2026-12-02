@@ -1,0 +1,40 @@
+{
+    "props": {
+        "seo": {
+            "title": "KI-Assistent",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "mcpUrl": "https://portal.example/mcp",
+        "languages": [
+            {
+                "value": "de-DE",
+                "label": "Deutsch (DE)",
+                "url": "/change_lang_country/de-DE"
+            },
+            {
+                "value": "en-GB",
+                "label": "English (GB)",
+                "url": "/change_lang_country/en-GB"
+            },
+            {
+                "value": "de-AT",
+                "label": "Deutsch (AT)",
+                "url": "/change_lang_country/de-AT"
+            }
+        ],
+        "apiReferenceUrl": "/docs/api",
+        "portalUrl": "/welcome"
+    }
+}

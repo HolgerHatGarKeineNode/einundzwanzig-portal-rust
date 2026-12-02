@@ -80,6 +80,38 @@ impl MeetupEvent {
         }
     }
 
+    /// The PHP app's `linkList()`: `links`, or the single `link` before there were several, each
+    /// entry trimmed and without the ones whose URL is blank.
+    pub fn link_list(&self) -> Vec<EventLink> {
+        let single;
+        let entries: &[serde_json::Value] = match (&self.links, &self.link) {
+            (Some(serde_json::Value::Array(links)), _) => links,
+            (Some(links), _) if !links.is_null() => &[],
+            (_, Some(link)) => {
+                single = [serde_json::Value::String(link.clone())];
+                &single
+            }
+            _ => &[],
+        };
+
+        entries
+            .iter()
+            .filter_map(|entry| {
+                let (url, label) = match entry {
+                    serde_json::Value::Object(entry) => (php_string(entry.get("url")), php_string(entry.get("label"))),
+                    serde_json::Value::Array(_) => (String::new(), String::new()),
+                    scalar => (php_string(Some(scalar)), String::new()),
+                };
+                let (url, label) = (crate::php::trim(&url), crate::php::trim(&label));
+
+                (!url.is_empty()).then(|| EventLink {
+                    url: url.to_owned(),
+                    label: (!label.is_empty()).then(|| label.to_owned()),
+                })
+            })
+            .collect()
+    }
+
     /// The event id from a status like `Sent event <id> to <relays>`, as PHP's
     /// `str($status)->after('Sent event ')->before(' to ')` cuts it.
     pub fn nostr_note(&self) -> &str {
@@ -87,6 +119,23 @@ impl MeetupEvent {
         let after = status.split_once("Sent event ").map_or(status, |(_, rest)| rest);
 
         after.split_once(" to ").map_or(after, |(note, _)| note)
+    }
+}
+
+/// One entry of [`MeetupEvent::link_list`].
+#[derive(Serialize)]
+pub struct EventLink {
+    pub url: String,
+    pub label: Option<String>,
+}
+
+/// PHP's `(string)` of a scalar JSON value; `null` and a missing key are blank.
+fn php_string(value: Option<&serde_json::Value>) -> String {
+    match value {
+        Some(serde_json::Value::String(text)) => text.clone(),
+        Some(serde_json::Value::Number(number)) => number.to_string(),
+        Some(serde_json::Value::Bool(true)) => "1".to_owned(),
+        _ => String::new(),
     }
 }
 

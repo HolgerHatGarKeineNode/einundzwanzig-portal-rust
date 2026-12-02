@@ -35,7 +35,7 @@ cutover = "The PHP app has no config/sanctum.php, so `expiration` is the package
 
 [[bridge]]
 id = "sanctum-bearer-header"
-paths = ["src/http/guards/sanctum.rs"]
+paths = ["src/http/guards/sanctum.rs", "src/http/middleware/verein_gate.rs"]
 replaces = "Illuminate\\Http\\Concerns\\InteractsWithInput::bearerToken (strripos 'Bearer ', cut at the first comma, no trim)"
 gap = "Request::bearer_token splits the header at its first space and trims the rest, so `Bearer <t>, x` and `Basic ..., Bearer <t>` find no token and `Bearer  <t>` (two spaces) finds one; Laravel answers the other way round in all three cases (parity scenario compat-sanctum)"
 docs_checked = ["docs/requests.md#request-headers"]
@@ -138,4 +138,159 @@ replaces = "Nothing in PHP: the framework's queue tables are renamed queue_jobs,
 gap = "None; the names are set through the native queue config. The defaults jobs and failed_jobs belong to the PHP app in the shared database, jobs with integer timestamps; the batch tables take the same prefix to keep the set together."
 docs_checked = ["docs/queues.md", "docs/migrations.md#squashing-migrations"]
 delete_when = "The PHP app's jobs and failed_jobs tables are dropped after the cutover."
+
+
+[[bridge]]
+id = "ics-writer"
+paths = ["src/ics/mod.rs", "src/ics/timezone.rs", "src/ics/php_timezones.txt", "src/http/handlers/meetup_calendars.rs"]
+replaces = "spatie/icalendar-generator 3.3 (Calendar, Event, TimezoneRangeCollection, TimezoneTransitionsResolver, text/parameter escaping, 75-byte folding) and DateTimeZone::listIdentifiers() of PHP 8.5 / timezonedb 2026.6"
+gap = "The framework writes no iCalendar; jiff knows the transitions but not spatie's VTIMEZONE window (-270/+185 days), its offset format (floored hours: -03:30 is `-0430`) or PHP's identifier list without aliases"
+docs_checked = ["docs/responses.md", "docs/time.md"]
+delete_when = "Calendar subscribers no longer need byte-compatible feeds with the PHP app (P8 may switch to an iCalendar crate and correct the offset quirk), or the PHP app is gone and the feed format may change."
+cutover = "The identifier list is PHP's; refresh php_timezones.txt from `php -r 'echo implode(\"\\n\", DateTimeZone::listIdentifiers());'` if the cutover PHP has another timezonedb. jiff's bundled tzdb (jiff-tzdb 1.0.0) is not the same release as PHP's 2026.6."
+
+[[bridge]]
+id = "glide-images"
+paths = ["src/images.rs", "src/http/handlers/images.rs", "src/config/services.rs"]
+replaces = "league/glide 4.1 with intervention/image 4.3 (GD driver) behind ImageController: Orientation, Size (w, h, dpr, fit, 2000x2000 limit), Encoder (fm, q), storage/app source, storage/app/private/.cache"
+gap = "The framework stores and serves files but has no image decoding, resampling or encoding (filesystem.md lists put/get/response only). The `image` crate 0.25 was chosen over libvips/libwebp bindings: pure Rust, no system library on the server, EXIF orientation built in; its WebP encoder is lossless only, so results are larger than Glide's lossy q85 with the same pixels"
+docs_checked = ["docs/filesystem.md#on-demand-disks", "docs/filesystem.md#retrieving-files", "docs/routing.md"]
+delete_when = "No stored URL carries Glide parameters any more (Meetup::logoSquare is the only builder) and logos are served from pre-rendered conversions, or the framework ships image manipulation."
+cutover = "Set IMAGE_SOURCE_ROOT to the directory the PHP app's storage/app was (media live below it as public/<id>/<file>); the cache in storage/app/private/.cache of the Rust app starts empty."
+
+[[bridge]]
+id = "symfony-redirect-page"
+paths = ["src/http/redirect_page.rs"]
+replaces = "Symfony\\Component\\HttpFoundation\\RedirectResponse (HTML body with meta refresh, text/html; charset=utf-8)"
+gap = "Redirect answers without a body or Content-Type, and Redirect::back falls back to `{origin}/` where url()->previous() gives url('/') without the slash"
+docs_checked = ["docs/responses.md#redirects", "docs/responses.md#redirect-status-codes"]
+delete_when = "P8 accepts body-less redirects; then every RedirectPage becomes a Redirect. The same-site guard (`stays_on_site`, also used by the calendar's back()) must move with it: responses.md documents no origin check for Redirect."
+
+[[bridge]]
+id = "slashed-country-segment"
+paths = ["src/http/middleware/mod.rs", "src/app.rs"]
+replaces = "Symfony routing on the decoded path: a %2F in the {country} segment splits it in two and no route of the PHP app matches (404)"
+gap = "The router keeps a decoded `/` inside the parameter. A parameter type is the documented constraint (routing.md: a parameter that doesn't parse is a 404), but the pages read `{country}` as a plain String through Visit::of and HandleInertiaRequests, so one web-group middleware answers 404 instead of a newtype in some twenty routes"
+docs_checked = ["docs/routing.md#route-parameters", "docs/middleware.md"]
+delete_when = "{country} becomes a typed route parameter that refuses `/` (then the 404 comes from parsing), or P8 decides a crafted country may be answered differently from the PHP app."
+
+[[bridge]]
+id = "browser-html-errors"
+paths = ["src/http/middleware/browser_errors.rs", "src/routes/api.rs"]
+replaces = "Laravel's exception rendering by $request->expectsJson() on API routes: a client without Accept: application/json gets an HTML error page"
+gap = "The api group renders every error as JSON (request.expects_json() is forced there); errors.md only lets a renderer check wants_json for one error type"
+docs_checked = ["docs/errors.md", "docs/requests.md"]
+delete_when = "P8 decides API errors are always JSON; then the middleware goes and the parity entries for HTML API errors are dropped."
+
+[[bridge]]
+id = "guest-login-redirect"
+paths = ["src/http/middleware/guests.rs"]
+replaces = "Illuminate\\Auth\\Middleware\\Authenticate::redirectTo for guests (302 to /login, 401 Unauthenticated. for JSON)"
+gap = "Authenticate answers 401 to every guest while no handler is marked #[laravel::auth::page(login)], and the login page is not ported yet; the bridge also stores no intended URL"
+docs_checked = ["docs/authentication.md#redirecting-guests", "docs/authentication.md#marking-pages"]
+delete_when = "The login page is ported and marked as auth::page(login); then routes use Authenticate."
+
+[[bridge]]
+id = "model-not-found-message"
+paths = ["src/http/model_not_found.rs"]
+replaces = "Illuminate\\Database\\Eloquent\\ModelNotFoundException from route-model binding: message `No query results for model [App\\Models\\X] <id>`, thrown before SetApiLocale so an HTML error page is in the app locale"
+gap = "find_or_fail returns ModelNotFound with the framework's own message"
+docs_checked = ["docs/errors.md#errors-with-their-own-status"]
+delete_when = "P8 accepts the framework's 404 message; then the handlers use find_or_fail."
+
+[[bridge]]
+id = "php-filter-var"
+paths = ["src/php/filter.rs"]
+replaces = "filter_var() with FILTER_VALIDATE_INT (Laravel's `integer` rule) and FILTER_VALIDATE_URL (spatie's UriProperty)"
+gap = "The validation rules don't expose PHP's integer grammar (no leading zeros, surrounding whitespace) or its URL check; neither does any crate"
+docs_checked = ["docs/validation.md"]
+delete_when = "Together with ics-writer and the calendar's query validation."
+
+[[bridge]]
+id = "carbon-parse-subset"
+paths = ["src/http/handlers/meetup_event_months.rs"]
+replaces = "Carbon::parse for /api/meetup-events/{date}: Y-m-d with day overflow, Y-m-d H:i[:s], today/tomorrow/yesterday/now/midnight, four digits as Hi of today"
+gap = "laravel::time parses ISO 8601 strictly (jiff); PHP's lenient date grammar has no counterpart"
+docs_checked = ["docs/time.md"]
+delete_when = "P8 restricts the route to strict Y-m-d and answers 400 for everything else."
+
+[[bridge]]
+id = "verein-gate-constant-time"
+paths = ["src/http/middleware/verein_gate.rs"]
+replaces = "hash_equals() in VereinGateToken"
+gap = "No constant-time string comparison in the framework (hashing.md covers password hashes only); the `subtle` crate supplies it"
+docs_checked = ["docs/hashing.md", "docs/encryption.md"]
+delete_when = "The framework offers a constant-time comparison."
+
+[[bridge]]
+id = "blade-flags-assets"
+paths = ["public/vendor/blade-flags"]
+replaces = "outhebox/blade-flags SVGs published to public/vendor/blade-flags (MIT, LICENSE.md copied alongside)"
+gap = "Static files only; the framework serves public/ as is"
+docs_checked = ["docs/filesystem.md#the-public-disk"]
+delete_when = "The frontend bundles its own flag set and no URL points at /vendor/blade-flags."
+
+[[bridge]]
+id = "markdown"
+paths = ["src/http/pages/markdown.rs"]
+replaces = "spatie/laravel-markdown ^2.7 <x-markdown> (league/commonmark) for the *_html props"
+gap = "No Markdown renderer; responses.md only wraps already-trusted HTML in Html::raw. pulldown-cmark renders, the bridge escapes raw HTML, keeps soft breaks visible and drops non-allow-listed link schemes"
+docs_checked = ["docs/responses.md", "docs/inertia.md"]
+delete_when = "laravel-rust ships a Markdown component, or the intros move to the frontend and the props carry the source text only."
+
+[[bridge]]
+id = "nostr-naddr"
+paths = ["src/nostr/address.rs"]
+replaces = "App\\Support\\NostrCalendarAddress (NIP-19 naddr TLV encoding and the client links)"
+gap = "No Nostr support in the framework"
+docs_checked = ["docs/strings.md", "docs/encryption.md"]
+delete_when = "Never in the framework; the bridge goes only if the pages stop showing Nostr addresses."
+
+[[bridge]]
+id = "laravel-seo"
+paths = ["src/http/pages/seo.rs", "src/http/pages/mod.rs"]
+replaces = "ralphjsmit/laravel-seo ^1.7 with App\\Traits\\SeoTrait: per-page SEOData from the seo lang keys, the image fallback chain (img/social, img/domains, twenty-one.png), author and twitter site per lang_country, the twitter card by image ratio"
+gap = "head.md builds head tags from what the handler passes; it has no per-locale defaults, image fallback chain or card choice, so the `seo` prop carries them for <SeoHead>"
+docs_checked = ["docs/head.md", "docs/inertia.md"]
+delete_when = "The SEO texts and images are redesigned for the Rust frontend and no longer have to match the PHP head."
+
+[[bridge]]
+id = "ww-countries-list"
+paths = ["src/http/pages/choosers.rs", "src/http/pages/countries.txt"]
+replaces = "lwwcas/laravel-countries ^4.12 (WW\\Countries) name list the country chooser showed, in its order"
+gap = "No country list in the framework"
+docs_checked = ["docs/configuration.md", "docs/strings.md"]
+delete_when = "The chooser reads the countries table only, or the list moves into a Rust-owned table."
+
+[[bridge]]
+id = "country-code-ignoring-case"
+paths = ["src/http/pages/mod.rs"]
+replaces = "Country::scopeMatchingCode (whereRaw('lower(code) = ?'))"
+gap = "The query builder has no lower() or case-insensitive equality (queries.md); `like` would turn `%` and `_` in the route segment into wildcards, so the condition is a db::raw! one"
+docs_checked = ["docs/queries.md#raw-expressions", "docs/queries.md#subqueries-and-exists"]
+delete_when = "laravel-rust adds a case-insensitive comparison or a lower() expression."
+
+[[bridge]]
+id = "paginator-async-rows"
+paths = ["src/http/pages/mod.rs"]
+replaces = "LengthAwarePaginator::through with a closure that runs queries (avatar URLs, policies per row)"
+gap = "Paginator::map takes a synchronous closure only (pagination.md), so with_rows swaps in rows built beforehand"
+docs_checked = ["docs/pagination.md"]
+delete_when = "Paginator gets an async map or a way to replace its items."
+
+[[bridge]]
+id = "php-parse-url"
+paths = ["src/http/handlers/pages/docs.rs"]
+replaces = "parse_url($appUrl) in the websockets docs page's connection()"
+gap = "No public URL parser; the framework's host_of is private to the hosts middleware and Request::host reads the request, not APP_URL (urls.md)"
+docs_checked = ["docs/urls.md", "docs/requests.md"]
+delete_when = "laravel-rust exposes a URL parser, or the page takes the socket address from a dedicated config value."
+
+[[bridge]]
+id = "rsvp-entries"
+paths = ["src/http/handlers/pages/meetup_events.rs"]
+replaces = "The meetup event page's reading of meetup_events.attendees/might_attendees, `id_<user>|<name>` and `anon_<session>|<name>` strings (Str::after/before, (int) casts)"
+gap = "Data format of the PHP app, not a framework gap; listed because it reproduces PHP string and cast semantics and fixes the PHP prefix match (`id_1` matched `id_12`)"
+docs_checked = ["docs/strings.md"]
+delete_when = "RSVPs move to a table of their own (P5 writes or later)."
 

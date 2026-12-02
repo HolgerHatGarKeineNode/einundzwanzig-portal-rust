@@ -112,7 +112,7 @@ def diff_pairs(pairs, accepted):
     report = {"differences": [], "accepted": [], "info": [], "flagged": 0}
     for req, rid, target, left, right in pairs:
         accepted.note_request(req["route"], req["headers"])
-        diffs, infos = diff_mod.compare(left, right, "read")
+        diffs, infos = diff_mod.compare(left, right, "read", req.get("body", "compare"))
         for d in diffs:
             entry = {"request": rid, "route": req["route"], "target": target, **d}
             idx = accepted.match(req["route"], d, req["headers"])

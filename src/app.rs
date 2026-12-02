@@ -3,7 +3,7 @@ use laravel::http::middleware::SecurityHeaders;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
-    HandleInertiaRequests, default_cache_control, example_middleware, localize, set_api_locale, set_timezone,
+    HandleInertiaRequests, default_cache_control, localize, reject_slashed_country, set_api_locale, set_timezone,
 };
 use crate::models::User;
 use crate::routes;
@@ -40,7 +40,8 @@ pub fn configure() -> ApplicationBuilder {
                         .append(localize)
                         .append(set_timezone)
                         .append(inertia::middleware(HandleInertiaRequests))
-                        .append(example_middleware);
+                        .append(default_cache_control)
+                        .append(reject_slashed_country);
                 })
                 .api(|api| {
                     api.append(set_api_locale).append(default_cache_control);

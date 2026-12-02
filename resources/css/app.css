@@ -3,6 +3,7 @@
 @import './theme.css';
 @import './plates.css';
 @import './fields.css';
+@import './portal.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

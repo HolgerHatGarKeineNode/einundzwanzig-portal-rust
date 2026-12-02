@@ -1,5 +1,5 @@
 {
-  "_doc": "Owner-approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\"), where (status | header:<name> | body), path (JSONPath, [*] = any index; \"\" for status and headers), reason, approved (YYYY-MM-DD of owner approval). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted.",
+  "_doc": "Owner-approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD of owner approval). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted.",
   "entries": [
     {
       "route": "GET|HEAD api/user",
@@ -57,6 +57,152 @@
       "left": "\"<!DOCTYPE html>\\n<html>\\n    <head>\\n        <meta charset=\\\"UTF\"",
       "right": "\"{\\\"message\\\":\\\"Unauthenticated.\\\"}\"",
       "reason": "Owner/console decision 2026-12-02: GET /api/user without an Accept header and with an invalid bearer token. OLD (auth:sanctum, request does not expect JSON) redirects 302 to /login with an HTML redirect page; NEW answers 401 application/json {\"message\":\"Unauthenticated.\"}. With Accept: application/json both answer the same 401. Shape measured 2026-12-02 (OLD vs NEW probe); the four differences of that response are each pinned on both sides to their measured values (body: the first 60 characters of OLD's Symfony RedirectResponse page, which precede the URL and are fixed, and NEW's full JSON body).",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": [
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/stream-calendar",
+        "GET|HEAD img/{path}",
+        "GET|HEAD img-public/{path}",
+        "GET|HEAD error/{code}",
+        "GET|HEAD {fallbackPlaceholder}",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD {country:code}/meetup/overview",
+        "GET|HEAD {country:code}/meetup/world",
+        "GET|HEAD {country:code}/meetup/meetup-events",
+        "GET|HEAD dashboard",
+        "GET|HEAD vendor/blade-flags/{flag}"
+      ],
+      "where": "header:set-cookie",
+      "path": "",
+      "left": [
+        "XSRF-TOKEN=<session>; expires=<date>; max-age=<n>; path=/; samesite=lax",
+        "einundzwanzig_app_session=<session>; expires=<date>; max-age=<n>; path=/; httponly; samesite=lax"
+      ],
+      "right": [
+        "XSRF-TOKEN=<session>; samesite=lax; path=/; max-age=<n>",
+        "einundzwanzig_app_session=<session>; httponly; samesite=lax; path=/; max-age=<n>"
+      ],
+      "reason": "Owner/console decision 2026-12-02: cookie form of the framework session stack on every web response. OLD (Laravel) sends Expires plus Max-Age, NEW only Max-Age, with the attributes in another order; names, Path, SameSite, HttpOnly and the Max-Age value (diff tolerance) are the same. Measured in run 20261202T080659Z-read: 82 responses over these 14 routes. Both sides are pinned to their exact normalized shape, so a missing HttpOnly, another SameSite, Path or cookie name still diffs.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": [
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/stream-calendar",
+        "GET|HEAD img/{path}",
+        "GET|HEAD img-public/{path}",
+        "GET|HEAD error/{code}",
+        "GET|HEAD {fallbackPlaceholder}",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD {country:code}/meetup/overview",
+        "GET|HEAD {country:code}/meetup/world",
+        "GET|HEAD {country:code}/meetup/meetup-events",
+        "GET|HEAD dashboard",
+        "GET|HEAD vendor/blade-flags/{flag}"
+      ],
+      "where": "header:vary",
+      "path": "",
+      "left": null,
+      "right": [
+        "X-Inertia"
+      ],
+      "reason": "Owner/console decision 2026-12-02: framework web-stack headers on every web response (ICS, images, legacy redirects, error pages, fallback, flag 404s); the security headers are an improvement. Measured in run 20261202T080659Z-read: 82 responses per header over these 14 routes. Pinned to OLD absent and NEW's exact value, so another value (e.g. x-frame-options: DENY) still diffs.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": [
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/stream-calendar",
+        "GET|HEAD img/{path}",
+        "GET|HEAD img-public/{path}",
+        "GET|HEAD error/{code}",
+        "GET|HEAD {fallbackPlaceholder}",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD {country:code}/meetup/overview",
+        "GET|HEAD {country:code}/meetup/world",
+        "GET|HEAD {country:code}/meetup/meetup-events",
+        "GET|HEAD dashboard",
+        "GET|HEAD vendor/blade-flags/{flag}"
+      ],
+      "where": "header:x-content-type-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "nosniff"
+      ],
+      "reason": "Owner/console decision 2026-12-02: framework web-stack headers on every web response (ICS, images, legacy redirects, error pages, fallback, flag 404s); the security headers are an improvement. Measured in run 20261202T080659Z-read: 82 responses per header over these 14 routes. Pinned to OLD absent and NEW's exact value, so another value (e.g. x-frame-options: DENY) still diffs.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": [
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/stream-calendar",
+        "GET|HEAD img/{path}",
+        "GET|HEAD img-public/{path}",
+        "GET|HEAD error/{code}",
+        "GET|HEAD {fallbackPlaceholder}",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD {country:code}/meetup/overview",
+        "GET|HEAD {country:code}/meetup/world",
+        "GET|HEAD {country:code}/meetup/meetup-events",
+        "GET|HEAD dashboard",
+        "GET|HEAD vendor/blade-flags/{flag}"
+      ],
+      "where": "header:x-frame-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "SAMEORIGIN"
+      ],
+      "reason": "Owner/console decision 2026-12-02: framework web-stack headers on every web response (ICS, images, legacy redirects, error pages, fallback, flag 404s); the security headers are an improvement. Measured in run 20261202T080659Z-read: 82 responses per header over these 14 routes. Pinned to OLD absent and NEW's exact value, so another value (e.g. x-frame-options: DENY) still diffs.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD vendor/blade-flags/{flag}",
+      "where": "header:accept-ranges",
+      "path": "",
+      "left": null,
+      "right": [
+        "bytes"
+      ],
+      "reason": "Owner/console decision 2026-12-02: static file serving. NEW serves public/vendor/blade-flags itself and sends Accept-Ranges; OLD under `php artisan serve` does not, and in production nginx serves these files (with its own validators). Pinned to OLD absent and NEW's exact value.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD vendor/blade-flags/{flag}",
+      "where": "header:etag",
+      "path": "",
+      "left": null,
+      "reason": "Owner/console decision 2026-12-02: static file serving. NEW serves public/vendor/blade-flags itself and sends ETag; OLD under `php artisan serve` does not, and in production nginx serves these files (with its own validators). Pinned to OLD absent; NEW's value is per file (content/mtime), so it cannot be pinned.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD vendor/blade-flags/{flag}",
+      "where": "header:last-modified",
+      "path": "",
+      "left": null,
+      "reason": "Owner/console decision 2026-12-02: static file serving. NEW serves public/vendor/blade-flags itself and sends Last-Modified; OLD under `php artisan serve` does not, and in production nginx serves these files (with its own validators). Pinned to OLD absent; NEW's value is per file (content/mtime), so it cannot be pinned.",
+      "approved": "2026-12-02"
+    },
+    {
+      "route": "GET|HEAD up",
+      "where": "header:cache-control",
+      "path": "",
+      "left": [
+        "no-cache, private"
+      ],
+      "right": null,
+      "reason": "Owner/console decision 2026-12-02: the native framework health route answers before the middleware stack (laravel-rust docs/routing.md#the-health-route), so NEW sends no Cache-Control where OLD's web middleware sends `no-cache, private`. Pinned on both sides.",
       "approved": "2026-12-02"
     }
   ]

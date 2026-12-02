@@ -1,8 +1,10 @@
 use laravel::auth::policy;
-use laravel::model::{BelongsTo, Faker, IntoCreate, MorphOne, create, factory, model};
+use laravel::model::{
+    BelongsTo, Faker, HasMany, HasManyThrough, IntoCreate, MorphMany, MorphOne, create, factory, model,
+};
 use laravel::time::Timestamp;
 
-use crate::models::{Media, User};
+use crate::models::{Course, CourseEvent, Media, User};
 
 #[model(morph = "App\\Models\\Lecturer")]
 pub struct Lecturer {
@@ -29,6 +31,13 @@ pub struct Lecturer {
     pub creator: BelongsTo<Option<User>>,
     #[morph_one(Media::model, oldest_of_many = Media::order_column, filter = Media::collection_name.eq("avatar"))]
     pub avatar: MorphOne<Option<Media>>,
+    /// Every media row of the lecturer, which the PHP API serializes as its `media` relation.
+    #[morph_many(Media::model)]
+    pub media: MorphMany<Media>,
+    #[has_many]
+    pub courses: HasMany<Course>,
+    #[has_many_through(Lecturer::courses, Course::course_events)]
+    pub course_events: HasManyThrough<CourseEvent>,
 }
 
 pub struct LecturerPolicy;

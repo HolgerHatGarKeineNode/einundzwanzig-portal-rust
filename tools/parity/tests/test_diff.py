@@ -84,7 +84,18 @@ class Headers(unittest.TestCase):
         b = cap({}, headers=[("Set-Cookie", "XSRF-TOKEN=b; max-age=59999939; path=/")])
         c = cap({}, headers=[("Set-Cookie", "XSRF-TOKEN=c; max-age=59999930; path=/")])
         self.assertEqual(diffs(a, b), [])
-        self.assertEqual(len(diffs(a, c)), 1)
+        self.assertEqual([(d["where"], d["path"], d["left"], d["right"]) for d in diffs(a, c)],
+                         [("header:set-cookie", "max-age", ["XSRF-TOKEN=59999940"], ["XSRF-TOKEN=59999930"])])
+
+    def test_cookie_form_and_lifetime_are_two_separate_differences(self):
+        """Accepting the form (path "") must never accept another lifetime (path "max-age")."""
+        old = cap({}, headers=[("Set-Cookie", "XSRF-TOKEN=a; expires=Thu, 26 Oct 2028 18:47:22 GMT; Max-Age=59999940; path=/; samesite=lax")])
+        same_age = cap({}, headers=[("Set-Cookie", "XSRF-TOKEN=b; SameSite=Lax; Path=/; Max-Age=59999940")])
+        short = cap({}, headers=[("Set-Cookie", "XSRF-TOKEN=b; SameSite=Lax; Path=/; Max-Age=7200")])
+        self.assertEqual([d["path"] for d in diffs(old, same_age)], [""])
+        self.assertEqual([d["path"] for d in diffs(old, short)], ["", "max-age"])
+        no_age = cap({}, headers=[("Set-Cookie", "XSRF-TOKEN=b; SameSite=Lax; Path=/")])
+        self.assertEqual([d["path"] for d in diffs(old, no_age)], ["", "max-age"])
 
     def test_rate_limit_remaining_only_in_throttle_scenario(self):
         a = cap({}, headers=[("X-RateLimit-Remaining", "59"), ("X-RateLimit-Limit", "60")])
@@ -223,6 +234,65 @@ class Planter(unittest.TestCase):
     def test_ineligible_response_is_left_alone(self):
         self.assertIsNone(plant("decimal", 200, [("Content-Type", "application/json")], b'{"a":"x"}'))
         self.assertIsNone(plant("location", 200, [("Content-Type", "application/json")], b"{}"))
+        self.assertIsNone(plant("ics-drop", 200, [("Content-Type", "application/json")], self.CAL))
+        self.assertIsNone(plant("ics-dtstart", 200, [("Content-Type", "text/calendar")], b"BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"))
+        self.assertIsNone(plant("image-size", 200, [("Content-Type", "image/svg+xml")], b"<svg/>"))
+        self.assertIsNone(plant("image-size", 404, [("Content-Type", "image/webp")], self.webp()))
+        self.assertIsNone(plant("image-size", 200, [("Content-Type", "image/webp")], b"broken"))
+
+    CAL = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:meetup-event-7@x\r\nDTSTART;TZID=Europe/Berlin:"
+           "20270912T230000\r\nSUMMARY:A long summary that the generator folds at seventy-five octets so the\r\n "
+           "planter must unfold first\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:meetup-event-8@x\r\nDTSTART:20270913\r\n"
+           "SUMMARY:B\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n").encode()
+
+    @staticmethod
+    def webp(size=(64, 48)):
+        import io
+        from PIL import Image
+        out = io.BytesIO()
+        Image.new("RGB", size, (200, 100, 0)).save(out, "WEBP")
+        return out.getvalue()
+
+    def test_ics_and_image_mutations_are_reported_exactly_once_at_their_path(self):
+        cal = [("Content-Type", "text/calendar; charset=utf-8")]
+        for kind, expected in (("ics-dtstart", "VEVENT[meetup-event-7@x].DTSTART"), ("ics-drop", "VEVENT[meetup-event-7@x]")):
+            _, body, where, path = plant(kind, 200, cal, self.CAL)
+            self.assertEqual(path, expected)
+            found = diffs(cap(self.CAL, ctype=cal[0][1]), cap(body, ctype=cal[0][1]))
+            self.assertEqual([(d["where"], d["path"]) for d in found], [(where, path)], kind)
+        _, body, _, _ = plant("ics-dtstart", 200, cal, self.CAL)
+        self.assertIn(b"DTSTART;TZID=Europe/Berlin:20270912T000000", body)  # 23h + 1 wraps, TZID kept
+        img = [("Content-Type", "image/webp")]
+        _, body, where, path = plant("image-size", 200, img, self.webp())
+        found = diffs(cap(self.webp(), ctype="image/webp"), cap(body, ctype="image/webp"))
+        self.assertEqual([(d["where"], d["path"], d["left"], d["right"]) for d in found],
+                         [(where, path, json.dumps("64x48"), json.dumps("32x24"))])
+
+
+class HtmlRedesign(unittest.TestCase):
+    def compare(self, left, right):
+        return diff.compare(left, right, "read", "html-redesign")
+
+    def test_html_body_is_skipped_but_said_so(self):
+        found, info = self.compare(cap(b"<p>old</p>", 404, ctype="text/html"), cap(b"<div>new</div>", 404, ctype="text/html"))
+        self.assertEqual(found, [])
+        self.assertTrue(any("html-redesign" in str(i) for i in info))
+
+    def test_status_and_headers_stay_strict(self):
+        found, _ = self.compare(cap(b"<p>old</p>", 404, ctype="text/html"), cap(b"<p>old</p>", 500, ctype="text/html"))
+        self.assertEqual([d["where"] for d in found], ["status"])
+        found, _ = self.compare(cap(b"<p>old</p>", 404, ctype="text/html"), cap(b"{}", 404, ctype="application/json"))
+        self.assertEqual([d["where"] for d in found], ["header:content-type"])
+
+    def test_non_html_old_body_is_still_compared(self):
+        found, _ = self.compare(cap({"a": 1}), cap({"a": 2}))
+        self.assertEqual([d["path"] for d in found], ["$.a"])
+        svg = "image/svg+xml"
+        self.assertEqual(len(self.compare(cap(b"<svg a/>", ctype=svg), cap(b"<svg b/>", ctype=svg))[0]), 1)
+
+    def test_unknown_body_mode_is_an_error(self):
+        with self.assertRaises(ValueError):
+            diff.compare(cap({}), cap({}), "read", "skip")
 
 
 if __name__ == "__main__":

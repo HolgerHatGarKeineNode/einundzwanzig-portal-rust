@@ -1,12 +1,15 @@
 """Mutation proxy for harness calibration (test-strategy section 1.7, step 2).
 
 Sits between the harness and the right-hand app as a real HTTP hop and plants
-exactly four differences, each in a different response, first eligible wins:
+exactly seven differences, each in a different response, first eligible wins:
 
-  location  - one Location header gets a suffix
-  decimal   - one numeric string ("12.5") becomes a JSON number (12.5)
-  drop      - one array with >= 2 items loses its last item
-  field     - one string field of an object gets a suffix
+  location     - one Location header gets a suffix (a redirect pointing elsewhere)
+  decimal      - one numeric string ("12.5") becomes a JSON number (12.5)
+  drop         - one array with >= 2 items loses its last item
+  field        - one string field of an object gets a suffix
+  ics-dtstart  - one calendar: the first VEVENT's DTSTART moves by one hour
+  ics-drop     - one calendar: the first VEVENT disappears
+  image-size   - one raster image is re-encoded at half its width and height
 
 Every planted change is written to a ledger (request id, where, path). The harness
 then requires its reported differences to equal the ledger exactly.
@@ -22,9 +25,12 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import io
+
+from . import ics, images
 from .diff import DECIMAL_STRING, _key_path
 
-KINDS = ("location", "decimal", "drop", "field")
+KINDS = ("location", "decimal", "drop", "field", "ics-dtstart", "ics-drop", "image-size")
 REQUEST_ID_HEADER = "X-Parity-Request"
 
 
@@ -49,6 +55,62 @@ def _find(value, path, predicate):
     return None
 
 
+def _first_vevent(lines):
+    """(begin index, end index, uid) of the first VEVENT in unfolded lines, or None."""
+    begin = next((i for i, line in enumerate(lines) if line.upper() == "BEGIN:VEVENT"), None)
+    if begin is None:
+        return None
+    end = next((i for i in range(begin, len(lines)) if lines[i].upper() == "END:VEVENT"), None)
+    if end is None:
+        return None
+    uid = next((line.partition(":")[2] for line in lines[begin:end] if line.upper().startswith("UID:")), None)
+    return (begin, end, uid) if uid else None
+
+
+def _shift_hour(value):
+    """'20270912T180000' -> '20270912T190000' (hour + 1 mod 24); None when there is no time part."""
+    date, sep, time = value.partition("T")
+    if not sep or len(time) < 2 or not time[:2].isdigit():
+        return None
+    return f"{date}T{(int(time[:2]) + 1) % 24:02d}{time[2:]}"
+
+
+def plant_ics(kind, body):
+    lines = ics.unfold(body.decode("utf-8", "replace"))
+    found = _first_vevent(lines)
+    if not found:
+        return None
+    begin, end, uid = found
+    if kind == "ics-drop":
+        lines = lines[:begin] + lines[end + 1:]
+        return "\r\n".join(lines).encode() + b"\r\n", f"VEVENT[{uid}]"
+    for i in range(begin, end):
+        name, _, value = lines[i].partition(":")
+        if name.split(";", 1)[0].upper() == "DTSTART":
+            shifted = _shift_hour(value)
+            if shifted is None:
+                return None
+            lines[i] = f"{name}:{shifted}"
+            return "\r\n".join(lines).encode() + b"\r\n", f"VEVENT[{uid}].DTSTART"
+    return None
+
+
+def plant_image(body):
+    from PIL import Image
+
+    try:
+        im = Image.open(io.BytesIO(body))
+        fmt = im.format
+        im.load()
+    except Exception:  # not a decodable raster image: not eligible
+        return None
+    if im.size[0] < 2 or im.size[1] < 2:
+        return None
+    out = io.BytesIO()
+    im.resize((im.size[0] // 2, im.size[1] // 2)).save(out, fmt)
+    return out.getvalue(), "$image.size"
+
+
 def plant(kind, status, headers, body):
     """Return (headers, body, where, path) with one mutation applied, or None."""
     if kind == "location":
@@ -59,6 +121,12 @@ def plant(kind, status, headers, body):
                 return headers, body, "header:location", ""
         return None
     ctype = next((v for n, v in headers if n.lower() == "content-type"), "")
+    if kind in ("ics-dtstart", "ics-drop"):
+        result = plant_ics(kind, body) if "text/calendar" in ctype.lower() and body else None
+        return (headers, result[0], "body", result[1]) if result else None
+    if kind == "image-size":
+        result = plant_image(body) if images.is_raster(ctype) and status == 200 and body else None
+        return (headers, result[0], "body", result[1]) if result else None
     if "json" not in ctype.lower() or not body:
         return None
     try:

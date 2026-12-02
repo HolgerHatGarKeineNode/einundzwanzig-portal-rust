@@ -1,0 +1,246 @@
+/*
+ * Patterns of the public pages that Flux does not ship: the stacked table below md, prose for rendered Markdown,
+ * and Leaflet brought onto the colour roles. Unlayered where it has to beat Flux's or Leaflet's own classes.
+ */
+
+/*
+ * A Flux table becomes a stack of cards below 768px instead of scrolling sideways (WCAG 1.4.10). The header row
+ * stays in the accessibility tree, only visually hidden, so the cells keep their column names.
+ */
+@media (width < 48rem) {
+    .table-stack [data-flux-columns] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .table-stack :is(table, tbody, tr, td) {
+        display: block;
+        width: 100%;
+    }
+
+    .table-stack table {
+        white-space: normal;
+    }
+
+    .table-stack [data-flux-rows] {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--spacing) * 3);
+    }
+
+    .table-stack [data-flux-row] {
+        border: 1px solid var(--color-line);
+        border-radius: var(--radius-plate);
+        background-color: var(--color-surface-raised);
+        padding: calc(var(--spacing) * 4);
+    }
+
+    .table-stack [data-flux-cell] {
+        border: 0;
+        padding: calc(var(--spacing) * 1.5) 0;
+    }
+
+    .table-stack [data-flux-cell]:empty {
+        display: none;
+    }
+}
+
+@media (width >= 48rem) {
+    .table-stack [data-flux-row] {
+        transition: background-color var(--duration-quick) var(--ease-out-quart);
+    }
+
+    .table-stack [data-flux-row]:hover {
+        background-color: var(--color-surface-sunken);
+    }
+
+    .table-stack [data-flux-cell] {
+        vertical-align: top;
+    }
+}
+
+/*
+ * Rendered Markdown (meetup intros, course descriptions). The old pages relied on `prose` without the typography
+ * plugin, so lists lost their bullets and headings went flat; this is the small part of it the portal needs.
+ */
+.prose {
+    max-width: 65ch;
+    color: var(--color-ink);
+    line-height: var(--leading-body);
+    overflow-wrap: anywhere;
+
+    & > * + * {
+        margin-top: calc(var(--spacing) * 4);
+    }
+
+    & :is(h1, h2, h3, h4) {
+        font-family: var(--font-display);
+        font-weight: 700;
+        line-height: var(--leading-display);
+    }
+
+    & h1 {
+        font-size: var(--text-2xl);
+    }
+
+    & h2 {
+        font-size: var(--text-xl);
+    }
+
+    & :is(h3, h4) {
+        font-size: var(--text-lg);
+    }
+
+    & ul {
+        list-style: disc;
+        padding-inline-start: calc(var(--spacing) * 6);
+    }
+
+    & ol {
+        list-style: decimal;
+        padding-inline-start: calc(var(--spacing) * 6);
+    }
+
+    & li + li {
+        margin-top: calc(var(--spacing) * 1);
+    }
+
+    & a {
+        color: var(--color-accent-content);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+    & code {
+        font-family: var(--font-mono);
+        font-size: 0.95em;
+        background-color: var(--color-surface-sunken);
+        border-radius: var(--radius-sm);
+        padding: 0 calc(var(--spacing) * 1);
+    }
+
+    & blockquote {
+        border-inline-start: 3px solid var(--color-line-strong);
+        padding-inline-start: calc(var(--spacing) * 4);
+        color: var(--color-ink-muted);
+    }
+}
+
+/* Leaflet on the colour roles: popups follow the mode, the attribution stays legible over any tile. */
+.leaflet-container {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background-color: var(--color-surface-raised);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-plate);
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: var(--radius-lg);
+}
+
+.leaflet-popup-content {
+    margin: calc(var(--spacing) * 4);
+    line-height: var(--leading-body);
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+    line-height: 30px;
+    color: var(--color-ink-muted);
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+    color: var(--color-ink);
+}
+
+.leaflet-container .leaflet-control-attribution {
+    background-color: var(--color-surface-raised);
+    color: var(--color-ink-muted);
+    font-size: var(--text-xs);
+}
+
+.leaflet-container .leaflet-control-attribution a {
+    color: var(--color-ink);
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    background-color: var(--color-surface-raised);
+    color: var(--color-ink);
+    border-bottom-color: var(--color-line);
+}
+
+.leaflet-bar {
+    border-color: var(--color-line-strong) !important;
+}
+
+.leaflet-container :focus-visible {
+    outline: 2px solid var(--color-accent-content);
+    outline-offset: 2px;
+}
+
+/* The old map's inactive marker: smaller and grey, never faded (issue #123), so an active meetup catches the eye. */
+.meetup-marker-muted img {
+    width: 20px;
+    height: 20px;
+    filter: grayscale(1);
+}
+
+/* Docs tables stack below 40rem: every cell carries its column name, so nothing scrolls sideways at 320px. */
+@media (width < 40rem) {
+    .doc-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .doc-table :is(table, tbody, tr, th, td) {
+        display: block;
+    }
+
+    .doc-table tr {
+        padding-block: calc(var(--spacing) * 2);
+    }
+
+    .doc-table :is(th, td) {
+        padding-block: calc(var(--spacing) * 1.5);
+    }
+
+    .doc-table :is(th, td)[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: calc(var(--spacing) * 0.5);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--color-ink-muted);
+    }
+}
+
+/*
+ * Flux's warning callout is yellow-600 on yellow-50 (2.84:1, measured by axe). `.callout-warn` puts it on the warn
+ * roles instead, which check-contrast.mjs already holds to 4.5:1 in both modes. Unlayered, so it beats Flux's
+ * `dark:` variables too.
+ */
+[data-flux-callout].callout-warn {
+    --callout-border: var(--color-warn);
+    --callout-background: var(--color-warn-soft);
+    --callout-heading: var(--color-warn);
+    --callout-text: var(--color-ink);
+    --callout-icon: var(--color-warn);
+}

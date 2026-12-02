@@ -8,7 +8,7 @@ import socket
 import subprocess
 import time
 
-from .config import NEW_ROOT, build_app_env
+from .config import NEW_ROOT, build_app_env, mirrored_for_new
 from .errors import HarnessError
 
 PORT_OLD, PORT_NEW, PORT_OLD_B, PORT_PROXY = 8001, 8002, 8011, 8012
@@ -53,15 +53,19 @@ class Server:
         self.log.close()
 
 
-def start_old(name, port, config, database, run_dir):
+def start_old(name, port, config, database, run_dir, extra_env=None):
     env = build_app_env(config, database)
+    env.update(extra_env or {})
     argv = ["php", "artisan", "serve", "--host=127.0.0.1", f"--port={port}", "--no-reload", "--tries=0"]
     return Server(name, port, argv, config["PARITY_OLD_ROOT"], env, os.path.join(run_dir, f"{name}.log"))
 
 
 def new_env(config, database):
-    """Env for NEW: the shared app env plus its own database URL and in-process stores."""
+    """Env for NEW: the shared app env, OLD's parity-relevant settings (config.NEW_MIRRORED_KEYS), its own
+    database URL and in-process stores. Everything parity depends on is set here, in the process env, so
+    NEW's untracked .env cannot change a result (process env wins over .env)."""
     env = build_app_env(config, database)
+    env.update(mirrored_for_new(config))
     # NEW's database cache and session stores expect timestamp columns the PHP-shaped `cache`/`sessions` tables
     # lack, and prod's Redis (owner: sessions live there) is unreachable in the netns: server-side memory stores.
     env.update({"DB_CONNECTION": "postgres", "CACHE_STORE": "memory", "SESSION_DRIVER": "memory",
@@ -76,13 +80,14 @@ def runnable(binary):
     return os.access(binary, os.X_OK)
 
 
-def start_new(name, port, config, database, run_dir, binary=DEFAULT_NEW_BINARY):
+def start_new(name, port, config, database, run_dir, binary=DEFAULT_NEW_BINARY, extra_env=None):
     """None when there is no runnable binary (the read run then reports NOT-IMPLEMENTED, exit 3).
 
     `binary` must be absolute: the process starts with cwd=NEW_ROOT, not the caller's cwd."""
     if not runnable(binary):
         return None
     env = new_env(config, database)
+    env.update(extra_env or {})
     env.update({"SERVER_HOST": "127.0.0.1", "SERVER_PORT": str(port)})
     try:
         return Server(name, port, [binary], NEW_ROOT, env, os.path.join(run_dir, f"{name}.log"))

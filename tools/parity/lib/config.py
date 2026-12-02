@@ -15,6 +15,15 @@ WORK = os.path.join(PARITY_DIR, ".work")
 NEW_ROOT = os.path.abspath(os.path.join(PARITY_DIR, "..", ".."))
 # Keys the harness takes from OLD's .env at run time; values are never printed or written.
 OLD_ENV_KEYS = ("APP_KEY", "CIPHERSWEET_KEY")
+# OLD settings NEW must run with for parity, mirrored from OLD's .env into NEW's process env at run time.
+# NEW's own .env (untracked, per machine) must not decide a parity result: a variable set in the process
+# wins over .env (laravel-rust-core 0.1.3 src/config/env.rs, Env::from_process: "A variable already set
+# in the process takes precedence over `.env`."). Each key maps to the config file and the regex of OLD's
+# own default, used when OLD's .env does not set the key (OLD then runs on that default).
+NEW_MIRRORED_KEYS = {
+    # OLD config/session.php: 'lifetime' => (int) env('SESSION_LIFETIME', 120). Session and XSRF cookie Max-Age.
+    "SESSION_LIFETIME": ("config/session.php", r"env\(\s*'SESSION_LIFETIME'\s*,\s*(\d+)\s*\)"),
+}
 CREDENTIAL_KEY = re.compile(r"PASSWORD|SECRET|TOKEN|ACCESS_KEY|_KEY$|_KEY_ID$")
 
 
@@ -56,6 +65,28 @@ def build_app_env(config, database):
         env[key] = old_dotenv[key]
     env["DB_DATABASE"] = database
     return env
+
+
+def mirrored_for_new(config):
+    """{key: value} of NEW_MIRRORED_KEYS as OLD runs them: OLD's .env, else OLD's config default.
+
+    Reads only these keys; values are never printed or written (the report lists the names)."""
+    old_root = config["PARITY_OLD_ROOT"]
+    old_dotenv = read_dotenv(os.path.join(old_root, ".env"))
+    out = {}
+    for key, (config_file, default_re) in NEW_MIRRORED_KEYS.items():
+        if old_dotenv.get(key, "") != "":
+            out[key] = old_dotenv[key]
+            continue
+        try:
+            with open(os.path.join(old_root, config_file), encoding="utf-8") as fh:
+                found = re.search(default_re, fh.read())
+        except OSError:
+            found = None
+        if not found:
+            raise HarnessError(f"{key}: not in OLD .env and no default found in OLD {config_file}")
+        out[key] = found.group(1)
+    return out
 
 
 def dotenv_passthrough(config):

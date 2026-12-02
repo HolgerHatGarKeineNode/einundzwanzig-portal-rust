@@ -1,0 +1,99 @@
+{
+    "props": {
+        "seo": {
+            "title": "Bitcoin für Einsteiger",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "course": {
+            "id": 1,
+            "name": "Bitcoin für Einsteiger",
+            "logo": null,
+            "description_html": "<p>Ein Abend über Geld, Knappheit und die ersten Schritte mit einer eigenen Wallet.</p><ul><li>Was ist Geld?</li><li>Warum 21 Millionen?</li><li>Die erste Wallet einrichten</li></ul>",
+            "lecturer": {
+                "id": 1,
+                "name": "Dozentin Beispiel",
+                "subtitle": "Bildungsarbeit seit 2017",
+                "avatar": null,
+                "portrait": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 380\"><rect width=\"300\" height=\"380\" fill=\"%23d9dde4\"/><circle cx=\"150\" cy=\"140\" r=\"64\" fill=\"%23a1a8b4\"/><rect x=\"60\" y=\"230\" width=\"180\" height=\"150\" rx=\"90\" fill=\"%23a1a8b4\"/></svg>",
+                "intro_html": "<p>Erklärt Bitcoin seit Jahren in Volkshochschulen und Meetups.</p>",
+                "website": "https://dozentin.example",
+                "twitter_username": "fixture_doz",
+                "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2"
+            }
+        },
+        "events": [
+            {
+                "location": "Raum 2.14",
+                "osm_type": null,
+                "osm_id": null,
+                "osm_name": null,
+                "osm_address": null,
+                "id": 300,
+                "from": {
+                    "iso": "2027-01-10T18:00:00+01:00",
+                    "zone": "CET"
+                },
+                "to": {
+                    "iso": "2027-01-10T21:00:00+01:00",
+                    "zone": "CET"
+                },
+                "city": "Musterstadt",
+                "registrations": 1,
+                "link": "https://anmeldung.example/kurs",
+                "edit_url": "/de/course/1/events/1/edit"
+            },
+            {
+                "location": "Raum 2.14",
+                "osm_type": null,
+                "osm_id": null,
+                "osm_name": null,
+                "osm_address": null,
+                "id": 301,
+                "from": {
+                    "iso": "2027-01-17T18:00:00+01:00",
+                    "zone": "CET"
+                },
+                "to": {
+                    "iso": "2027-01-17T21:00:00+01:00",
+                    "zone": "CET"
+                },
+                "city": "Beispielheim",
+                "registrations": 5,
+                "link": "https://anmeldung.example/kurs",
+                "edit_url": null
+            },
+            {
+                "location": "Raum 2.14",
+                "osm_type": null,
+                "osm_id": null,
+                "osm_name": null,
+                "osm_address": null,
+                "id": 302,
+                "from": {
+                    "iso": "2027-01-24T18:00:00+01:00",
+                    "zone": "CET"
+                },
+                "to": {
+                    "iso": "2027-01-24T21:00:00+01:00",
+                    "zone": "CET"
+                },
+                "city": null,
+                "registrations": 9,
+                "link": "https://anmeldung.example/kurs",
+                "edit_url": null
+            }
+        ]
+    }
+}

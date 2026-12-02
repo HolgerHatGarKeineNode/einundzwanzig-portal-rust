@@ -38,6 +38,22 @@ pub fn round_trip(value: &Value) -> Value {
     }
 }
 
+/// A JSON column under Eloquent's `array` cast, re-encoded: `json_decode($json, true)` turns every
+/// object into an array, so an empty object comes back as `[]` and `{"0": a, "1": b}` as a list.
+pub fn array_cast(value: &Value) -> Value {
+    match value {
+        Value::Object(map) if map.keys().enumerate().all(|(index, key)| *key == index.to_string()) => {
+            map.values().map(array_cast).collect()
+        }
+        Value::Object(map) => map
+            .iter()
+            .map(|(key, value)| (key.clone(), array_cast(value)))
+            .collect(),
+        Value::Array(list) => list.iter().map(array_cast).collect(),
+        other => round_trip(other),
+    }
+}
+
 /// `serde_json`'s compact output plus the one escape PHP keeps under `JSON_UNESCAPED_UNICODE`:
 /// U+2028 and U+2029, unless `JSON_UNESCAPED_LINE_TERMINATORS` is set.
 struct PhpFormatter;

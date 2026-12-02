@@ -1,0 +1,31 @@
+{
+    "props": {
+        "seo": {
+            "title": "Webhooks",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "subscriptionsUrl": "https://portal.example/api/webhook-subscriptions",
+        "changesUrl": "https://portal.example/api/changes",
+        "resources": ["meetup", "meetup-event"],
+        "timeoutSeconds": 10,
+        "autoDisableAfter": 20,
+        "requiresApproval": true,
+        "pruneDays": 90,
+        "backoffSeconds": [60, 300, 1800, 7200, 21600],
+        "contactNpub": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+        "apiReferenceUrl": "/docs/api",
+        "websocketsUrl": "/docs/websockets"
+    }
+}

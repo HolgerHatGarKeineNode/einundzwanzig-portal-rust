@@ -11,6 +11,11 @@ A request is a dict:
   target  path + query string
   headers extra headers (Host is added by the client)
   kind    "read" | "chain" (chain = follow next_since from the left response)
+  body    "compare" | "html-redesign" (body skipped when OLD answers text/html: an HTML
+          page is a redesign, compared by page-level checks; status and headers stay strict)
+
+build() takes run-scoped extras from the harness: the Verein gate token, the image
+fixture paths (relative to OLD's storage/app) and the flag files OLD serves.
 """
 
 from __future__ import annotations
@@ -18,6 +23,8 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 from urllib.parse import quote, urlencode
+
+from .images import OLD_GLIDE_PARAMS
 
 JSON = {"Accept": "application/json"}
 LONG_SEARCH = "a" * 1000
@@ -38,12 +45,12 @@ class Builder:
         self.requests = []
         self.ids = set()
 
-    def add(self, rid, route, target, headers=None, method="GET", kind="read"):
+    def add(self, rid, route, target, headers=None, method="GET", kind="read", body="compare"):
         if rid in self.ids:
             raise ValueError(f"duplicate corpus id {rid}")
         self.ids.add(rid)
         self.requests.append({"id": rid, "route": route, "method": method, "target": target,
-                              "headers": dict(JSON if headers is None else headers), "kind": kind})
+                              "headers": dict(JSON if headers is None else headers), "kind": kind, "body": body})
 
     def header_variants(self, rid, route, target):
         for name, headers in HEADER_VARIANTS.items():
@@ -60,8 +67,11 @@ def _last_sunday(year, month):
     return day - dt.timedelta(days=(day.weekday() - 6) % 7)
 
 
-def build(sql, today: dt.date):
-    """sql(query) -> list of rows (tuples of strings). Returns the request list."""
+def build(sql, today: dt.date, extras=None):
+    """sql(query) -> list of rows (tuples of strings). Returns the request list.
+
+    extras: {"gate_token": str, "image_fixtures": [path under storage/app], "flag_files": set of names}."""
+    extras = extras or {}
     b = Builder()
     one = lambda q: (sql(q) or [[None]])[0][0]
 
@@ -89,6 +99,9 @@ def build(sql, today: dt.date):
                 b.add(f"{key}?search={name}", route, _q(path, {"search": term}))
         if ids:
             b.add(f"{key}?selected=array", route, _q(path, {"selected[]": ids}))
+            if key == "countries":
+                codes = [r[0] for r in sql("select code from countries order by id limit 2")]
+                b.add(f"{key}?selected=codes-array", route, _q(path, {"selected[]": codes + ["CH"]}))
             b.add(f"{key}?selected=scalar", route, _q(path, {"selected": ids[0]}))
             b.add(f"{key}?selected=mixed", route, _q(path, {"selected": f"CH,de,{ids[0]}"}))
         b.add(f"{key}?selected=empty", route, _q(path, {"selected": ""}))
@@ -134,6 +147,12 @@ def build(sql, today: dt.date):
         "dst-autumn": _last_sunday(today.year, 10).isoformat(),
         "invalid-month": f"{today.year}-13-45",
         "not-a-date": "not-a-date",
+        # Carbon::parse() edges (MeetupEventController::__invoke): OLD accepts them, a strict Y-m-d parser would 400.
+        "leap-day": f"{today.year + (4 - today.year % 4) % 4}-02-29",
+        "feb-overflow": f"{today.year + 1}-02-30",
+        "datetime": f"{today.isoformat()}T18:00:00",
+        "relative": "tomorrow",
+        "year-only": str(today.year),
     }
     for name, value in dates.items():
         if value:
@@ -148,7 +167,8 @@ def build(sql, today: dt.date):
     cursors = {"absent": None, "latest": max_seq, "beyond-latest": int(max_seq) + 1000 if max_seq else None,
                "mid": (int(min_seq) + int(max_seq)) // 2 if max_seq else None, "negative": -1,
                "fractional": "1.5", "non-numeric": "abc", "iso-recent": f"{today.isoformat()}T00:00:00Z",
-               "iso-expired": "2000-01-01T00:00:00Z", "empty": ""}
+               "iso-expired": "2000-01-01T00:00:00Z", "empty": "",
+               "below-oldest": int(min_seq) - 1 if min_seq and int(min_seq) > 1 else None}
     for name, value in cursors.items():
         params = {} if name == "absent" else {"since": "" if value is None else value}
         if name != "absent" and value is None and name != "empty":
@@ -160,11 +180,8 @@ def build(sql, today: dt.date):
         b.add(f"changes?{name}", route, _q("/api/changes", params))
     b.header_variants("changes", route, "/api/changes")
 
-    # --- OAuth discovery documents (no DB) ------------------------------------
-    for doc in ("oauth-authorization-server", "oauth-protected-resource"):
-        b.add(f".well-known/{doc}", f"GET|HEAD .well-known/{doc}", f"/.well-known/{doc}")
-        b.add(f".well-known/{doc}#no-accept", f"GET|HEAD .well-known/{doc}", f"/.well-known/{doc}", {})
-        b.add(f".well-known/{doc}/mcp", f"GET|HEAD .well-known/{doc}/{{path}}", f"/.well-known/{doc}/mcp")
+    # OAuth discovery documents (.well-known/oauth-*) and /docs/api.json are not in the corpus:
+    # owner decision 2026-12-02, "MCP/OAuth decision in P6" (exclusions.json).
 
     # --- legacy redirects, anonymous ------------------------------------------
     country = one("select code from countries order by id limit 1")
@@ -179,13 +196,128 @@ def build(sql, today: dt.date):
                               ("meetup/meetup-events", "GET|HEAD {country:code}/meetup/meetup-events")):
             b.add(f"redirect:{{country}}/{suffix}={code_name}", route, f"/{code}/{suffix}", {})
 
-    # --- ICS ------------------------------------------------------------------
-    b.add("stream-calendar", "GET|HEAD stream-calendar", "/stream-calendar", {})
-    if country:
-        b.add("stream-calendar/{country}", "GET|HEAD {country:code}/meetup/stream-calendar", f"/{country}/meetup/stream-calendar", {})
-    b.add("stream-calendar/{country}=unknown", "GET|HEAD {country:code}/meetup/stream-calendar", "/zz/meetup/stream-calendar", {})
+    b.add("redirect:/dashboard", "GET|HEAD dashboard", "/dashboard", {})
+    b.add("redirect:/dashboard#json", "GET|HEAD dashboard", "/dashboard")
 
-    # --- OpenAPI document (owner: part of the contract) -----------------------
-    b.add("docs/api.json", "GET|HEAD docs/api.json", "/docs/api.json")
+    _ics(b, sql, one, country)
+    _verein_gate(b, extras.get("gate_token"))
+    _images(b, sql, extras.get("image_fixtures") or [])
+    _flags(b, sql, extras.get("flag_files"))
+    _error_pages(b)
 
     return b.requests
+
+
+def _ics(b, sql, one, country):
+    """/stream-calendar and the legacy /{country}/meetup/stream-calendar with the query parameters
+    DownloadMeetupCalendar reads: meetup, my[], country, language, timezone (inventory 2e)."""
+    upcoming = [r[0] for r in sql("select meetup_id from meetup_events where start >= now() and cancelled_at is null "
+                                  "group by meetup_id order by count(*) desc, meetup_id limit 2")]
+    cancelled = one("select meetup_id from meetup_events where cancelled_at is not null "
+                    "and cancelled_at >= now() - interval '30 days' order by id limit 1")
+    params = {
+        "plain": {},
+        "meetup-missing": {"meetup": 2_000_000_000},
+        "meetup-nonnumeric": {"meetup": "abc"},
+        "my-scalar": {"my": "1"},
+        "my-empty-item": {"my[]": [""]},
+        "country=de": {"country": "de"},
+        "country=DE": {"country": "DE"},
+        "country=unknown": {"country": "zz"},
+        "country=sanitized": {"country": "Z;Z\r\nX-EVIL:1"},
+        "country=long": {"country": "abcdefghijklmnop"},
+        "country=empty": {"country": ""},
+        "language=de": {"language": "de"},
+        "language=en": {"language": "en"},
+        "language=DE": {"language": "DE"},
+        "language=unknown": {"language": "xx"},
+        "timezone=Europe/Berlin": {"timezone": "Europe/Berlin"},
+        "timezone=America/New_York": {"timezone": "America/New_York"},
+        "timezone=UTC": {"timezone": "UTC"},
+        "timezone=invalid": {"timezone": "Mars/Olympus_Mons"},
+        "combo": {"country": "de", "language": "en", "timezone": "America/New_York"},
+    }
+    if upcoming:
+        params["meetup"] = {"meetup": upcoming[0]}
+        params["meetup+country=zz"] = {"meetup": upcoming[0], "country": "zz"}
+        params["my[]"] = {"my[]": upcoming}
+        params["my[]+language=en"] = {"my[]": upcoming, "language": "en", "timezone": "Europe/Berlin"}
+    if cancelled:
+        params["meetup=with-cancelled"] = {"meetup": cancelled}
+    for name, query in params.items():
+        b.add(f"stream-calendar?{name}", "GET|HEAD stream-calendar", _q("/stream-calendar", query), {}, body="html-redesign")
+    legacy = "GET|HEAD {country:code}/meetup/stream-calendar"
+    for code_name, code in (("first", country), ("unknown", "zz")):
+        if code:
+            b.add(f"{{country}}/stream-calendar={code_name}", legacy, f"/{code}/meetup/stream-calendar", {}, body="html-redesign")
+    if country:
+        for name in ("country=de", "combo", "timezone=America/New_York"):
+            b.add(f"{{country}}/stream-calendar?{name}", legacy, _q(f"/{country}/meetup/stream-calendar", params[name]),
+                  {}, body="html-redesign")
+
+
+def _verein_gate(b, token):
+    """VereinGateToken: Bearer = VEREIN_GATE_TOKEN (the harness sets a random one per run on both apps)."""
+    route, path = "GET|HEAD api/verein/gated-meetups", "/api/verein/gated-meetups"
+    b.add("verein/gated-meetups#no-token", route, path)
+    b.add("verein/gated-meetups#no-token-no-accept", route, path, {}, body="html-redesign")
+    b.add("verein/gated-meetups#wrong-token", route, path, {**JSON, "Authorization": "Bearer parity-wrong-token"})
+    if not token:
+        return
+    good = {**JSON, "Authorization": f"Bearer {token}"}
+    b.add("verein/gated-meetups#token", route, path, good)
+    b.add("verein/gated-meetups#token-lowercase-scheme", route, path, {**JSON, "Authorization": f"bearer {token}"})
+    b.add("verein/gated-meetups#token-with-suffix", route, path, {**JSON, "Authorization": f"Bearer {token}x"})
+    b.add("verein/gated-meetups#token-no-accept", route, path, {"Authorization": f"Bearer {token}"})
+    for value in ("1", "true", "0", "false", ""):
+        b.add(f"verein/gated-meetups?leaders_only={value or 'present'}#token", route, _q(path, {"leaders_only": value}), good)
+
+
+def _images(b, sql, fixtures):
+    """/img and /img-public with the only parameter set OLD generates (images.OLD_GLIDE_PARAMS)."""
+    query = urlencode(OLD_GLIDE_PARAMS)
+    media = [f"public/{r[0]}/{r[1]}" for r in sql(
+        "select id, file_name from media where model_type = 'App\\Models\\Meetup' and collection_name = 'logo' "
+        "order by id limit 2")]
+    targets = {f"fixture:{p.rsplit('/', 1)[-1]}": p for p in fixtures}
+    # logoSquare() fallback (the file is not in OLD's storage/app: 404) and dump media paths (files absent
+    # from the dump, so normally 404 on both sides).
+    targets["logo-fallback"] = "img/einundzwanzig.png"
+    targets.update({f"media#{i}": p for i, p in enumerate(media)})
+    if fixtures:
+        folder = fixtures[0].rsplit("/", 1)[0]
+        targets["missing"] = f"{folder}/does-not-exist.png"
+        targets["traversal"] = f"{folder}/../{fixtures[0]}"
+    for prefix in ("img", "img-public"):
+        for name, path in targets.items():
+            b.add(f"{prefix}/{name}", f"GET|HEAD {prefix}/{{path}}", f"/{prefix}/{quote(path)}?{query}", {},
+                  body="html-redesign")
+
+
+def _flags(b, sql, flag_files):
+    """A sample of public/vendor/blade-flags/country-{code}.svg: dump codes, one code without a file, one wrong case."""
+    route = "GET|HEAD vendor/blade-flags/{flag}"
+    codes = [r[0] for r in sql("select code from countries order by id")]
+    files = flag_files if flag_files is not None else {f"country-{c}.svg" for c in codes}
+    present = [c for c in codes if f"country-{c}.svg" in files][:5]
+    absent = next((c for c in codes if f"country-{c}.svg" not in files), "zz")
+    names = [f"country-{c}.svg" for c in present] + [f"country-{absent}.svg"]
+    if present:
+        names.append(f"country-{present[0].upper()}.svg")
+    for name in dict.fromkeys(names):
+        b.add(f"flag:{name}", route, f"/vendor/blade-flags/{name}", {}, body="html-redesign")
+
+
+def _error_pages(b):
+    """error/{code} (abort(400..599, else 404)) and the fallback route. 429 is left out on purpose:
+    it would count as a throttled response, and that counter must only ever mean the limiter."""
+    route = "GET|HEAD error/{code}"
+    for code in ("400", "401", "403", "404", "418", "419", "500", "503", "599", "399", "600", "000"):
+        b.add(f"error/{code}", route, f"/error/{code}", {}, body="html-redesign")
+    for code in ("404", "500", "503"):
+        b.add(f"error/{code}#json", route, f"/error/{code}")
+    fallback = "GET|HEAD {fallbackPlaceholder}"
+    b.add("fallback", fallback, "/parity-no-such-page", {}, body="html-redesign")
+    b.add("fallback#json", fallback, "/parity-no-such-page")
+    b.add("fallback:error/abc", fallback, "/error/abc", {}, body="html-redesign")
+    b.add("up", "GET|HEAD up", "/up", {}, body="html-redesign")

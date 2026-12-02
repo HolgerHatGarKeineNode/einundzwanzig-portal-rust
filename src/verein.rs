@@ -7,7 +7,7 @@ use laravel::http::client;
 use laravel::prelude::*;
 use serde_json::Value;
 
-use crate::models::{Meetup, User};
+use crate::models::{City, Meetup, MeetupUser, User};
 
 const MEMBERS_URL: &str = "https://verein.einundzwanzig.space/api/members";
 
@@ -35,6 +35,37 @@ pub async fn gated_meetup_ids() -> laravel::Result<Vec<i64>> {
             .await
     })
     .await
+}
+
+/// The PHP app's `VereinMeetupGate::gatedMeetups`: the map meetups with association members
+/// (or member leaders), each loaded with just those members.
+pub async fn gated_meetups(leaders_only: bool) -> laravel::Result<Vec<Meetup>> {
+    let user_ids = member_user_ids(&laravel::now().format("%Y")).await?;
+
+    if user_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let members = || {
+        let condition = User::id.is_in(user_ids.clone());
+        if leaders_only {
+            condition & MeetupUser::is_leader.eq(true)
+        } else {
+            condition
+        }
+    };
+
+    Meetup::query()
+        .filter(Meetup::visible_on_map.eq(true))
+        .has_where(Meetup::users, members())
+        .with((
+            Meetup::city.with(City::country),
+            Meetup::logo,
+            Meetup::users.query(|users| users.filter(members())),
+        ))
+        .order_by(Meetup::id)
+        .get()
+        .await
 }
 
 async fn member_user_ids(year: &str) -> laravel::Result<Vec<i64>> {

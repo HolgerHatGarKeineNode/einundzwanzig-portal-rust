@@ -1,0 +1,325 @@
+{
+    "shared": {
+        "auth": {
+            "user": {
+                "id": 1,
+                "name": "Fixture Nutzer",
+                "profile_photo_url": null
+            }
+        }
+    },
+    "props": {
+        "seo": {
+            "title": "Meetups",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "scope": "country",
+        "meetups": {
+            "data": [
+                {
+                    "telegram_link": "https://t.me/fixture",
+                    "webpage": null,
+                    "twitter_username": null,
+                    "matrix_group": null,
+                    "nostr": null,
+                    "simplex": null,
+                    "signal": null,
+                    "id": 1,
+                    "name": "Bitcoin Meetup Musterstadt",
+                    "slug": "meetup-1",
+                    "url": "/de/meetup/meetup-1",
+                    "logo": null,
+                    "is_active": true,
+                    "city": "Musterstadt",
+                    "country": "Deutschland",
+                    "region": "Bayern",
+                    "last_event_at": {
+                        "iso": "2026-11-14T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "next_event": {
+                        "id": 101,
+                        "url": "/de/meetup/meetup-1/event/101",
+                        "start": {
+                            "iso": "2026-12-11T19:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "attendees": 3,
+                        "might_attendees": 1
+                    },
+                    "edit_url": "/de/meetup-edit/1",
+                    "create_event_url": "/de/meetup/1/events/create"
+                },
+                {
+                    "telegram_link": "https://t.me/fixture_stammtisch",
+                    "webpage": "https://stammtisch.example",
+                    "twitter_username": "fixture_btc",
+                    "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                    "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                    "simplex": "https://simplex.chat/contact#fixture",
+                    "signal": "https://signal.group/#fixture",
+                    "id": 2,
+                    "name": "Bitcoin Meetup Beispielheim",
+                    "slug": "meetup-2",
+                    "url": "/de/meetup/meetup-2",
+                    "logo": null,
+                    "is_active": true,
+                    "city": "Beispielheim",
+                    "country": "Deutschland",
+                    "region": "Bayern",
+                    "last_event_at": {
+                        "iso": "2026-11-14T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "next_event": {
+                        "id": 102,
+                        "url": "/de/meetup/meetup-2/event/102",
+                        "start": {
+                            "iso": "2026-12-12T19:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "attendees": 6,
+                        "might_attendees": 2
+                    },
+                    "edit_url": null,
+                    "create_event_url": null
+                },
+                {
+                    "telegram_link": "https://t.me/fixture",
+                    "webpage": null,
+                    "twitter_username": null,
+                    "matrix_group": null,
+                    "nostr": null,
+                    "simplex": null,
+                    "signal": null,
+                    "id": 3,
+                    "name": "Bitcoin Meetup Garmisch-Partenkirchen und Umgebung (Werdenfelser Land)",
+                    "slug": "meetup-3",
+                    "url": "/de/meetup/meetup-3",
+                    "logo": null,
+                    "is_active": true,
+                    "city": "Garmisch-Partenkirchen und Umgebung (Werdenfelser Land)",
+                    "country": "Deutschland",
+                    "region": "Bayern",
+                    "last_event_at": {
+                        "iso": "2026-11-14T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "next_event": {
+                        "id": 103,
+                        "url": "/de/meetup/meetup-3/event/103",
+                        "start": {
+                            "iso": "2026-12-13T19:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "attendees": 9,
+                        "might_attendees": 3
+                    },
+                    "edit_url": null,
+                    "create_event_url": null
+                },
+                {
+                    "telegram_link": "https://t.me/fixture_stammtisch",
+                    "webpage": "https://stammtisch.example",
+                    "twitter_username": "fixture_btc",
+                    "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                    "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                    "simplex": "https://simplex.chat/contact#fixture",
+                    "signal": "https://signal.group/#fixture",
+                    "id": 4,
+                    "name": "Bitcoin Meetup Neustadt an der Weinstraße",
+                    "slug": "meetup-4",
+                    "url": "/de/meetup/meetup-4",
+                    "logo": null,
+                    "is_active": true,
+                    "city": "Neustadt an der Weinstraße",
+                    "country": "Deutschland",
+                    "region": "Bayern",
+                    "last_event_at": {
+                        "iso": "2026-11-14T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "next_event": {
+                        "id": 104,
+                        "url": "/de/meetup/meetup-4/event/104",
+                        "start": {
+                            "iso": "2026-12-14T19:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "attendees": 12,
+                        "might_attendees": 4
+                    },
+                    "edit_url": null,
+                    "create_event_url": null
+                },
+                {
+                    "telegram_link": "https://t.me/fixture",
+                    "webpage": null,
+                    "twitter_username": null,
+                    "matrix_group": null,
+                    "nostr": null,
+                    "simplex": null,
+                    "signal": null,
+                    "id": 5,
+                    "name": "Bitcoin Meetup Altdorf",
+                    "slug": "meetup-5",
+                    "url": "/de/meetup/meetup-5",
+                    "logo": null,
+                    "is_active": false,
+                    "city": "Altdorf",
+                    "country": "Deutschland",
+                    "region": "Bayern",
+                    "last_event_at": {
+                        "iso": "2025-03-02T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "next_event": null,
+                    "edit_url": null,
+                    "create_event_url": null
+                },
+                {
+                    "telegram_link": "https://t.me/fixture_stammtisch",
+                    "webpage": "https://stammtisch.example",
+                    "twitter_username": "fixture_btc",
+                    "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+                    "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                    "simplex": "https://simplex.chat/contact#fixture",
+                    "signal": "https://signal.group/#fixture",
+                    "id": 6,
+                    "name": "Bitcoin Meetup Seehausen",
+                    "slug": "meetup-6",
+                    "url": "/de/meetup/meetup-6",
+                    "logo": null,
+                    "is_active": true,
+                    "city": "Seehausen",
+                    "country": "Deutschland",
+                    "region": "Bayern",
+                    "last_event_at": {
+                        "iso": "2026-11-14T19:00:00+01:00",
+                        "zone": "CET"
+                    },
+                    "next_event": null,
+                    "edit_url": null,
+                    "create_event_url": null
+                }
+            ],
+            "current_page": 1,
+            "last_page": 3,
+            "per_page": 15,
+            "total": 18,
+            "from": 1,
+            "to": 6,
+            "path": "/de/meetups",
+            "first_page_url": "/de/meetups?page=1",
+            "last_page_url": "/de/meetups?page=3",
+            "prev_page_url": null,
+            "next_page_url": "/de/meetups?page=2",
+            "links": [
+                {
+                    "url": null,
+                    "label": "&laquo; Previous",
+                    "active": false
+                },
+                {
+                    "url": "/de/meetups?page=1",
+                    "label": "1",
+                    "active": true
+                },
+                {
+                    "url": "/de/meetups?page=2",
+                    "label": "2",
+                    "active": false
+                },
+                {
+                    "url": "/de/meetups?page=3",
+                    "label": "3",
+                    "active": false
+                },
+                {
+                    "url": "/de/meetups?page=2",
+                    "label": "Next &raquo;",
+                    "active": false
+                }
+            ]
+        },
+        "search": "",
+        "regionName": null,
+        "regionChooser": {
+            "regions": [
+                {
+                    "id": 1,
+                    "code": "by",
+                    "name": "Bayern"
+                },
+                {
+                    "id": 2,
+                    "code": "nw",
+                    "name": "Nordrhein-Westfalen"
+                },
+                {
+                    "id": 3,
+                    "code": "be",
+                    "name": "Berlin"
+                }
+            ],
+            "selected": null,
+            "urls": {
+                "by": "/de/by/meetups",
+                "nw": "/de/nw/meetups",
+                "be": "/de/be/meetups"
+            },
+            "allUrl": "/de/meetups"
+        },
+        "calendar": {
+            "baseUrl": "https://portal.example/stream-calendar",
+            "countries": [
+                {
+                    "code": "de",
+                    "name": "Deutschland"
+                },
+                {
+                    "code": "at",
+                    "name": "Österreich"
+                },
+                {
+                    "code": "ch",
+                    "name": "Schweiz"
+                },
+                {
+                    "code": "nl",
+                    "name": "Niederlande"
+                }
+            ],
+            "languages": [
+                {
+                    "code": "de",
+                    "name": "Deutsch"
+                },
+                {
+                    "code": "en",
+                    "name": "English"
+                }
+            ],
+            "timezones": ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "UTC"],
+            "defaults": {
+                "country": "de",
+                "language": "de",
+                "timezone": "Europe/Berlin"
+            }
+        },
+        "createUrl": "/de/meetup-create",
+        "countryUrl": "/de/meetups"
+    }
+}

@@ -12,7 +12,8 @@ approved it in `accepted.json`, and an approved one is still listed in the repor
 
 ## Prerequisites
 
-- Tools on `PATH`: `php`, `psql`, `socat`, `unshare`, `python3` (3.10 or newer), `ip`, `git`.
+- Tools on `PATH`: `php`, `psql`, `socat`, `unshare`, `python3` (3.10 or newer), `ip`, `git`,
+  and Pillow with WebP support for `python3` (image fixtures and the image diff).
   `run.sh` checks for them and exits 2 if one is missing.
 - Unprivileged user namespaces enabled (`unshare --user --map-root-user` must work).
 - The parity Postgres (docker container `parity-postgres`, listening on 127.0.0.1:5433)
@@ -20,7 +21,8 @@ approved it in `accepted.json`, and an approved one is still listed in the repor
   creates two databases from it with `CREATE DATABASE … TEMPLATE` and drops them at the end.
 - The OLD checkout at `../einundzwanzig-portal` (set by `PARITY_OLD_ROOT`). Its `.env` must hold
   `APP_KEY` and `CIPHERSWEET_KEY`. The harness reads those two values at run time and
-  never prints or writes them.
+  never prints or writes them. It also mirrors `SESSION_LIFETIME` into NEW (see "NEW's settings come
+  from OLD" below).
 - For `--read`, `--schema` and `--scenario compat-sanctum`: a NEW release binary. The default path is `target/release/einundzwanzig-portal-rust`
   (`cargo build --release`); a binary at another path is passed with `--new-binary PATH`.
 - Configuration: on its first run, `run.sh` copies `parity.env.example` to `.work/parity.env`.
@@ -37,9 +39,9 @@ Start the harness through `run.sh`, never through `harness.py` directly. Pass ex
 | Command | What it does | Passes when |
 |---|---|---|
 | `tools/parity/run.sh --selftest` | OLD against OLD, two clones, full corpus | `result=PASS differences=0` |
-| `tools/parity/run.sh --mutation-probe` | like `--selftest`, but the right side sits behind a proxy that plants 4 differences (location, decimal, drop, field) | exactly those 4 are reported: `planted=4 … matched=4 missed=0 unexpected=0` |
+| `tools/parity/run.sh --mutation-probe` | like `--selftest`, but the right side sits behind a proxy that plants 7 differences (location, decimal, drop, field, ics-dtstart, ics-drop, image-size) | exactly those 7 are reported: `planted=7 … matched=7 missed=0 unexpected=0` |
 | `tools/parity/run.sh --inventory` | route-inventory gate only: OLD `route:list` against corpus + `exclusions.json` | `result=PASS` |
-| `tools/parity/run.sh --read` (default) | OLD (port 8001) against NEW (port 8002) | `differences=0`, one request per public GET route at least, no stale accepted entry, no 429 |
+| `tools/parity/run.sh --read` (default) | OLD (port 8001) against NEW (port 8002) | `differences=0`, every covered public GET route actually exchanged (`unsent_routes=0`, `requests >= floor`), no stale accepted entry, no 429 |
 | `tools/parity/run.sh --schema` | schema of a bare `parity_base` clone against an empty database NEW migrated (`migrate --force`) | `result=PASS differences=0` (after `schema-exclusions.json`) |
 | `tools/parity/run.sh --schema-selftest` | bare `parity_base` clone against a second one | `result=PASS differences=0` |
 | `tools/parity/run.sh --schema-mutation-probe` | bare clone against a clone with planted schema mutations (see below) | every planted difference reported and nothing else: `missed=0 unexpected=0` |
@@ -52,7 +54,7 @@ Options:
   are sent and diffed. The inventory gate still runs on the full corpus and logs its totals,
   and the summary line adds `only=… selected_routes=… selected_public_get_routes=…`.
   A glob that selects no corpus request is an error (exit 2), so a typo cannot pass by
-  comparing nothing. With `--mutation-probe` the filter may leave fewer than 4 plantable
+  comparing nothing. With `--mutation-probe` the filter may leave fewer than 7 plantable
   responses, and the probe then fails.
 - `--new-binary PATH`: the NEW binary for `--read`, `--schema` and `--scenario`. A relative path is resolved against the directory
   you call `run.sh` from. A missing or non-executable binary ends in `result=NOT-IMPLEMENTED`, exit 3.
@@ -68,6 +70,89 @@ the clone preflight failed on NEW).
 Run `--selftest` and `--mutation-probe` after every change to the harness, and `--schema-selftest`
 and `--schema-mutation-probe` after every change to `lib/schema.py`. A diff engine that has not
 shown it can report a planted difference proves nothing with `differences=0`.
+
+### Run-scoped inputs
+
+`harness.py` (`prepare_run_env`) prepares two inputs per run and hands them to both apps:
+
+- `VEREIN_GATE_TOKEN`: a random `parity-gate-<hex>` token, set on OLD and NEW, so the corpus can
+  send `/api/verein/gated-meetups` with the right, a wrong and no Bearer token. The netns has no
+  egress, so OLD's call to the Verein API fails soft and an authorized request answers `[]`.
+- Image fixtures: five generated pictures (`lib/images.py`, `write_fixtures`) written to
+  `<OLD>/storage/app/parity-fixtures-<stamp>/` (gitignored there by `storage/app/.gitignore`).
+  OLD's Glide reads them from `storage_path('app')`. NEW gets `IMAGE_SOURCE_ROOT=<OLD>/storage/app`
+  and must read `/img` sources relative to it (contract for NEW). The fixture folder and OLD's
+  Glide cache for it (`storage/app/private/.cache/parity-fixtures-<stamp>/`) are removed at the
+  end of the run; folders older than 24 hours from a killed run are removed at the next start.
+
+### NEW's settings come from OLD, never from NEW's own `.env`
+
+NEW starts with cwd = repo root, so the framework also reads NEW's untracked local `.env`. A result
+must not depend on that file. Every setting a parity result depends on is therefore set in NEW's
+process env, and a process variable wins over `.env` (laravel-rust-core 0.1.3,
+`src/config/env.rs`, `Env::from_process`: "A variable already set in the process takes precedence
+over `.env`.").
+
+`lib/config.py`, `NEW_MIRRORED_KEYS`, lists the OLD settings that NEW is started with
+(`mirrored_for_new`, applied in `lib/servers.py`, `new_env`):
+
+- `SESSION_LIFETIME`: session and XSRF cookie Max-Age. OLD's production `.env` sets 999999 minutes;
+  NEW's framework default is 120. Without the mirror, a run with NEW's `.env` moved aside reported
+  82 differences, all of them cookie `max-age` (measured 2026-12-02).
+
+Each key is read from OLD's `.env` at run time. If that file does not set the key, the default in
+OLD's own config file is used (`config/session.php`: `env('SESSION_LIFETIME', 120)`), because that
+is what OLD runs on. If neither is found, the run stops with a harness error naming the key. The
+value is never printed or written; `report.json` lists the key names under
+`env_keys_mirrored_to_new`. No other key of OLD's `.env` is copied to NEW this way. To add a
+setting, add a key to `NEW_MIRRORED_KEYS` with its OLD config file and default pattern; a unit test
+checks the pattern against the real OLD checkout.
+
+### Verdict: floor, unsent routes, throttle
+
+The floor is the set of covered public GET routes (or, with `--only`, the selected ones). A
+corpus run passes only if every one of them was actually exchanged (`unsent_routes=0`) and
+`requests >= floor`. Every 429 on either side counts in `throttled` (per side in the report as
+`throttled_by_side`) and fails the run, because no corpus request is meant to meet a limiter.
+That is enforced, not hoped for: the client sends at most 25 requests per source address
+(`lib/client.py`, `REQUESTS_PER_IP`, spread over 127.0.0.x), and the inventory gate fails when a
+covered route's limit is not above that budget (`ThrottleRequests:N`, named limiters `calendar`
+60 and `livewire` 120, unnamed default 60; `throttle_min_limit` in the summary). `/error/429` is
+left out of the corpus for the same reason: its 429 would count as throttled.
+
+### Body modes
+
+A corpus request carries `body`: `compare` (default) or `html-redesign`. With `html-redesign`
+the body is not compared when OLD answers `text/html`; an info entry says so, status and headers
+stay strict. HTML pages are a redesign (plan: HTML differences are not objected to) and are
+compared by page-level checks, not here. Error pages, 404s of the image and flag routes and the
+browser variants of the ICS and Verein requests use it; JSON variants stay fully compared.
+
+### ICS comparison
+
+`text/calendar` on both sides goes through `lib/ics.py`: both bodies are unfolded and parsed,
+VEVENTs are keyed by UID and compared as a set. An event on one side only is one difference
+(`VEVENT[<uid>]`, "missing on right/left"); for shared events every property except `DTSTAMP`
+is compared (`VEVENT[<uid>].DTSTART`, ...), which includes the contract fields UID, SUMMARY,
+DTSTART, DTEND, LOCATION, URL, STATUS, SEQUENCE and also DESCRIPTION and IMAGE. Calendar level:
+every VCALENDAR property except `PRODID` (calendar name, version), the VTIMEZONE TZID set and
+each timezone's transitions. Values are semantic: parameters sorted and unquoted, TEXT unescaped,
+folding removed. The corpus covers `/stream-calendar` with `meetup`, `my[]`, `country`,
+`language` and `timezone` (valid, unknown, malformed, combined) and the legacy
+`/{country}/meetup/stream-calendar`.
+
+### Image comparison
+
+Raster images (`image/*`, not SVG) on both sides go through `lib/images.py`: detected format,
+frame count, pixel size after EXIF orientation (exact), and a pixel tolerance on premultiplied
+RGBA: mean absolute difference <= 3.0 (0..255) and at most 1 % of pixels off by more than 64.
+Status, Content-Type and Cache-Control stay strict headers. Measured 2026-12-02 against OLD's
+real Glide output: a correct re-implementation with another encoder and resampler stays at
+MAD <= 1.28 and outliers <= 0.039 %; a wrong crop anchor, stretching or ignored EXIF rotation
+lands at MAD >= 16.5 and outliers >= 10.8 % (numbers per fixture in the module docstring). The
+corpus requests `/img` and `/img-public` with the only parameter set OLD generates
+(`w=900&h=900&fit=crop&fm=webp`, `Meetup::logoSquare()`), for each fixture, a missing file, a
+`..` path, two dump media paths and the logo fallback.
 
 ## The base database
 
@@ -185,7 +270,9 @@ They need no database and no apps. They cover the diff rules, each normalizer (t
 dropped shape and the shape that still diffs), the mutation planter, the inventory gate,
 `accepted.json` matching, the `--only` filter and the verdict, the schema diff with its
 normalization, exclusions and mutation planner, the Sanctum token minting, case list and
-calibration, the base-database guard and the busy-base message.
+calibration, the base-database guard and the busy-base message, the event-level ICS diff,
+the image diff and fixtures (`test_ics.py`, `test_images.py`), the `html-redesign` body mode,
+the throttle budget check, and the P4 corpus coverage (`test_corpus.py`).
 
 ## Reports and data
 
@@ -204,17 +291,26 @@ also go to stderr.
 ## Files you edit
 
 - `accepted.json`: owner-approved differences. Each entry has `route` (glob over the
-  route-list key, e.g. `GET|HEAD api/user`), `where` (`status`, `header:<name>` or `body`),
-  `path` (JSONPath, `[*]` = any index), `reason`, and `approved` (YYYY-MM-DD). Two optional
+  route-list key, e.g. `GET|HEAD api/user`, or a list of globs when one decision covers several
+  routes; then every glob the corpus exercises needs its own hit, else the entry is stale and
+  the report names the idle globs in `stale_routes`), `where` (`status`, `header:<name>` or `body`),
+  `path` (JSONPath or ICS/image path; `[*]` = any array index or ICS key such as `VEVENT[<uid>]`,
+  never a quoted JSON key), `reason`, and `approved` (YYYY-MM-DD). Two optional
   fields narrow an entry: `when` (request headers, glob or `null` for absent) and `left`/`right`
   (exact reported values). An entry is *exercised* when the run's corpus holds a request it
   applies to. An exercised entry with 0 hits is stale and fails `--read`. An entry the corpus
-  never reaches is listed as unexercised and does not fail the run. `--selftest` and
+  never reaches is listed as unexercised and does not fail the run. Set-Cookie differences come in two
+  kinds: the cookie form (names and attributes, path `""`) and the Max-Age values per cookie
+  (path `max-age`, tolerance 2 s), so an entry accepting the form never accepts another lifetime. `--selftest` and
   `--mutation-probe` apply no accepted entry.
 - `schema-exclusions.json`: tables `--schema` leaves out, each with a reason (see Schema diff).
-- `exclusions.json`: in-scope OLD routes not in the corpus yet, each with a reason. The gate
-  fails on routes that are uncovered and not excluded, on stale exclusions, and on routes that are
-  both covered and excluded.
+- `exclusions.json`: in-scope OLD routes not in the corpus, each with a reason. The scope is every
+  GET route of OLD plus the non-GET API, MCP and OAuth routes. An entry names one `route` or a
+  `routes` list that shares one reason (HTML pages: "redesign, compared page by page"). The gate
+  fails on routes that are uncovered and not excluded, on stale exclusions, on routes that are
+  both covered and excluded, below the floors (61 API routes, 149 GET routes), and on a covered
+  route whose rate limit the corpus could trip. `vendor/blade-flags/{flag}` is a static file OLD's
+  web server serves without a route (`lib/inventory.py`, `STATIC_ROUTES`).
 - Normalizations live in `lib/diff.py` (`NORMALIZATIONS`, each with its reason). Each one
   drops only its documented shape, and a unit test shows that another value still diffs.
 

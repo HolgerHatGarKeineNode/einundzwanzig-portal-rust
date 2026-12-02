@@ -1,0 +1,154 @@
+{
+    "props": {
+        "seo": {
+            "title": "Bitcoin Meetup Musterstadt",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "meetup": {
+            "telegram_link": "https://t.me/fixture_stammtisch",
+            "webpage": "https://stammtisch.example",
+            "twitter_username": "fixture_btc",
+            "matrix_group": "https://matrix.to/#/#fixture:matrix.example",
+            "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+            "simplex": "https://simplex.chat/contact#fixture",
+            "signal": "https://signal.group/#fixture",
+            "id": 1,
+            "name": "Bitcoin Meetup Musterstadt",
+            "slug": "meetup-1",
+            "logo": null,
+            "city": "Musterstadt",
+            "country": "Deutschland",
+            "intro_html": "<p>Wir treffen uns jeden zweiten Donnerstag im Monat zu einem offenen Abend rund um Bitcoin.</p><p>Neue Gesichter sind herzlich willkommen, Vorwissen braucht es keines. Wer mag, bringt eine Frage mit.</p>",
+            "community": "einundzwanzig",
+            "latitude": 48.14,
+            "longitude": 11.58,
+            "nostrAddress": {
+                "state": "published",
+                "kind": 31924,
+                "naddr": "naddr1fixtureqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+                "viewers": [
+                    {
+                        "label": "Flockstr",
+                        "url": "https://flockstr.example/naddr1fixture"
+                    },
+                    {
+                        "label": "njump",
+                        "url": "https://njump.example/naddr1fixture"
+                    }
+                ],
+                "relays": ["wss://relay.example.org", "wss://nos.example.net"]
+            }
+        },
+        "events": [
+            {
+                "location": "Hinterzimmer",
+                "osm_type": "node",
+                "osm_id": 1,
+                "osm_name": "Gasthaus Zur Linde",
+                "osm_address": "Musterweg 1, 12345 Musterstadt",
+                "id": 200,
+                "url": "/de/meetup/meetup-1/event/200",
+                "start": {
+                    "iso": "2026-12-08T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "description": "Offener Abend. Diesmal mit einem kurzen Vortrag über Lightning-Kanäle.",
+                "recurrence_group": "g1",
+                "attendees": 4,
+                "might_attendees": 1,
+                "edit_url": "/de/meetup/1/events/200/edit",
+                "delete_url": "/de/meetup-event/200"
+            },
+            {
+                "location": "Hinterzimmer",
+                "osm_type": "node",
+                "osm_id": 1,
+                "osm_name": "Gasthaus Zur Linde",
+                "osm_address": "Musterweg 1, 12345 Musterstadt",
+                "id": 201,
+                "url": "/de/meetup/meetup-1/event/201",
+                "start": {
+                    "iso": "2026-12-15T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "description": null,
+                "recurrence_group": "g1",
+                "attendees": 4,
+                "might_attendees": 1,
+                "edit_url": "/de/meetup/1/events/201/edit",
+                "delete_url": "/de/meetup-event/201"
+            },
+            {
+                "location": "Hinterzimmer",
+                "osm_type": "node",
+                "osm_id": 1,
+                "osm_name": "Gasthaus Zur Linde",
+                "osm_address": "Musterweg 1, 12345 Musterstadt",
+                "id": 202,
+                "url": "/de/meetup/meetup-1/event/202",
+                "start": {
+                    "iso": "2026-12-22T19:00:00+01:00",
+                    "zone": "CET"
+                },
+                "description": null,
+                "recurrence_group": null,
+                "attendees": null,
+                "might_attendees": null,
+                "edit_url": null,
+                "delete_url": null
+            }
+        ],
+        "leadByMe": true,
+        "editUrl": "/de/meetup-edit/1",
+        "createEventUrl": "/de/meetup/1/events/create",
+        "calendar": {
+            "baseUrl": "https://portal.example/stream-calendar?meetup=1",
+            "countries": [
+                {
+                    "code": "de",
+                    "name": "Deutschland"
+                },
+                {
+                    "code": "at",
+                    "name": "Österreich"
+                },
+                {
+                    "code": "ch",
+                    "name": "Schweiz"
+                },
+                {
+                    "code": "nl",
+                    "name": "Niederlande"
+                }
+            ],
+            "languages": [
+                {
+                    "code": "de",
+                    "name": "Deutsch"
+                },
+                {
+                    "code": "en",
+                    "name": "English"
+                }
+            ],
+            "timezones": ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "UTC"],
+            "defaults": {
+                "country": "de",
+                "language": "de",
+                "timezone": "Europe/Berlin"
+            }
+        }
+    }
+}

@@ -4,6 +4,8 @@ pub mod config;
 mod console;
 pub mod events;
 pub mod http;
+pub mod ics;
+pub mod images;
 pub mod listeners;
 pub mod localization;
 pub mod models;

@@ -41,7 +41,7 @@ impl RequestGuard for SanctumTokens {
 /// Laravel's `Request::bearerToken`: whatever follows the last `Bearer ` (any case) up to the first
 /// comma, untrimmed. The framework's `bearer_token()` (laravel-rust-http 0.1.3) only reads a
 /// leading `Bearer` word and trims the rest, which accepts and rejects different headers.
-fn bearer_token(request: &Request) -> Option<&str> {
+pub(crate) fn bearer_token(request: &Request) -> Option<&str> {
     let header = request.header("authorization")?;
     let position = header.to_ascii_lowercase().rfind("bearer ")?;
     let token = &header[position + "bearer ".len()..];

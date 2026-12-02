@@ -7,6 +7,7 @@
 //! where `SetApiLocale` switched the translator to English and left the app locale alone.
 
 mod domain;
+pub mod languages;
 
 use std::collections::HashMap;
 

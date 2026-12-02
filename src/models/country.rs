@@ -3,6 +3,8 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 
+use crate::php;
+
 #[model]
 pub struct Country {
     pub id: i64,
@@ -35,5 +37,37 @@ impl CountryFactory {
             name: fake.country(),
             code: fake.country_code().to_lowercase(),
         })
+    }
+}
+
+/// The PHP app's `HasOsmReference` links.
+impl Country {
+    pub fn osm_url(&self) -> Option<String> {
+        let osm_type = php::truthy(self.osm_type.as_deref())?;
+        let osm_id = self.osm_id.filter(|osm_id| *osm_id != 0)?;
+
+        Some(format!("https://www.openstreetmap.org/{osm_type}/{osm_id}"))
+    }
+
+    pub fn wikidata_url(&self) -> Option<String> {
+        let wikidata = php::truthy(self.wikidata.as_deref())?;
+
+        Some(format!("https://www.wikidata.org/wiki/{wikidata}"))
+    }
+
+    /// OSM stores the article as `language:Title`; without both parts there is no link.
+    pub fn wikipedia_url(&self) -> Option<String> {
+        let (language, title) = self.wikipedia.as_deref()?.split_once(':')?;
+        let (language, title) = (php::trim(language), php::trim(title));
+
+        if language.is_empty() || title.is_empty() {
+            return None;
+        }
+
+        Some(format!(
+            "https://{}.wikipedia.org/wiki/{}",
+            php::rawurlencode(language),
+            php::rawurlencode(&title.replace(' ', "_")),
+        ))
     }
 }

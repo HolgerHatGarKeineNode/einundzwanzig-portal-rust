@@ -1,0 +1,84 @@
+{
+    "props": {
+        "seo": {
+            "title": "Bitcoin Meetup Musterstadt",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "meetup": {
+            "telegram_link": null,
+            "webpage": null,
+            "twitter_username": null,
+            "matrix_group": null,
+            "nostr": null,
+            "simplex": null,
+            "signal": null,
+            "id": 1,
+            "name": "Bitcoin Meetup Musterstadt",
+            "slug": "meetup-1",
+            "logo": null,
+            "city": "Musterstadt",
+            "country": "Deutschland",
+            "intro_html": null,
+            "community": null,
+            "latitude": 48.14,
+            "longitude": 11.58,
+            "nostrAddress": {
+                "state": "pending",
+                "targetRelays": ["wss://relay.example.org"]
+            }
+        },
+        "events": [],
+        "leadByMe": false,
+        "editUrl": null,
+        "createEventUrl": null,
+        "calendar": {
+            "baseUrl": "https://portal.example/stream-calendar?meetup=1",
+            "countries": [
+                {
+                    "code": "de",
+                    "name": "Deutschland"
+                },
+                {
+                    "code": "at",
+                    "name": "Österreich"
+                },
+                {
+                    "code": "ch",
+                    "name": "Schweiz"
+                },
+                {
+                    "code": "nl",
+                    "name": "Niederlande"
+                }
+            ],
+            "languages": [
+                {
+                    "code": "de",
+                    "name": "Deutsch"
+                },
+                {
+                    "code": "en",
+                    "name": "English"
+                }
+            ],
+            "timezones": ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "UTC"],
+            "defaults": {
+                "country": "de",
+                "language": "de",
+                "timezone": "Europe/Berlin"
+            }
+        }
+    }
+}

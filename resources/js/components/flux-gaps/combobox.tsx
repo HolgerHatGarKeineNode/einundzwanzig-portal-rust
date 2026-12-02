@@ -19,6 +19,8 @@ type ComboboxProps = {
     onValueChange?: (value: string | null) => void;
     empty?: ReactNode;
     className?: string;
+    /** Names the input when there is no visible label, such as in a toolbar. */
+    'aria-label'?: string;
     children: ReactNode;
 };
 
@@ -38,6 +40,7 @@ function ComboboxRoot({
     onValueChange,
     empty = 'Keine Treffer',
     className,
+    'aria-label': ariaLabel,
     children,
 }: ComboboxProps) {
     const items = optionsFrom(children);
@@ -66,7 +69,7 @@ function ComboboxRoot({
                 itemToStringValue={(item) => item.value}
             >
                 <BaseCombobox.InputGroup className={cx(controlClasses, 'flex h-10 items-center gap-1 ps-3 pe-2')}>
-                    <BaseCombobox.Input placeholder={placeholder} className={inputClasses} />
+                    <BaseCombobox.Input placeholder={placeholder} aria-label={ariaLabel} className={inputClasses} />
                     <BaseCombobox.Clear className={iconButtonClasses} aria-label="Auswahl entfernen">
                         <XMarkIcon variant="micro" />
                     </BaseCombobox.Clear>

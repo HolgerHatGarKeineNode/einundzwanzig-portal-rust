@@ -1,73 +1,121 @@
-import { useEffect, useRef, useState } from 'react';
+import { Button, Heading, Select, Text } from '@fluxui-dev/react';
+import { ArrowRightStartOnRectangleIcon, MapIcon, UserGroupIcon } from '@fluxui-dev/react/icons';
+import { Link, router } from '@inertiajs/react';
 
-import laravel from '../../images/laravel.svg';
-import sky from '../../images/sky.webp';
+import { AppMark } from '@/components/app-mark';
+import { Combobox } from '@/components/flux-gaps/combobox';
+import { Plate } from '@/components/plate';
+import { RegionChooser } from '@/components/portal/region-chooser';
+import { SeoHead } from '@/components/portal/seo-head';
+import { useShared } from '@/lib/shared';
+import type { WelcomeProps } from '@/types/pages/misc';
 
-interface Props {
-    laravelVersion: string;
-}
+/**
+ * `/welcome`, the front door. The old split layout stays: what to do on the left, the promise on the right. The
+ * Unsplash photo gives way to the hero plate, which below lg becomes the band the page opens with, so the plate is
+ * never dropped on a phone. Meetups is the one primary action; the map follows, the login is the quiet third.
+ */
+export default function Welcome({
+    seo,
+    meetupsUrl,
+    mapUrl,
+    dashboardUrl,
+    languages,
+    countries,
+    countryUrls,
+    regionChooser,
+}: WelcomeProps) {
+    const { country, langCountry } = useShared();
 
-const docs = 'https://laravel.com/rust/docs';
-
-export default function Welcome({ laravelVersion }: Props) {
     return (
         <>
-            <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
-                <Terrain />
+            <SeoHead seo={seo} />
+            <div className="flex min-h-dvh flex-col bg-surface text-ink lg:flex-row">
+                <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
+                    <div className="flex w-full max-w-80 flex-col gap-8">
+                        <Link href="/" className="self-center rounded-xl">
+                            <AppMark className="size-24 rounded-xl text-5xl" />
+                            <span className="sr-only">EINUNDZWANZIG</span>
+                        </Link>
 
-                <footer className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
-                    <img
-                        src={laravel}
-                        alt="Laravel"
-                        title={`Laravel for Rust v${laravelVersion}`}
-                        className="h-6 w-auto opacity-65"
-                    />
-                    <a
-                        href={docs}
-                        target="_blank"
-                        className="font-medium text-zinc-450 underline decoration-zinc-500/30 underline-offset-4 transition hover:decoration-zinc-500 text-[11px]"
-                    >
-                        Documentation
-                    </a>
-                </footer>
+                        <Heading
+                            level={1}
+                            size="xl"
+                            className="text-center font-display text-4xl font-bold tracking-tight"
+                        >
+                            Bitcoin Meetups
+                        </Heading>
+
+                        <nav aria-label="Einstieg" className="flex flex-col gap-3">
+                            <Button href={meetupsUrl} variant="primary" icon={UserGroupIcon} className="w-full">
+                                Alle Meetups anzeigen
+                            </Button>
+                            <Button href={mapUrl} variant="filled" icon={MapIcon} className="w-full">
+                                Kartenansicht öffnen
+                            </Button>
+                            <Button
+                                href={dashboardUrl}
+                                variant="ghost"
+                                icon={ArrowRightStartOnRectangleIcon}
+                                className="w-full"
+                            >
+                                Login
+                            </Button>
+                        </nav>
+
+                        <div className="flex flex-col gap-4 border-t border-line pt-6">
+                            <Select
+                                label="Sprache wählen"
+                                value={langCountry}
+                                onValueChange={(value) => {
+                                    const url = languages.find((language) => language.value === value)?.url;
+                                    if (url) router.visit(url);
+                                }}
+                            >
+                                {languages.map((language) => (
+                                    <Select.Option key={language.value} value={language.value}>
+                                        {language.label}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                            <Combobox
+                                label="Land"
+                                placeholder="Wähle dein Land..."
+                                value={country}
+                                onValueChange={(code) => {
+                                    if (code && countryUrls[code]) router.visit(countryUrls[code]);
+                                }}
+                            >
+                                {countries.map((option) => (
+                                    <Combobox.Option key={option.code} value={option.code}>
+                                        {option.name}
+                                    </Combobox.Option>
+                                ))}
+                            </Combobox>
+                            <RegionChooser chooser={regionChooser} />
+                        </div>
+                    </div>
+                </main>
+
+                <Plate
+                    domain="hero"
+                    role="region"
+                    aria-label="Verbinde dich mit Bitcoinern in deiner Nähe"
+                    className="order-first flex min-h-56 items-end p-3 sm:p-4 lg:order-none lg:m-4 lg:min-h-0 lg:flex-1 lg:rounded-plate lg:p-8"
+                >
+                    <div className="plate-scrim flex max-w-xl flex-col gap-4 p-6 lg:p-10">
+                        <p className="font-display text-3xl font-bold tracking-tight text-ink xl:text-4xl">
+                            Verbinde dich mit Bitcoinern in deiner Nähe
+                        </p>
+                        <div>
+                            <Text size="lg" className="font-semibold text-ink">
+                                Bitcoin Meetups
+                            </Text>
+                            <Text className="text-ink-muted">Finde deine lokale Community</Text>
+                        </div>
+                    </div>
+                </Plate>
             </div>
-        </>
-    );
-}
-
-/** Draws the WebGPU terrain, keeping the sky image for browsers without WebGPU. */
-function Terrain() {
-    const canvas = useRef<HTMLCanvasElement>(null);
-    const [rendering, setRendering] = useState(false);
-
-    useEffect(() => {
-        let stop: (() => void) | undefined;
-        let cancelled = false;
-
-        import('../welcome/terrain')
-            .then(({ renderTerrain }) => renderTerrain(canvas.current!))
-            .then((dispose) => {
-                if (cancelled) return dispose();
-                stop = dispose;
-                setRendering(true);
-            })
-            .catch(() => undefined);
-
-        return () => {
-            cancelled = true;
-            stop?.();
-        };
-    }, []);
-
-    return (
-        <>
-            {!rendering && (
-                <div
-                    className="absolute inset-0 bg-cover bg-top bg-no-repeat opacity-20"
-                    style={{ backgroundImage: `url(${sky})` }}
-                />
-            )}
-            <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
         </>
     );
 }

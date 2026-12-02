@@ -21,7 +21,10 @@ pub async fn index(Query(filters): Query<CityFilters>) -> laravel::Result<Json<V
     let with_details = !filters.with_details.is_missing();
     // PHP's truthiness: a blank search and "0" both mean no search.
     let search = filters.search.filter(|search| search != "0");
-    let selected = filters.selected.present().map(numeric_ids);
+    let selected = filters
+        .selected
+        .present()
+        .map(|selected| php::numeric_ids(selected.as_ref()));
     let limited = selected.is_none() && !with_details;
 
     let cities = City::query()
@@ -42,22 +45,6 @@ pub async fn index(Query(filters): Query<CityFilters>) -> laravel::Result<Json<V
             .map(|city| CityOption::new(city, with_details))
             .collect(),
     ))
-}
-
-/// `FiltersNumericIds::numericIds`: the values of `selected` that PHP's `is_numeric` accepts, cast with `(int)`.
-fn numeric_ids(selected: &Option<Value>) -> Vec<i64> {
-    let values: Vec<&Value> = match selected {
-        None => Vec::new(),
-        Some(Value::Array(values)) => values.iter().collect(),
-        Some(Value::Object(values)) => values.values().collect(),
-        Some(value) => vec![value],
-    };
-
-    values
-        .into_iter()
-        .filter_map(Value::as_str)
-        .filter_map(php::int)
-        .collect()
 }
 
 #[derive(Serialize)]

@@ -41,7 +41,7 @@ pub use lecturer::{Lecturer, LecturerFactory, LecturerPolicy};
 pub use library::{Library, LibraryFactory, LibraryItem, LibraryItemFactory};
 pub use media::{Media, MediaFactory, MediaOwner};
 pub use meetup::{Meetup, MeetupFactory, MeetupPolicy, MeetupUser};
-pub use meetup_event::{MeetupEvent, MeetupEventFactory, MeetupEventPolicy, RecurrenceType};
+pub use meetup_event::{EventLink, MeetupEvent, MeetupEventFactory, MeetupEventPolicy, RecurrenceType};
 pub use passport_client::{PassportClient, PassportClientFactory};
 pub use passport_token::{PassportToken, PassportTokenFactory};
 pub use personal_access_token::{PersonalAccessToken, PersonalAccessTokenFactory, Tokenable};

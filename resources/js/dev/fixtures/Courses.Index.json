@@ -1,0 +1,131 @@
+{
+    "props": {
+        "seo": {
+            "title": "Kurse",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "search": "",
+        "createUrl": "/de/course-create",
+        "courses": {
+            "data": [
+                {
+                    "id": 1,
+                    "name": "Bitcoin für Einsteiger",
+                    "description": "Ein Abend über Geld, Knappheit und die ersten Schritte mit einer eigenen Wallet.",
+                    "url": "/de/course/1",
+                    "logo": null,
+                    "lecturer": {
+                        "id": 1,
+                        "name": "Dozentin Beispiel",
+                        "avatar": null
+                    },
+                    "next_event": {
+                        "start": {
+                            "iso": "2027-01-11T18:00:00+01:00",
+                            "zone": "CET"
+                        }
+                    },
+                    "edit_url": "/de/course-edit/1",
+                    "create_event_url": "/de/course/1/events/create"
+                },
+                {
+                    "id": 2,
+                    "name": "Lightning in der Praxis: Kanäle, Liquidität und Routing für Fortgeschrittene",
+                    "description": "Wie man einen eigenen Knoten betreibt und Kanäle sinnvoll eröffnet.",
+                    "url": "/de/course/2",
+                    "logo": null,
+                    "lecturer": null,
+                    "next_event": {
+                        "start": {
+                            "iso": "2027-01-12T18:00:00+01:00",
+                            "zone": "CET"
+                        }
+                    },
+                    "edit_url": null,
+                    "create_event_url": null
+                },
+                {
+                    "id": 3,
+                    "name": "Self-Custody mit Hardware-Wallets",
+                    "description": null,
+                    "url": "/de/course/3",
+                    "logo": null,
+                    "lecturer": {
+                        "id": 1,
+                        "name": "Dozentin Beispiel",
+                        "avatar": null
+                    },
+                    "next_event": null,
+                    "edit_url": null,
+                    "create_event_url": null
+                },
+                {
+                    "id": 4,
+                    "name": "Mining verstehen",
+                    "description": "Vom Hash zur Schwierigkeitsanpassung.",
+                    "url": "/de/course/4",
+                    "logo": null,
+                    "lecturer": null,
+                    "next_event": {
+                        "start": {
+                            "iso": "2027-01-14T18:00:00+01:00",
+                            "zone": "CET"
+                        }
+                    },
+                    "edit_url": null,
+                    "create_event_url": null
+                }
+            ],
+            "current_page": 1,
+            "last_page": 3,
+            "per_page": 15,
+            "total": 12,
+            "from": 1,
+            "to": 4,
+            "path": "/de/courses",
+            "first_page_url": "/de/courses?page=1",
+            "last_page_url": "/de/courses?page=3",
+            "prev_page_url": null,
+            "next_page_url": "/de/courses?page=2",
+            "links": [
+                {
+                    "url": null,
+                    "label": "&laquo; Previous",
+                    "active": false
+                },
+                {
+                    "url": "/de/courses?page=1",
+                    "label": "1",
+                    "active": true
+                },
+                {
+                    "url": "/de/courses?page=2",
+                    "label": "2",
+                    "active": false
+                },
+                {
+                    "url": "/de/courses?page=3",
+                    "label": "3",
+                    "active": false
+                },
+                {
+                    "url": "/de/courses?page=2",
+                    "label": "Next &raquo;",
+                    "active": false
+                }
+            ]
+        }
+    }
+}

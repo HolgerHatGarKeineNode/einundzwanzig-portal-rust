@@ -4,9 +4,11 @@
  * ring colour instead of Flux's zinc-50 tint, which is 1.04:1 on white and so no visible focus (2.4.7).
  */
 
+// The input inside has outline-none, so the control draws the global focus ring for it (2.4.7).
 export const controlClasses =
     'w-full rounded-lg border border-line-control bg-white text-base text-zinc-700 shadow-xs sm:text-sm ' +
-    'dark:bg-white/10 dark:text-zinc-300 dark:shadow-none';
+    'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 ' +
+    'has-[input:focus-visible]:outline-accent-content dark:bg-white/10 dark:text-zinc-300 dark:shadow-none';
 
 export const inputClasses =
     'min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-zinc-700 outline-none placeholder:text-zinc-500 ' +

@@ -13,6 +13,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import secrets
 import sys
 import time
 
@@ -20,12 +21,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from lib import corpus as corpus_mod  # noqa: E402
+from lib import images  # noqa: E402
 from lib import inventory  # noqa: E402
 from lib import sanctum  # noqa: E402
 from lib import schema  # noqa: E402
 from lib.accepted import Accepted  # noqa: E402
-from lib.client import PREFLIGHT_IP, send  # noqa: E402
-from lib.config import WORK, dotenv_passthrough, load_config  # noqa: E402
+from lib.client import PREFLIGHT_IP, REQUESTS_PER_IP, send  # noqa: E402
+from lib.config import NEW_MIRRORED_KEYS, WORK, dotenv_passthrough, load_config  # noqa: E402
 from lib.db import Db, clone_name, stale_clones  # noqa: E402
 from lib.diff import NORMALIZATIONS  # noqa: E402
 from lib.egress import count_egress_log_lines, egress_check  # noqa: E402
@@ -63,11 +65,11 @@ def check_scramble(routes, summary, mode):
     return None
 
 
-def start_right(mode, config, clone_b, run_dir, new_binary, public_get_routes):
+def start_right(mode, config, clone_b, run_dir, new_binary, public_get_routes, run_env):
     """OLD-b for calibration modes, NEW for read. None (with the line printed) when NEW is missing."""
     if mode != "read":
-        return start_old("old-b", PORT_OLD_B, config, clone_b, run_dir)
-    right = start_new("new", PORT_NEW, config, clone_b, run_dir, new_binary)
+        return start_old("old-b", PORT_OLD_B, config, clone_b, run_dir, run_env["old"])
+    right = start_new("new", PORT_NEW, config, clone_b, run_dir, new_binary, run_env["new"])
     if right is None:
         print(f"parity: mode=read result=NOT-IMPLEMENTED side=new port={PORT_NEW} "
               f"reason=no-release-binary({new_binary}) "
@@ -100,11 +102,37 @@ def inner(args):
     for name in stale_clones(db.clone_names(), dt.datetime.now(dt.timezone.utc)):
         db.drop(name)
         log(f"dropped stale clone {name}")
+    for old_stamp in images.stale_fixture_stamps(storage_app(config), dt.datetime.now(dt.timezone.utc)):
+        images.remove_fixtures(storage_app(config), old_stamp)
+        log(f"removed stale image fixtures {images.FIXTURE_PREFIX}{old_stamp}")
     if mode in SCHEMA_MODES:
         return schema_run(mode, args, config, db, stamp, run_dir)
     if mode == "compat-sanctum":
         return sanctum_run(args, config, db, stamp, run_dir)
     return corpus_run(mode, args, config, db, stamp, run_dir, facts)
+
+
+def storage_app(config):
+    """OLD's Glide source root (ImageController: storage_path('app')); NEW reads the same files."""
+    return os.path.join(config["PARITY_OLD_ROOT"], "storage", "app")
+
+
+def prepare_run_env(mode, config, stamp, run_dir):
+    """Run-scoped inputs both apps share: the Verein gate token and the image fixtures.
+
+    The token is random per run and only valid for this run's two app processes. The fixtures
+    go into OLD's storage/app (gitignored there) and are removed in corpus_run's finally."""
+    token = "parity-gate-" + secrets.token_hex(16)
+    source_dir, _ = images.fixture_dirs(storage_app(config), stamp)
+    rel = os.path.basename(source_dir)
+    names = list(images.FIXTURE_NAMES) if mode == "inventory" else images.write_fixtures(source_dir)
+    flag_dir = os.path.join(config["PARITY_OLD_ROOT"], "public", "vendor", "blade-flags")
+    extras = {"gate_token": token, "image_fixtures": [f"{rel}/{n}" for n in names],
+              "flag_files": set(os.listdir(flag_dir)) if os.path.isdir(flag_dir) else set()}
+    env = {"old": {"VEREIN_GATE_TOKEN": token},
+           # Contract for NEW: read /img sources from IMAGE_SOURCE_ROOT (OLD: storage_path('app')).
+           "new": {"VEREIN_GATE_TOKEN": token, "IMAGE_SOURCE_ROOT": storage_app(config)}}
+    return extras, env
 
 
 def corpus_run(mode, args, config, db, stamp, run_dir, facts):
@@ -117,11 +145,14 @@ def corpus_run(mode, args, config, db, stamp, run_dir, facts):
         log(f"clones: {clone_a} {clone_b} (TEMPLATE {db.base})")
 
         routes = route_list(config, clone_a, run_dir)
-        requests = corpus_mod.build(lambda q: db.rows(clone_a, q), dt.datetime.now(dt.timezone.utc).date())
+        extras, run_env = prepare_run_env(mode, config, stamp, run_dir)
+        requests = corpus_mod.build(lambda q: db.rows(clone_a, q), dt.datetime.now(dt.timezone.utc).date(), extras)
         with open(os.path.join(run_dir, "corpus.json"), "w") as fh:
             json.dump(requests, fh, indent=1)
         exclusions = inventory.load_exclusions(os.path.join(HERE, "exclusions.json"))
-        summary, gate_problems, public_get = inventory.gate(routes, requests, exclusions)
+        summary, gate_problems, public_get = inventory.gate(routes, requests, exclusions, REQUESTS_PER_IP)
+        covered = {r["route"] for r in requests}
+        required = [k for k in public_get if k in covered]
         log("inventory: " + " ".join(f"{k}={v}" for k, v in summary.items()) + f" corpus_requests={len(requests)}")
         if gate_problems:
             log_problems(gate_problems)
@@ -134,14 +165,15 @@ def corpus_run(mode, args, config, db, stamp, run_dir, facts):
         if args.only:
             globs = [g.strip() for g in args.only.split(",") if g.strip()]
             requests, selected_public_get = select_routes(requests, public_get, globs)
+            required = [k for k in selected_public_get if k in covered]
             only = {"globs": globs, "routes": len({r["route"] for r in requests}),
                     "requests": len(requests), "public_get_routes": len(selected_public_get)}
             log(f"--only: {only['routes']} routes, {only['requests']} corpus requests "
                 f"(inventory totals above cover the full corpus)")
 
-        left = start_old("old-a", PORT_OLD, config, clone_a, run_dir)
+        left = start_old("old-a", PORT_OLD, config, clone_a, run_dir, run_env["old"])
         servers.append(left)
-        right = start_right(mode, config, clone_b, run_dir, args.new_binary, summary["public_get_routes"])
+        right = start_right(mode, config, clone_b, run_dir, args.new_binary, summary["public_get_routes"], run_env)
         if right is None:
             return 3
         servers.append(right)
@@ -181,12 +213,13 @@ def corpus_run(mode, args, config, db, stamp, run_dir, facts):
         report["only"] = only
         report["egress"] = facts
         report["env_keys_from_old_dotenv"] = dotenv_passthrough(config)
+        report["env_keys_mirrored_to_new"] = sorted(NEW_MIRRORED_KEYS)
         report["normalizations"] = NORMALIZATIONS
         for s in servers:
             s.stop()
         report["egress_attempts_in_app_logs"] = count_egress_log_lines([s.log_path for s in servers])
         report["left_status_histogram"] = status_histogram(pairs)
-        ok, line = verdict(mode, report, pairs, summary, elapsed, proxy.ledger if proxy else None, only)
+        ok, line = verdict(mode, report, pairs, summary, elapsed, proxy.ledger if proxy else None, only, required)
         with open(os.path.join(run_dir, "report.json"), "w") as fh:
             json.dump(report, fh, indent=1, default=str)
         log(f"report: {os.path.join(run_dir, 'report.json')}")
@@ -199,6 +232,7 @@ def corpus_run(mode, args, config, db, stamp, run_dir, facts):
             proxy.stop()
         for s in servers:
             s.stop()
+        images.remove_fixtures(storage_app(config), stamp)
         if not args.keep:
             for name in clones:
                 db.drop(name)

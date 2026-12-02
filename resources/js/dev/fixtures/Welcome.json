@@ -1,0 +1,90 @@
+{
+    "props": {
+        "seo": {
+            "title": "Bitcoin Meetups",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "meetupsUrl": "/de/meetups",
+        "mapUrl": "/de/map",
+        "dashboardUrl": "/de/dashboard",
+        "languages": [
+            {
+                "value": "de-DE",
+                "label": "Deutsch (DE)",
+                "url": "/change_lang_country/de-DE"
+            },
+            {
+                "value": "en-GB",
+                "label": "English (GB)",
+                "url": "/change_lang_country/en-GB"
+            },
+            {
+                "value": "de-AT",
+                "label": "Deutsch (AT)",
+                "url": "/change_lang_country/de-AT"
+            }
+        ],
+        "countries": [
+            {
+                "code": "de",
+                "name": "Deutschland"
+            },
+            {
+                "code": "at",
+                "name": "Österreich"
+            },
+            {
+                "code": "ch",
+                "name": "Schweiz"
+            },
+            {
+                "code": "nl",
+                "name": "Niederlande"
+            }
+        ],
+        "countryUrls": {
+            "de": "/welcome?country=de",
+            "at": "/welcome?country=at",
+            "ch": "/welcome?country=ch",
+            "nl": "/welcome?country=nl"
+        },
+        "regionChooser": {
+            "regions": [
+                {
+                    "id": 1,
+                    "code": "by",
+                    "name": "Bayern"
+                },
+                {
+                    "id": 2,
+                    "code": "nw",
+                    "name": "Nordrhein-Westfalen"
+                },
+                {
+                    "id": 3,
+                    "code": "be",
+                    "name": "Berlin"
+                }
+            ],
+            "selected": null,
+            "urls": {
+                "by": "/de/by/meetups",
+                "nw": "/de/nw/meetups",
+                "be": "/de/be/meetups"
+            },
+            "allUrl": "/de/meetups"
+        }
+    }
+}

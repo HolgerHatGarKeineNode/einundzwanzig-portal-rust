@@ -99,6 +99,15 @@ const shared = [
     ['--color-accent-content', '--color-surface-raised', 'ui', 'focus ring'],
     ['--color-accent-foreground', '--color-accent', 'ui', 'switch thumb, checkbox tick'],
     ['--color-white', '--color-red-500', 'text', 'Flux danger button'],
+    ['--color-zinc-950', '--color-accent', 'text', 'KI-Assistent step number on its accent disc'],
+    ['--color-surface', '--color-ink', 'text', 'selected service-type chip label on its ink fill'],
+    ['--color-ink', '--color-surface', 'ui', 'selected service-type chip fill against the page'],
+    ['--color-line-control', '--color-surface-raised', 'ui', 'service-type chip outline on its fill'],
+    ['--color-line-control', '--color-surface', 'ui', 'service-type chip outline against the page'],
+    ['--color-success', '--color-surface-raised', 'ui', 'docs box: success edge'],
+    ['--color-warn', '--color-surface-raised', 'ui', 'docs box: warn edge'],
+    ['--color-line-control', '--color-surface', 'ui', 'connector address field border'],
+    ['--color-ink', '--color-warn-soft', 'text', 'warning callout text (.callout-warn)'],
 ];
 
 /*

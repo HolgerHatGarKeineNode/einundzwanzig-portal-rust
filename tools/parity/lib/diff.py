@@ -13,6 +13,12 @@ Rules:
 - Headers are strict by default; only the transport-noise set is dropped, plus
   three one-sided framework headers, each only in its documented shape
   (_one_sided_framework_header). Left is OLD, right is NEW.
+- text/calendar on both sides is compared at event level (lib/ics.py: VEVENTs
+  by UID, calendar properties, VTIMEZONE transitions); raster images on both
+  sides by format, frames, pixel size and a pixel tolerance (lib/images.py).
+- A request marked body="html-redesign" skips the body when OLD answered
+  text/html (a redesigned page, compared by page-level checks), with an info
+  entry; status and headers stay strict.
 - Normalizations each carry a reason (see NORMALIZATIONS); nothing is sorted.
 """
 
@@ -21,6 +27,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+
+from . import ics, images
 
 DROPPED_HEADERS = {"date", "server", "x-powered-by", "content-length", "connection"}
 SESSION_VALUE_HEADERS = {"mcp-session-id"}
@@ -34,18 +42,24 @@ NOW_BOUNDARY_WINDOW_S = 60.0
 
 NORMALIZATIONS = {
     "dropped-headers": "Date, Server, X-Powered-By, Content-Length, Connection: transport noise",
-    "set-cookie": "cookie value -> <session>, Expires -> <date>: random per run / wall clock; name and other attributes strict",
+    "set-cookie": "cookie value -> <session>, Expires -> <date>, Max-Age -> <n>: random per run / wall clock; name and "
+                  "other attributes strict (path \"\"); the Max-Age values are compared on their own per cookie name "
+                  "within COOKIE_MAX_AGE_TOLERANCE_S (path \"max-age\"), so accepting a cookie's form never accepts "
+                  "another lifetime",
     "mcp-session-id": "value -> <session>: random per run; presence strict",
     "x-ratelimit-remaining": "compared only in throttle scenarios: depends on pacing",
     "now-fields": "write scenarios only: created_at/updated_at/*_iso/... -> <now> inside [t0-1s, t1+1s]",
-    "ics-dtstamp": "ICS DTSTAMP ignored: generation time",
-    "ics-noop-transition": "ICS VTIMEZONE STANDARD/DAYLIGHT with TZOFFSETFROM == TZOFFSETTO: DTSTART -> <no-op>; the transition changes nothing and OLD stamps it with the current time of day",
     "cookie-max-age": "Set-Cookie Max-Age = Expires - now: compared with +-2 s tolerance",
     "random-by-design": "text bodies: values OLD randomizes on purpose (see RANDOM_BY_DESIGN), replaced only if they match the documented shape",
     "old-host-echo": "Host response header present only on OLD and equal to the request Host: `php artisan serve` (PHP built-in server) echoes the request Host; dropped only when NEW sends no Host and OLD sends exactly the request Host once",
     "new-cors-vary": "Vary: access-control-request-method, access-control-request-headers present only on NEW: added by the framework CORS layer to every response; dropped only when OLD sends no Vary and NEW sends exactly this one value",
     "new-request-id": "X-Request-Id present only on NEW: laravel-rust logging.md \"Every response includes its request ID in the `X-Request-Id` header\"; dropped only when OLD sends none and NEW sends exactly one generated ID of 32 lowercase hex digits",
+    "html-redesign-body": "body not compared when the corpus request is marked body=html-redesign AND OLD answered text/html: an HTML page is a redesign (plan: HTML differences are not objected to) and is compared by page-level checks; status and headers stay strict",
+    **ics.NORMALIZATIONS,
+    **images.NORMALIZATIONS,
 }
+
+BODY_MODES = ("compare", "html-redesign")
 
 # (pattern, replacement, source). Applied to non-JSON text bodies on both sides.
 RANDOM_BY_DESIGN = [
@@ -198,12 +212,19 @@ def _cookie_shape(raw: str):
     return f"{name}=<session>; " + "; ".join(attrs), max_age
 
 
-def _cookies_equal(left, right) -> bool:
-    if len(left) != len(right):
-        return False
-    for (shape_l, age_l), (shape_r, age_r) in zip(left, right):
-        if shape_l != shape_r:
-            return False
+def _max_ages(raw_values):
+    """{cookie name: Max-Age seconds or None} for the Set-Cookie values of one side."""
+    out = {}
+    for raw in raw_values:
+        out[raw.split(";", 1)[0].split("=", 1)[0].strip()] = _cookie_shape(raw)[1]
+    return out
+
+
+def _max_ages_equal(left, right) -> bool:
+    if set(left) != set(right):
+        return True  # a missing or extra cookie already differs in the shape list
+    for name, age_l in left.items():
+        age_r = right[name]
         if (age_l is None) != (age_r is None):
             return False
         if age_l is not None and abs(age_l - age_r) > COOKIE_MAX_AGE_TOLERANCE_S:
@@ -234,55 +255,20 @@ def compare_headers(left, right, scenario):
             continue
         vl, vr = hl.get(name), hr.get(name)
         if name == "set-cookie":
-            cl = [_cookie_shape(v) for v in vl or []]
-            cr = [_cookie_shape(v) for v in vr or []]
-            if not _cookies_equal(cl, cr):
-                yield f"header:{name}", "", [c[0] for c in cl], [c[0] for c in cr]
+            shapes_l = [_cookie_shape(v)[0] for v in vl or []]
+            shapes_r = [_cookie_shape(v)[0] for v in vr or []]
+            if shapes_l != shapes_r:
+                yield f"header:{name}", "", "", shapes_l, shapes_r
+            ages_l, ages_r = _max_ages(vl or []), _max_ages(vr or [])
+            if not _max_ages_equal(ages_l, ages_r):
+                yield (f"header:{name}", "max-age", "Max-Age per cookie", [f"{n}={a}" for n, a in sorted(ages_l.items())],
+                       [f"{n}={a}" for n, a in sorted(ages_r.items())])
             continue
         if name in SESSION_VALUE_HEADERS:
             vl = ["<session>"] * len(vl) if vl else vl
             vr = ["<session>"] * len(vr) if vr else vr
         if vl != vr:
-            yield f"header:{name}", "", vl, vr
-
-
-def parse_ics(text: str):
-    """Unfold an iCalendar body into a component tree {name, props, children}.
-
-    Properties keep their parameters ("DTSTART;TZID=Europe/Berlin") in the name.
-    Normalized: DTSTAMP is dropped (generation time); DTSTART of a VTIMEZONE
-    transition whose TZOFFSETFROM equals TZOFFSETTO becomes "<no-op>"."""
-    lines = []
-    for raw in text.replace("\r\n", "\n").split("\n"):
-        if raw.startswith((" ", "\t")) and lines:
-            lines[-1] += raw[1:]
-        elif raw:
-            lines.append(raw)
-    root = {"name": "ROOT", "props": [], "children": []}
-    stack = [root]
-    for line in lines:
-        name, _, value = line.partition(":")
-        upper = name.upper()
-        if upper == "BEGIN":
-            node = {"name": value.upper(), "props": [], "children": []}
-            stack[-1]["children"].append(node)
-            stack.append(node)
-        elif upper == "END":
-            if len(stack) > 1:
-                stack.pop()
-        elif upper.split(";", 1)[0] != "DTSTAMP":
-            stack[-1]["props"].append([name, value])
-    _normalize_noop_transitions(root)
-    return root
-
-
-def _normalize_noop_transitions(node):
-    if node["name"] in ("STANDARD", "DAYLIGHT"):
-        props = {k.upper(): v for k, v in node["props"]}
-        if props.get("TZOFFSETFROM") is not None and props.get("TZOFFSETFROM") == props.get("TZOFFSETTO"):
-            node["props"] = [[k, "<no-op>" if k.upper().split(";", 1)[0] == "DTSTART" else v] for k, v in node["props"]]
-    for child in node["children"]:
-        _normalize_noop_transitions(child)
+            yield f"header:{name}", "", "", vl, vr
 
 
 def apply_random_by_design(text: str) -> str:
@@ -309,9 +295,11 @@ def compare_bodies(left, right, scenario):
             yield "body", path + " :: " + detail, a, b, _now_boundary(path, a, b, left["t0"])
         return
     if "text/calendar" in ct_l and "text/calendar" in ct_r:
-        tree_l = parse_ics(bl.decode("utf-8", "replace"))
-        tree_r = parse_ics(br.decode("utf-8", "replace"))
-        for path, detail, a, b in json_diff(tree_l, tree_r):
+        for path, detail, a, b in ics.compare(bl.decode("utf-8", "replace"), br.decode("utf-8", "replace")):
+            yield "body", path + " :: " + detail, a, b, False
+        return
+    if images.is_raster(ct_l) and images.is_raster(ct_r):
+        for path, detail, a, b in images.compare(bl, br):
             yield "body", path + " :: " + detail, a, b, False
         return
     if bl == br:
@@ -322,13 +310,20 @@ def compare_bodies(left, right, scenario):
         yield "body", f"text differs at offset {at}", tl[max(0, at - 60):at + 60], tr[max(0, at - 60):at + 60], False
 
 
-def compare(left, right, scenario="read"):
-    """Return (differences, infos). Each difference is a dict with where/path/detail/left/right/flag."""
+def compare(left, right, scenario="read", body="compare"):
+    """Return (differences, infos). Each difference is a dict with where/path/detail/left/right/flag.
+
+    body: "compare" (default) or "html-redesign" (body skipped when OLD answered text/html)."""
+    if body not in BODY_MODES:
+        raise ValueError(f"unknown body mode {body!r}")
     diffs, infos = [], []
     if left["status"] != right["status"]:
         diffs.append({"where": "status", "path": "", "detail": "status", "left": left["status"], "right": right["status"], "flag": None})
-    for where, detail, a, b in compare_headers(left, right, scenario):
-        diffs.append({"where": where, "path": "", "detail": detail, "left": a, "right": b, "flag": None})
+    for where, path, detail, a, b in compare_headers(left, right, scenario):
+        diffs.append({"where": where, "path": path, "detail": detail, "left": a, "right": b, "flag": None})
+    if body == "html-redesign" and content_type(left).startswith("text/html"):
+        infos.append({"where": "body", "detail": "not compared: OLD answered text/html (html-redesign)"})
+        return diffs, infos
     body_diffs = list(compare_bodies(left, right, scenario))
     for where, detail, a, b, boundary in body_diffs:
         path, _, rest = detail.partition(" :: ")

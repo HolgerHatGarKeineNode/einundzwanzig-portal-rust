@@ -1,0 +1,137 @@
+{
+    "props": {
+        "seo": {
+            "title": "Dozenten",
+            "description": "Fixture für die Vorschau im Andruckbogen.",
+            "author": "einundzwanzig",
+            "image": "https://portal.example/img/social.jpg",
+            "imageWidth": 1200,
+            "imageHeight": 630,
+            "url": "https://portal.example/de/meetups",
+            "canonical": "https://portal.example/de/meetups",
+            "siteName": "EINUNDZWANZIG Portal",
+            "twitterSite": "_einundzwanzig_",
+            "locale": "de_DE",
+            "type": "website",
+            "robots": "max-snippet:-1,max-image-preview:large,max-video-preview:-1",
+            "twitterCard": "summary_large_image"
+        },
+        "search": "",
+        "createUrl": "/de/lecturer-create",
+        "lecturers": {
+            "data": [
+                {
+                    "id": 1,
+                    "name": "Dozentin Beispiel",
+                    "avatar": null,
+                    "active": true,
+                    "next_event": {
+                        "start": {
+                            "iso": "2027-01-11T18:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "course_url": "/de/course/1",
+                        "course_name": "Bitcoin für Einsteiger"
+                    },
+                    "more_events": 2,
+                    "courses_count": 1,
+                    "website": "https://dozent.example",
+                    "twitter_username": "fixture_doz",
+                    "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                    "edit_url": "/de/lecturer-edit/1"
+                },
+                {
+                    "id": 2,
+                    "name": "Referent Muster",
+                    "avatar": null,
+                    "active": true,
+                    "next_event": {
+                        "start": {
+                            "iso": "2027-01-12T18:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "course_url": "/de/course/2",
+                        "course_name": "Bitcoin für Einsteiger"
+                    },
+                    "more_events": 0,
+                    "courses_count": 2,
+                    "website": null,
+                    "twitter_username": null,
+                    "nostr": "npub1fixture0000000000000000000000000000000000000000000000000qx7k2",
+                    "edit_url": null
+                },
+                {
+                    "id": 3,
+                    "name": "Lehrende mit einem auffallend langen Doppelnamen-Beispiel",
+                    "avatar": null,
+                    "active": false,
+                    "next_event": null,
+                    "more_events": 0,
+                    "courses_count": 3,
+                    "website": "https://dozent.example",
+                    "twitter_username": null,
+                    "nostr": null,
+                    "edit_url": null
+                },
+                {
+                    "id": 4,
+                    "name": "Kursleitung Test",
+                    "avatar": null,
+                    "active": true,
+                    "next_event": {
+                        "start": {
+                            "iso": "2027-01-14T18:00:00+01:00",
+                            "zone": "CET"
+                        },
+                        "course_url": "/de/course/4",
+                        "course_name": "Bitcoin für Einsteiger"
+                    },
+                    "more_events": 0,
+                    "courses_count": 4,
+                    "website": null,
+                    "twitter_username": null,
+                    "nostr": null,
+                    "edit_url": null
+                }
+            ],
+            "current_page": 1,
+            "last_page": 3,
+            "per_page": 15,
+            "total": 12,
+            "from": 1,
+            "to": 4,
+            "path": "/de/lecturers",
+            "first_page_url": "/de/lecturers?page=1",
+            "last_page_url": "/de/lecturers?page=3",
+            "prev_page_url": null,
+            "next_page_url": "/de/lecturers?page=2",
+            "links": [
+                {
+                    "url": null,
+                    "label": "&laquo; Previous",
+                    "active": false
+                },
+                {
+                    "url": "/de/lecturers?page=1",
+                    "label": "1",
+                    "active": true
+                },
+                {
+                    "url": "/de/lecturers?page=2",
+                    "label": "2",
+                    "active": false
+                },
+                {
+                    "url": "/de/lecturers?page=3",
+                    "label": "3",
+                    "active": false
+                },
+                {
+                    "url": "/de/lecturers?page=2",
+                    "label": "Next &raquo;",
+                    "active": false
+                }
+            ]
+        }
+    }
+}

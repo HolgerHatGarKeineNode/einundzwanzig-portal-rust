@@ -65,13 +65,40 @@ pub struct Meetup {
 }
 
 impl Meetup {
+    /// The PHP app's `logoSquare`: the logo cropped to 900 px WebP through the `/img` route, or
+    /// the EINUNDZWANZIG logo, whose path doubles the `img/` segment there.
+    pub fn logo_square_url(&self) -> String {
+        let path = match &*self.logo {
+            // `getPath()` after `storage/app/`: the disk's root folder, then `<id>/<file>`.
+            Some(logo) => format!("{}/{}/{}", logo.disk_folder(), logo.id, logo.file_name),
+            None => "img/einundzwanzig.png".to_owned(),
+        };
+
+        crate::http::url::to(&format!(
+            "img/{}?w=900&h=900&fit=crop&fm=webp",
+            crate::php::route_parameter(&path)
+        ))
+    }
+
+    /// Spatie's `getFirstMediaUrl('logo')` over the loaded logo, with the collection's fallback.
+    pub async fn logo_url(&self) -> laravel::Result<String> {
+        match &*self.logo {
+            Some(logo) => logo.url().await,
+            None => Ok(crate::http::url::to("img/domains/de-DE.jpg")),
+        }
+    }
+
     /// Whether the user has the meetup in "Meine Meetups", as leader or member.
     pub async fn has_member(&self, user: &User) -> laravel::Result<bool> {
         self.users().query().filter(User::id.eq(user.id)).exists().await
     }
 
+    /// Reads the loaded `leaders` when a list loaded them for all its rows, else asks the database.
     pub async fn is_leader(&self, user: &User) -> laravel::Result<bool> {
-        self.leaders().query().filter(User::id.eq(user.id)).exists().await
+        match self.leaders.try_loaded() {
+            Some(leaders) => Ok(leaders.iter().any(|leader| leader.id == user.id)),
+            None => self.leaders().query().filter(User::id.eq(user.id)).exists().await,
+        }
     }
 
     /// The creator or a leader: a tie to this meetup that the global roles do not grant.

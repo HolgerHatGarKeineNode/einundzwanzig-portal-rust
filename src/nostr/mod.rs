@@ -1,6 +1,7 @@
 //! The NIP-52 calendar the PHP app publishes to Nostr, rebuilt byte for byte so both apps agree on
 //! every stored `nostr_payload_hash`.
 
+pub mod address;
 pub mod calendar;
 pub mod geohash;
 pub mod timezone;
