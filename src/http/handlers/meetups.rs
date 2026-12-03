@@ -3,9 +3,13 @@ use std::collections::HashSet;
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::models::{City, Meetup, MeetupEvent};
+use crate::changes::Action;
+use crate::http::requests::meetup::{self as requests, MeetupFields, Rules, set_meetup_fields};
+use crate::http::requests::{input, unauthorized};
+use crate::http::resources::MeetupResource;
+use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy, User};
 use crate::php;
 use crate::verein;
 
@@ -169,4 +173,79 @@ impl NextEvent {
             nostr_note: event.nostr_note().to_owned(),
         }
     }
+}
+
+/// `MeetupController::store`.
+pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+    let input = input(&request);
+    if !MeetupPolicy::create(&user) {
+        return Err(unauthorized());
+    }
+    let fields = requests::validate(&input, Rules::ApiStore, None).await?;
+    let meetup = create(&fields, &user).await?;
+
+    Ok(Json(json!({ "data": fresh_resource(meetup.id).await? }))
+        .into_response()
+        .with_status(201))
+}
+
+/// `MeetupController::update`.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<String>,
+    request: Request,
+) -> laravel::Result<Json<Value>> {
+    let mut meetup = find(&id).await?;
+    let input = input(&request);
+    if !MeetupPolicy::update(&user, &meetup).await? {
+        return Err(unauthorized());
+    }
+    let fields = requests::validate(&input, Rules::ApiUpdate(meetup.id), None).await?;
+    save(&mut meetup, &fields, &user).await?;
+
+    Ok(Json(json!({ "data": fresh_resource(meetup.id).await? })))
+}
+
+/// `Meetup::create($validated)` as the user: the creator becomes a leader, and the change is recorded.
+pub(crate) async fn create(fields: &MeetupFields, user: &User) -> laravel::Result<Meetup> {
+    let meetup = set_meetup_fields!(Meetup::create().created_by(Some(user.id)), fields).await?;
+    meetup.add_creator_as_leader().await?;
+    crate::changes::meetup(&meetup, Action::Created, Some(user.id)).await?;
+
+    Ok(meetup)
+}
+
+/// `$meetup->update($validated)`, recorded when anything changed.
+pub(crate) async fn save(meetup: &mut Meetup, fields: &MeetupFields, user: &User) -> laravel::Result<()> {
+    let before = meetup.updated_at;
+    set_meetup_fields!(meetup.update(), fields).await?;
+    if meetup.updated_at != before {
+        crate::changes::meetup(meetup, Action::Updated, Some(user.id)).await?;
+    }
+
+    Ok(())
+}
+
+/// Implicit route binding by id, as the PHP app answers it: Postgres rejects a key that isn't a
+/// number (500), and a missing row carries Laravel's `ModelNotFoundException` message.
+pub(crate) async fn find(id: &str) -> laravel::Result<Meetup> {
+    let Ok(key) = id.parse::<i64>() else {
+        return Err(laravel::abort(500));
+    };
+
+    Meetup::find(key)
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("Meetup", key))
+}
+
+/// `MeetupResource::make($meetup->fresh())`.
+pub(crate) async fn fresh_resource(id: i64) -> laravel::Result<MeetupResource> {
+    let meetup = Meetup::query()
+        .with(Meetup::logo)
+        .filter(Meetup::id.eq(id))
+        .first()
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("Meetup", id))?;
+
+    MeetupResource::new(&meetup).await
 }

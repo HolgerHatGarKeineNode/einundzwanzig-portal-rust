@@ -1,12 +1,13 @@
 use laravel::auth::policy;
 use laravel::model::{
-    BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, MorphMany, MorphOne, MorphToMany, create, factory, model,
+    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, MorphMany, MorphOne, MorphToMany,
+    create, factory, model,
 };
 use laravel::time::Timestamp;
 
 use crate::models::{Category, CourseEvent, Lecturer, Media, Tag, Tagging, User};
 
-#[model(morph = "App\\Models\\Course")]
+#[model(morph = "App\\Models\\Course", hooks)]
 pub struct Course {
     pub id: i64,
     pub lecturer_id: i64,
@@ -32,6 +33,28 @@ pub struct Course {
     pub media: MorphMany<Media>,
     #[has_many]
     pub course_events: HasMany<CourseEvent>,
+}
+
+/// The PHP app's `NormalizesText`: `name` a label, `description` prose.
+impl Hooks for Course {
+    async fn creating(course: &mut Draft<Self>) -> laravel::Result<()> {
+        if let Some(name) = course.get(Course::name) {
+            let name = crate::php::label(name);
+            course.set(Course::name, name);
+        }
+        if let Some(description) = course.get(Course::description).cloned() {
+            course.set(Course::description, crate::php::prose(description));
+        }
+
+        Ok(())
+    }
+
+    async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
+        self.name = crate::php::label(&self.name);
+        self.description = crate::php::prose(self.description.take());
+
+        Ok(())
+    }
 }
 
 pub struct CoursePolicy;

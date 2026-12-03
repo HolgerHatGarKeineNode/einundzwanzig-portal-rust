@@ -12,7 +12,10 @@ from .errors import HarnessError
 
 PARITY_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = os.path.join(PARITY_DIR, ".work")
+# The tree this harness lives in. NEW itself may run from another tree (a worktree): PARITY_NEW_ROOT
+# (process env, else .work/parity.env, else this tree); see load_config and new_root().
 NEW_ROOT = os.path.abspath(os.path.join(PARITY_DIR, "..", ".."))
+NEW_BINARY_IN_ROOT = os.path.join("target", "release", "einundzwanzig-portal-rust")
 # Keys the harness takes from OLD's .env at run time; values are never printed or written.
 OLD_ENV_KEYS = ("APP_KEY", "CIPHERSWEET_KEY")
 # OLD settings NEW must run with for parity, mirrored from OLD's .env into NEW's process env at run time.
@@ -102,4 +105,21 @@ def load_config():
     config = read_dotenv(path)
     old_root = config.get("PARITY_OLD_ROOT", "../einundzwanzig-portal")
     config["PARITY_OLD_ROOT"] = os.path.normpath(os.path.join(NEW_ROOT, old_root))
+    config["PARITY_NEW_ROOT"] = resolve_new_root(os.environ.get("PARITY_NEW_ROOT") or config.get("PARITY_NEW_ROOT"))
     return config
+
+
+def resolve_new_root(value):
+    """NEW's tree: absolute, or relative to this harness's repo root; empty means this tree."""
+    root = os.path.normpath(os.path.join(NEW_ROOT, value)) if value else NEW_ROOT
+    if not os.path.isdir(root):
+        raise HarnessError(f"PARITY_NEW_ROOT is not a directory: {root}")
+    return root
+
+
+def new_root(config):
+    return config.get("PARITY_NEW_ROOT") or NEW_ROOT
+
+
+def default_new_binary(config):
+    return os.path.join(new_root(config), NEW_BINARY_IN_ROOT)

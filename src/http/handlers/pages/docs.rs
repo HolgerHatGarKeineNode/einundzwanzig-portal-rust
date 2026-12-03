@@ -17,7 +17,7 @@ const MAX_BROADCAST_BYTES: u32 = 10_000;
 const KEY_PLACEHOLDER: &str = "{REVERB_APP_KEY}";
 
 /// The fixed part of `einundzwanzig.webhooks`; only `require_approval` comes from the environment.
-mod webhooks {
+pub(crate) mod webhooks {
     pub const ALLOWED_RESOURCES: [&str; 2] = ["meetup", "meetup-event"];
     pub const TIMEOUT_SECONDS: u32 = 10;
     pub const BACKOFF_SECONDS: [u32; 5] = [60, 300, 1800, 7200, 21600];

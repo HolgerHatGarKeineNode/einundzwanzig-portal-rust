@@ -21,9 +21,7 @@ export function PlateSheet() {
                                 <Text variant="strong" className="text-base font-semibold">
                                     {entry.label}
                                 </Text>
-                                <Text className="font-mono text-sm text-ink-muted">
-                                    {entry.plate} · {entry.texture} · {entry.param}
-                                </Text>
+                                <Text className="font-mono text-sm text-ink-muted">{entry.plate}</Text>
                             </div>
                             <ol aria-label={`Farbstopps ${entry.plate}`} className="mt-auto flex gap-1">
                                 {(stops[entry.plate] ?? []).map((hex, i) => (
@@ -68,11 +66,11 @@ const mix: TextureClass[] = [
 
 export function TextureMix() {
     return (
-        <Section id="mischen" title="Jede Textur auf jedem Verlauf">
+        <Section id="mischen" title="Texturbibliothek (nur auf ausdrücklichen Wunsch)">
             <Text size="lg" className="max-w-prose text-ink-muted">
-                Die Textur ist eine eigene Ebene: weiße Tinte hellt auf, schwarze dunkelt ab. Deshalb passt jede auf
-                jeden Verlauf, und ihre Periode ist ein Parameter (<code className="font-mono">[--tx-size:28px]</code>
-                ).
+                Seit dem 2026-12-02 ist eine Platte reine Farbe. Texturen bleiben als Bibliothek, für eine große ruhige
+                Fläche hinter einer soliden Karte, nie als Rahmen. Die Periode ist ein Parameter (
+                <code className="font-mono">[--tx-size:28px]</code>).
             </Text>
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 {mix.map((texture) => (
@@ -147,7 +145,7 @@ export function TypeSpecimen() {
         <Section id="schrift" title="Schrift">
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card size="sm" className="flex flex-col gap-2 overflow-hidden">
-                    <Text className="text-sm text-ink-muted">Inconsolata: Überschriften, Daten, Zahlen, Schlüssel</Text>
+                    <Text className="text-sm text-ink-muted">Inconsolata 700: Überschriften, Daten, Zahlen</Text>
                     {sizes.slice(0, 6).map(([size, px]) => (
                         <p key={size} className={`font-display leading-[1.15] font-bold ${size} truncate`}>
                             21.000.000 <span className="text-sm font-normal text-ink-muted">{px}</span>
@@ -155,7 +153,7 @@ export function TypeSpecimen() {
                     ))}
                 </Card>
                 <Card size="sm" className="flex flex-col gap-3">
-                    <Text className="text-sm text-ink-muted">Atkinson Hyperlegible Next: Fließtext und Formulare</Text>
+                    <Text className="text-sm text-ink-muted">Inconsolata 400/500: Fließtext, Formulare, Labels</Text>
                     {sizes.slice(4).map(([size, px]) => (
                         <p key={size} className={size}>
                             Das nächste Meetup in deiner Nähe <span className="text-xs text-ink-muted">{px}</span>

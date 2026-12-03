@@ -2,6 +2,8 @@ import { Button, Table } from '@fluxui-dev/react';
 import { PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 
 import { PlateHeader } from '@/components/plate';
+import { BandLead } from '@/components/portal/band-lead';
+import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { GuestLogin } from '@/components/portal/guest-login';
 import { Pagination } from '@/components/portal/pagination';
 import { RegionChooser } from '@/components/portal/region-chooser';
@@ -17,6 +19,11 @@ export default function CitiesIndex({ seo, cities, search, regionName, regionCho
             <PlateHeader
                 domain="cities"
                 title={regionName ? `Städte in ${regionName}` : 'Städte'}
+                description={
+                    <BandLead total={cities.total} one="Stadt" many="Städte" search={search}>
+                        Die Orte, an denen Meetups und Kurse stattfinden.
+                    </BandLead>
+                }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
@@ -53,6 +60,15 @@ export default function CitiesIndex({ seo, cities, search, regionName, regionCho
             ) : null}
 
             <Pagination paginator={cities} />
+
+            {cities.data.length === 0 ? (
+                <EmptyState action={search ? <ResetSearch /> : null}>
+                    <p className="font-semibold">Keine Städte gefunden</p>
+                    <p className="text-ink-muted">
+                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                    </p>
+                </EmptyState>
+            ) : null}
         </PublicPage>
     );
 }
@@ -67,7 +83,7 @@ function Row({ city }: { city: CityRow }) {
                 </div>
             </Table.Cell>
             <Table.Cell>{city.country}</Table.Cell>
-            <Table.Cell align="end" className="font-mono tabular-nums">
+            <Table.Cell align="end" className="font-mono tabular-nums" data-label="Einwohnerzahl">
                 {city.population !== null ? (
                     <>
                         {numberFormat(city.population)}

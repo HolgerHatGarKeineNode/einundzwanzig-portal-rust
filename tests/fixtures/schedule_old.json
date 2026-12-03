@@ -1,0 +1,66 @@
+[
+    {
+        "expression": "*/15 * * * *",
+        "command": "loginkeys:cleanup",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "0 * * * *",
+        "command": "nostr:publish --model=MeetupEvent",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "0 18 * * *",
+        "command": "nostr:publish --model=Meetup",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "*/5 * * * *",
+        "command": "nostr:publish-calendar --model=MeetupEvent",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "*/5 * * * *",
+        "command": "nostr:publish-calendar --model=Meetup",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "0 * * * *",
+        "command": "nostr:republish-calendar --changed --force --limit=10",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "30 3 * * *",
+        "command": "meetups:update-activity",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "0 4 * * *",
+        "command": "api-changes:prune",
+        "timezone": "UTC",
+        "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    }
+]

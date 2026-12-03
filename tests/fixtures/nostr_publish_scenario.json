@@ -1,0 +1,143 @@
+{
+    "now": "2026-12-10 12:00:00",
+    "rows": {
+        "countries": [
+            { "id": 9001, "name": "Germany", "code": "de", "language_codes": ["de"] },
+            { "id": 9002, "name": "Netherlands", "code": "NL", "language_codes": ["nl"] },
+            { "id": 9003, "name": "France", "code": "fr", "language_codes": ["fr"] }
+        ],
+        "regions": [
+            { "id": 9001, "country_id": 9001, "code": "BE", "name": "Berlin", "slug": "berlin" }
+        ],
+        "cities": [
+            { "id": 9001, "country_id": 9001, "region_id": 9001, "name": "Berlin", "slug": "berlin", "longitude": 13.405, "latitude": 52.52 },
+            { "id": 9002, "country_id": 9002, "name": "Amsterdam", "slug": "amsterdam", "longitude": 4.9041, "latitude": 52.3676 },
+            { "id": 9003, "country_id": 9003, "name": "Paris", "slug": "paris", "longitude": 2.3522, "latitude": 48.8566 }
+        ],
+        "meetups": [
+            {
+                "id": 9001, "city_id": 9001, "name": "Einundzwanzig Berlin", "slug": "einundzwanzig-berlin",
+                "intro": "Wir treffen uns monatlich.\nBring Fragen mit / keine Shitcoins.",
+                "webpage": "https://example.com/berlin", "telegram_link": "https://t.me/einundzwanzig_berlin",
+                "twitter_username": "BerlinBTC", "nostr": "npub1berlinmeetup",
+                "nostr_publishing_enabled": true, "is_active": false,
+                "created_at": "2026-01-01 10:00:00", "updated_at": "2026-01-01 10:00:00"
+            },
+            {
+                "id": 9002, "city_id": 9002, "name": "Bitcoin Meetup Amsterdam", "slug": "bitcoin-amsterdam",
+                "nostr_publishing_enabled": true, "is_active": false,
+                "created_at": "2026-02-01 10:00:00", "updated_at": "2026-02-01 10:00:00"
+            },
+            {
+                "id": 9003, "city_id": 9003, "name": "Paris Bitcoin", "slug": "paris-bitcoin", "nostr": "npub1paris",
+                "nostr_publishing_enabled": false, "is_active": false,
+                "created_at": "2026-03-01 10:00:00", "updated_at": "2026-03-01 10:00:00"
+            }
+        ],
+        "meetup_events": [
+            {
+                "id": 9101, "meetup_id": 9001, "start": "2026-12-14 18:30:00", "end": "2026-12-14 21:00:00",
+                "title": "Dezember-Stammtisch", "location": "Café Ünter den Linden",
+                "description": "Agenda:\n- Lightning - Self-Custody & \"Schlüssel\"",
+                "link": "https://example.com/e/9101",
+                "created_at": "2026-11-01 10:00:00", "updated_at": "2026-11-01 10:00:00"
+            },
+            {
+                "id": 9102, "meetup_id": 9001, "start": "2026-12-20 18:00:00", "location": "Online",
+                "description": "Fällt leider aus.", "cancelled_at": "2026-12-05 09:00:00",
+                "nostr_coordinate": "31923:{pubkey}:meetup-event-9102", "nostr_payload_hash": "stale",
+                "created_at": "2026-10-01 10:00:00", "updated_at": "2026-10-01 10:00:00"
+            },
+            {
+                "id": 9103, "meetup_id": 9002, "start": "2026-12-12 19:00:00", "location": "De Waag",
+                "created_at": "2026-11-05 10:00:00", "updated_at": "2026-11-05 10:00:00"
+            },
+            {
+                "id": 9104, "meetup_id": 9003, "start": "2026-12-16 19:00:00",
+                "created_at": "2026-11-06 10:00:00", "updated_at": "2026-11-06 10:00:00"
+            },
+            {
+                "id": 9105, "meetup_id": 9002, "start": "2027-01-10 19:00:00", "location": "De Waag",
+                "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
+                "created_at": "2026-10-02 10:00:00", "updated_at": "2026-10-02 10:00:00"
+            }
+        ],
+        "lecturers": [
+            { "id": 9001, "name": "Dozentin Ada", "slug": "dozentin-ada", "nostr": "npub1ada" },
+            { "id": 9002, "name": "Bob Ohne Nostr", "slug": "bob-ohne-nostr" }
+        ],
+        "courses": [
+            {
+                "id": 9001, "lecturer_id": 9001, "name": "Bitcoin für Einsteiger",
+                "description": "Lerne <b>Schlüssel</b> & Seeds.\n",
+                "created_at": "2026-10-01 10:00:00", "updated_at": "2026-10-01 10:00:00"
+            },
+            {
+                "id": 9002, "lecturer_id": 9002, "name": "Lightning Workshop",
+                "created_at": "2026-10-02 10:00:00", "updated_at": "2026-10-02 10:00:00"
+            }
+        ],
+        "course_events": [
+            {
+                "id": 9001, "course_id": 9001, "from": "2026-12-20 10:00:00", "to": "2026-12-20 16:00:00",
+                "link": "https://example.com/c/9001",
+                "created_at": "2026-11-10 10:00:00", "updated_at": "2026-11-10 10:00:00"
+            },
+            {
+                "id": 9002, "course_id": 9002, "from": "2026-11-01 10:00:00", "to": "2026-11-01 16:00:00",
+                "link": "https://example.com/c/9002",
+                "created_at": "2026-11-11 10:00:00", "updated_at": "2026-11-11 10:00:00"
+            }
+        ]
+    },
+    "scenarios": {
+        "calendar": [
+            { "args": ["nostr:publish-calendar", "--model=Meetup"] },
+            { "args": ["nostr:publish-calendar", "--model=Meetup"] },
+            { "args": ["nostr:publish-calendar", "--model=Meetup"] },
+            { "args": ["nostr:publish-calendar", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish-calendar", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish-calendar", "--model=MeetupEvent"] },
+            { "args": ["nostr:republish-calendar", "-v"] },
+            { "args": ["nostr:republish-calendar", "--changed", "--force", "--limit=10", "--sleep=0"] },
+            { "args": ["nostr:republish-calendar", "--model=MeetupEvent", "--meetup=einundzwanzig-berlin", "--force", "--sleep=0"] },
+            { "args": ["nostr:republish-calendar", "--model=Meetup", "--meetup=9002", "--sleep=0.5", "--force", "--limit=1"] },
+            { "args": ["nostr:republish-calendar", "--meetup=nowhere"] },
+            { "args": ["nostr:republish-calendar", "--model=Course"] },
+            { "args": ["nostr:whoami", "--json"] }
+        ],
+        "calendar_refused": [
+            { "args": ["nostr:publish-calendar", "--model=Meetup"], "accept": [false] },
+            { "args": ["nostr:publish-calendar", "--model=Meetup"] },
+            { "args": ["nostr:publish-calendar", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish-calendar", "--model=MeetupEvent"], "accept": [true, false] },
+            { "args": ["nostr:republish-calendar", "--model=MeetupEvent", "--force", "--sleep=0"], "accept": [false, true, true] },
+            { "args": ["nostr:publish-calendar", "--model=Course"] }
+        ],
+        "keys": [
+            { "args": ["nostr:publish-calendar", "--model=Meetup"], "env": { "NOSTR_PUBLISHER_NSEC": "" } },
+            { "args": ["nostr:publish-calendar", "--model=Meetup"], "env": { "NOSTR_PUBLISHER_NSEC": "0" } },
+            { "args": ["nostr:republish-calendar"], "env": { "NOSTR_PUBLISHER_NSEC": "" } },
+            { "args": ["nostr:whoami", "--json"], "env": { "NOSTR_PUBLISHER_NSEC": "" } },
+            { "args": ["nostr:whoami", "--json"], "env": { "NOSTR_PUBLISHER_NSEC": "nsec1qqqqqqqq" } },
+            { "args": ["nostr:whoami", "--json"], "env": { "NOSTR_PUBLISHER_NSEC": "zz" } },
+            { "args": ["nostr:whoami"] }
+        ],
+        "notes": [
+            { "args": ["nostr:publish", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish", "--model=MeetupEvent"] },
+            { "args": ["nostr:publish", "--model=Meetup"] },
+            { "args": ["nostr:publish", "--model=Meetup"] },
+            { "args": ["nostr:publish", "--model=Meetup"] },
+            { "args": ["nostr:publish", "--model=Meetup"] },
+            { "args": ["nostr:publish", "--model=Course"] },
+            { "args": ["nostr:publish", "--model=Course"] },
+            { "args": ["nostr:publish", "--model=Course"] },
+            { "args": ["nostr:publish", "--model=CourseEvent"] },
+            { "args": ["nostr:publish", "--model=CourseEvent"] },
+            { "args": ["nostr:publish", "--model=Unknown"] }
+        ]
+    }
+}

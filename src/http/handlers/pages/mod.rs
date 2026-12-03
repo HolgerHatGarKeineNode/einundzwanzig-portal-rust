@@ -1,14 +1,30 @@
 //! The public Inertia pages, one module per page family.
 
+pub mod admin_webhooks;
 pub mod cities;
+pub mod city_forms;
+pub mod course_event_forms;
+pub mod course_form_cities;
+pub mod course_forms;
 pub mod courses;
+pub mod dashboard;
+pub mod dashboard_meetups;
 pub mod docs;
+pub mod lecturer_forms;
 pub mod lecturers;
+pub mod meetup_event_cancellations;
+pub mod meetup_event_forms;
+pub mod meetup_event_rsvps;
 pub mod meetup_events;
+pub mod meetup_form_cities;
+pub mod meetup_form_leaders;
+pub mod meetup_forms;
 pub mod meetup_landing;
 pub mod meetup_maps;
 mod meetup_parts;
 pub mod meetups;
 pub mod misc;
+pub mod service_forms;
 pub mod services;
+pub mod tag_moderation;
 pub mod welcome;

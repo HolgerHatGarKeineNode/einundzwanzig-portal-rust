@@ -27,5 +27,6 @@ export function useShared(): SharedProps {
         locale: merged.locale ?? 'de',
         langCountry: merged.langCountry ?? 'de-DE',
         loginUrl: merged.loginUrl ?? '/login',
+        meetupPrivacyHint: merged.meetupPrivacyHint ?? null,
     };
 }

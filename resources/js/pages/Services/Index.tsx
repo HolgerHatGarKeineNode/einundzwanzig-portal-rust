@@ -3,6 +3,8 @@ import { CheckIcon, PlusIcon, XMarkIcon } from '@fluxui-dev/react/icons';
 import { Link, router } from '@inertiajs/react';
 
 import { PlateHeader } from '@/components/plate';
+import { BandLead } from '@/components/portal/band-lead';
+import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { Pagination } from '@/components/portal/pagination';
 import { SearchField } from '@/components/portal/search-field';
 import { ServiceAccess } from '@/components/portal/service-access';
@@ -30,6 +32,11 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
             <PlateHeader
                 domain="services"
                 title="Self Hosted Services"
+                description={
+                    <BandLead total={services.total} one="Service" many="Services" search={search}>
+                        Dienste, die Bitcoiner selbst betreiben.
+                    </BandLead>
+                }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
@@ -38,13 +45,15 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
                     ) : null
                 }
             />
-            <SearchField
-                value={search}
-                label="Services durchsuchen"
-                placeholder="Suche nach Services..."
-                query={selectedType ? { type: selectedType } : {}}
-                className="md:ms-auto md:w-80"
-            />
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <SearchField
+                    value={search}
+                    label="Services durchsuchen"
+                    placeholder="Suche nach Services..."
+                    query={selectedType ? { type: selectedType } : {}}
+                    className="md:ms-auto md:w-80"
+                />
+            </div>
 
             <div role="group" aria-label="Nach Service-Typ filtern" className="flex flex-wrap gap-2">
                 {serviceTypes.map((type) => {
@@ -68,13 +77,7 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
                             {selected ? (
                                 <CheckIcon variant="micro" className="size-4" aria-hidden />
                             ) : (
-                                <span
-                                    aria-hidden
-                                    className={cx(
-                                        'size-2.5 rounded-full',
-                                        serviceTypeSwatch[type.color] ?? 'bg-zinc-500',
-                                    )}
-                                />
+                                <span aria-hidden className={serviceTypeSwatch(type.value)} />
                             )}
                             {type.label}
                         </button>
@@ -110,6 +113,15 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
             ) : null}
 
             <Pagination paginator={services} />
+
+            {services.data.length === 0 ? (
+                <EmptyState action={search || selectedType ? <ResetSearch /> : null}>
+                    <p className="font-semibold">Keine Services gefunden</p>
+                    <p className="text-ink-muted">
+                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                    </p>
+                </EmptyState>
+            ) : null}
         </PublicPage>
     );
 }
@@ -140,7 +152,7 @@ function Row({ service }: { service: ServiceRow }) {
                     </div>
                     {service.updated_at ? (
                         <div className="text-ink-muted">
-                            <dt className="inline font-sans">Aktualisiert am </dt>
+                            <dt className="inline">Aktualisiert am </dt>
                             <dd className="inline">{asDateTime(service.updated_at)}</dd>
                         </div>
                     ) : null}

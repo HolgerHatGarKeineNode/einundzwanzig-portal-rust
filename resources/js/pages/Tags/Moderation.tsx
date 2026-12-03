@@ -1,0 +1,448 @@
+import { Badge, Button, Callout, Heading, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
+import { ChevronDownIcon, ChevronUpIcon, ExclamationTriangleIcon, MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
+import { router, useForm } from '@inertiajs/react';
+import { type ReactNode, useState } from 'react';
+
+import { Tab, Tabs } from '@/components/flux-gaps/tabs';
+import { TagIcon } from '@/components/portal/tag-icon';
+import { PublicPage } from '@/layouts/public-page';
+import { useShared } from '@/lib/shared';
+import type { ModerationPendingRow, ModerationVocabularyRow, TagsModerationProps } from '@/types/pages/tags';
+
+const typeRank = (type: string | null) => ({ meetup_event: 0, course: 1, library_item: 2 })[type ?? ''] ?? 3;
+const typeLabel = (type: string | null) =>
+    ({ meetup_event: 'Veranstaltungen', course: 'Kurse', library_item: 'Bibliothek' })[type ?? ''] ?? 'Sonstige';
+
+/** `tags.moderation`: the editors' queue of suggestions and the vocabulary with the picker's resting list. */
+export default function TagsModeration({
+    seo,
+    tab: initialTab,
+    pending,
+    vocabulary,
+    editLocale,
+    locales,
+    icons,
+    reorderStatus,
+    baseUrl,
+}: TagsModerationProps) {
+    const { status } = useShared();
+    const [tab, setTab] = useState(initialTab);
+    const [filter, setFilter] = useState('');
+    const [editing, setEditing] = useState<number | null>(null);
+    const needle = filter.trim().toLowerCase();
+    const shown = vocabulary.filter(
+        (tag) =>
+            needle === '' ||
+            Object.values(tag.names).some((name) => name.toLowerCase().includes(needle)) ||
+            tag.icon.toLowerCase().includes(needle),
+    );
+    const groups = [...new Set(shown.map((tag) => tag.type))]
+        .sort((a, b) => typeRank(a) - typeRank(b))
+        .map((type) => ({ type, tags: shown.filter((tag) => tag.type === type) }));
+    const featuredCount = vocabulary.filter((tag) => tag.featured).length;
+    const options = { preserveScroll: true };
+    const editorFor = (tag: ModerationPendingRow | ModerationVocabularyRow) =>
+        editing === tag.id ? (
+            <TagEditor
+                tag={vocabulary.find((each) => each.id === tag.id) ?? tag}
+                url={`${baseUrl}/${tag.id}`}
+                editLocale={editLocale}
+                locales={locales}
+                icons={icons}
+                onClose={() => setEditing(null)}
+            />
+        ) : null;
+
+    return (
+        <PublicPage seo={seo}>
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+                <div>
+                    <Heading level={1} size="xl">
+                        Tags verwalten
+                    </Heading>
+                    <Text className="mt-2 max-w-prose">
+                        Vorschläge freigeben, Symbole und Beschreibungen pflegen und festlegen, was der Picker im
+                        Ruhezustand anbietet.
+                    </Text>
+                </div>
+                {status ? <Callout variant="success">{status}</Callout> : null}
+
+                <Tab.Group value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
+                    <Tabs aria-label="Tags verwalten">
+                        <Tab name="pending" data-testid="tab-pending">
+                            Vorschläge ({pending.length})
+                        </Tab>
+                        <Tab name="vocabulary" data-testid="tab-vocabulary">
+                            Vokabular ({vocabulary.length})
+                        </Tab>
+                    </Tabs>
+
+                    <Tab.Panel name="pending" className="flex flex-col gap-4 pt-4">
+                        <Text className="max-w-prose">
+                            Vorschläge von Nutzern ohne Redaktionsrecht. Bis zur Freigabe sind sie nur am eigenen Event
+                            des Vorschlagenden sichtbar.
+                        </Text>
+                        {pending.length === 0 ? (
+                            <Callout data-testid="moderation-empty">Keine offenen Vorschläge.</Callout>
+                        ) : (
+                            <div className="flex flex-col gap-3" data-testid="moderation-list">
+                                {pending.map((tag) => (
+                                    <Row key={tag.id} tag={tag} icons={icons} editor={editorFor(tag)}>
+                                        <Text className="text-xs">
+                                            {tag.type ?? '—'} · {tag.creator ?? 'unbekannt'} · {tag.createdAt ?? ''}
+                                        </Text>
+                                        <Actions>
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                data-testid={`edit-${tag.id}`}
+                                                onClick={() => setEditing(tag.id)}
+                                            >
+                                                Bearbeiten
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="primary"
+                                                data-testid={`approve-${tag.id}`}
+                                                onClick={() =>
+                                                    router.post(`${baseUrl}/${tag.id}/approval`, {}, options)
+                                                }
+                                            >
+                                                Freigeben
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="danger"
+                                                data-testid={`reject-${tag.id}`}
+                                                onClick={() => router.delete(`${baseUrl}/${tag.id}`, options)}
+                                            >
+                                                Ablehnen
+                                            </Button>
+                                        </Actions>
+                                    </Row>
+                                ))}
+                            </div>
+                        )}
+                    </Tab.Panel>
+
+                    <Tab.Panel name="vocabulary" className="flex flex-col gap-3 pt-4">
+                        {featuredCount === 0 ? (
+                            <Callout variant="warning" icon={ExclamationTriangleIcon} data-testid="no-featured-warning">
+                                Kein Tag ist empfohlen. Der Picker zeigt im Ruhezustand nichts an, bis jemand tippt.
+                            </Callout>
+                        ) : null}
+                        <Input
+                            icon={MagnifyingGlassIcon}
+                            label="Vokabular durchsuchen"
+                            placeholder="Name oder Symbolname"
+                            data-testid="vocabulary-filter"
+                            value={filter}
+                            onChange={(change) => setFilter(change.target.value)}
+                        />
+                        <div aria-live="polite" className="min-h-5 text-xs text-ink-muted" data-testid="reorder-status">
+                            {reorderStatus}
+                        </div>
+
+                        {groups.length === 0 ? <Callout data-testid="vocabulary-empty">Keine Treffer.</Callout> : null}
+                        {groups.map(({ type, tags }) => {
+                            const featured = tags
+                                .filter((tag) => tag.featured)
+                                .sort((a, b) => (a.orderColumn ?? 0) - (b.orderColumn ?? 0));
+                            const rest = tags
+                                .filter((tag) => !tag.featured)
+                                .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+                            const key = type ?? 'none';
+                            const described = tags.filter((tag) => Object.keys(tag.descriptions).length > 0).length;
+
+                            return (
+                                <section key={key} className="mt-6 flex flex-col gap-2">
+                                    <Heading size="lg">{typeLabel(type)}</Heading>
+                                    <Text className="text-xs" data-testid={`described-count-${key}`}>
+                                        {described} von {tags.length} mit Beschreibung
+                                    </Text>
+                                    {featured.length > 0 ? (
+                                        <>
+                                            <Text className="text-xs">
+                                                Empfohlen — in dieser Reihenfolge im Ruhezustand des Pickers.
+                                            </Text>
+                                            <div className="flex flex-col gap-2" data-testid={`featured-list-${key}`}>
+                                                {featured.map((tag, index) => (
+                                                    <VocabularyRow
+                                                        key={tag.id}
+                                                        tag={tag}
+                                                        icons={icons}
+                                                        editLocale={editLocale}
+                                                        baseUrl={baseUrl}
+                                                        position={index + 1}
+                                                        total={featured.length}
+                                                        onEdit={() => setEditing(tag.id)}
+                                                        editor={editorFor(tag)}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </>
+                                    ) : null}
+                                    {rest.length > 0 ? (
+                                        <>
+                                            <Text className="mt-2 text-xs">Weitere</Text>
+                                            <div className="flex flex-col gap-2" data-testid={`rest-list-${key}`}>
+                                                {rest.map((tag) => (
+                                                    <VocabularyRow
+                                                        key={tag.id}
+                                                        tag={tag}
+                                                        icons={icons}
+                                                        editLocale={editLocale}
+                                                        baseUrl={baseUrl}
+                                                        position={0}
+                                                        total={0}
+                                                        onEdit={() => setEditing(tag.id)}
+                                                        editor={editorFor(tag)}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </>
+                                    ) : null}
+                                </section>
+                            );
+                        })}
+                    </Tab.Panel>
+                </Tab.Group>
+            </div>
+        </PublicPage>
+    );
+}
+
+function Row({
+    tag,
+    icons,
+    lead,
+    editor,
+    children,
+}: {
+    tag: Pick<ModerationPendingRow, 'id' | 'name' | 'icon'>;
+    icons: string[];
+    lead?: ReactNode;
+    editor: ReactNode;
+    children: ReactNode;
+}) {
+    return (
+        <div
+            data-testid={`tag-row-${tag.id}`}
+            className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-lg border border-line px-3 py-2"
+        >
+            {lead}
+            <TagIcon name={tag.icon} className="size-5 shrink-0 text-ink-muted" />
+            <div className="min-w-0 flex-1 basis-48">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium text-ink">{tag.name}</span>
+                    {tag.icon && !icons.includes(tag.icon) ? (
+                        <Badge
+                            size="sm"
+                            color="red"
+                            icon={ExclamationTriangleIcon}
+                            data-testid={`icon-unresolvable-${tag.id}`}
+                        >
+                            {tag.icon} — nicht auflösbar
+                        </Badge>
+                    ) : null}
+                </div>
+                {children}
+            </div>
+            {editor ? (
+                <div className="w-full border-t border-line pt-3" data-testid="tag-editor">
+                    {editor}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+function Actions({ children }: { children: ReactNode }) {
+    return <div className="ms-auto flex shrink-0 items-center gap-3">{children}</div>;
+}
+
+function VocabularyRow({
+    tag,
+    icons,
+    editLocale,
+    baseUrl,
+    position,
+    total,
+    onEdit,
+    editor,
+}: {
+    tag: ModerationVocabularyRow;
+    icons: string[];
+    editLocale: string;
+    baseUrl: string;
+    position: number;
+    total: number;
+    onEdit: () => void;
+    editor: ReactNode;
+}) {
+    const options = { preserveScroll: true };
+    const described = Object.keys(tag.descriptions);
+    const move = (to: number) => router.put(`${baseUrl}/${tag.id}/position`, { position: to }, options);
+    const lead =
+        position > 0 ? (
+            <span className="flex w-8 shrink-0 items-center justify-end gap-1 text-sm text-ink-muted">
+                <span aria-hidden="true">●</span>
+                <span aria-hidden="true">{position}</span>
+                <span className="sr-only">
+                    Position {position} von {total}
+                </span>
+            </span>
+        ) : (
+            <span className="w-4 shrink-0 text-center text-sm text-ink-muted">
+                <span aria-hidden="true">○</span>
+                <span className="sr-only">nicht empfohlen</span>
+            </span>
+        );
+
+    return (
+        <Row tag={tag} icons={icons} lead={lead} editor={editor}>
+            {described.length > 0 ? (
+                <>
+                    <Text className="line-clamp-1 text-xs">
+                        {tag.descriptions[editLocale] ?? tag.descriptions[described[0]]}
+                    </Text>
+                    {described.includes(editLocale) ? null : (
+                        <Text className="flex items-center gap-1 text-xs">
+                            <span aria-hidden="true">└</span>
+                            <span>nur auf {described.join(', ').toUpperCase()} vorhanden</span>
+                        </Text>
+                    )}
+                </>
+            ) : null}
+            <Actions>
+                <Switch
+                    aria-label={`Empfohlen: ${tag.name}`}
+                    data-testid={`featured-${tag.id}`}
+                    checked={tag.featured}
+                    onCheckedChange={(featured) => router.put(`${baseUrl}/${tag.id}/featured`, { featured }, options)}
+                />
+                {position > 0 ? (
+                    <div className="flex items-center gap-1">
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={ChevronUpIcon}
+                            id={`move-up-${tag.id}`}
+                            aria-label={`Nach oben: ${tag.name}`}
+                            disabled={position === 1}
+                            data-testid={`move-up-${tag.id}`}
+                            onClick={() => move(position - 2)}
+                        />
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={ChevronDownIcon}
+                            id={`move-down-${tag.id}`}
+                            aria-label={`Nach unten: ${tag.name}`}
+                            disabled={position === total}
+                            data-testid={`move-down-${tag.id}`}
+                            onClick={() => move(position)}
+                        />
+                    </div>
+                ) : null}
+                <Button size="sm" variant="ghost" data-testid={`edit-${tag.id}`} onClick={onEdit}>
+                    Bearbeiten
+                </Button>
+            </Actions>
+        </Row>
+    );
+}
+
+function TagEditor({
+    tag,
+    url,
+    editLocale,
+    locales,
+    icons,
+    onClose,
+}: {
+    tag: ModerationPendingRow | ModerationVocabularyRow;
+    url: string;
+    editLocale: string;
+    locales: string[];
+    icons: string[];
+    onClose: () => void;
+}) {
+    const vocabulary = 'names' in tag ? tag : null;
+    const form = useForm({
+        icon: icons.includes(tag.icon) ? tag.icon : 'tag',
+        description: vocabulary?.descriptions[editLocale] ?? '',
+        names: Object.fromEntries(locales.map((locale) => [locale, vocabulary?.names[locale] ?? ''])),
+    });
+    const { data, setData, errors, processing } = form;
+    const missing = locales.filter((locale) => (data.names[locale] ?? '').trim() === '');
+    const fieldError = (key: string) => (errors as Record<string, string | undefined>)[key];
+
+    return (
+        <form
+            className="flex flex-col gap-4"
+            onSubmit={(submit) => {
+                submit.preventDefault();
+                form.put(url, { preserveScroll: true, onSuccess: onClose });
+            }}
+        >
+            {vocabulary?.copiedNames ? (
+                <Callout variant="warning" data-testid={`copied-names-${tag.id}`}>
+                    Alle Sprachen tragen denselben Namen — vermutlich vom alten Picker kopiert. Lösche die Sprachen, in
+                    denen er nicht steht.
+                </Callout>
+            ) : null}
+            <Text className="text-xs">Leer lassen heißt: in dieser Sprache nicht vorhanden.</Text>
+            {missing.length > 0 ? (
+                <Text className="text-xs" data-testid="missing-name-locales">
+                    Fehlt in: {missing.join(', ').toUpperCase()}
+                </Text>
+            ) : null}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {locales.map((locale) => (
+                    <Input
+                        key={locale}
+                        label={`Name (${locale.toUpperCase()})`}
+                        data-testid={`name-input-${locale}`}
+                        value={data.names[locale] ?? ''}
+                        onChange={(change) => setData('names', { ...data.names, [locale]: change.target.value })}
+                        error={fieldError(`names.${locale}`)}
+                    />
+                ))}
+            </div>
+            {fieldError('names') ? <Text className="text-sm text-red-700">{fieldError('names')}</Text> : null}
+            <Select
+                label="Symbol"
+                placeholder="Symbol wählen"
+                descriptionTrailing="Der Name steht neben dem Symbol — 52 Symbole, die verbreiteten zuerst."
+                data-testid="icon-select"
+                value={data.icon}
+                onValueChange={(value) => setData('icon', value)}
+                error={errors.icon}
+            >
+                {icons.map((icon) => (
+                    <option key={icon} value={icon}>
+                        {icon}
+                    </option>
+                ))}
+            </Select>
+            <Textarea
+                label={`Beschreibung (${editLocale.toUpperCase()})`}
+                descriptionTrailing="Gespeichert wird nur diese Sprache; die anderen acht bleiben unverändert."
+                data-testid="description-input"
+                rows={3}
+                value={data.description}
+                onChange={(change) => setData('description', change.target.value)}
+                error={errors.description}
+            />
+            <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" data-testid="edit-cancel" onClick={onClose}>
+                    Abbrechen
+                </Button>
+                <Button type="submit" variant="primary" data-testid="edit-save" disabled={processing}>
+                    Speichern
+                </Button>
+            </div>
+        </form>
+    );
+}

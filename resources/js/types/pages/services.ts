@@ -75,3 +75,20 @@ export type ServicesLandingpageProps = PageProps<{
     deleteUrl: string | null;
     indexUrl: string;
 }>;
+
+/** The form's fields, named as the old `ServiceForm`'s public properties. */
+export type ServiceFormValues = ServiceAccess & {
+    name: string;
+    type: ServiceType | null;
+    intro: string | null;
+    contact: string | null;
+    anonymous: boolean;
+};
+
+export type ServicesFormProps = PageProps<{
+    /** Null on the create page. */
+    service: { id: number; name: string } | null;
+    form: ServiceFormValues;
+    /** `submit` takes a POST on the create page and a PUT on the edit page. */
+    urls: { submit: string; cancel: string };
+}>;

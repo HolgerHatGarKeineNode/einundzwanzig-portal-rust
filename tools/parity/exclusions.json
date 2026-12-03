@@ -294,6 +294,10 @@
       "reason": "HTML page behind login (auth middleware): a redesign compared page by page (P5 flows, P6 redesign gate); anonymously it only redirects to /login, which the corpus already pins through {country:code}/settings and dashboard."
     },
     {
+      "route": "GET|HEAD change_lang_country/{lang_country}",
+      "reason": "GET write, covered in --write by navigation:lang-country-switch (status, redirect back, users.lang_country with the re-encrypted email/public_key) and by NEW's feature tests (session lang_country/locale/lang_country_chosen). Not a read: the response is a redirect whose OLD form (Symfony redirect page body, web-stack headers) is the generic Redirect::back() question of all writes, not of this route."
+    },
+    {
       "routes": [
         "GET|HEAD app/auth",
         "GET|HEAD auth/complete-lightning/{k1}",
@@ -353,10 +357,6 @@
     {
       "route": "GET|HEAD sanctum/csrf-cookie",
       "reason": "Sanctum SPA CSRF bootstrap (204 + XSRF-TOKEN cookie) for OLD's Livewire session UI; belongs to the session/login domain (P5)."
-    },
-    {
-      "route": "GET|HEAD change_lang_country/{lang_country}",
-      "reason": "Language switcher: writes the session and redirects back; UI/session behaviour of the page shell (P6), no API contract."
     },
     {
       "route": "GET|POST|HEAD broadcasting/auth",

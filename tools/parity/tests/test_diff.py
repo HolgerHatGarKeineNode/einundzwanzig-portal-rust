@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from lib import diff  # noqa: E402
+from lib import diff, ics  # noqa: E402
 from lib.mutation_proxy import plant  # noqa: E402
 
 
@@ -202,6 +202,49 @@ class Ics(unittest.TestCase):
 
     def test_real_transition_start_is_strict(self):
         self.assertEqual(len(diffs(self.tz("20260306T222437", "+0100"), self.tz("20260306T222447", "+0100"))), 1)
+
+
+class IcsNowCrossing(unittest.TestCase):
+    """OLD's feed drops an event once `start >= now()` fails; a request pair that straddles that instant sees it
+    on the earlier side only (measured 2026-12-02: meetup-event-4138, 18:00 Europe/Berlin)."""
+
+    EVENT = "BEGIN:VEVENT\r\nUID:e1\r\nSUMMARY:Gummersbach\r\nDTSTART:{start}\r\n{extra}END:VEVENT\r\n"
+
+    def ics(self, with_event, start="19700101T001641Z", extra="", t0=1000.0, t1=1000.5):
+        event = self.EVENT.format(start=start, extra=extra) if with_event else ""
+        body = f"BEGIN:VCALENDAR\r\nPRODID:x\r\n{event}END:VCALENDAR\r\n".encode()
+        return cap(body, ctype="text/calendar", t0=t0, t1=t1)
+
+    def run_pair(self, left_has, right_has, **kw):
+        left = self.ics(left_has, **kw)
+        right = self.ics(right_has, **{**kw, "t0": 1002.0, "t1": 1002.5})
+        return diff.compare(left, right)
+
+    def test_event_gone_on_the_later_side_after_its_start_is_info(self):  # boundary 1001 in [1000, 1002.5)
+        found, infos = self.run_pair(True, False)
+        self.assertEqual(found, [])
+        self.assertEqual([i["path"] for i in infos], ["VEVENT[e1]"])
+
+    def test_event_appearing_on_the_later_side_still_diffs(self):
+        found, _infos = self.run_pair(False, True)
+        self.assertEqual([(d["path"], d["detail"]) for d in found], [("VEVENT[e1]", "missing on left")])
+
+    def test_boundary_outside_the_two_requests_still_diffs(self):
+        for start in ("19700101T001630Z", "19700101T001700Z"):  # 990 before, 1020 after the span
+            found, _ = self.run_pair(True, False, start=start)
+            self.assertEqual(len(found), 1, start)
+
+    def test_floating_time_has_no_instant_and_still_diffs(self):
+        self.assertEqual(len(self.run_pair(True, False, start="19700101T001641")[0]), 1)
+
+    def test_cancelled_event_boundary_is_thirty_days_after_start(self):
+        start = "19691202T001641Z"  # 1001 - 30 days
+        self.assertEqual(self.run_pair(True, False, start=start, extra="STATUS:CANCELLED\r\n")[0], [])
+        self.assertEqual(len(self.run_pair(True, False, start=start)[0]), 1)
+
+    def test_measured_case_berlin_wall_time(self):
+        props = {"DTSTART": ["TZID=Europe/Berlin:20261202T180000"]}
+        self.assertEqual(ics.feed_boundary(props), 1796230800.0)  # 2026-12-02T17:00:00Z
 
 
 class RandomByDesign(unittest.TestCase):

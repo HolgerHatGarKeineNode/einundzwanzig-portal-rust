@@ -1,10 +1,33 @@
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::tz::TimeZone;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::models::{City, EventLink, Meetup, MeetupEvent, Tag};
+use crate::changes::Action;
+use crate::http::requests::input;
+use crate::http::requests::meetup_event::{self as requests, EventFields};
+use crate::http::resources::MeetupEventResource;
+use crate::models::{City, EventLink, Meetup, MeetupEvent, Tag, User, recurrence};
 use crate::php;
+
+/// Sets each column the request has on a create or an update builder.
+macro_rules! set_fields {
+    ($builder:expr, $fields:expr) => {{
+        let fields: &EventFields = $fields;
+        let mut builder = $builder;
+        set_fields!(@each builder, fields, meetup_id, start, title, end, location, osm_type, osm_id, osm_name,
+            osm_address, osm_lat, osm_lon, description, link, links, recurrence_type, recurrence_day_of_week,
+            recurrence_day_position, recurrence_interval, recurrence_end_date);
+        builder
+    }};
+    (@each $builder:ident, $fields:ident, $($column:ident),+) => {
+        $(if let Some(value) = $fields.$column.clone() {
+            $builder = $builder.$column(value);
+        })+
+    };
+}
+pub(crate) use set_fields;
 
 #[laravel::query]
 pub struct EventOptions {
@@ -183,4 +206,154 @@ impl EventItem {
             meetup_rsvp_enabled: meetup.rsvp_enabled,
         })
     }
+}
+
+/// `MeetupEventController::store`: one event, or with a recurrence type and end date the whole
+/// series, each recorded as created before the meetup's activity is recalculated once.
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Query(options): Query<EventOptions>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let input = input(&request);
+    requests::authorize_store(&user, &input).await?;
+    let fields = requests::validate(&input, false).await?;
+    let locale = requested_locale(options.locale.as_ref(), request.header("accept-language"));
+
+    let series = fields.recurrence_type.flatten().is_some() && fields.recurrence_end_date.flatten().is_some();
+    let body = if series {
+        let events = create_series(&fields, user.id, locale.as_deref()).await?;
+        json!({ "data": events.iter().map(MeetupEventResource::new).collect::<Vec<_>>() })
+    } else {
+        let event = set_fields!(MeetupEvent::create().created_by(Some(user.id)), &fields).await?;
+        crate::changes::meetup_event(&event, Action::Created, Some(user.id), locale.as_deref()).await?;
+        recalculate_meetup(event.meetup_id, Some(user.id)).await?;
+        json!({ "data": fresh_with_tags(event.id, locale.as_deref()).await? })
+    };
+
+    Ok(Json(body).into_response().with_status(201))
+}
+
+/// `MeetupEventController::update`. An update that changes nothing records no change, but the
+/// meetup's activity is recalculated all the same, as Eloquent's `saved` fires either way.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<String>,
+    Query(options): Query<EventOptions>,
+    request: Request,
+) -> laravel::Result<Json<Value>> {
+    let mut event = find_event(&id).await?;
+    let input = input(&request);
+    requests::authorize_update(&user, &event, &input).await?;
+    let fields = requests::validate(&input, true).await?;
+    let locale = requested_locale(options.locale.as_ref(), request.header("accept-language"));
+
+    let before = event.updated_at;
+    set_fields!(event.update(), &fields).await?;
+    if event.updated_at != before {
+        crate::changes::meetup_event(&event, Action::Updated, Some(user.id), locale.as_deref()).await?;
+    }
+    recalculate_meetup(event.meetup_id, Some(user.id)).await?;
+
+    Ok(Json(
+        json!({ "data": fresh_with_tags(event.id, locale.as_deref()).await? }),
+    ))
+}
+
+/// Implicit binding of `{meetupEvent}` as the PHP app answers it: a key that isn't a number is a
+/// Postgres error (500), a missing row Laravel's `ModelNotFoundException`.
+pub(super) async fn find_event(id: &str) -> laravel::Result<MeetupEvent> {
+    let Ok(key) = id.parse::<i64>() else {
+        return Err(laravel::abort(500));
+    };
+
+    MeetupEvent::find(key)
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("MeetupEvent", key))
+}
+
+/// `fresh()->load('tags')` as a resource.
+pub(super) async fn fresh_with_tags(id: i64, locale: Option<&str>) -> laravel::Result<MeetupEventResource> {
+    let event = MeetupEvent::query()
+        .with(MeetupEvent::tags.query(|tags| tags.order_by(Tag::order_column)))
+        .filter(MeetupEvent::id.eq(id))
+        .first()
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("MeetupEvent", id))?;
+
+    Ok(MeetupEventResource::with_tags(&event, locale))
+}
+
+/// `MeetupEventObserver::saved`: the event's meetup recalculates its activity.
+pub(super) async fn recalculate_meetup(meetup_id: i64, actor: Option<i64>) -> laravel::Result<()> {
+    if let Some(mut meetup) = Meetup::find(meetup_id).await? {
+        meetup.recalculate_activity(actor).await?;
+    }
+
+    Ok(())
+}
+
+/// `CreateMeetupEventSeries`: one event per occurrence, sharing the place, links and recurrence,
+/// each as long as the first. The response lists them as they were created, without tags.
+async fn create_series(fields: &EventFields, actor: i64, locale: Option<&str>) -> laravel::Result<Vec<MeetupEvent>> {
+    let (Some(start), Some(Some(kind)), Some(Some(until))) =
+        (fields.start, fields.recurrence_type, fields.recurrence_end_date)
+    else {
+        return Ok(Vec::new());
+    };
+    let utc = |timestamp: Timestamp| timestamp.to_zoned_datetime(TimeZone::UTC).datetime();
+    let occurrences = recurrence::expand(
+        utc(start),
+        utc(until),
+        kind,
+        fields.recurrence_day_of_week.clone().flatten().as_deref(),
+        fields.recurrence_day_position.clone().flatten().as_deref(),
+        fields.recurrence_interval.flatten().map(i64::from),
+    );
+    let duration = fields.end.flatten().map(|end| end.as_second() - start.as_second());
+
+    // Every copied column is written, `null` when the request left it out.
+    let shared = EventFields {
+        title: Some(fields.title.clone().flatten()),
+        location: Some(fields.location.clone().flatten()),
+        description: Some(fields.description.clone().flatten()),
+        link: Some(fields.link.clone().flatten()),
+        links: Some(fields.links.clone().flatten()),
+        osm_type: Some(fields.osm_type.clone().flatten()),
+        osm_id: Some(fields.osm_id.flatten()),
+        osm_name: Some(fields.osm_name.clone().flatten()),
+        osm_address: Some(fields.osm_address.clone().flatten()),
+        osm_lat: Some(fields.osm_lat.clone().flatten()),
+        osm_lon: Some(fields.osm_lon.clone().flatten()),
+        recurrence_type: Some(Some(kind)),
+        recurrence_day_of_week: Some(fields.recurrence_day_of_week.clone().flatten()),
+        recurrence_day_position: Some(fields.recurrence_day_position.clone().flatten()),
+        recurrence_interval: Some(Some(fields.recurrence_interval.flatten().unwrap_or(1).max(1))),
+        recurrence_end_date: Some(Some(until)),
+        ..EventFields::default()
+    };
+    let group = laravel::str::uuid();
+    let meetup_id = fields.meetup_id.unwrap_or_default();
+
+    let mut events = Vec::with_capacity(occurrences.len());
+    for occurrence in occurrences {
+        let start = occurrence.to_zoned_datetime(TimeZone::UTC)?.timestamp();
+        let end = duration
+            .map(|seconds| Timestamp::from_second(start.as_second() + seconds))
+            .transpose()?;
+        let create = MeetupEvent::create()
+            .meetup_id(meetup_id)
+            .start(start)
+            .end(end)
+            .recurrence_group(Some(group))
+            .attendees(Some(json!([])))
+            .might_attendees(Some(json!([])))
+            .created_by(Some(actor));
+        let event = set_fields!(create, &shared).await?;
+        crate::changes::meetup_event(&event, Action::Created, Some(actor), locale).await?;
+        events.push(event);
+    }
+    recalculate_meetup(meetup_id, Some(actor)).await?;
+
+    Ok(events)
 }

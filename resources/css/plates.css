@@ -1,15 +1,17 @@
 /*
- * Plates: the 20 textured gradients of the portal's palette ("die Platte"), each a gradient plus a print texture.
+ * Plates: the 20 gradients of the portal's palette ("die Platte"). A plate is a colour field; the print textures
+ * below stay in the library but are opt-in, for a large calm fill only (owner, 2026-12-02: no texture rims).
  *
- *   <div class="plate plate-autumn-ridge">            gradient + its own texture
- *   <div class="plate plate-autumn-ridge tx-braille">  any gradient with any texture
+ *   <div class="plate plate-autumn-ridge">            the gradient alone
+ *   <div class="plate plate-autumn-ridge tx-braille">  the gradient with a texture, opt-in
  *   <div class="plate plate-low-tide plate-across">    left-to-right instead of top-to-bottom, for wide bands
  *   <div class="plate plate-low-tide [--tx-size:28px]"> a texture's period is a parameter
  *
  * A texture is one background layer blended onto the gradient (`background-blend-mode`), white ink brightens and
  * black ink darkens the colour under it, so every texture fits every gradient without its own colours.
  * Seventeen textures are SVG tiles in ./textures (written by hand as code, no images); hatching, fluted glass and
- * contour bands are CSS gradients. Text never sits on a plate directly: put it on `plate-scrim`.
+ * contour bands are CSS gradients. Text never sits on a plate: measured 2026-12-02, white fails 4.5:1 somewhere on
+ * all 20 gradients and ink on 19 of them, so text goes on a solid surface next to the colour, or on `plate-scrim`.
  */
 
 :root {
@@ -40,12 +42,8 @@
     background-image:
         var(--tx-image, linear-gradient(transparent, transparent)),
         linear-gradient(var(--plate-angle, 180deg), var(--plate-stops, var(--plate-moon-haze)));
-    background-size:
-        var(--tx-tile, var(--tx-size, auto)),
-        100% 100%;
-    background-position:
-        var(--tx-shift, 0 0),
-        0 0;
+    background-size: var(--tx-tile, var(--tx-size, auto)), var(--plate-size, 100% 100%);
+    background-position: var(--tx-shift, 0 0), var(--plate-shift, 0 0);
     background-repeat: repeat, no-repeat;
     background-blend-mode: var(--tx-blend, overlay), normal;
     transition: background-position var(--duration-base) var(--ease-out-quart);
@@ -55,11 +53,29 @@
     --plate-angle: 90deg;
 }
 
-/* Hover and keyboard focus slide the texture half a period: the plate answers, nothing moves on its own. */
+/*
+ * Hover and keyboard focus let the colour travel: the gradient is drawn a third larger than its box and slides to
+ * its far end, so a card's colour field answers before it is clicked. Nothing moves on its own.
+ */
 @utility plate-live {
+    --plate-size: 150% 150%;
+
     &:hover,
-    &:focus-within {
-        --tx-shift: calc(var(--tx-size, 12px) / 2) calc(var(--tx-size, 12px) / 2);
+    &:focus-within,
+    :where(a, button):hover > &,
+    :where(a, button):focus-visible > &,
+    :where(.group):hover &,
+    :where(.group):focus-within & {
+        --plate-shift: 100% 100%;
+    }
+}
+
+/* A colour field that fades into the surface it sits on, instead of ending in an edge: the header art panel. */
+@utility plate-feather {
+    mask-image: linear-gradient(to top, transparent 0, #000 75%);
+
+    @media (width >= 48rem) {
+        mask-image: linear-gradient(to right, transparent 0, #000 55%);
     }
 }
 
@@ -238,85 +254,66 @@
     --tx-blend: overlay;
 }
 
-/* Gradient + its own texture, in palette order. The domain each plate stands for lives in resources/js/design/plates.ts. */
+/* The 20 gradients, in palette order. Since 2026-12-02 a plate is colour only (owner: no texture rims); a texture
+   is opt-in with an explicit `tx-*` class, for a large calm fill and never as an outline. The domain each plate stands for lives in resources/js/design/plates.ts. */
 
 @utility plate-indigo-hour {
     --plate-stops: var(--plate-indigo-hour);
-    @apply tx-hatching;
 }
 @utility plate-cedar-smoke {
     --plate-stops: var(--plate-cedar-smoke);
-    @apply tx-flow-lines;
 }
 @utility plate-moon-haze {
     --plate-stops: var(--plate-moon-haze);
-    @apply tx-film-grain;
 }
 @utility plate-kyoto-dusk {
     --plate-stops: var(--plate-kyoto-dusk);
-    @apply tx-digits;
 }
 @utility plate-harbor-dawn {
     --plate-stops: var(--plate-harbor-dawn);
-    @apply tx-ring-halftone;
 }
 @utility plate-moss-light {
     --plate-stops: var(--plate-moss-light);
-    @apply tx-engraving;
 }
 @utility plate-yuzu-grove {
     --plate-stops: var(--plate-yuzu-grove);
-    @apply tx-triangle-dots;
 }
 @utility plate-aurora-field {
     --plate-stops: var(--plate-aurora-field);
-    @apply tx-led-matrix;
 }
 @utility plate-sage-horizon {
     --plate-stops: var(--plate-sage-horizon);
-    @apply tx-hex-dots;
 }
 @utility plate-kelp-forest {
     --plate-stops: var(--plate-kelp-forest);
-    @apply tx-fluted-glass;
 }
 @utility plate-low-tide {
     --plate-stops: var(--plate-low-tide);
-    @apply tx-wave-lines;
 }
 @utility plate-fuji-morning {
     --plate-stops: var(--plate-fuji-morning);
-    @apply tx-contour-bands;
 }
 @utility plate-snow-country {
     --plate-stops: var(--plate-snow-country);
-    @apply tx-ascii;
 }
 @utility plate-lantern-dusk {
     --plate-stops: var(--plate-lantern-dusk);
-    @apply tx-braille;
 }
 @utility plate-tottori-dunes {
     --plate-stops: var(--plate-tottori-dunes);
-    @apply tx-mezzotint;
 }
 @utility plate-autumn-ridge {
     --plate-stops: var(--plate-autumn-ridge);
-    @apply tx-diamond-dots;
 }
 @utility plate-persimmon-haze {
     --plate-stops: var(--plate-persimmon-haze);
-    @apply tx-bayer-dither;
 }
 @utility plate-plum-ember {
     --plate-stops: var(--plate-plum-ember);
-    @apply tx-pixel-dither;
 }
 @utility plate-shrine-gate {
     --plate-stops: var(--plate-shrine-gate);
-    @apply tx-crt-scanlines;
 }
 @utility plate-red-horizon {
     --plate-stops: var(--plate-red-horizon);
-    @apply tx-halftone;
 }

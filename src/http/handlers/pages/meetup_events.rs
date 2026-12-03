@@ -1,5 +1,5 @@
 //! `meetups.landingpage-event` and `meetups.landingpage-event-old`: one date with its RSVP lists.
-//! The answers themselves are written by the RSVP endpoint; this page only shows them.
+//! The answers themselves are written by `meetup_event_rsvps`; this page only shows them.
 
 use std::collections::HashMap;
 

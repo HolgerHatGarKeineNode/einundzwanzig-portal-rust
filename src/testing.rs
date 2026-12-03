@@ -21,6 +21,13 @@ pub fn environment() -> ApplicationBuilder {
         ("FEATURE_STORE", "memory"),
         ("INERTIA_SSR", "false"),
         ("MAIL_MAILER", "log"),
+        // No test reaches a real Nostr relay: "," is an empty list, while "" would mean the default.
+        ("NOSTR_NOTE_NSEC", ""),
+        ("NOSTR_NOTE_RELAYS", ","),
+        ("NOSTR_PROFILE_RELAYS", ","),
+        ("NOSTR_PROFILE_SYNC_RELAYS", ","),
+        ("NOSTR_PUBLISHER_NSEC", ""),
+        ("NOSTR_RELAYS", ","),
         ("OTEL_SDK_DISABLED", "true"),
         ("QUEUE_CONNECTION", "sync"),
         ("SEARCH_ENGINE", "database"),

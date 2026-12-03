@@ -21,9 +21,17 @@ Paths: VCALENDAR.<PROP>, VTIMEZONE[<tzid>], VEVENT[<uid>], VEVENT[<uid>].<PROP>.
 
 from __future__ import annotations
 
+import datetime as dt
+import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 CONTRACT_EVENT_FIELDS = ("UID", "SUMMARY", "DTSTART", "DTEND", "LOCATION", "URL", "STATUS", "SEQUENCE")
 DROPPED_CALENDAR_PROPS = {"PRODID"}
 DROPPED_EVENT_PROPS = {"DTSTAMP"}
+# OLD MeetupEvent::scopeVisibleInCalendarFeed: `->where('start', '>=', now())`, and for a cancelled event
+# `->where('start', '>=', now()->subDays(self::CANCELLED_FEED_WINDOW_DAYS))` with `CANCELLED_FEED_WINDOW_DAYS = 30`
+# (einundzwanzig-portal/app/Models/MeetupEvent.php).
+CANCELLED_FEED_WINDOW_DAYS = 30
 TEXT_PROPS = {"SUMMARY", "DESCRIPTION", "LOCATION", "COMMENT", "NAME", "X-WR-CALNAME", "X-WR-CALDESC", "CATEGORIES"}
 
 NORMALIZATIONS = {
@@ -33,6 +41,11 @@ NORMALIZATIONS = {
     "ics-dtstamp": "VEVENT DTSTAMP ignored: the generator stamps the render time (spatie Components\\Event::__construct)",
     "ics-prodid": "VCALENDAR PRODID ignored: RFC 5545 3.7.3 names the product that created the object, so OLD "
                   "(spatie/icalendar-generator) and NEW differ by definition",
+    "ics-now-crossing": "ICS VEVENT on one side only whose feed boundary (DTSTART, for STATUS:CANCELLED DTSTART + "
+                        f"{CANCELLED_FEED_WINDOW_DAYS} days) lies between the start of the request that has it and "
+                        "the end of the request that lacks it: the event crossed OLD's `start >= now()` between the "
+                        "two requests (measured 2026-12-02, meetup-event-4138 at 18:00 Europe/Berlin); reported as "
+                        "info, not as a difference. The other direction, or a boundary outside that span, still diffs",
     "ics-noop-transition": "ICS VTIMEZONE STANDARD/DAYLIGHT with TZOFFSETFROM == TZOFFSETTO: DTSTART -> <no-op>; "
                            "the transition changes nothing and OLD stamps it with the current time of day",
 }
@@ -137,6 +150,41 @@ def view(text: str):
     return out
 
 
+_STAMP = re.compile(r"^(\d{8}T\d{6})(Z?)$")
+
+
+def feed_boundary(props):
+    """The instant (UTC epoch) at which OLD's feed drops this event, or None when DTSTART is not a date-time."""
+    raw = (props.get("DTSTART") or [None])[0]
+    if raw is None:
+        return None
+    params, _, value = raw.rpartition(":") if ":" in raw else ("", "", raw)
+    m = _STAMP.match(value)
+    if not m:
+        return None
+    moment = dt.datetime.strptime(m.group(1), "%Y%m%dT%H%M%S")
+    tzid = next((p.split("=", 1)[1] for p in params.split(";") if p.startswith("TZID=")), None)
+    if m.group(2):
+        moment = moment.replace(tzinfo=dt.timezone.utc)
+    elif tzid:
+        try:
+            moment = moment.replace(tzinfo=ZoneInfo(tzid))
+        except (ZoneInfoNotFoundError, ValueError):
+            return None
+    else:
+        return None  # floating time: no instant
+    if (props.get("STATUS") or [""])[0].upper() == "CANCELLED":
+        moment += dt.timedelta(days=CANCELLED_FEED_WINDOW_DAYS)
+    return moment.timestamp()
+
+
+def crossed_now(props, present, absent):
+    """present/absent: (t0, t1) of the request that has / lacks the event. True when the event can have
+    crossed the feed boundary between them: present.t0 <= boundary < absent.t1."""
+    boundary = feed_boundary(props)
+    return boundary is not None and present[0] <= boundary < absent[1]
+
+
 def _one(values):
     if values is None:
         return None
@@ -152,8 +200,12 @@ def _prop_diffs(prefix, left, right):
         yield f"{prefix}.{name}", detail, _one(a), _one(b)
 
 
-def compare(text_left: str, text_right: str):
-    """Yield (path, detail, left, right) for every event-level difference."""
+def compare(text_left: str, text_right: str, windows=None):
+    """Yield (path, detail, left, right) for every event-level difference.
+
+    windows: ((left t0, left t1), (right t0, right t1)) of the two requests. With it, an event on one side
+    only that crossed the feed boundary between them (crossed_now) is yielded with detail "crossed now"
+    instead of "missing on ..."; the diff engine reports that as info."""
     vl, vr = view(text_left), view(text_right)
     if vl["calendars"] != vr["calendars"]:
         yield "VCALENDAR", f"calendar count {vl['calendars']} != {vr['calendars']}", vl["calendars"], vr["calendars"]
@@ -172,6 +224,11 @@ def compare(text_left: str, text_right: str):
         a, b = vl["events"].get(uid), vr["events"].get(uid)
         if a is None or b is None:
             summary = (a or b).get("SUMMARY")
-            yield f"VEVENT[{uid}]", "missing on right" if b is None else "missing on left", _one(summary) if a else None, _one(summary) if b else None
+            detail = "missing on right" if b is None else "missing on left"
+            if windows is not None:
+                present, absent = (windows[0], windows[1]) if b is None else (windows[1], windows[0])
+                if crossed_now(a or b, present, absent):
+                    detail = "crossed now"
+            yield f"VEVENT[{uid}]", detail, _one(summary) if a else None, _one(summary) if b else None
         else:
             yield from _prop_diffs(f"VEVENT[{uid}]", a, b)

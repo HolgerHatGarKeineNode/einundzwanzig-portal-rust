@@ -1,6 +1,7 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 
-export type OptionItem = { value: string; label: string };
+/** `label` is the text a search matches and the input shows; `content` is what the list renders. */
+export type OptionItem = { value: string; label: string; content: ReactNode };
 
 export type OptionProps = { value: string; children: ReactNode };
 
@@ -24,6 +25,6 @@ export function optionsFrom(children: ReactNode): OptionItem[] {
         .filter((child) => isValidElement<OptionProps>(child) && child.type === Option)
         .map((child) => {
             const { value, children: label } = (child as React.ReactElement<OptionProps>).props;
-            return { value, label: textOf(label) };
+            return { value, label: textOf(label), content: label };
         });
 }

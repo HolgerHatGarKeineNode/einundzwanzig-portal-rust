@@ -116,7 +116,7 @@ pub fn meetup_event_payload(event: &MeetupEvent, meetup: &Meetup, pubkey_hex: &s
         tags: Vec::new(),
         content: event_content(event),
     };
-    payload.tag(&["d", &format!("meetup-event-{}", event.id)]);
+    payload.tag(&["d", &event_d_tag(event.id)]);
     payload.tag(&["title", &event_title(event, meetup)]);
 
     if event.is_cancelled {
@@ -190,6 +190,20 @@ pub fn link_urls(links: Option<&Value>, link: Option<&str>) -> Result<Vec<String
 
 fn calendar_d_tag(meetup_id: i64) -> String {
     format!("meetup-{meetup_id}")
+}
+
+fn event_d_tag(event_id: i64) -> String {
+    format!("meetup-event-{event_id}")
+}
+
+/// `kind:pubkey:d`, the address of a meetup's calendar under `pubkey_hex`.
+pub fn calendar_coordinate(pubkey_hex: &str, meetup_id: i64) -> String {
+    format!("{KIND_CALENDAR}:{pubkey_hex}:{}", calendar_d_tag(meetup_id))
+}
+
+/// `kind:pubkey:d`, the address of a meetup event under `pubkey_hex`.
+pub fn event_coordinate(pubkey_hex: &str, event_id: i64) -> String {
+    format!("{KIND_TIME_BASED_EVENT}:{pubkey_hex}:{}", event_d_tag(event_id))
 }
 
 fn meetup_location(city: &City) -> Option<String> {

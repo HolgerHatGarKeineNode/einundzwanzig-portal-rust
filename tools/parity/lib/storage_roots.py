@@ -1,0 +1,115 @@
+"""Per-side storage roots for write scenarios: no app ever writes into OLD's or NEW's own storage tree.
+
+OLD: Laravel's documented override LARAVEL_STORAGE_PATH (Illuminate\\Foundation\\Application::storagePath reads
+$_ENV, then $_SERVER) points at an empty per-side tree with the directories the framework expects. OLD's
+Passport keys are linked in read-only (Passport reads them from storage_path()).
+
+NEW: laravel-rust resolves every disk root and storage_path() against APP_BASE_PATH (laravel-rust-core 0.1.3
+src/config/app.rs `#[env("APP_BASE_PATH", default = ".")]`; laravel-rust-http 0.1.3 src/storage.rs
+`self.base_path.join(&config.root)`). NEW therefore runs from a per-side base directory that links every
+entry of NEW's tree except `storage`, which is a fresh per-side tree. LARAVEL_STORAGE_PATH is set as well, so
+NEW code that reads the same variable as OLD lands in the same place.
+
+PHP's built-in server (OLD's `artisan serve`) runs with variables_order GPCS: the variable is in the process
+environment (ServeCommand --no-reload passes $_ENV through) but neither $_ENV nor $_SERVER of a request holds
+it, so storagePath() fell back to OLD's tree (measured 2026-12-02: an upload landed in OLD's
+storage/app/public/<media id>). `php_prepend` adds an auto_prepend_file to the run's PHP ini scan directory
+that copies LARAVEL_STORAGE_PATH from getenv() into $_SERVER and $_ENV, for that one variable only.
+
+`untouched_guard` takes the top-level entries of the real public disks before a run and fails the run when
+they changed: an upload that bypassed the override would add a media directory there.
+"""
+
+from __future__ import annotations
+
+import os
+
+from .config import new_root
+from .errors import HarnessError
+
+STORAGE_DIRS = ("app/public", "app/private", "framework/cache/data", "framework/sessions", "framework/views",
+                "framework/testing", "logs", "media-library/temp")
+OLD_LINKED = ("oauth-private.key", "oauth-public.key")
+
+
+def _tree(root):
+    for d in STORAGE_DIRS:
+        os.makedirs(os.path.join(root, d), mode=0o755, exist_ok=True)
+    return root
+
+
+def old_storage(run_dir, name, config):
+    """(storage root, env) for an OLD side."""
+    root = _tree(os.path.join(run_dir, "storage", name))
+    real = os.path.join(config["PARITY_OLD_ROOT"], "storage")
+    for entry in OLD_LINKED:
+        if os.path.exists(os.path.join(real, entry)) and not os.path.lexists(os.path.join(root, entry)):
+            os.symlink(os.path.join(real, entry), os.path.join(root, entry))
+    return root, {"LARAVEL_STORAGE_PATH": root}
+
+
+def new_base(run_dir, name, config):
+    """(base directory = cwd, storage root, env) for a NEW side."""
+    base = os.path.join(run_dir, "new-base", name)
+    os.makedirs(base, mode=0o755, exist_ok=True)
+    tree = new_root(config)
+    for entry in sorted(os.listdir(tree)):
+        if entry == "storage" or os.path.lexists(os.path.join(base, entry)):
+            continue
+        os.symlink(os.path.join(tree, entry), os.path.join(base, entry))
+    root = _tree(os.path.join(base, "storage"))
+    return base, root, {"APP_BASE_PATH": base, "LARAVEL_STORAGE_PATH": root}
+
+
+PREPEND_PHP = """<?php
+// parity harness: per-side storage root (tools/parity/lib/storage_roots.py)
+$parityStorage = getenv('LARAVEL_STORAGE_PATH');
+if ($parityStorage !== false && $parityStorage !== '') {
+    $_SERVER['LARAVEL_STORAGE_PATH'] = $_ENV['LARAVEL_STORAGE_PATH'] = $parityStorage;
+}
+"""
+
+
+def php_prepend(ini_dir):
+    """Add the storage prepend to the PHP ini scan directory the OLD sides already use (PHP_INI_SCAN_DIR)."""
+    path = os.path.join(ini_dir, "parity-storage-prepend.php")
+    with open(path, "w") as fh:
+        fh.write(PREPEND_PHP)
+    with open(os.path.join(ini_dir, "98-parity-storage.ini"), "w") as fh:
+        fh.write(f"auto_prepend_file={path}\n")
+    return path
+
+
+def public_disks(config):
+    """The real trees no write scenario may touch."""
+    return [os.path.join(config["PARITY_OLD_ROOT"], "storage", "app", "public"),
+            os.path.join(new_root(config), "storage", "app", "public")]
+
+
+def snapshot(paths):
+    out = {}
+    for path in paths:
+        try:
+            out[path] = sorted(os.listdir(path))
+        except FileNotFoundError:
+            out[path] = None
+    return out
+
+
+def untouched_guard(before):
+    after = snapshot(list(before))
+    changed = [p for p in before if before[p] != after[p]]
+    if changed:
+        raise HarnessError(f"a write scenario changed a real storage tree: {changed} (the per-side storage override "
+                           "did not hold); clean it up by hand and fix the override")
+
+
+def files(root):
+    """{relative path under app/public: absolute path} of one side's public disk."""
+    public = os.path.join(root, "app", "public")
+    out = {}
+    for dirpath, _dirs, names in os.walk(public):
+        for n in names:
+            full = os.path.join(dirpath, n)
+            out[os.path.relpath(full, public)] = full
+    return out

@@ -1,10 +1,13 @@
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::http::resources::{MediaResource, first_media_url};
-use crate::models::{City, Course, CourseEvent, Lecturer};
+use crate::changes::Action;
+use crate::http::requests::course::{self as requests, CourseFields, Rules, set_course_fields};
+use crate::http::requests::{input, unauthorized};
+use crate::http::resources::{CourseResource, MediaResource, first_media_url};
+use crate::models::{City, Course, CourseEvent, CoursePolicy, Lecturer, User};
 use crate::php;
 
 #[laravel::query]
@@ -232,4 +235,78 @@ struct CountrySummary {
     id: i64,
     name: String,
     code: String,
+}
+
+/// `CourseController::store`.
+pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+    let input = input(&request);
+    if !CoursePolicy::create(&user) {
+        return Err(unauthorized());
+    }
+    let fields = requests::validate(&input, Rules::ApiStore, None).await?;
+    let course = create(&fields, &user).await?;
+
+    Ok(Json(json!({ "data": fresh_resource(course.id).await? }))
+        .into_response()
+        .with_status(201))
+}
+
+/// `CourseController::update`.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<String>,
+    request: Request,
+) -> laravel::Result<Json<Value>> {
+    let mut course = find(&id).await?;
+    let input = input(&request);
+    if !CoursePolicy::update(&user, &course).await? {
+        return Err(unauthorized());
+    }
+    let fields = requests::validate(&input, Rules::ApiUpdate, None).await?;
+    save(&mut course, &fields, &user).await?;
+
+    Ok(Json(json!({ "data": fresh_resource(course.id).await? })))
+}
+
+/// `Course::create($validated)` as the user, recorded.
+pub(crate) async fn create(fields: &CourseFields, user: &User) -> laravel::Result<Course> {
+    let course = set_course_fields!(Course::create().created_by(Some(user.id)), fields).await?;
+    crate::changes::course(&course, Action::Created, Some(user.id)).await?;
+
+    Ok(course)
+}
+
+/// `$course->update($validated)`, recorded when anything changed.
+pub(crate) async fn save(course: &mut Course, fields: &CourseFields, user: &User) -> laravel::Result<()> {
+    let before = course.updated_at;
+    set_course_fields!(course.update(), fields).await?;
+    if course.updated_at != before {
+        crate::changes::course(course, Action::Updated, Some(user.id)).await?;
+    }
+
+    Ok(())
+}
+
+/// Implicit route binding as the PHP app answers it: Postgres rejects a key that isn't a number
+/// (500), and a missing row carries Laravel's `ModelNotFoundException` message.
+pub(crate) async fn find(id: &str) -> laravel::Result<Course> {
+    let Ok(key) = id.parse::<i64>() else {
+        return Err(laravel::abort(500));
+    };
+
+    Course::find(key)
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("Course", id))
+}
+
+/// `CourseResource::make($course->fresh())`.
+pub(crate) async fn fresh_resource(id: i64) -> laravel::Result<CourseResource> {
+    let course = Course::query()
+        .with(Course::media)
+        .filter(Course::id.eq(id))
+        .first()
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("Course", id))?;
+
+    CourseResource::new(&course).await
 }

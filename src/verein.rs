@@ -136,7 +136,7 @@ async fn fetch_members(year: &str) -> laravel::Result<Value> {
 }
 
 /// Decodes an `npub1…` key to lowercase hex, rejecting what BIP-173 rejects.
-fn npub_to_hex(npub: &str) -> Option<String> {
+pub fn npub_to_hex(npub: &str) -> Option<String> {
     if !npub.starts_with("npub1") || npub.len() > 90 {
         return None;
     }

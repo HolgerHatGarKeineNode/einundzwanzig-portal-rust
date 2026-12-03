@@ -18,7 +18,7 @@ pub use seo::Seo;
 
 use crate::localization::Domain;
 use crate::localization::languages::FALLBACK_LANG_COUNTRY;
-use crate::models::{CourseEvent, Media, MeetupEvent, Region, User};
+use crate::models::{Country, CourseEvent, Media, MeetupEvent, Region, User};
 
 /// The request a page renders for, as the PHP components read it in `mount()`.
 pub struct Visit {
@@ -177,6 +177,17 @@ pub async fn thumb(media: &Option<Media>) -> laravel::Result<Option<String>> {
 pub fn country_is(code: &str) -> Condition {
     let code = code.to_lowercase();
     db::raw!("lower(countries.code) = {code}").into()
+}
+
+/// The `{country:code}` binding of the PHP routes: the URL's country segment, and an unknown code
+/// is not found.
+pub async fn existing_country(request: &Request) -> laravel::Result<String> {
+    let country = request.route("country").unwrap_or_default().to_owned();
+    if !Country::query().filter(country_is(&country)).exists().await? {
+        return Err(laravel::abort(404));
+    }
+
+    Ok(country)
 }
 
 /// The query string of a list page: `?search=` filters it, as the PHP components' `$search`.

@@ -43,7 +43,7 @@ export default function DocsWebsockets({
             lead="Learn that a meetup, a date, a city, a course, a course event or a lecturer was created, changed or deleted — instead of diffing a fresh export against an old cache."
         >
             <section className="flex flex-col gap-4">
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <Box
                         level={2}
                         tone="success"
@@ -162,7 +162,7 @@ export default function DocsWebsockets({
                         <Mono key="n" strong>
                             {channel.name}
                         </Mono>,
-                        <span key="e" className="font-mono text-xs">
+                        <span key="e" className="font-mono text-sm">
                             {channel.events}
                         </span>,
                         <span key="p" className="text-ink-muted">
@@ -186,7 +186,7 @@ export default function DocsWebsockets({
                     {resourceNames.map((resource) => (
                         <li key={resource} className="rounded-plate border border-line bg-surface-raised p-5">
                             <p className="font-mono text-sm font-semibold">{resource}</p>
-                            <ul className="mt-2 flex flex-col gap-1 font-mono text-xs text-ink-muted">
+                            <ul className="mt-2 flex flex-col gap-1 font-mono text-sm text-ink-muted">
                                 <li>{resource}.created</li>
                                 <li>{resource}.updated</li>
                                 <li>{resource}.deleted</li>
@@ -205,7 +205,7 @@ export default function DocsWebsockets({
                         <C>laravel-echo</C> not to prepend an application namespace, and Echo removes it before
                         subscribing. On the wire the event is called <C>meetup-event.created</C>, full stop.
                     </P>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="flex min-w-0 flex-col gap-2">
                             <Heading level={4} size="base" className="text-sm font-semibold text-ink-muted">
                                 Raw pusher-js — no dot
@@ -440,7 +440,7 @@ curl '${changesUrl}?since=2026-08-23T16:00:00%2B00:00'`}</Code>
                     </>
                 }
             >
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {gaps.map((gap) => (
                         <Box key={gap.title} icon={MinusCircleIcon} title={<Fmt>{gap.title}</Fmt>}>
                             <P muted>

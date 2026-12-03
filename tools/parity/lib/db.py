@@ -12,8 +12,9 @@ from .errors import HarnessError
 
 
 CLONE_PREFIX = "parity_run_"
-# Sides: a = left clone, b = right clone, n = empty database NEW migrates (--schema).
-CLONE_NAME = re.compile(r"parity_run_(\d{8}_\d{6})_[abn]")
+# Sides: a = left clone, b = right clone, n = empty database NEW migrates (--schema);
+# write scenarios: w<index> + a (left), b (right), r (reference, never served).
+CLONE_NAME = re.compile(r"parity_run_(\d{8}_\d{6})_(?:[abn]|w\d{1,3}[abr])")
 APPLICATION_NAME = "parity-harness"
 BASE_BUSY = "is being accessed by other users"
 # A run takes minutes; --keep clones stay this long for inspection before a later run drops them.

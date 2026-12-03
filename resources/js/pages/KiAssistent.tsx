@@ -8,7 +8,6 @@ import {
     ClockIcon,
     CodeBracketIcon,
     IdentificationIcon,
-    LinkIcon,
     MagnifyingGlassPlusIcon,
     PuzzlePieceIcon,
     RocketLaunchIcon,
@@ -26,7 +25,7 @@ import step4 from '@/../images/ki-assistent/step-4.png';
 import step5 from '@/../images/ki-assistent/step-5.png';
 import step6 from '@/../images/ki-assistent/step-6.png';
 import { AppMark } from '@/components/app-mark';
-import { Plate } from '@/components/plate';
+import { bandFrame, ColourPanel, Plate, PlateSwatch } from '@/components/plate';
 import { SeoHead } from '@/components/portal/seo-head';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cx } from '@/lib/cx';
@@ -56,9 +55,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                 <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-6 sm:px-6">
                     <Link href={portalUrl} className="flex items-center gap-3 rounded-md">
                         <AppMark className="size-10 text-lg" />
-                        <span className="sr-only text-sm font-semibold tracking-tight sm:not-sr-only">
-                            EINUNDZWANZIG
-                        </span>
+                        <span className="sr-only text-sm font-semibold sm:not-sr-only">EINUNDZWANZIG</span>
                     </Link>
                     <div className="flex items-center gap-2">
                         <Select
@@ -91,19 +88,14 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
 
                 <main>
                     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                        <Plate
-                            domain="assistant"
-                            across
-                            className="rounded-plate p-3 pt-16 shadow-plate sm:p-4 sm:pt-28"
-                        >
-                            <div className="plate-scrim flex max-w-3xl flex-col gap-4 p-5 sm:p-8">
-                                <p className="font-mono text-sm font-semibold tracking-wide text-accent-content">
-                                    KI-Assistent
-                                </p>
+                        <div className={bandFrame}>
+                            <ColourPanel domain="assistant" />
+                            <div className="flex max-w-3xl min-w-0 flex-col gap-4 p-6 sm:p-10">
+                                <p className="font-mono text-sm font-semibold text-accent-content">KI-Assistent</p>
                                 <Heading
                                     level={1}
                                     size="xl"
-                                    className="font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl"
+                                    className="font-display text-4xl font-bold tracking-display text-balance sm:text-5xl"
                                 >
                                     EINUNDZWANZIG mit Claude verbinden
                                 </Heading>
@@ -120,10 +112,10 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                     </Button>
                                 </div>
                             </div>
-                        </Plate>
+                        </div>
                     </div>
 
-                    <div className="mx-auto flex max-w-5xl flex-col gap-16 px-4 py-16 sm:px-6">
+                    <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6">
                         <section className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6 sm:flex-row sm:gap-5 sm:p-8">
                             <PuzzlePieceIcon
                                 className="size-7 shrink-0 text-accent-content max-sm:hidden"
@@ -161,7 +153,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
 
                         <section
                             aria-labelledby="connector-address"
-                            className="flex flex-col gap-4 rounded-plate border border-line border-l-4 border-l-accent bg-surface-raised p-6 sm:p-8"
+                            className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6 sm:p-8"
                         >
                             <div className="flex flex-col gap-1">
                                 <Heading
@@ -170,7 +162,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                     id="connector-address"
                                     className="flex items-center gap-2 text-xl font-semibold"
                                 >
-                                    <LinkIcon className="size-5 text-accent-content" aria-hidden />
+                                    <PlateSwatch domain="assistant" />
                                     Die Adresse des Connectors
                                 </Heading>
                                 <p className="text-sm text-ink-muted">
@@ -198,7 +190,15 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                             </Heading>
                             <ol className="flex flex-col gap-16">
                                 {steps.map((step, index) => (
-                                    <li key={step.number} className="grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
+                                    <li
+                                        key={step.number}
+                                        className={cx(
+                                            'grid items-center gap-6 lg:gap-12',
+                                            index % 2 === 1
+                                                ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+                                                : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
+                                        )}
+                                    >
                                         <div className={cx('flex flex-col gap-3', index % 2 === 1 && 'lg:order-last')}>
                                             <div className="flex items-center gap-3">
                                                 <span
@@ -217,26 +217,25 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                             </p>
                                         </div>
                                         <figure>
-                                            <Plate domain="assistant" live className="rounded-plate p-2 shadow-plate">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => open(step)}
-                                                    aria-label={`Screenshot zu Schritt ${step.number} vergrößern`}
-                                                    className="group relative block w-full cursor-zoom-in overflow-hidden rounded-lg bg-surface"
-                                                >
-                                                    <img
-                                                        src={step.image}
-                                                        alt={step.title}
-                                                        loading="lazy"
-                                                        width={step.width}
-                                                        height={step.height}
-                                                        className="h-auto w-full"
-                                                    />
-                                                    <span className="absolute end-2 bottom-2 flex size-10 items-center justify-center rounded-full bg-surface-raised text-ink shadow-plate transition-transform duration-(--duration-quick) ease-(--ease-out-quart) group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none">
-                                                        <MagnifyingGlassPlusIcon className="size-5" aria-hidden />
-                                                    </span>
-                                                </button>
-                                            </Plate>
+                                            <button
+                                                type="button"
+                                                onClick={() => open(step)}
+                                                aria-label={`Screenshot zu Schritt ${step.number} vergrößern`}
+                                                className="group relative block w-full cursor-zoom-in overflow-hidden rounded-plate border border-line bg-surface-raised shadow-plate transition-[border-color] duration-(--duration-quick) hover:border-line-strong"
+                                            >
+                                                <Plate domain="assistant" across className="h-1.5" />
+                                                <img
+                                                    src={step.image}
+                                                    alt={step.title}
+                                                    loading="lazy"
+                                                    width={step.width}
+                                                    height={step.height}
+                                                    className="h-auto w-full"
+                                                />
+                                                <span className="absolute end-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-plate transition-colors duration-(--duration-quick) group-hover:bg-surface-sunken group-focus-visible:bg-surface-sunken">
+                                                    <MagnifyingGlassPlusIcon className="size-5" aria-hidden />
+                                                </span>
+                                            </button>
                                         </figure>
                                     </li>
                                 ))}

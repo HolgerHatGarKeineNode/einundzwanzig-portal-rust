@@ -24,6 +24,16 @@
 
     :where(h1, h2, h3, h4) {
         line-height: var(--leading-display);
+        text-wrap: balance;
+    }
+
+    :where(p, li, dd) {
+        text-wrap: pretty;
+    }
+
+    /* Inconsolata draws a slashed zero by default; in prose and dates the plain zero reads calmer. */
+    html {
+        font-feature-settings: 'zero' 0;
     }
 
     :focus-visible {

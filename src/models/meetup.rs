@@ -1,12 +1,14 @@
 use laravel::auth::policy;
 use laravel::model::{
-    BelongsTo, BelongsToMany, Faker, HasMany, IntoCreate, MorphOne, create, factory, join_row, model,
+    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, MorphOne, create, factory, join_row,
+    joined, model,
 };
 use laravel::time::Timestamp;
+use laravel::time::tz::TimeZone;
 
 use crate::models::{City, Media, MeetupEvent, User};
 
-#[model(morph = "App\\Models\\Meetup")]
+#[model(morph = "App\\Models\\Meetup", hooks)]
 pub struct Meetup {
     pub id: i64,
     pub city_id: i64,
@@ -64,6 +66,42 @@ pub struct Meetup {
     pub logo: MorphOne<Option<Media>>,
 }
 
+/// The PHP app's saving listeners: `NormalizesText` (`name` a label, `intro` prose) and, on create,
+/// `HasSlug`, which never regenerates the slug afterwards.
+impl Hooks for Meetup {
+    async fn creating(meetup: &mut Draft<Self>) -> laravel::Result<()> {
+        if let Some(name) = meetup.get(Meetup::name) {
+            let name = crate::php::label(name);
+            meetup.set(Meetup::name, name);
+        }
+        if let Some(Some(intro)) = meetup.get(Meetup::intro) {
+            let intro = crate::php::trim(intro).to_owned();
+            meetup.set(Meetup::intro, (!intro.is_empty()).then_some(intro));
+        }
+        if meetup.get(Meetup::slug).is_none() {
+            let name = meetup.get(Meetup::name).cloned().unwrap_or_default();
+            let slug = crate::php::slug::unique(&name, |slug| async move {
+                Meetup::query().filter(Meetup::slug.eq(slug)).exists().await
+            })
+            .await?;
+            meetup.set(Meetup::slug, slug);
+        }
+
+        Ok(())
+    }
+
+    async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
+        self.name = crate::php::label(&self.name);
+        self.intro = self
+            .intro
+            .take()
+            .map(|intro| crate::php::trim(&intro).to_owned())
+            .filter(|intro| !intro.is_empty());
+
+        Ok(())
+    }
+}
+
 impl Meetup {
     /// The PHP app's `logoSquare`: the logo cropped to 900 px WebP through the `/img` route, or
     /// the EINUNDZWANZIG logo, whose path doubles the `img/` segment there.
@@ -99,6 +137,108 @@ impl Meetup {
             Some(leaders) => Ok(leaders.iter().any(|leader| leader.id == user.id)),
             None => self.leaders().query().filter(User::id.eq(user.id)).exists().await,
         }
+    }
+
+    /// `Meetup::recalculateActivity`: the start of the latest event that has begun, and whether the
+    /// meetup counts as active (an event within the last year, one ahead, or a series still
+    /// running). Written without touching the model events, then recorded as a change by hand when
+    /// either value moved.
+    pub async fn recalculate_activity(&mut self, actor: Option<i64>) -> laravel::Result<()> {
+        let now = laravel::now().timestamp();
+        let events = || MeetupEvent::query().filter(MeetupEvent::meetup_id.eq(self.id));
+
+        let last_event_at = events()
+            .filter(MeetupEvent::start.le(now))
+            .max(MeetupEvent::start)
+            .await?;
+        let has_future_event = events().filter(MeetupEvent::start.gt(now)).exists().await?;
+        let has_active_recurrence = events()
+            .filter(
+                MeetupEvent::recurrence_type.is_not_null()
+                    & MeetupEvent::recurrence_end_date.is_not_null()
+                    & MeetupEvent::recurrence_end_date.ge(now),
+            )
+            .exists()
+            .await?;
+
+        // Carbon's `subYear()`, which overflows February 29th into March 1st.
+        let threshold = crate::models::recurrence::add_months(now.to_zoned_datetime(TimeZone::UTC).datetime(), -12)
+            .to_zoned_datetime(TimeZone::UTC)?
+            .timestamp();
+        let is_active =
+            last_event_at.is_some_and(|last| last >= threshold) || has_future_event || has_active_recurrence;
+
+        if is_active == self.is_active && last_event_at == self.last_event_at {
+            return Ok(());
+        }
+        self.update()
+            .is_active(is_active)
+            .last_event_at(last_event_at)
+            .quietly()
+            .await?;
+
+        crate::changes::meetup(self, crate::changes::Action::Updated, actor).await
+    }
+
+    /// `Meetup::created`: the creator joins as a leader, so the meetup shows in their meetups.
+    pub async fn add_creator_as_leader(&self) -> laravel::Result<()> {
+        match self.created_by {
+            Some(creator) => self.promote_leader(creator).await,
+            None => Ok(()),
+        }
+    }
+
+    /// `promoteLeader`: `syncWithoutDetaching` with `is_leader = true`.
+    pub async fn promote_leader(&self, user_id: i64) -> laravel::Result<()> {
+        let joined = self.users().query().filter(User::id.eq(user_id)).exists().await?;
+        if joined {
+            self.users()
+                .update_join_row(user_id, joined!(MeetupUser { is_leader: true }))
+                .await?;
+        } else {
+            self.users()
+                .attach((user_id, joined!(MeetupUser { is_leader: true })))
+                .await?;
+        }
+
+        Ok(())
+    }
+
+    /// `demoteLeader`: the creator stays a leader; anyone else keeps the membership.
+    pub async fn demote_leader(&self, user_id: i64) -> laravel::Result<()> {
+        if self.created_by == Some(user_id) {
+            return Ok(());
+        }
+        self.users()
+            .update_join_row(user_id, joined!(MeetupUser { is_leader: false }))
+            .await?;
+
+        Ok(())
+    }
+
+    /// `addMember`: joins the user as a plain member; `false` when they already belong.
+    pub async fn add_member(&self, user: &User) -> laravel::Result<bool> {
+        if self.has_member(user).await? {
+            return Ok(false);
+        }
+        self.users()
+            .attach((user.id, joined!(MeetupUser { is_leader: false })))
+            .await?;
+
+        Ok(true)
+    }
+
+    /// `removeMember`.
+    pub async fn remove_member(&self, user_id: i64) -> laravel::Result<bool> {
+        Ok(self.users().detach(user_id).await? > 0)
+    }
+
+    /// `leaders()`: the leaders in the database's order, the creator first.
+    pub async fn leader_list(&self) -> laravel::Result<Vec<User>> {
+        let mut leaders = self.leaders().get().await?;
+        leaders.sort_by_key(|leader| Some(leader.id) != self.created_by);
+
+        Ok(leaders)
     }
 
     /// The creator or a leader: a tie to this meetup that the global roles do not grant.

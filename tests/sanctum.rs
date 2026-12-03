@@ -38,6 +38,48 @@ async fn a_sanctum_token_authenticates_its_user(app: Application) -> laravel::Re
 }
 
 #[laravel::test]
+async fn the_token_holder_renames_themselves_and_gets_the_profile_back(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { name: "Old Name", is_lecturer: true }).await?;
+    let other = create!(User::factory() { name: "Bystander" }).await?;
+    let bearer = format!("{}|s3cret", token_for(&user, "s3cret").await?.id);
+
+    app.patch("/api/user")
+        .token(bearer.clone())
+        .json(json!({ "name": "  New Name  ", "is_lecturer": false }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "id": user.id, "name": "New Name", "is_lecturer": true, "is_leader": false }));
+
+    assert_eq!(User::find_or_fail(user.id).await?.name, "New Name");
+    assert_eq!(User::find_or_fail(other.id).await?.name, "Bystander");
+
+    for (body, message) in [
+        (json!({ "name": "" }), "The name field is required."),
+        (json!({}), "The name field is required."),
+        (json!({ "name": 42 }), "The name field must be a string."),
+        (
+            json!({ "name": "x".repeat(256) }),
+            "The name field must not be greater than 255 characters.",
+        ),
+    ] {
+        app.patch("/api/user")
+            .token(bearer.clone())
+            .json(body)
+            .await
+            .assert_unprocessable()
+            .assert_json(json!({ "errors": { "name": [message] } }));
+    }
+    assert_eq!(User::find_or_fail(user.id).await?.name, "New Name");
+
+    app.patch("/api/user")
+        .json(json!({ "name": "Nobody" }))
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_token_without_its_id_is_found_by_hash(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     token_for(&user, "s3cret").await?;
@@ -204,6 +246,37 @@ async fn the_expiration_setting_limits_a_tokens_age(app: Application) -> laravel
 
     app.travel_to(created_at + 1.hour());
     app.get("/api/user").token(&secret).await.assert_unauthorized();
+
+    Ok(())
+}
+
+fn app_with_ciphersweet() -> Application {
+    app::testing::configure()
+        .with_env(
+            "CIPHERSWEET_KEY",
+            "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        )
+        .create()
+}
+
+/// CipherSweet's `saving` observer encrypts the row afresh on every save, as the PHP app does.
+#[laravel::test(app = app_with_ciphersweet)]
+async fn a_rename_stores_fresh_ciphertexts_of_the_same_email_and_key(app: Application) -> laravel::Result<()> {
+    let user = User::create_for_login("satoshi@example.org", Some("02abcdef"), None).await?;
+    let bearer = format!("{}|s3cret", token_for(&user, "s3cret").await?.id);
+
+    app.patch("/api/user")
+        .token(bearer)
+        .json(json!({ "name": "Satoshi" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "name": "Satoshi", "email": "satoshi@example.org" }));
+
+    let renamed = User::find_or_fail(user.id).await?;
+    assert_ne!(renamed.email, user.email);
+    assert_ne!(renamed.public_key, user.public_key);
+    assert_eq!(renamed.email_address().await?.as_deref(), Some("satoshi@example.org"));
+    assert_eq!(renamed.public_key_plaintext().await?.as_deref(), Some("02abcdef"));
 
     Ok(())
 }

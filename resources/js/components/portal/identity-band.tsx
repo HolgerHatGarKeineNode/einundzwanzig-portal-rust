@@ -1,8 +1,8 @@
 import { Heading, Text } from '@fluxui-dev/react';
 import type { ReactNode } from 'react';
 
-import { type Domain, plateClass, plates } from '@/design/plates';
-import { cx } from '@/lib/cx';
+import { bandFrame, ColourPanel } from '@/components/plate';
+import type { Domain } from '@/design/plates';
 
 type Props = {
     domain: Domain;
@@ -15,34 +15,32 @@ type Props = {
 };
 
 /**
- * The detail template's identity band: the record's logo and name on a scrim, on the domain's plate. It is the
- * PlateHeader of a record, with room for the logo the old landing pages led with.
+ * The detail template's identity band: the record's logo and name on the raised surface, the domain's gradient as
+ * the colour panel beside them. It is the PlateHeader of a record, with room for the logo the old pages led with.
  */
 export function IdentityBand({ domain, avatar, title, subtitle, actions, level = 1 }: Props) {
     return (
-        <header
-            className={cx(
-                'plate plate-across rounded-plate p-3 pt-12 shadow-plate sm:p-4 sm:pt-20',
-                plateClass[plates[domain].plate],
-            )}
-        >
-            <div className="plate-scrim flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
-                {avatar}
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <Heading
-                        level={level}
-                        size="xl"
-                        className="font-display text-3xl font-bold tracking-tight wrap-anywhere"
-                    >
-                        {title}
-                    </Heading>
-                    {subtitle ? (
-                        <Text size="lg" className="text-ink-muted">
-                            {subtitle}
-                        </Text>
-                    ) : null}
+        <header className={bandFrame}>
+            <ColourPanel domain={domain} />
+            <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-8 lg:px-10">
+                <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                    {avatar}
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <Heading
+                            level={level}
+                            size="xl"
+                            className="font-display text-3xl leading-display font-bold tracking-display wrap-anywhere sm:text-4xl lg:text-5xl"
+                        >
+                            {title}
+                        </Heading>
+                        {subtitle ? (
+                            <Text size="lg" className="text-ink-muted">
+                                {subtitle}
+                            </Text>
+                        ) : null}
+                    </div>
                 </div>
-                {actions ? <div className="flex flex-wrap gap-2 sm:justify-end">{actions}</div> : null}
+                {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
             </div>
         </header>
     );

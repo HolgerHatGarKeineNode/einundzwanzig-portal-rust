@@ -30,7 +30,7 @@ impl RequestGuard for SanctumTokens {
 
         let Tokenable::User(user) = (*token.tokenable).clone();
         update!(token {
-            last_used_at: laravel::now()
+            last_used_at: crate::php::date::stored_now()?
         })
         .await?;
 

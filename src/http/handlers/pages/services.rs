@@ -140,6 +140,7 @@ pub async fn show(mut self_hosted_service: SelfHostedService, request: Request) 
     let service = &mut self_hosted_service;
     service.load(SelfHostedService::creator).await?;
     let may_update = request.can(SelfHostedServicePolicy::update, service).await?;
+    let may_delete = request.can(SelfHostedServicePolicy::delete, service).await?;
 
     Ok(inertia::render(
         "Services/Landingpage",
@@ -149,9 +150,7 @@ pub async fn show(mut self_hosted_service: SelfHostedService, request: Request) 
                 .await?
                 .about(&service.name, service.intro.as_deref()),
             edit_url: may_update.then(|| visit.url(&format!("service-edit/{}", service.id))),
-            // The PHP page deleted through a Livewire action; its route comes with the service
-            // writes in P5, and until then nobody gets a button that cannot work.
-            delete_url: None,
+            delete_url: may_delete.then(|| visit.url(&format!("service/{}", service.slug))),
             index_url: visit.url("services"),
             service: LandingService {
                 access: Access::of(service),

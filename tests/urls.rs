@@ -39,3 +39,50 @@ async fn storage_urls_come_from_app_url_not_from_a_forwarded_host(app: Applicati
         .assert_ok()
         .assert_json(json!({ "storage": "http://portal.test/storage/7/logo.png" }));
 }
+
+/// `redirect()->back()` without a `Referer` or a previous page is `url('/')`: the request's host,
+/// production's forced `https`, no trailing slash. The parity client asks over plain http.
+#[laravel::test(app = production_app)]
+async fn back_without_a_referer_goes_to_the_https_site_root(app: Application) {
+    let response = app.get("http://portal.test/change_lang_country/de-DE").await;
+
+    response.assert_redirect();
+    assert_eq!(response.header("location"), Some("https://portal.test"));
+}
+
+#[laravel::test(app = production_app)]
+async fn back_still_follows_the_referer_or_the_previous_page(app: Application) {
+    app.get("http://portal.test/change_lang_country/de-DE")
+        .from("http://portal.test/de/meetups")
+        .await
+        .assert_redirect_to("http://portal.test/de/meetups");
+
+    app.get("http://portal.test/change_lang_country/de-DE")
+        .with_session(json!({ "_previous": { "url": "http://portal.test/de/dashboard" } }))
+        .await
+        .assert_redirect_to("http://portal.test/de/dashboard");
+
+    // A Referer that is the site root itself stays as sent, slash included.
+    let response = app
+        .get("http://portal.test/change_lang_country/de-DE")
+        .from("http://portal.test/")
+        .await;
+    assert_eq!(response.header("location"), Some("http://portal.test/"));
+}
+
+/// Validation's redirect back is built on the same `Redirect::back`.
+#[laravel::test]
+async fn a_failed_form_without_a_referer_falls_back_to_the_site_root(app: Application) -> laravel::Result<()> {
+    let user = laravel::model::create!(app::models::User::factory() {}).await?;
+
+    let response = app
+        .put("http://portal.test/de/settings/timezone")
+        .acting_as(&user)
+        .header("accept", "text/html")
+        .await;
+
+    response.assert_redirect();
+    assert_eq!(response.header("location"), Some("http://portal.test"));
+
+    Ok(())
+}

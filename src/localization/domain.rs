@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 
+use laravel::session::Session;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
@@ -130,6 +131,24 @@ impl Domain {
             region: portal.region.map(str::to_owned),
         }
     }
+}
+
+/// Whether `lang_country` is in the package's `allowed` list, as `LangCountrySwitchController`
+/// checks it.
+pub fn is_allowed_lang_country(lang_country: &str) -> bool {
+    ALLOWED_LANG_COUNTRIES.contains(&lang_country)
+}
+
+/// lang-country's `fallback`, which `PreferredLanguage` takes when nothing in the allowed list matches.
+const FALLBACK_LANG_COUNTRY: &str = "en-GB";
+
+/// lang-country's `setAllSessions`: what `PreferredLanguage` makes of `preferred` becomes the
+/// session's `lang_country`, and its language the `locale`. `getLocale` looks for
+/// `lang<xx-YY>.json` (no slash), which never exists, so the locale is always the two letters.
+pub fn set_all_sessions(session: &Session, preferred: &str) {
+    let lang_country = preferred_lang_country(Some(preferred)).unwrap_or(FALLBACK_LANG_COUNTRY);
+    session.put("lang_country", lang_country);
+    session.put("locale", &lang_country[..2]);
 }
 
 /// stefro/laravel-lang-country's `PreferredLanguage`: the most preferred `xx-YY` in the allowed

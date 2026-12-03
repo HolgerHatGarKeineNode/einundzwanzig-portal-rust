@@ -1,3 +1,4 @@
+use laravel::db::Builder;
 use laravel::model::{Faker, IntoCreate, MorphRelation, MorphTo, MorphType, create, factory, model, morph};
 use laravel::time::{Dates, ExactDuration, Timestamp};
 use sha2::{Digest, Sha256};
@@ -48,6 +49,35 @@ impl PersonalAccessToken {
             }
             None => query.filter(Self::token.eq(Self::hash(bearer))).first().await,
         }
+    }
+
+    /// Sanctum's `createToken($name)` with every ability: the bearer `<id>|<secret>`, shown once.
+    /// The secret is 40 random letters and digits plus their CRC32, without a prefix (the PHP app
+    /// sets no `sanctum.token_prefix`).
+    pub async fn issue(user: &User, name: &str) -> laravel::Result<String> {
+        let entropy = laravel::str::random(40);
+        let secret = format!("{entropy}{:08x}", crc32fast::hash(entropy.as_bytes()));
+        let token = create!(PersonalAccessToken {
+            tokenable: user,
+            name: name,
+            token: Self::hash(&secret),
+            abilities: "[\"*\"]",
+        })
+        .await?;
+
+        Ok(format!("{}|{secret}", token.id))
+    }
+
+    /// The PHP app's `createDeviceToken`: one token per device name, the old one revoked.
+    pub async fn issue_for_device(user: &User, device: &str) -> laravel::Result<String> {
+        Self::of(user).filter(Self::name.eq(device)).delete().await?;
+
+        Self::issue(user, device).await
+    }
+
+    /// `$user->tokens()`.
+    pub fn of(user: &User) -> Builder<Self> {
+        Self::query().has_where(Self::tokenable.of::<User>(), User::id.eq(user.id))
     }
 
     pub fn hash(secret: &str) -> String {

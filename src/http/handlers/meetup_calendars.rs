@@ -52,7 +52,12 @@ pub async fn show(
     ));
     let meetup_ids = if let Some(meetup) = filters.meetup.present() {
         let Some(id) = meetup.as_ref().and_then(Value::as_str).and_then(php::filter::int) else {
-            return Ok(back(&request));
+            let rule = if is_blank(meetup.as_ref()) {
+                "required"
+            } else {
+                "integer"
+            };
+            return back(&request, vec![("meetup".to_owned(), rule)]).await;
         };
         let meetup = Meetup::query()
             .with(Meetup::logo)
@@ -70,7 +75,7 @@ pub async fn show(
         Some(vec![id])
     } else if let Some(my) = filters.my.present() {
         let Some(mut ids) = meetup_list(my.as_ref()) else {
-            return Ok(back(&request));
+            return back(&request, meetup_list_errors(my.as_ref())).await;
         };
         if let Some(user) = auth.user().await? {
             let owned = Meetup::query()
@@ -122,16 +127,57 @@ fn meetup_list(my: Option<&Value>) -> Option<Vec<i64>> {
         .collect()
 }
 
-/// A failed validation: back where the client came from, as `url()->previous()` finds it without
-/// a session, a page that only exists for browsers. Unlike the PHP app, a referer on another site
-/// is not followed; the client lands on the portal instead.
-fn back(request: &Request) -> Response {
+/// `required`'s idea of a missing value: absent, `null`, a blank string or an empty list.
+fn is_blank(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => true,
+        Some(Value::String(text)) => text.trim().is_empty(),
+        Some(Value::Array(items)) => items.is_empty(),
+        Some(Value::Object(items)) => items.is_empty(),
+        Some(_) => false,
+    }
+}
+
+/// The rules `my` failed: `required`, `array`, or `integer` for each entry, keyed `my.<key>`.
+fn meetup_list_errors(my: Option<&Value>) -> Vec<(String, &'static str)> {
+    let entries: Vec<(String, &Value)> = match my {
+        _ if is_blank(my) => return vec![("my".to_owned(), "required")],
+        Some(Value::Array(entries)) => entries
+            .iter()
+            .enumerate()
+            .map(|(key, entry)| (key.to_string(), entry))
+            .collect(),
+        Some(Value::Object(entries)) => entries.iter().map(|(key, entry)| (key.clone(), entry)).collect(),
+        _ => return vec![("my".to_owned(), "array")],
+    };
+
+    entries
+        .into_iter()
+        .filter(|(_, entry)| entry.as_str().and_then(php::filter::int).is_none())
+        .map(|(key, _)| (format!("my.{key}"), "integer"))
+        .collect()
+}
+
+/// A failed validation: back where the client came from with the messages flashed, as
+/// `$request->validate()` does. Unlike the PHP app, a referer on another site is not followed;
+/// the client lands on the last portal page or the home page instead.
+async fn back(request: &Request, failures: Vec<(String, &'static str)>) -> laravel::Result<Response> {
+    let mut errors = serde_json::Map::new();
+    for (field, rule) in failures {
+        let message = localization::trans_with(&format!("validation.{rule}"), &[("attribute", &field)]).await?;
+        errors.insert(field, Value::Array(vec![Value::String(message)]));
+    }
+    let session = request.session()?;
+    session.flash("errors", serde_json::json!({ "default": errors }));
+
     let previous = request
         .header("referer")
         .filter(|referer| crate::http::redirect_page::stays_on_site(referer))
-        .map_or_else(|| crate::http::url::to("/"), str::to_owned);
+        .map(str::to_owned)
+        .or_else(|| session.previous_url())
+        .unwrap_or_else(|| crate::http::url::to("/"));
 
-    RedirectPage::to(previous).into_response()
+    Ok(RedirectPage::to(previous).into_response())
 }
 
 /// `visibleInCalendarFeed`: upcoming events, and cancelled ones for a while after they began.

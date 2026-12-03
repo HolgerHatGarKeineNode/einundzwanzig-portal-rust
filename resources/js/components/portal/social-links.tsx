@@ -75,7 +75,7 @@ export function ChannelLinks({ channels, owner }: { channels: Channel[]; owner: 
                         rel="noopener noreferrer"
                         title={title}
                         aria-label={`${title} (öffnet in neuem Tab)`}
-                        className="flex size-10 items-center justify-center rounded-md text-ink-muted transition-colors duration-(--duration-quick) hover:bg-surface-sunken hover:text-accent-content"
+                        className="flex size-11 items-center justify-center rounded-md text-ink-muted transition-colors sm:size-10 duration-(--duration-quick) hover:bg-surface-sunken hover:text-accent-content"
                     >
                         <Icon variant="mini" className="size-5" />
                     </a>

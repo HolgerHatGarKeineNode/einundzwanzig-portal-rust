@@ -260,3 +260,40 @@ async fn the_event_page_reads_its_attendees_in_one_query(app: Application) -> la
     assert_eq!(counts[0], counts[1], "queries for 1 and for 4 attendees");
     Ok(())
 }
+
+/// `deleteEvent`: only a leader gets the "Entfernen" button, and it removes the date.
+#[laravel::test]
+async fn only_a_leader_deletes_a_date_from_the_landing_page(app: Application) -> laravel::Result<()> {
+    let meetup = franken(true).await?;
+    let event = create!(MeetupEvent::factory() { meetup: &meetup }).await?;
+    let leader = User::factory().create().await?;
+    meetup.leaders().attach(&leader).await?;
+    let stranger = User::factory().create().await?;
+    let app_url = |path: &str| format!("{}/{path}", laravel::config().app.url.trim_end_matches('/'));
+    let delete_url = app_url(&format!("de/meetup/{}/events/{}", meetup.id, event.id));
+
+    app.get("/de/meetup/franken")
+        .await
+        .assert_inertia()
+        .equals("events.0.delete_url", Value::Null);
+    app.get("/de/meetup/franken")
+        .acting_as(&stranger)
+        .await
+        .assert_inertia()
+        .equals("events.0.delete_url", Value::Null);
+    app.get("/de/meetup/franken")
+        .acting_as(&leader)
+        .await
+        .assert_inertia()
+        .equals("events.0.delete_url", &delete_url);
+
+    app.delete(&delete_url).acting_as(&stranger).await.assert_forbidden();
+    assert!(MeetupEvent::find(event.id).await?.is_some());
+    app.delete(&delete_url)
+        .acting_as(&leader)
+        .await
+        .assert_redirect_to(app_url("de/meetup/franken"));
+    assert!(MeetupEvent::find(event.id).await?.is_none());
+
+    Ok(())
+}

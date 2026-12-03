@@ -295,8 +295,9 @@ def compare_bodies(left, right, scenario):
             yield "body", path + " :: " + detail, a, b, _now_boundary(path, a, b, left["t0"])
         return
     if "text/calendar" in ct_l and "text/calendar" in ct_r:
-        for path, detail, a, b in ics.compare(bl.decode("utf-8", "replace"), br.decode("utf-8", "replace")):
-            yield "body", path + " :: " + detail, a, b, False
+        windows = ((left["t0"], left["t1"]), (right["t0"], right["t1"]))
+        for path, detail, a, b in ics.compare(bl.decode("utf-8", "replace"), br.decode("utf-8", "replace"), windows):
+            yield "body", path + " :: " + detail, a, b, "now-crossing" if detail == "crossed now" else False
         return
     if images.is_raster(ct_l) and images.is_raster(ct_r):
         for path, detail, a, b in images.compare(bl, br):
@@ -327,6 +328,10 @@ def compare(left, right, scenario="read", body="compare"):
     body_diffs = list(compare_bodies(left, right, scenario))
     for where, detail, a, b, boundary in body_diffs:
         path, _, rest = detail.partition(" :: ")
+        if boundary == "now-crossing":  # ics.crossed_now: expected of any correct implementation
+            infos.append({"where": where, "path": path, "detail": "ics-now-crossing: event crossed now between the "
+                                                                  "requests", "left": _short(a), "right": _short(b)})
+            continue
         diffs.append({
             "where": where,
             "path": path if rest else "",

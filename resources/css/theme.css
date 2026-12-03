@@ -39,6 +39,8 @@
     --color-line-strong: var(--color-zinc-500);
     /* Form-control borders (fields.css). Own role, because in dark a field is white/10 on a white/10 card. */
     --color-line-control: var(--color-zinc-500);
+    /* The app sidebar and the mobile header: white in light, the deepest slate in dark. */
+    --color-sidebar: var(--color-white);
 
     /* Bitcoin orange is a fill. As text on light surfaces it is too light (2.0:1), so text uses accent-content. */
     --color-accent: #f7931a;
@@ -56,19 +58,30 @@
     --color-scrim: rgb(255 255 255 / 0.9);
 
     /*
-     * Two families with separate jobs: Atkinson Hyperlegible Next reads well at body size and in forms;
-     * Inconsolata, the old portal's only face, stays the brand voice for display headings, dates, counts and keys.
+     * One family, everywhere (owner, 2026-12-02: "Schriftart MUSS auch Inconsolata bleiben immer"). Inconsolata is
+     * the old portal's face; Flux reads --font-sans, so body, forms, buttons and badges follow without a class.
+     * A monospace face is narrow (0.5em advance) with a small x-height, so long text gets more line height and small
+     * UI text more size and weight than a grotesque would need: body 16/26, small 15/24, xs 13/20, labels at 500,
+     * headings at 700.
      */
-    --font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'Inconsolata', ui-monospace, 'SFMono-Regular', monospace;
-    --font-display: 'Inconsolata', ui-monospace, monospace;
+    --font-sans: 'Inconsolata', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --font-mono: 'Inconsolata', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    --font-display: 'Inconsolata', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
     /*
-     * Type scale and spacing stay Tailwind's defaults on purpose: text-xs..text-6xl already are the 1.25 scale
-     * 12/14/16/18/20/24/30/36/48/60, and --spacing 0.25rem gives the 4/8 grid. Use the steps 1 2 3 4 6 8 12 16 24.
+     * Type scale: Tailwind's 1.25 steps from text-base up (16/18/20/24/30/36/48/60). The two small steps are 1px larger
+     * (13 and 15): Inconsolata at 12/14 reads a size smaller than a proportional face, visible in the table rows.
+     * --spacing 0.25rem gives the 4/8 grid. Use the steps 1 2 3 4 6 8 12 16 24.
      */
-    --leading-body: 1.5;
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: calc(1.25 / 0.8125);
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: calc(1.5 / 0.9375);
+    --text-base--line-height: calc(1.625 / 1);
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --leading-body: 1.625;
     --leading-display: 1.15;
+    --tracking-display: -0.02em;
 
     --radius-plate: 1rem;
 
@@ -89,6 +102,7 @@
         --color-line: var(--color-zinc-700);
         --color-line-strong: var(--color-zinc-400);
         --color-line-control: var(--color-zinc-300);
+        --color-sidebar: var(--color-zinc-950);
 
         --color-accent: #f7931a;
         --color-accent-content: #f7931a;

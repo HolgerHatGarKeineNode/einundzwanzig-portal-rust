@@ -32,14 +32,14 @@ def next_source_ip():
     return f"127.0.0.{2 + slot // REQUESTS_PER_IP}"
 
 
-def send(port, method, target, headers, src_ip, request_id=None):
+def send(port, method, target, headers, src_ip, request_id=None, body=None):
     hdrs = {"Host": HOST_HEADER, **headers}
     if request_id:
         hdrs[REQUEST_ID_HEADER] = request_id
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=REQUEST_TIMEOUT_S, source_address=(src_ip, 0))
     t0 = time.time()
     try:
-        conn.request(method, target, headers=hdrs)
+        conn.request(method, target, body=body, headers=hdrs)
         resp = conn.getresponse()
         body = resp.read()
         t1 = time.time()

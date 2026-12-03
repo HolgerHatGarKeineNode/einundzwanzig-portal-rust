@@ -108,6 +108,11 @@ const shared = [
     ['--color-warn', '--color-surface-raised', 'ui', 'docs box: warn edge'],
     ['--color-line-control', '--color-surface', 'ui', 'connector address field border'],
     ['--color-ink', '--color-warn-soft', 'text', 'warning callout text (.callout-warn)'],
+    ['--color-white', '#0a1633', 'text', 'welcome claim on the held first stop of .hero-dusk'],
+    ['--color-zinc-300', '#0a1633', 'text', 'welcome subline on the held first stop of .hero-dusk'],
+    ['--color-ink', '--color-sidebar', 'text', 'sidebar nav label'],
+    ['--color-ink-muted', '--color-sidebar', 'text', 'sidebar group label'],
+    ['--color-ink-muted', '--color-surface-sunken', 'text', 'date chip on its sunken fill'],
 ];
 
 /*

@@ -160,9 +160,9 @@ cutover = "Set IMAGE_SOURCE_ROOT to the directory the PHP app's storage/app was 
 
 [[bridge]]
 id = "symfony-redirect-page"
-paths = ["src/http/redirect_page.rs"]
+paths = ["src/http/redirect_page.rs", "src/http/middleware/mod.rs", "src/app.rs"]
 replaces = "Symfony\\Component\\HttpFoundation\\RedirectResponse (HTML body with meta refresh, text/html; charset=utf-8)"
-gap = "Redirect answers without a body or Content-Type, and Redirect::back falls back to `{origin}/` where url()->previous() gives url('/') without the slash"
+gap = "Redirect answers without a body or Content-Type, and Redirect::back falls back to `{origin}/` (the request's scheme) where url()->previous() gives url('/'): forced https in production, no slash. The web-group middleware `php_back_fallback` rewrites exactly that fallback target"
 docs_checked = ["docs/responses.md#redirects", "docs/responses.md#redirect-status-codes"]
 delete_when = "P8 accepts body-less redirects; then every RedirectPage becomes a Redirect. The same-site guard (`stays_on_site`, also used by the calendar's back()) must move with it: responses.md documents no origin check for Redirect."
 
@@ -186,9 +186,9 @@ delete_when = "P8 decides API errors are always JSON; then the middleware goes a
 id = "guest-login-redirect"
 paths = ["src/http/middleware/guests.rs"]
 replaces = "Illuminate\\Auth\\Middleware\\Authenticate::redirectTo for guests (302 to /login, 401 Unauthenticated. for JSON)"
-gap = "Authenticate answers 401 to every guest while no handler is marked #[laravel::auth::page(login)], and the login page is not ported yet; the bridge also stores no intended URL"
+gap = "Authenticate stores the intended URL only for GET and answers a bare redirect; redirect()->guest() also remembers the previous page of a non-GET request, and the PHP app sends Symfony's redirect page. Both write the same session key, url.intended, so Redirect::intended and the login handlers read either"
 docs_checked = ["docs/authentication.md#redirecting-guests", "docs/authentication.md#marking-pages"]
-delete_when = "The login page is ported and marked as auth::page(login); then routes use Authenticate."
+delete_when = "Authenticate remembers the previous page for non-GET requests and the Symfony redirect body no longer matters (after the P7 cutover); then routes use Authenticate."
 
 [[bridge]]
 id = "model-not-found-message"
@@ -294,3 +294,106 @@ gap = "Data format of the PHP app, not a framework gap; listed because it reprod
 docs_checked = ["docs/strings.md"]
 delete_when = "RSVPs move to a table of their own (P5 writes or later)."
 
+
+[[bridge]]
+id = "lnurl-auth-verify"
+paths = ["src/login/lnurl.rs", "tests/fixtures/lnurl_vectors.json"]
+replaces = "tkijewski/php-lnurl lnurl\\auth over simplito/elliptic-php EC::verify (DER signature over k1, SEC1 key), with its PHP warnings and exceptions as the controller's reasons"
+gap = "No LNURL or secp256k1 ECDSA in the framework; k256 verifies, but refuses a high s and non-minimal DER, which elliptic-php accepts (vectors recorded from the PHP app)"
+docs_checked = ["docs/authentication.md", "docs/hashing.md"]
+delete_when = "Lightning login is switched off (it is being retired in favour of Nostr)."
+
+[[bridge]]
+id = "nostr-login-event"
+paths = ["src/login/nostr.rs"]
+replaces = "App\\Support\\NostrLogin over swentel/nostr-php Event::verify: kind-22242 login event, challenge tag, five-minute clock window, NIP-01 id, BIP-340 signature"
+gap = "No Nostr support in the framework; social-login covers OAuth providers only"
+docs_checked = ["docs/social-login.md", "docs/authentication.md"]
+delete_when = "laravel-rust or a maintained crate offers NIP-01 event verification; the challenge and window rules stay app code."
+
+[[bridge]]
+id = "intended-url-with-dynamic-fallback"
+paths = ["src/http/handlers/auth/mod.rs", "src/http/handlers/auth/login.rs", "src/http/handlers/auth/lightning.rs"]
+replaces = "redirect()->intended($url) with a fallback that depends on the session's language country"
+gap = "Redirect::intended takes a route and its parameters as the fallback and answers a bare redirect; the Lightning completion answers the PHP app's Symfony redirect page, and the Nostr login keeps the PHP app's relative fallback. Same session key as the framework, url.intended"
+docs_checked = ["docs/authentication.md#attempting-a-login", "docs/responses.md"]
+delete_when = "The Symfony redirect body no longer matters (after the P7 cutover); then Redirect::intended(dashboard::show, (country,))."
+
+[[bridge]]
+id = "validation-errors-on-a-plain-redirect"
+paths = ["src/http/handlers/meetup_calendars.rs"]
+replaces = "A FormRequest failing on a GET route: Laravel flashes errors (bag default) and redirects back via url()->previous()"
+gap = "The calendar route validates its query by hand (PHP's array and integer rules on mixed query input), so the framework's InvalidInput response, which goes to a foreign referer too, is not used; the bridge flashes `errors` in the framework's shape so request.errors and Inertia's errors prop read it"
+docs_checked = ["docs/validation.md", "docs/session.md#flash-data", "docs/responses.md#redirecting-back"]
+delete_when = "Query<T> validation reproduces PHP's array and integer rules for mixed input, then the calendar uses a #[laravel::query] struct with rules."
+
+[[bridge]]
+id = "mobile-token-request-rules"
+paths = ["src/http/handlers/auth/mobile_tokens.rs"]
+replaces = "MobileAuthController::exchangeToken's validate(['k1' => 'required|string|size:64', 'event' => 'required|array', 'device_name' => 'nullable|string|max:64'])"
+gap = "Valid<T> deserializes before the rules run, so a number for k1 or a string for event fails with a type error instead of Laravel's validation.string / validation.array message; the fields are read as JSON values and checked by hand with the translated messages"
+docs_checked = ["docs/validation.md", "docs/requests.md#the-raw-body-and-json"]
+delete_when = "Validation rules can run on loosely typed input (a string rule on a serde_json::Value field)."
+
+# --- P5 track B (begin) ---
+
+[[bridge]]
+id = "php-form-validator"
+paths = ["src/php/validate.rs", "src/http/requests/meetup_event.rs", "src/http/handlers/pages/meetup_event_forms.rs"]
+replaces = "Illuminate\\Validation\\Validator as the PHP form requests and the Livewire event form run it: rule order, implicit rules (required, required_with, required_without), wildcard expansion order, custom messages and `Str::snake` attribute names"
+gap = "Typed validation (Valid<T>, #[validate]) parses into typed fields first, so `\"12\"`, a `Y-m-d H:i` date or a value that fails two rules answer differently, and its messages and ordering are not Laravel's lang/validation.php lines"
+docs_checked = ["docs/validation.md"]
+delete_when = "No client depends on the PHP app's exact 422 bodies any more (API v3) and the forms accept the framework's messages."
+
+[[bridge]]
+id = "php-label-normalisation"
+paths = ["src/php/mod.rs", "src/models/meetup_event.rs"]
+replaces = "MeetupEvent::booted() saving hook: Str::squish-like collapse of whitespace runs (except \\r\\n) plus PHP trim on title and location, trim on description, empty to null"
+gap = "No input normalisation in model hooks; the framework's trim middleware is not configured for these routes"
+docs_checked = ["docs/models.md#hooks"]
+delete_when = "The stored data no longer needs to match what the PHP app wrote for the same input."
+
+[[bridge]]
+id = "carbon-recurrence"
+paths = ["src/models/recurrence.rs"]
+replaces = "App\\Actions\\MeetupEvents\\ExpandRecurrenceSeries with Carbon's addMonths/addYears overflow (Jan 31 + 1 month = Mar 3) and the 100-occurrence cap"
+gap = "laravel::time (jiff) clamps month arithmetic to the month's last day"
+docs_checked = ["docs/time.md"]
+delete_when = "The owner accepts clamped month arithmetic for new series (a changed series layout, not a bug)."
+
+[[bridge]]
+id = "change-recorder"
+paths = ["src/changes/mod.rs", "src/changes/webhooks.rs", "src/config/change_log.rs"]
+replaces = "App\\Support\\Broadcasting\\ChangeRecorder, App\\Observers\\ApiChangeObserver, App\\Events\\ResourceChanged and App\\Jobs\\DeliverWebhookJob (HMAC-SHA256 over `timestamp.body`, 6 tries with backoff 60/300/1800/7200/21600 s, disable after 10 consecutive failures)"
+gap = "No model-observer equivalent for created/updated/deleted that runs on every write path, so each write handler calls the recorder itself; the SSRF guard has no framework counterpart"
+docs_checked = ["docs/events.md", "docs/broadcasting.md", "docs/queues.md", "docs/http-client.md"]
+delete_when = "Never as a whole: this is the change log's own logic. The per-handler calls can go when model hooks gain after-commit created/updated/deleted callbacks."
+cutover = "The SSRF guard is stricter than the PHP job: it pins the resolved IPs for the request (no DNS rebinding), blocks CGNAT, multicast, IPv4-mapped/NAT64/6to4/Teredo and site-local IPv6, and requires a literal `https:` scheme. A subscription the PHP app delivered to one of those targets stops receiving deliveries."
+
+# --- P5 track B (end) ---
+
+# --- P5 track B2 (begin) ---
+
+[[bridge]]
+id = "laravel-sluggable"
+paths = ["src/php/slug.rs", "src/models/meetup.rs", "src/models/city.rs", "src/models/lecturer.rs"]
+replaces = "Illuminate\\Support\\Str::slug($title, '-', 'de') with voku/portable-ascii's German map, and spatie/laravel-sluggable's HasSlug on create (source cut to 250 bytes, -1, -2, ... suffix, never regenerated on update)"
+gap = "laravel::str has no slug helper and models have no sluggable behaviour"
+docs_checked = ["docs/strings.md", "docs/models.md#hooks"]
+delete_when = "Stored slugs no longer need to match what the PHP app generated for the same name."
+
+[[bridge]]
+id = "medialibrary-writes"
+paths = [
+    "src/media.rs",
+    "src/http/handlers/meetup_logos.rs",
+    "src/http/handlers/lecturer_avatars.rs",
+    "src/http/handlers/course_logos.rs",
+    "src/http/requests/upload.rs",
+]
+replaces = "spatie/laravel-medialibrary's addMedia()->toMediaCollection() on singleFile collections, its preview (sync) and thumb (queued PerformConversionsJob) conversions, clearMediaCollection, and the UploadMediaRequest image rules"
+gap = "The framework stores uploads (UploadedFile::store) but has no media table, collections or conversions"
+docs_checked = ["docs/filesystem.md", "docs/requests.md#files", "docs/queues.md"]
+delete_when = "Never while the media table keeps spatie's layout; the API clients read its URLs."
+
+# --- P5 track B2 (end) ---

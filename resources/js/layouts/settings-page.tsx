@@ -1,0 +1,72 @@
+import { Navlist } from '@fluxui-dev/react';
+import { BoltIcon, KeyIcon, LinkIcon, SwatchIcon, UserIcon } from '@fluxui-dev/react/icons';
+import { usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+import { PlateHeader } from '@/components/plate';
+import { PublicPage } from '@/layouts/public-page';
+import type { SettingsNav } from '@/types/pages/settings';
+import type { SeoProps } from '@/types/pages/shared';
+
+type Props = {
+    seo: SeoProps;
+    nav: SettingsNav;
+    heading: string;
+    subheading: string;
+    children: ReactNode;
+};
+
+/**
+ * The path without its country: the items link under the chosen language's country, which need not be the country
+ * of the page's URL.
+ */
+const pageOf = (url: string) => new URL(url, 'http://x').pathname.split('/').slice(2).join('/');
+
+/**
+ * The old `components/settings/layout.blade.php`: "Einstellungen", the settings navigation beside the page, and
+ * the page's own heading. The password page has no item, as in the old navigation, where it was commented out.
+ */
+export function SettingsPage({ seo, nav, heading, subheading, children }: Props) {
+    const current = pageOf(usePage().url);
+    const items = [
+        { href: nav.profile, icon: UserIcon, label: 'Profil' },
+        { href: nav.appearance, icon: SwatchIcon, label: 'Darstellung' },
+        { href: nav.apiTokens, icon: KeyIcon, label: 'API Tokens' },
+        { href: nav.webhooks, icon: BoltIcon, label: 'Webhooks' },
+        { href: nav.linkIdentity, icon: LinkIcon, label: 'Konten verbinden' },
+    ];
+
+    return (
+        <PublicPage seo={seo}>
+            <PlateHeader
+                domain="settings"
+                title="Einstellungen"
+                description="Verwalten Sie Ihr Profil und Ihre Kontoeinstellungen"
+            />
+            <div className="flex flex-col gap-8 md:flex-row">
+                <Navlist aria-label="Einstellungen" className="w-full shrink-0 md:w-56">
+                    {items.map((item) => (
+                        <Navlist.Item
+                            key={item.label}
+                            href={item.href}
+                            icon={item.icon}
+                            current={pageOf(item.href) === current}
+                            className="data-current:bg-surface-raised data-current:text-ink hover:data-current:text-ink dark:data-current:bg-surface-raised"
+                        >
+                            {item.label}
+                        </Navlist.Item>
+                    ))}
+                </Navlist>
+                <section className="flex min-w-0 max-w-lg flex-1 flex-col gap-6" aria-labelledby="settings-heading">
+                    <header className="flex flex-col gap-1">
+                        <h2 id="settings-heading" className="font-display text-xl font-semibold text-ink">
+                            {heading}
+                        </h2>
+                        <p className="text-sm text-ink-muted">{subheading}</p>
+                    </header>
+                    {children}
+                </section>
+            </div>
+        </PublicPage>
+    );
+}

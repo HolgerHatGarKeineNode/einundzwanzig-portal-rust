@@ -1,0 +1,25 @@
+pub mod city;
+pub mod course;
+pub mod course_event;
+pub mod lecturer;
+pub mod meetup;
+pub mod meetup_event;
+pub mod upload;
+
+use laravel::prelude::*;
+use serde_json::{Map, Value};
+
+use crate::php::validate;
+
+/// The request body as Laravel's input middleware hands it to a form request: strings trimmed,
+/// blank ones `null`. A body that isn't a JSON object holds no fields.
+pub fn input(request: &Request) -> Map<String, Value> {
+    let mut input = request.parse::<Map<String, Value>>().unwrap_or_default();
+    input.values_mut().for_each(validate::clean);
+    input
+}
+
+/// A form request's failed `authorize()`.
+pub fn unauthorized() -> laravel::Error {
+    laravel::abort_with(403, "This action is unauthorized.")
+}

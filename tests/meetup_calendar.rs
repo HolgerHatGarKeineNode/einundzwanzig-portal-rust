@@ -253,5 +253,17 @@ async fn invalid_meetup_filters_send_the_client_back(app: Application) -> larave
 
     app.get("/stream-calendar?meetup=999999").await.assert_not_found();
 
+    // The errors are flashed as Laravel flashes them, for the page the client returns to.
+    app.get("/stream-calendar?meetup=").await.assert_invalid(&["meetup"]);
+    app.get("/stream-calendar?meetup=abc")
+        .await
+        .assert_invalid(&["meetup"])
+        .assert_valid(&["my"]);
+    app.get("/stream-calendar?my=1").await.assert_invalid(&["my"]);
+    app.get("/stream-calendar?my[]=1&my[]=x")
+        .await
+        .assert_invalid(&["my.1"])
+        .assert_valid(&["my.0"]);
+
     Ok(())
 }

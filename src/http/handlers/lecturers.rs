@@ -1,10 +1,13 @@
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::http::resources::{MediaResource, first_media_url};
-use crate::models::{Course, CourseEvent, Lecturer};
+use crate::changes::Action;
+use crate::http::requests::lecturer::{self as requests, LecturerFields, Rules, set_lecturer_fields};
+use crate::http::requests::{input, unauthorized};
+use crate::http::resources::{LecturerResource, MediaResource, first_media_url};
+use crate::models::{Course, CourseEvent, Lecturer, LecturerPolicy, User};
 use crate::php;
 
 #[laravel::query]
@@ -128,7 +131,7 @@ pub async fn show(Params(id): Params<String>) -> laravel::Result<Json<LecturerPr
 
 /// Implicit route binding as the PHP app answers it: Postgres rejects a key that isn't a number
 /// (500), and a missing row carries Laravel's `ModelNotFoundException` message.
-async fn find(id: &str) -> laravel::Result<Lecturer> {
+pub(crate) async fn find(id: &str) -> laravel::Result<Lecturer> {
     let Ok(key) = id.parse::<i64>() else {
         return Err(laravel::abort(500));
     };
@@ -163,4 +166,73 @@ struct CourseSummary {
     name: String,
     image: String,
     next_event: Option<String>,
+}
+
+/// `LecturerController::store`.
+pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Response> {
+    let input = input(&request);
+    if !LecturerPolicy::create(&user) {
+        return Err(unauthorized());
+    }
+    let fields = requests::validate(&input, Rules::ApiStore, None).await?;
+    let lecturer = create(&fields, &user).await?;
+
+    Ok(Json(json!({ "data": fresh_resource(lecturer.id).await? }))
+        .into_response()
+        .with_status(201))
+}
+
+/// `LecturerController::update`.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<String>,
+    request: Request,
+) -> laravel::Result<Json<Value>> {
+    let mut lecturer = find(&id).await?;
+    let input = input(&request);
+    if !LecturerPolicy::update(&user, &lecturer).await? {
+        return Err(unauthorized());
+    }
+    let fields = requests::validate(&input, Rules::ApiUpdate, None).await?;
+    save(&mut lecturer, &fields, &user).await?;
+
+    Ok(Json(json!({ "data": fresh_resource(lecturer.id).await? })))
+}
+
+/// `Lecturer::create($validated)` as the user, recorded.
+pub(crate) async fn create(fields: &LecturerFields, user: &User) -> laravel::Result<Lecturer> {
+    // `team_id` is fillable, but the table has no such column: the insert fails.
+    if fields.team_id {
+        return Err(laravel::abort(500));
+    }
+    let lecturer = set_lecturer_fields!(Lecturer::create().created_by(Some(user.id)), fields).await?;
+    crate::changes::lecturer(&lecturer, Action::Created, Some(user.id)).await?;
+
+    Ok(lecturer)
+}
+
+/// `$lecturer->update($validated)`, recorded when anything changed.
+pub(crate) async fn save(lecturer: &mut Lecturer, fields: &LecturerFields, user: &User) -> laravel::Result<()> {
+    if fields.team_id {
+        return Err(laravel::abort(500));
+    }
+    let before = lecturer.updated_at;
+    set_lecturer_fields!(lecturer.update(), fields).await?;
+    if lecturer.updated_at != before {
+        crate::changes::lecturer(lecturer, Action::Updated, Some(user.id)).await?;
+    }
+
+    Ok(())
+}
+
+/// `LecturerResource::make($lecturer->fresh())`.
+pub(crate) async fn fresh_resource(id: i64) -> laravel::Result<LecturerResource> {
+    let lecturer = Lecturer::query()
+        .with(Lecturer::media)
+        .filter(Lecturer::id.eq(id))
+        .first()
+        .await?
+        .ok_or_else(|| crate::http::model_not_found("Lecturer", id))?;
+
+    LecturerResource::new(&lecturer).await
 }

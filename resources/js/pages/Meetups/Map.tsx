@@ -1,5 +1,5 @@
 import { PlateHeader } from '@/components/plate';
-import { LeafletMap } from '@/components/portal/leaflet-map';
+import { LeafletMap, MapZoomHint } from '@/components/portal/leaflet-map';
 import { MeetupPopup } from '@/components/portal/meetup-popup';
 import { RegionChooser } from '@/components/portal/region-chooser';
 import { PublicPage } from '@/layouts/public-page';
@@ -11,12 +11,22 @@ const titles = { country: 'Karte', world: 'Welt-Karte', region: 'Karte' } as con
 export default function MeetupsMap({ seo, scope, center, zoom, regionChooser, meetups }: MeetupsMapProps) {
     return (
         <PublicPage seo={seo} width="wide">
-            <PlateHeader domain="map" title={titles[scope]} description="Zoom = STRG+Scroll" />
+            <PlateHeader
+                domain="map"
+                title={titles[scope]}
+                description={
+                    <>
+                        <span className="font-semibold text-ink tabular-nums">{meetups.length}</span>{' '}
+                        {meetups.length === 1 ? 'Meetup auf der Karte' : 'Meetups auf der Karte'} · <MapZoomHint />
+                    </>
+                }
+            />
             <RegionChooser chooser={regionChooser} className="md:w-64" />
             <LeafletMap
                 label="Karte der Meetups"
                 center={center}
                 zoom={zoom}
+                fit
                 className="h-[70vh] min-h-80 lg:h-[80vh]"
                 markers={meetups.map((meetup) => ({
                     id: meetup.id,

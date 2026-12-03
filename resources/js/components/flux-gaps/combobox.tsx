@@ -89,7 +89,7 @@ function ComboboxRoot({
                                                 <CheckIcon variant="micro" />
                                             </BaseCombobox.ItemIndicator>
                                         </span>
-                                        {item.label}
+                                        {item.content}
                                     </BaseCombobox.Item>
                                 )}
                             </BaseCombobox.List>

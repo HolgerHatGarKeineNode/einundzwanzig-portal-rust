@@ -25,6 +25,8 @@ const fn page(title: &'static str, description: &'static str) -> SeoPage {
     }
 }
 
+/// `SeoDataAttribute::$seoDefinitions['default']`, for pages without a key of their own.
+pub const DEFAULT: SeoPage = page("Willkommen", "Toximalistisches Infotainment für bullische Bitcoiner.");
 pub const WELCOME: SeoPage = page(
     "Willkommen bei Bitcoin Meetups",
     "Entdecke die Bitcoin Community in deiner Nähe. Finde lokale Meetups und vernetze dich mit Gleichgesinnten.",
@@ -58,6 +60,44 @@ pub const MEETUPS_LANDINGPAGE: SeoPage = page(
     "Bitcoin Meetups - Community Events",
     "Entdecke Bitcoin Community Events und vernetze dich mit Gleichgesinnten.",
 );
+pub const MEETUPS_CREATE_EDIT_EVENTS: SeoPage = page(
+    "Bitcoin Meetup Events verwalten",
+    "Erstelle und bearbeite Bitcoin Meetup Events für deine Community.",
+);
+/// `meetups_create` has no entry of its own; the PHP app falls back to `default`.
+pub const MEETUPS_CREATE: SeoPage = page("Willkommen", "Toximalistisches Infotainment für bullische Bitcoiner.");
+pub const MEETUPS_EDIT: SeoPage = page(
+    "Meetup bearbeiten - Bitcoin Events",
+    "Aktualisiere die Details und Informationen deines Bitcoin Meetups.",
+);
+pub const CITIES_CREATE: SeoPage = page(
+    "Neue Stadt hinzufügen - Bitcoin Meetups",
+    "Füge eine neue Stadt hinzu, um Bitcoin Meetups in deiner Region zu organisieren.",
+);
+pub const CITIES_EDIT: SeoPage = page(
+    "Stadt bearbeiten - Bitcoin Meetups",
+    "Aktualisiere die Informationen für Bitcoin Meetup Standorte in deiner Stadt.",
+);
+pub const LECTURERS_CREATE: SeoPage = page(
+    "Dozent werden - Bitcoin Education",
+    "Werde Bitcoin-Dozent und teile dein Expertenwissen mit der Community.",
+);
+pub const LECTURERS_EDIT: SeoPage = page(
+    "Dozentenprofil bearbeiten",
+    "Aktualisiere dein Profil als Bitcoin-Dozent und deine Kursangebote.",
+);
+pub const COURSES_CREATE: SeoPage = page(
+    "Neuen Kurs erstellen - Bitcoin Education",
+    "Erstelle einen neuen Bitcoin-Bildungskurs und teile dein Wissen mit der Community.",
+);
+pub const COURSES_EDIT: SeoPage = page(
+    "Kurs bearbeiten - Bitcoin Education",
+    "Aktualisiere die Inhalte und Informationen deines Bitcoin-Bildungskurses.",
+);
+pub const COURSES_EDIT_EVENTS: SeoPage = page(
+    "Kursevents bearbeiten - Bitcoin Education",
+    "Verwalte die Termine und Details deiner Bitcoin-Bildungsveranstaltungen.",
+);
 pub const MEETUPS_MAP: SeoPage = page(
     "Bitcoin Meetups Karte",
     "Finde Bitcoin Meetups in deiner Nähe mit unserer interaktiven Karte.",
@@ -66,9 +106,49 @@ pub const SERVICES_INDEX: SeoPage = page(
     "Self-Hosted Services - Übersicht",
     "Entdecke Bitcoin Self-Hosted Services und dezentrale Angebote der Community.",
 );
+pub const SERVICES_CREATE: SeoPage = page(
+    "Neuen Service erstellen",
+    "Füge einen neuen Self-Hosted Service zur Bitcoin Community hinzu.",
+);
+pub const SERVICES_EDIT: SeoPage = page(
+    "Service bearbeiten",
+    "Aktualisiere die Details deines Self-Hosted Service.",
+);
 pub const KI_ASSISTENT: SeoPage = page(
     "EINUNDZWANZIG mit Claude verbinden",
     "Verwalte deine Meetups, Termine und Kurse ganz einfach per Chat – mit der KI von claude.ai. Ganz ohne Technikwissen.",
+);
+pub const LOGIN: SeoPage = page(
+    "Login - Bitcoin Meetups",
+    "Logge dich ein, um auf dein Bitcoin Meetup Konto zuzugreifen und an der Community teilzunehmen.",
+);
+pub const DASHBOARD: SeoPage = page(
+    "Dashboard - Bitcoin Meetups",
+    "Verwalte deine Bitcoin Meetups, Events und Einstellungen in deinem persönlichen Dashboard.",
+);
+pub const SETTINGS_PROFILE: SeoPage = page(
+    "Profil bearbeiten - Bitcoin Meetups",
+    "Aktualisiere deine persönlichen Informationen und Profileinstellungen.",
+);
+pub const SETTINGS_PASSWORD: SeoPage = page(
+    "Passwort ändern - Bitcoin Meetups",
+    "Ändere dein Passwort für mehr Sicherheit deines Bitcoin Meetup Kontos.",
+);
+pub const SETTINGS_APPEARANCE: SeoPage = page(
+    "Erscheinungsbild - Einstellungen",
+    "Passe das Erscheinungsbild deines Bitcoin Meetup Profils an.",
+);
+pub const SETTINGS_API_TOKENS: SeoPage = page(
+    "API Tokens - Einstellungen",
+    "Verwalte deine persönlichen Zugriffstokens für den programmatischen API-Zugriff auf dein Bitcoin Meetup Konto.",
+);
+pub const SETTINGS_LINK_IDENTITY: SeoPage = page(
+    "Konten verbinden - Einstellungen",
+    "Verbinde dein Lightning- und Nostr-Konto, ohne deine Meetup-Leaderships zu verlieren.",
+);
+pub const SETTINGS_WEBHOOKS: SeoPage = page(
+    "Webhooks - Einstellungen",
+    "Verwalte deine Webhook-Subscriptions für Änderungen an Meetups und Meetup-Terminen.",
 );
 pub const DOCS_WEBSOCKETS: SeoPage = SeoPage {
     title: "Realtime change feed - EINUNDZWANZIG API",

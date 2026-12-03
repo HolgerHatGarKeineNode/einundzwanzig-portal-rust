@@ -4,6 +4,23 @@
  */
 
 /*
+ * The app frame paints the sidebar's column for the whole document, not only for the sticky viewport-high sidebar,
+ * so a long page never shows the sidebar ending in mid-air when it is scrolled, printed or captured whole.
+ */
+.app-canvas {
+    background-color: var(--color-surface);
+
+    @media (width >= 64rem) {
+        background-image: linear-gradient(
+            to right,
+            var(--color-sidebar) 0 calc(18rem - 1px),
+            var(--color-line) calc(18rem - 1px) 18rem,
+            transparent 18rem
+        );
+    }
+}
+
+/*
  * A Flux table becomes a stack of cards below 768px instead of scrolling sideways (WCAG 1.4.10). The header row
  * stays in the accessibility tree, only visually hidden, so the cells keep their column names.
  */
@@ -46,6 +63,20 @@
 
     .table-stack [data-flux-cell]:empty {
         display: none;
+    }
+
+    /* A bare number in a card needs its column name back; empty alt text keeps screen readers on the real header. */
+    .table-stack [data-flux-cell][data-label] {
+        text-align: start;
+    }
+
+    .table-stack [data-flux-cell][data-label]::before {
+        content: attr(data-label) / '';
+        display: block;
+        font-family: var(--font-sans);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
+        color: var(--color-ink-muted);
     }
 }
 
@@ -131,28 +162,36 @@
 }
 
 /* Leaflet on the colour roles: popups follow the mode, the attribution stays legible over any tile. */
-.leaflet-container {
+/*
+ * Every Leaflet override is one class more specific than leaflet.css: that sheet loads with the map chunk, after this
+ * one, and at equal specificity it won at random (the dark attribution fell back to white 0.8 under zinc-300 text).
+ */
+.leaflet-container.leaflet-container,
+.leaflet-container .leaflet-bar a {
     font-family: var(--font-sans);
+}
+
+.leaflet-container.leaflet-container {
     font-size: var(--text-sm);
 }
 
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
     background-color: var(--color-surface-raised);
     color: var(--color-ink);
     box-shadow: var(--shadow-plate);
 }
 
-.leaflet-popup-content-wrapper {
+.leaflet-container .leaflet-popup-content-wrapper {
     border-radius: var(--radius-lg);
 }
 
-.leaflet-popup-content {
+.leaflet-container .leaflet-popup-content {
     margin: calc(var(--spacing) * 4);
     line-height: var(--leading-body);
 }
 
-.leaflet-container a.leaflet-popup-close-button {
+.leaflet-container.leaflet-container a.leaflet-popup-close-button {
     width: 32px;
     height: 32px;
     font-size: 22px;
@@ -160,22 +199,22 @@
     color: var(--color-ink-muted);
 }
 
-.leaflet-container a.leaflet-popup-close-button:hover {
+.leaflet-container.leaflet-container a.leaflet-popup-close-button:hover {
     color: var(--color-ink);
 }
 
-.leaflet-container .leaflet-control-attribution {
-    background-color: var(--color-surface-raised);
+.leaflet-container.leaflet-container .leaflet-control-attribution {
+    background: var(--color-surface-raised);
     color: var(--color-ink-muted);
     font-size: var(--text-xs);
 }
 
-.leaflet-container .leaflet-control-attribution a {
+.leaflet-container.leaflet-container .leaflet-control-attribution a {
     color: var(--color-ink);
 }
 
-.leaflet-bar a,
-.leaflet-bar a:hover {
+.leaflet-container.leaflet-container .leaflet-bar a,
+.leaflet-container.leaflet-container .leaflet-bar a:hover {
     width: 40px;
     height: 40px;
     line-height: 40px;
@@ -193,10 +232,10 @@
     outline-offset: 2px;
 }
 
-/* The old map's inactive marker: smaller and grey, never faded (issue #123), so an active meetup catches the eye. */
+/* The old map's inactive marker: smaller and grey, never faded (issue #123). 24px is the WCAG 2.5.8 floor. */
 .meetup-marker-muted img {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     filter: grayscale(1);
 }
 
@@ -243,4 +282,48 @@
     --callout-heading: var(--color-warn);
     --callout-text: var(--color-ink);
     --callout-icon: var(--color-warn);
+}
+
+/*
+ * The front door's dusk: the kyoto-dusk stops in their palette order, with the first stop held as a calm night sky
+ * the claim can stand on. White on #0a1633 is 18.3:1 and zinc-300 on it 10.5:1; the hold is at least 14rem tall,
+ * which is taller than the claim block at every width (it is measured by the polish probe), so no text ever
+ * reaches the lighter stops.
+ */
+.hero-dusk {
+    background-color: #0a1633;
+    background-image: linear-gradient(
+        180deg,
+        #0a1633 0,
+        #0a1633 max(42%, 14rem),
+        #1e3d6e calc(max(42%, 14rem) + 12%),
+        #8294a8 calc(max(42%, 14rem) + 26%),
+        #ebae7e calc(max(42%, 14rem) + 40%),
+        #e66c27 100%
+    );
+}
+
+/*
+ * Marker clusters (leaflet.markercluster): a solid 44px accent disc with the count in ink (8.16:1, check-contrast),
+ * ringed in the surface colour so it separates from busy tiles. 44px is the touch target, so dense areas stop failing
+ * WCAG 2.5.8. Only the plugin's core CSS is imported; its green/yellow default theme is not.
+ */
+.leaflet-container .map-cluster {
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    background-color: var(--color-accent);
+    color: var(--color-accent-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    box-shadow:
+        0 0 0 3px var(--color-surface-raised),
+        var(--shadow-plate);
+}
+
+.leaflet-container .map-cluster:focus-visible {
+    outline: 2px solid var(--color-accent-content);
+    outline-offset: 4px;
 }

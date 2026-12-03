@@ -26,7 +26,7 @@
                 "name": "Dozentin Beispiel",
                 "subtitle": "Bildungsarbeit seit 2017",
                 "avatar": null,
-                "portrait": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 380\"><rect width=\"300\" height=\"380\" fill=\"%23d9dde4\"/><circle cx=\"150\" cy=\"140\" r=\"64\" fill=\"%23a1a8b4\"/><rect x=\"60\" y=\"230\" width=\"180\" height=\"150\" rx=\"90\" fill=\"%23a1a8b4\"/></svg>",
+                "portrait": null,
                 "intro_html": "<p>Erklärt Bitcoin seit Jahren in Volkshochschulen und Meetups.</p>",
                 "website": "https://dozentin.example",
                 "twitter_username": "fixture_doz",

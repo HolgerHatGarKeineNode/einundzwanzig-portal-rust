@@ -13,8 +13,13 @@
 #   --schema-mutation-probe  base clone vs a clone with planted schema mutations;
 #                     passes when exactly those are reported
 #   --scenario compat-sanctum  OLD-minted Sanctum tokens against OLD and NEW
+#   --write-inventory write-inventory gate only (OLD write routes + Livewire actions)
+#   --write           write scenarios, OLD vs NEW: response, DB state, broadcasts, webhooks
+#   --write-selftest  write scenarios, OLD vs OLD; passes with differences=0
+#   --write-mutation-probe  meetup-events:store with 7 planted diffs and a negative control
 # Options: --only GLOBS (route-URI globs, e.g. api/meetups,api/cities), --new-binary PATH,
-#          --keep (keep clone databases), --workers N (default 4). Details: README.md.
+#          --keep (keep clone databases), --workers N (default 4),
+#          --scope DOMAIN (write modes: one domain of write-inventory.json). Details: README.md.
 #
 # Exit codes: 0 pass, 1 differences / calibration failed, 2 harness error or gate
 # failure, 3 NEW side not implemented.

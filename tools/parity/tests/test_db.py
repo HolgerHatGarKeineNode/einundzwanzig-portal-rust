@@ -6,7 +6,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from lib.db import BASE_BUSY, CLONE_NAME, Db  # noqa: E402
+import datetime as dt  # noqa: E402
+
+from lib.db import BASE_BUSY, CLONE_NAME, Db, stale_clones  # noqa: E402
 from lib.errors import HarnessError  # noqa: E402
 
 CONFIG = {"DB_HOST": "127.0.0.1", "DB_PORT": "1", "DB_USERNAME": "u", "DB_PASSWORD": "p", "PARITY_BASE_DB": "parity_base"}
@@ -74,6 +76,15 @@ class CloneNames(unittest.TestCase):
         for side in "abn":
             self.assertTrue(CLONE_NAME.fullmatch(f"parity_run_20261202_000000_{side}"))
         self.assertIsNone(CLONE_NAME.fullmatch("parity_run_20261202_000000_c"))
+
+    def test_write_scenario_clones_match_and_their_age_counts(self):
+        for suffix in ("w1a", "w12b", "w123r"):
+            self.assertTrue(CLONE_NAME.fullmatch(f"parity_run_20261202_000000_{suffix}"))
+        for suffix in ("w1c", "w1234a", "wa", "w1"):
+            self.assertIsNone(CLONE_NAME.fullmatch(f"parity_run_20261202_000000_{suffix}"))
+        now = dt.datetime(2026, 12, 4, tzinfo=dt.timezone.utc)
+        self.assertEqual(stale_clones(["parity_run_20261202_000000_w3r", "parity_base"], now),
+                         ["parity_run_20261202_000000_w3r"])
 
 
 if __name__ == "__main__":

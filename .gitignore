@@ -16,3 +16,5 @@
 .env
 /.cargo/config.local.toml
 plans/
+.playwright-mcp/
+.claude/worktrees/

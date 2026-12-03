@@ -41,19 +41,22 @@ type PlateHeaderProps = {
     actions?: ReactNode;
 };
 
-/** The page title band: the domain's plate, with the title on a scrim so its contrast never depends on the plate. */
+/**
+ * The page title band. The title sits on the solid raised surface; the domain's gradient is a colour panel beside
+ * it (on top below 768px) that fades into the surface instead of framing the text. No text ever touches the
+ * gradient, so its contrast is the surface's, checked in both modes by check-contrast.mjs.
+ */
 export function PlateHeader({ domain, title, description, actions }: PlateHeaderProps) {
     return (
-        <header
-            className={cx(
-                'plate plate-across',
-                plateClass[plates[domain].plate],
-                'flex min-h-40 items-end rounded-plate p-3 pt-16 shadow-plate sm:p-4 sm:pt-24',
-            )}
-        >
-            <div className="plate-scrim flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
-                <div className="flex min-w-0 flex-col gap-1">
-                    <Heading level={1} size="xl" className="font-display text-3xl font-bold tracking-tight">
+        <header className={bandFrame}>
+            <ColourPanel domain={domain} />
+            <div className="flex min-w-0 flex-col justify-center gap-5 p-6 sm:p-8 lg:px-10">
+                <div className="flex min-w-0 flex-col gap-2">
+                    <Heading
+                        level={1}
+                        size="xl"
+                        className="font-display text-3xl leading-display font-bold tracking-display wrap-anywhere sm:text-4xl lg:text-5xl"
+                    >
                         {title}
                     </Heading>
                     {description ? (
@@ -66,4 +69,27 @@ export function PlateHeader({ domain, title, description, actions }: PlateHeader
             </div>
         </header>
     );
+}
+
+/** The frame PlateHeader and IdentityBand share: a raised card, colour panel first in the DOM, last on screen. */
+export const bandFrame =
+    'relative isolate grid overflow-hidden rounded-plate border border-line bg-surface-raised md:min-h-36 md:grid-cols-[minmax(0,1fr)_minmax(12rem,40%)]';
+
+/** The gradient half of a title band: a fade-in colour field, decorative. */
+export function ColourPanel({ domain, className }: { domain: Domain; className?: string }) {
+    return (
+        <div
+            aria-hidden
+            className={cx(
+                'plate plate-across plate-feather h-20 sm:h-24 md:order-last md:h-auto',
+                plateClass[plates[domain].plate],
+                className,
+            )}
+        />
+    );
+}
+
+/** A 16px chip of a domain's plate before a heading: the colour key of a block, in place of a coloured rim. */
+export function PlateSwatch({ domain, className }: { domain: Domain; className?: string }) {
+    return <Plate domain={domain} className={cx('size-4 shrink-0 rounded-sm', className)} />;
 }

@@ -11,6 +11,10 @@ const BUNDLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/bootstrap/ssr/app.js"
 /// `public/hot`, the dev server's, so a test can't pick a free port of its own.
 const ADDRESS: &str = "127.0.0.1:13714";
 
+/// How long the bundle may take to answer `/health`. It needs about 10 s of startup on a loaded
+/// machine (14.6 s measured beside a parallel `cargo test`), so this is a ceiling, not an estimate.
+const STARTUP: Duration = Duration::from_secs(60);
+
 /// The SSR bundle, served at [`ADDRESS`] and stopped with the test.
 struct SsrServer(Child);
 
@@ -33,12 +37,15 @@ impl SsrServer {
                 .spawn()
                 .expect("node should start the SSR bundle"),
         );
-        let deadline = Instant::now() + Duration::from_secs(15);
+        let started = Instant::now();
         while !healthy() {
             if let Some(status) = server.0.try_wait().expect("the SSR server's status") {
                 panic!("the SSR server exited with {status} before it served {ADDRESS}");
             }
-            assert!(Instant::now() < deadline, "the SSR server did not come up on {ADDRESS}");
+            assert!(
+                started.elapsed() < STARTUP,
+                "the SSR server did not come up on {ADDRESS} within {STARTUP:?}"
+            );
             std::thread::sleep(Duration::from_millis(100));
         }
         server

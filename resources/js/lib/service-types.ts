@@ -1,5 +1,6 @@
 import type { BadgeColor } from '@fluxui-dev/react';
 
+import { type PlateName, plateClass } from '@/design/plates';
 import type { ServiceType } from '@/types/pages/services';
 
 /** `App\Enums\SelfHostedServiceType`: the value order, `label()` and `color()` of the old enum. */
@@ -17,21 +18,28 @@ export const serviceTypes: { value: ServiceType; label: string; color: BadgeColo
 ];
 
 /**
- * The hue as a 10px swatch beside the label. The old soft badges put coloured text on a tint of the same hue and
- * needed per-hue overrides to reach 4.5:1; here the label stays ink and the colour only marks, so no hue can fail.
+ * Each type's swatch is a plate from the portal's palette, not a Tailwind hue: the old enum's colour picked the
+ * nearest plate (amber → persimmon-haze, green → aurora-field, cyan → low-tide, …). The label stays ink and the chip
+ * only marks, so no colour carries information alone and none has to pass a text contrast. sage-horizon stays free
+ * for the board (DESIGN.md).
  */
-export const serviceTypeSwatch: Partial<Record<BadgeColor, string>> = {
-    amber: 'bg-amber-500',
-    green: 'bg-green-600',
-    cyan: 'bg-cyan-500',
-    violet: 'bg-violet-500',
-    blue: 'bg-blue-500',
-    rose: 'bg-rose-500',
-    pink: 'bg-pink-500',
-    fuchsia: 'bg-fuchsia-500',
-    orange: 'bg-orange-500',
-    zinc: 'bg-zinc-500',
+export const serviceTypePlate: Record<ServiceType, PlateName> = {
+    alby: 'persimmon-haze',
+    btcpay_server: 'aurora-field',
+    electrum_fulcrum_server: 'low-tide',
+    lnbits_server: 'indigo-hour',
+    mempool: 'fuji-morning',
+    nostr_blossom_server: 'shrine-gate',
+    nostr_client: 'red-horizon',
+    nostr_relay_server: 'plum-ember',
+    pkarr_dns_server: 'autumn-ridge',
+    other: 'snow-country',
 };
+
+/** A 12px plate chip for a service type, beside its label. */
+export function serviceTypeSwatch(value: ServiceType) {
+    return `plate ${plateClass[serviceTypePlate[value]]} size-3 shrink-0 rounded-[3px]`;
+}
 
 export function serviceType(value: ServiceType) {
     return serviceTypes.find((type) => type.value === value) ?? serviceTypes[serviceTypes.length - 1];

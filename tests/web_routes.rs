@@ -56,6 +56,54 @@ async fn venues_keeps_a_crafted_country_inside_its_own_segment(app: Application)
     }
 }
 
+/// Laravel's `encodeParameter` escapes `%`, `?` and `#` before `rawurlencode`, so an encoded
+/// country comes back exactly as the client sent it (Locations measured on the PHP app).
+#[laravel::test]
+async fn venues_encodes_a_country_like_laravels_route_url_generator(app: Application) {
+    for (path, target) in [
+        ("/%252Fevil.com/venues", "/%252Fevil.com/courses"),
+        ("/%255Cevil.com/venues", "/%255Cevil.com/courses"),
+        ("/de%3F/venues", "/de%3F/courses"),
+        ("/de%23x/venues", "/de%23x/courses"),
+        ("/50%2525/venues", "/50%2525/courses"),
+    ] {
+        app.get(path).await.assert_status(301).assert_header("location", target);
+    }
+}
+
+#[test]
+fn route_parameters_are_encoded_like_laravel() {
+    for (value, encoded) in [
+        ("%2Fevil.com", "%252Fevil.com"),
+        ("de?", "de%3F"),
+        ("de#x", "de%23x"),
+        ("\t", "%09"),
+        ("\u{fc}", "%C3%BC"),
+        ("a b", "a%20b"),
+        ("%", "%25"),
+        ("50%25", "50%2525"),
+        ("a/b@c:d", "a/b@c:d"),
+    ] {
+        assert_eq!(app::php::route_parameter(value), encoded, "{value:?}");
+    }
+}
+
+/// The PHP app answers these with a `302`; an unencoded tab or `ü` made no valid header here.
+#[laravel::test]
+async fn old_portal_urls_keep_an_unusual_country_in_one_encoded_segment(app: Application) {
+    for (path, target) in [
+        ("/%09/meetup/overview", "%09/meetups"),
+        ("/%C3%BC/meetup/world", "%C3%BC/map"),
+        ("/de%3F/meetup/meetup-events", "de%3F/meetups"),
+        ("/%5Cevil.com/meetup/overview", "%5Cevil.com/meetups"),
+    ] {
+        app.get(path)
+            .await
+            .assert_status(302)
+            .assert_header("location", &app_url(target));
+    }
+}
+
 /// Symfony splits the decoded path at the `/` of a `%2F`, and no PHP route matches the result.
 #[laravel::test]
 async fn a_country_segment_with_a_slash_is_not_found(app: Application) {

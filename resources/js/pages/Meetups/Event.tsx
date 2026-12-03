@@ -13,16 +13,16 @@ import {
 } from '@fluxui-dev/react/icons';
 import { Link, useForm } from '@inertiajs/react';
 
+import { bandFrame, ColourPanel } from '@/components/plate';
+import { CalendarLeaf } from '@/components/portal/calendar-leaf';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { DateChip } from '@/components/portal/date-chip';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { LeafletMap } from '@/components/portal/leaflet-map';
 import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address';
 import { OsmPlace } from '@/components/portal/osm-place';
-import { Panel } from '@/components/portal/section';
-import { plateClass, plates } from '@/design/plates';
+import { detailAside, detailGrid, Panel } from '@/components/portal/section';
 import { PublicPage } from '@/layouts/public-page';
-import { cx } from '@/lib/cx';
 import { asDate, asDateTime, asTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import type { Attendee, MeetupsEventProps } from '@/types/pages/meetups';
@@ -68,36 +68,40 @@ export default function MeetupsEvent({
                 </ol>
             </nav>
 
-            <div className="grid gap-8 lg:grid-cols-12">
-                <article className="flex min-w-0 flex-col gap-6 lg:col-span-8">
-                    <header
-                        className={cx(
-                            'plate plate-across rounded-plate p-3 pt-12 shadow-plate sm:p-4 sm:pt-20',
-                            plateClass[plates.meetupEvents.plate],
-                        )}
-                    >
-                        <div className="plate-scrim flex flex-col gap-2 p-4 sm:p-6">
-                            <Heading level={1} size="xl" className="font-mono text-3xl font-bold tabular-nums">
-                                {asDateTime(event.start)}
-                            </Heading>
-                            {event.recurrence_group !== null ? (
-                                <p data-testid="series-note" className="flex items-start gap-2 text-sm text-ink-muted">
-                                    <ArrowPathIcon variant="micro" className="mt-0.5 size-4 shrink-0" aria-hidden />
-                                    <span>Dieser Termin gehört zu einer wiederkehrenden Serie.</span>
-                                </p>
-                            ) : null}
+            <div className={detailGrid}>
+                <article className="flex min-w-0 flex-col gap-6">
+                    <header className={bandFrame}>
+                        <ColourPanel domain="meetupEvents" />
+                        <div className="flex min-w-0 items-center gap-6 p-6 sm:p-8">
+                            <CalendarLeaf moment={event.start} domain="meetupEvents" className="w-20" />
+                            <div className="flex min-w-0 flex-col gap-2">
+                                <Heading
+                                    level={1}
+                                    size="xl"
+                                    className="font-mono text-2xl font-bold tracking-display tabular-nums sm:text-3xl"
+                                >
+                                    {asDateTime(event.start)}
+                                </Heading>
+                                {event.recurrence_group !== null ? (
+                                    <p
+                                        data-testid="series-note"
+                                        className="flex items-start gap-2 text-sm text-ink-muted"
+                                    >
+                                        <ArrowPathIcon variant="micro" className="mt-1 size-4 shrink-0" aria-hidden />
+                                        <span>Dieser Termin gehört zu einer wiederkehrenden Serie.</span>
+                                    </p>
+                                ) : null}
+                            </div>
                         </div>
                     </header>
 
-                    <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-4 sm:p-6">
-                        <div className="grid gap-6 sm:grid-cols-2">
+                    <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8">
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                             <div className="flex items-start gap-3">
                                 <ClockIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
                                 <div>
-                                    <p className="font-mono text-lg font-semibold tabular-nums">{`${asTime(event.start)} Uhr`}</p>
-                                    <p className="font-mono text-sm text-ink-muted tabular-nums">
-                                        {asDate(event.start)}
-                                    </p>
+                                    <p className="text-lg font-semibold tabular-nums">{`${asTime(event.start)} Uhr`}</p>
+                                    <p className="text-sm text-ink-muted tabular-nums">{asDate(event.start)}</p>
                                 </div>
                             </div>
                             {event.osm_name || event.location ? (
@@ -128,7 +132,6 @@ export default function MeetupsEvent({
                                     href={event.link}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    variant="primary"
                                     icon={ArrowTopRightOnSquareIcon}
                                 >
                                     Mehr Informationen
@@ -139,10 +142,6 @@ export default function MeetupsEvent({
                         <div className="grid grid-cols-1">
                             <NostrCalendarAddress address={event.nostrAddress} />
                         </div>
-
-                        {rsvpEnabled ? (
-                            <Rsvp rsvpUrl={rsvpUrl} name={name} willShowUp={willShowUp} perhapsShowUp={perhapsShowUp} />
-                        ) : null}
 
                         {canSeeAttendees && !attendeesPublic ? (
                             <Callout variant="secondary" icon={EyeSlashIcon} inline>
@@ -162,8 +161,12 @@ export default function MeetupsEvent({
                     </div>
                 </article>
 
-                <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4">
-                    <Panel title={meetup.name} className="plate-live">
+                <aside className={detailAside}>
+                    {rsvpEnabled ? (
+                        <Rsvp rsvpUrl={rsvpUrl} name={name} willShowUp={willShowUp} perhapsShowUp={perhapsShowUp} />
+                    ) : null}
+
+                    <Panel title={meetup.name}>
                         <div className="flex items-center gap-4">
                             <EntityAvatar src={meetup.logo} domain="meetups" className="size-20" />
                             <div className="flex min-w-0 flex-col gap-2">
@@ -230,7 +233,10 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
     };
 
     return (
-        <section className="flex flex-col gap-4 border-t border-line pt-6" aria-labelledby="rsvp-heading">
+        <section
+            className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6"
+            aria-labelledby="rsvp-heading"
+        >
             <Heading level={2} size="lg" id="rsvp-heading" className="text-lg font-semibold">
                 Teilnahme
             </Heading>
@@ -262,16 +268,17 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
             </Field>
             <div className="flex flex-wrap gap-2">
                 <Button
-                    variant={willShowUp ? 'primary' : 'outline'}
+                    variant="primary"
                     icon={CheckIcon}
                     aria-pressed={willShowUp}
                     loading={form.processing}
                     onClick={() => answer('yes')}
+                    className="flex-1"
                 >
                     Ich komme
                 </Button>
                 <Button
-                    variant={perhapsShowUp ? 'primary' : 'outline'}
+                    variant={perhapsShowUp ? 'filled' : 'outline'}
                     icon={QuestionMarkCircleIcon}
                     aria-pressed={perhapsShowUp}
                     loading={form.processing}
@@ -299,9 +306,9 @@ function AttendeeList({ title, people, outline = false }: { title: string; peopl
             </Heading>
             <ul className="flex flex-wrap gap-2">
                 {people.map((person) => (
-                    <li key={person.id}>
+                    <li key={person.id} className="max-w-full min-w-0">
                         {person.user ? (
-                            <span className="flex items-center gap-2 rounded-full bg-surface-sunken py-1 ps-1 pe-3">
+                            <span className="flex max-w-full items-center gap-2 rounded-full bg-surface-sunken py-1 ps-1 pe-3">
                                 <Avatar
                                     size="xs"
                                     circle
@@ -309,15 +316,15 @@ function AttendeeList({ title, people, outline = false }: { title: string; peopl
                                     src={person.user.profile_photo_url ?? undefined}
                                     alt=""
                                 />
-                                <span className="text-sm">{person.name}</span>
+                                <span className="truncate text-sm">{person.name}</span>
                             </span>
                         ) : (
                             <Badge
                                 variant={outline ? 'default' : 'solid'}
                                 color="zinc"
-                                className={outline ? 'bg-transparent ring-1 ring-line-strong' : undefined}
+                                className={outline ? 'max-w-full bg-transparent ring-1 ring-line-strong' : 'max-w-full'}
                             >
-                                {person.name}
+                                <span className="truncate">{person.name}</span>
                             </Badge>
                         )}
                     </li>

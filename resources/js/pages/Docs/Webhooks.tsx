@@ -64,7 +64,7 @@ export default function DocsWebhooks({
             lead="Register a URL and get a signed HTTP POST for every create, update and delete of a meetup or a meetup date — no poller, no resident socket process, no cursor state to keep on your side."
         >
             <section className="flex flex-col gap-4">
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <Box level={2} tone="accent" icon={ArrowUpRightIcon} title="The webhook — we call you">
                         <P muted>
                             One POST per changed record, with the full object in the body and an HMAC signature in the
@@ -109,7 +109,7 @@ export default function DocsWebhooks({
                 }
             >
                 <Code label="Registering with curl">{webhookRegistration(subscriptionsUrl, resources)}</Code>
-                <div className="grid gap-4 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <Box tone="warn" icon={KeyIcon} title="The secret, once">
                         <P className="text-sm">
                             Generated server-side, returned in the <C>201</C> below, and never again afterwards — unless
@@ -175,7 +175,7 @@ export default function DocsWebhooks({
                         <Mono key="n" strong>
                             {header.name}
                         </Mono>,
-                        <span key="v" className="font-mono text-xs wrap-anywhere">
+                        <span key="v" className="font-mono text-sm wrap-anywhere">
                             {header.value}
                         </span>,
                         <span key="w" className="text-ink-muted">
@@ -308,7 +308,7 @@ export default function DocsWebhooks({
                     </>
                 }
             >
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <Box title="Deduplicate on two keys">
                         <P muted>
                             <C>X-Portal-Delivery</C> is stable across every retry of the same delivery — the natural
@@ -419,7 +419,7 @@ export default function DocsWebhooks({
                     </>
                 }
             >
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {gaps(resources, requiresApproval).map((gap) => (
                         <Box key={gap.title} icon={MinusCircleIcon} title={<Fmt>{gap.title}</Fmt>}>
                             <P muted>

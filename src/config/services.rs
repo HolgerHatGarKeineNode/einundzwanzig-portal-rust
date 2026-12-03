@@ -50,21 +50,65 @@ pub struct NostrConfig {
     /// The relays the calendar is published to and that an address names as hints.
     #[env("NOSTR_RELAYS", separator = ",")]
     pub relays: Option<Vec<String>>,
+    /// The calendar's signing key, `nsec1…` or hex. Never printed; `nostr:whoami` shows its npub.
+    #[env("NOSTR_PUBLISHER_NSEC")]
+    pub publisher_key: Option<String>,
+    /// The relays the link-identity wizard reads a kind-0 profile from.
+    #[env("NOSTR_PROFILE_RELAYS", separator = ",")]
+    pub profile_relays: Option<Vec<String>>,
+    /// The relays `FetchNostrProfileJob` reads kind-0 profiles from.
+    #[env("NOSTR_PROFILE_SYNC_RELAYS", separator = ",")]
+    pub profile_sync_relays: Option<Vec<String>>,
+    /// The key of the kind-1 announcements, a separate identity that `noscl` kept in its own
+    /// config file in the PHP app.
+    #[env("NOSTR_NOTE_NSEC")]
+    pub note_key: Option<String>,
+    /// The relays of the kind-1 announcements, which `noscl` kept in the same file.
+    #[env("NOSTR_NOTE_RELAYS", separator = ",")]
+    pub note_relays: Option<Vec<String>>,
 }
 
 impl NostrConfig {
     /// The PHP config's `array_filter(array_map('trim', explode(',', ..)))` over its default.
     pub fn relays(&self) -> Vec<String> {
-        const DEFAULT: [&str; 2] = ["wss://nos.lol", "wss://relay.damus.io"];
-
-        self.relays
-            .clone()
-            .unwrap_or_else(|| DEFAULT.map(str::to_owned).to_vec())
-            .iter()
-            .map(|relay| crate::php::trim(relay).to_owned())
-            .filter(|relay| !relay.is_empty())
-            .collect()
+        relay_list(&self.relays, &["wss://nos.lol", "wss://relay.damus.io"])
     }
+
+    /// The three relays `fetchNostrProfileMetadata` asked.
+    pub fn profile_relays(&self) -> Vec<String> {
+        relay_list(
+            &self.profile_relays,
+            &["wss://nos.lol", "wss://relay.damus.io", "wss://relay.primal.net"],
+        )
+    }
+
+    /// The one relay `FetchNostrProfileJob` asked.
+    pub fn profile_sync_relays(&self) -> Vec<String> {
+        relay_list(&self.profile_sync_relays, &["wss://nos.lol"])
+    }
+
+    /// The relays production's `noscl` published the latest announcement to.
+    pub fn note_relays(&self) -> Vec<String> {
+        relay_list(
+            &self.note_relays,
+            &[
+                "wss://relay.primal.net",
+                "wss://nos.lol",
+                "wss://nostr.einundzwanzig.space",
+                "wss://nostr.mom",
+            ],
+        )
+    }
+}
+
+fn relay_list(configured: &Option<Vec<String>>, default: &[&str]) -> Vec<String> {
+    configured
+        .clone()
+        .unwrap_or_else(|| default.iter().map(|relay| (*relay).to_owned()).collect())
+        .iter()
+        .map(|relay| crate::php::trim(relay).to_owned())
+        .filter(|relay| !relay.is_empty())
+        .collect()
 }
 
 #[derive(Clone, Section)]

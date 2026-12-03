@@ -1,0 +1,340 @@
+import { Button, Callout, Checkbox, Field, Heading, Input, Select, Text } from '@fluxui-dev/react';
+import { ArrowUpIcon, LockClosedIcon, MapIcon } from '@fluxui-dev/react/icons';
+import { useForm } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+import { Combobox } from '@/components/flux-gaps/combobox';
+import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { OsmPlacePicker, type OsmPickerPlace } from '@/components/portal/osm-place-picker';
+import { PublicPage } from '@/layouts/public-page';
+import { choice } from '@/lib/format';
+import type { CityFormProps, CityFormValues } from '@/types/pages/city-form';
+
+const ISSUES = 'https://github.com/HolgerHatGarKeineNode/einundzwanzig-app/issues';
+
+/**
+ * `cities.create` and `cities.edit`: a city with its OpenStreetMap place, coordinates and population. On the edit
+ * page the identity fields stay readable but read-only for anyone but the creator, a city steward or an admin.
+ */
+export default function CityForm({
+    seo,
+    city,
+    form: initial,
+    countries,
+    regions,
+    canEditIdentity,
+    duplicateCandidates,
+    urls,
+}: CityFormProps) {
+    const form = useForm<CityFormValues>(initial);
+    const { data, setData, errors, processing } = form;
+    const locked = !canEditIdentity;
+    const lock = locked ? LockClosedIcon : undefined;
+    const lockedBy = locked ? 'identity-lock' : undefined;
+    const countryRegions = regions.filter((region) => String(region.countryId) === data.country_id);
+    const countryCode = countries.find((country) => String(country.id) === data.country_id)?.code ?? null;
+
+    // `updatedOsmPlace()`: a picked place fills the coordinates, and the population where it may be changed, while
+    // they are still empty.
+    const pickPlace = (place: OsmPickerPlace) =>
+        form.setData((values) => {
+            if (place.osm_id == null) return { ...values, osmPlace: place };
+            return {
+                ...values,
+                osmPlace: place,
+                latitude: values.latitude ?? (place.osm_lat != null ? Number(place.osm_lat) : null),
+                longitude: values.longitude ?? (place.osm_lon != null ? Number(place.osm_lon) : null),
+                population: locked ? values.population : (values.population ?? place.population ?? null),
+            };
+        });
+    const number = (value: string) => (value === '' ? null : Number(value));
+
+    return (
+        <PublicPage seo={seo}>
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+                <Heading level={1} size="xl">
+                    {city ? `Stadt bearbeiten: ${city.name}` : 'Stadt anlegen'}
+                </Heading>
+
+                <form
+                    className="flex flex-col gap-8"
+                    onSubmit={(submit) => {
+                        submit.preventDefault();
+                        if (city) form.put(urls.submit, { preserveScroll: true });
+                        else form.post(urls.submit, { preserveScroll: true });
+                    }}
+                >
+                    <Fieldset disabled={processing} className="flex flex-col gap-6">
+                        <Legend>Grundlegende Informationen</Legend>
+                        {city && locked ? (
+                            <Callout
+                                id="identity-lock"
+                                className="max-w-prose"
+                                icon={LockClosedIcon}
+                                variant="secondary"
+                                heading="Du kannst dieser Stadt Kartendaten und Koordinaten hinzufügen"
+                            >
+                                <Callout.Text>
+                                    Wähle den OpenStreetMap-Ort oder korrigiere die Koordinaten — beides steht allen
+                                    offen. Name, Land, Region und Einwohnerzahl bleiben bei der Person, die diese Stadt
+                                    eingetragen hat, und bei den Stewards: Meetup-Listen und der BTC-Map-Export bauen
+                                    darauf auf.
+                                </Callout.Text>
+                                <Callout.Text>
+                                    Ein Fehler in einem dieser Felder?{' '}
+                                    <a className="underline" href={ISSUES} target="_blank" rel="noreferrer">
+                                        Issue eröffnen
+                                    </a>
+                                </Callout.Text>
+                            </Callout>
+                        ) : null}
+
+                        <div className="flex flex-col gap-3">
+                            <Input
+                                label="Name"
+                                required
+                                readOnly={locked}
+                                iconTrailing={lock}
+                                aria-describedby={lockedBy}
+                                value={data.name}
+                                onChange={(change) => setData('name', change.target.value)}
+                                error={errors.name}
+                            />
+                            {!city && duplicateCandidates.length > 0 ? (
+                                <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+                                    <Text className="font-semibold">
+                                        {choice(
+                                            duplicateCandidates.length,
+                                            'Es gibt in diesem Land bereits :count Ort dieses Namens.',
+                                            'Es gibt in diesem Land bereits :count Orte dieses Namens.',
+                                        )}
+                                    </Text>
+                                    <ul className="flex flex-col gap-1">
+                                        {duplicateCandidates.map((candidate) => (
+                                            <li key={candidate.id}>
+                                                #{candidate.id}
+                                                {candidate.region ? ` · ${candidate.region}` : ''} ·{' '}
+                                                {candidate.latitude.toFixed(4)} / {candidate.longitude.toFixed(4)}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <Checkbox
+                                        label="Trotzdem als weiteren Ort gleichen Namens anlegen"
+                                        checked={data.confirmDuplicate}
+                                        onCheckedChange={(checked) => setData('confirmDuplicate', checked === true)}
+                                    />
+                                </div>
+                            ) : null}
+                            {city && errors.name && canEditIdentity ? (
+                                <Checkbox
+                                    label="Trotzdem umbenennen — es ist ein anderer Ort gleichen Namens"
+                                    checked={data.confirmDuplicate}
+                                    onCheckedChange={(checked) => setData('confirmDuplicate', checked === true)}
+                                />
+                            ) : null}
+                        </div>
+
+                        {city && locked ? (
+                            <Field>
+                                <Field.Label>Land</Field.Label>
+                                <div className="flex h-10 items-center gap-2" aria-describedby="identity-lock">
+                                    <img
+                                        alt={city.countryCode}
+                                        src={`/vendor/blade-flags/country-${city.countryCode}.svg`}
+                                        width={24}
+                                        height={12}
+                                    />
+                                    <span className="text-ink">{city.countryName}</span>
+                                    <LockClosedIcon variant="micro" className="text-ink-muted" />
+                                </div>
+                            </Field>
+                        ) : (
+                            <div className="flex flex-col gap-2">
+                                <Combobox
+                                    label="Land"
+                                    placeholder="Land auswählen"
+                                    required
+                                    value={data.country_id}
+                                    onValueChange={(id) =>
+                                        form.setData((values) => ({ ...values, country_id: id, region_id: null }))
+                                    }
+                                >
+                                    {countries.map((country) => (
+                                        <Combobox.Option key={country.id} value={String(country.id)}>
+                                            {country.name}
+                                        </Combobox.Option>
+                                    ))}
+                                </Combobox>
+                                {errors.country_id ? <Field.Error message={errors.country_id} /> : null}
+                            </div>
+                        )}
+
+                        <RegionRow
+                            state={
+                                locked && city?.regionName
+                                    ? 'locked-value'
+                                    : !data.country_id
+                                      ? 'no-country'
+                                      : countryRegions.length === 0
+                                        ? 'no-catalog'
+                                        : locked
+                                          ? 'locked-empty'
+                                          : 'select'
+                            }
+                            error={errors.region_id}
+                        >
+                            {locked && city?.regionName ? (
+                                <div className="flex h-10 items-center gap-2" aria-describedby="identity-lock">
+                                    <span className="text-ink">{city.regionName}</span>
+                                    <LockClosedIcon
+                                        variant="micro"
+                                        data-region-icon="lock-closed"
+                                        className="text-ink-muted"
+                                    />
+                                </div>
+                            ) : !data.country_id ? (
+                                <div className="flex h-10 items-center gap-2">
+                                    <ArrowUpIcon
+                                        variant="micro"
+                                        data-region-icon="arrow-up"
+                                        className="text-ink-muted"
+                                    />
+                                    <Text className="text-sm">Wähl zuerst ein Land.</Text>
+                                </div>
+                            ) : countryRegions.length === 0 ? (
+                                <div className="flex min-h-10 items-start gap-2 py-2">
+                                    <MapIcon variant="micro" data-region-icon="map" className="mt-0.5 text-ink-muted" />
+                                    <Text className="max-w-prose text-sm">
+                                        Für dieses Land sind noch keine Regionen hinterlegt.{' '}
+                                        <a
+                                            className="whitespace-nowrap underline"
+                                            href={ISSUES}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                        >
+                                            Issue eröffnen
+                                        </a>
+                                    </Text>
+                                </div>
+                            ) : locked ? (
+                                <div className="flex h-10 items-center gap-2" aria-describedby="identity-lock">
+                                    <Text className="text-sm">— nicht gesetzt</Text>
+                                    <LockClosedIcon
+                                        variant="micro"
+                                        data-region-icon="lock-closed"
+                                        className="text-ink-muted"
+                                    />
+                                </div>
+                            ) : (
+                                <Select
+                                    aria-label="Region"
+                                    value={data.region_id ?? ''}
+                                    onValueChange={(value) => setData('region_id', value || null)}
+                                >
+                                    <option value="">Keine Region</option>
+                                    {countryRegions.map((region) => (
+                                        <option key={region.id} value={String(region.id)}>
+                                            {region.name}
+                                        </option>
+                                    ))}
+                                </Select>
+                            )}
+                        </RegionRow>
+
+                        <OsmPlacePicker
+                            value={data.osmPlace}
+                            onChange={pickPlace}
+                            countryCode={countryCode}
+                            label="OpenStreetMap"
+                            description="Optional. Verknüpft die Stadt mit ihrem OpenStreetMap-Eintrag und füllt leere Koordinaten."
+                        />
+                    </Fieldset>
+
+                    <Fieldset disabled={processing} className="flex flex-col gap-6">
+                        <Legend>Koordinaten</Legend>
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+                            <Input
+                                label="Breitengrad"
+                                type="number"
+                                step="any"
+                                required
+                                value={data.latitude ?? ''}
+                                onChange={(change) => setData('latitude', number(change.target.value))}
+                                error={errors.latitude}
+                            />
+                            <Input
+                                label="Längengrad"
+                                type="number"
+                                step="any"
+                                required
+                                value={data.longitude ?? ''}
+                                onChange={(change) => setData('longitude', number(change.target.value))}
+                                error={errors.longitude}
+                            />
+                        </div>
+                        <a
+                            className="text-sm underline"
+                            href="https://www.mappr.co/latitude-longitude-finder/"
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            https://www.mappr.co/latitude-longitude-finder/
+                        </a>
+                    </Fieldset>
+
+                    <Fieldset disabled={processing} className="flex flex-col gap-6">
+                        <Legend>Einwohner</Legend>
+                        {city ? (
+                            <Text className="max-w-prose text-sm">
+                                Der BTC-Map-Export nutzt die Einwohnerzahl zusammen mit dem Stichjahr und der
+                                Stadtgrenze. Ohne Stichjahr verschwinden die Meetups dieser Stadt aus dem Export.
+                            </Text>
+                        ) : null}
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+                            <Input
+                                label="Einwohnerzahl"
+                                type="number"
+                                readOnly={locked}
+                                iconTrailing={lock}
+                                aria-describedby={lockedBy}
+                                value={data.population ?? ''}
+                                onChange={(change) => setData('population', number(change.target.value))}
+                                error={errors.population}
+                            />
+                            <Input
+                                label="Stichjahr"
+                                placeholder="e.g. 2024"
+                                readOnly={locked}
+                                iconTrailing={lock}
+                                aria-describedby={lockedBy}
+                                value={data.population_date ?? ''}
+                                onChange={(change) => setData('population_date', change.target.value || null)}
+                                error={errors.population_date}
+                            />
+                        </div>
+                    </Fieldset>
+
+                    <div className="flex items-center gap-4">
+                        <Button type="submit" variant="primary" disabled={processing}>
+                            {city ? 'Stadt aktualisieren' : 'Stadt anlegen'}
+                        </Button>
+                        <Button href={urls.index} variant="ghost">
+                            Abbrechen
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </PublicPage>
+    );
+}
+
+/** One of the region field's five states; `data-region-row` names the state, as on the PHP page. */
+function RegionRow({ state, error, children }: { state: string; error?: string; children: ReactNode }) {
+    return (
+        <Field data-region-row={state}>
+            <Field.Label>Region</Field.Label>
+            {children}
+            {error ? <Field.Error message={error} /> : null}
+        </Field>
+    );
+}

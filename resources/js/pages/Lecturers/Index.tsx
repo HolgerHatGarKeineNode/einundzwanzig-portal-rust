@@ -2,8 +2,10 @@ import { Badge, Button, Table } from '@fluxui-dev/react';
 import { PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 
 import { PlateHeader } from '@/components/plate';
+import { BandLead } from '@/components/portal/band-lead';
 import { DateChip } from '@/components/portal/date-chip';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
+import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { GuestLogin } from '@/components/portal/guest-login';
 import { Pagination } from '@/components/portal/pagination';
 import { SearchField } from '@/components/portal/search-field';
@@ -19,6 +21,11 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
             <PlateHeader
                 domain="lecturers"
                 title="Dozenten"
+                description={
+                    <BandLead total={lecturers.total} one="Dozent" many="Dozenten" search={search}>
+                        Die Menschen hinter den Kursen.
+                    </BandLead>
+                }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
@@ -27,12 +34,14 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
                     ) : null
                 }
             />
-            <SearchField
-                value={search}
-                label="Dozenten durchsuchen"
-                placeholder="Suche nach Dozenten..."
-                className="md:ms-auto md:w-80"
-            />
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <SearchField
+                    value={search}
+                    label="Dozenten durchsuchen"
+                    placeholder="Suche nach Dozenten..."
+                    className="md:ms-auto md:w-80"
+                />
+            </div>
 
             {lecturers.data.length > 0 ? (
                 <Table className="table-auto whitespace-normal" containerClassName="table-stack">
@@ -52,6 +61,15 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
             ) : null}
 
             <Pagination paginator={lecturers} />
+
+            {lecturers.data.length === 0 ? (
+                <EmptyState action={search ? <ResetSearch /> : null}>
+                    <p className="font-semibold">Keine Dozenten gefunden</p>
+                    <p className="text-ink-muted">
+                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                    </p>
+                </EmptyState>
+            ) : null}
         </PublicPage>
     );
 }
@@ -97,7 +115,9 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
                             </span>
                         ) : null}
                     </div>
-                ) : null}
+                ) : (
+                    <span className="text-sm text-ink-muted">Kein Termin geplant</span>
+                )}
             </Table.Cell>
             <Table.Cell>
                 <Badge size="sm">{`${lecturer.courses_count} Kurse`}</Badge>

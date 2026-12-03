@@ -8,13 +8,13 @@ import socket
 import subprocess
 import time
 
-from .config import NEW_ROOT, build_app_env, mirrored_for_new
+from .config import NEW_BINARY_IN_ROOT, NEW_ROOT, build_app_env, mirrored_for_new, new_root
 from .errors import HarnessError
 
 PORT_OLD, PORT_NEW, PORT_OLD_B, PORT_PROXY = 8001, 8002, 8011, 8012
 START_TIMEOUT_S = 60     # hang guard only
 MIGRATE_TIMEOUT_S = 600  # hang guard only
-DEFAULT_NEW_BINARY = os.path.join(NEW_ROOT, "target", "release", "einundzwanzig-portal-rust")
+DEFAULT_NEW_BINARY = os.path.join(NEW_ROOT, NEW_BINARY_IN_ROOT)  # without PARITY_NEW_ROOT; see config.default_new_binary
 
 
 class Server:
@@ -80,22 +80,23 @@ def runnable(binary):
     return os.access(binary, os.X_OK)
 
 
-def start_new(name, port, config, database, run_dir, binary=DEFAULT_NEW_BINARY, extra_env=None):
+def start_new(name, port, config, database, run_dir, binary=DEFAULT_NEW_BINARY, extra_env=None, cwd=None):
     """None when there is no runnable binary (the read run then reports NOT-IMPLEMENTED, exit 3).
 
-    `binary` must be absolute: the process starts with cwd=NEW_ROOT, not the caller's cwd."""
+    `binary` must be absolute: the process starts in `cwd` (default: NEW's tree, PARITY_NEW_ROOT), not the
+    caller's cwd."""
     if not runnable(binary):
         return None
     env = new_env(config, database)
     env.update(extra_env or {})
     env.update({"SERVER_HOST": "127.0.0.1", "SERVER_PORT": str(port)})
     try:
-        return Server(name, port, [binary], NEW_ROOT, env, os.path.join(run_dir, f"{name}.log"))
+        return Server(name, port, [binary], cwd or new_root(config), env, os.path.join(run_dir, f"{name}.log"))
     except OSError:
         return None
 
 
-def migrate_new(config, database, run_dir, binary):
+def migrate_new(config, database, run_dir, binary, log_name="new-migrate.log"):
     """Run NEW's `migrate --force` against an empty database. Returns (exit code, log path); None if not runnable.
 
     cwd is an empty directory: only the migrations and schema file compiled into the binary count, never a
@@ -104,7 +105,7 @@ def migrate_new(config, database, run_dir, binary):
         return None
     cwd = os.path.join(run_dir, "new-migrate-cwd")
     os.makedirs(cwd, mode=0o700, exist_ok=True)
-    log_path = os.path.join(run_dir, "new-migrate.log")
+    log_path = os.path.join(run_dir, log_name)
     with open(log_path, "wb") as log:
         try:
             proc = subprocess.run([binary, "migrate", "--force"], cwd=cwd, env=new_env(config, database),

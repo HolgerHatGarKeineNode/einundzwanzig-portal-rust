@@ -190,3 +190,72 @@ async fn placeholders_take_the_plain_capitalized_and_uppercase_forms(_app: Appli
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_language_switch_stores_the_choice_and_goes_back(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { lang_country: "en-US" }).await?;
+    let back = format!("{}/de/meetups", laravel::config().app.url.trim_end_matches('/'));
+
+    app.get("/change_lang_country/de-DE")
+        .acting_as(&user)
+        .from(&back)
+        .await
+        .assert_redirect_to(&back)
+        .assert_session_has("lang_country", "de-DE")
+        .assert_session_has("locale", "de")
+        .assert_session_has("lang_country_chosen", "de-DE");
+    assert_eq!(
+        User::find(user.id).await?.unwrap().lang_country.as_deref(),
+        Some("de-DE")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_language_switch_ignores_a_language_outside_the_list(app: Application) -> laravel::Result<()> {
+    let back = format!("{}/de/meetups", laravel::config().app.url.trim_end_matches('/'));
+
+    app.get("/change_lang_country/xx-XX")
+        .with_session(json!({ "lang_country": "pl-PL", "locale": "pl" }))
+        .from(&back)
+        .await
+        .assert_redirect_to(&back)
+        .assert_session_has("lang_country", "pl-PL")
+        .assert_session_missing("lang_country_chosen");
+
+    Ok(())
+}
+
+fn app_with_ciphersweet() -> Application {
+    app::testing::configure()
+        .with_env(
+            "CIPHERSWEET_KEY",
+            "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        )
+        .create()
+}
+
+/// The switch's `$user->save()` runs CipherSweet's `saving` observer, which encrypts the row afresh.
+#[laravel::test(app = app_with_ciphersweet)]
+async fn the_language_switch_stores_fresh_ciphertexts_even_for_the_same_language(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::create_for_login("satoshi@example.org", Some("02abcdef"), None).await?;
+    User::find_or_fail(user.id).await?.save_lang_country("de-DE").await?;
+    let before = User::find_or_fail(user.id).await?;
+
+    app.get("/change_lang_country/de-DE")
+        .acting_as(&before)
+        .await
+        .assert_redirect();
+
+    let after = User::find_or_fail(user.id).await?;
+    assert_eq!(after.lang_country.as_deref(), Some("de-DE"));
+    assert_ne!(after.email, before.email);
+    assert_ne!(after.public_key, before.public_key);
+    assert_eq!(after.email_address().await?.as_deref(), Some("satoshi@example.org"));
+    assert_eq!(after.public_key_plaintext().await?.as_deref(), Some("02abcdef"));
+
+    Ok(())
+}

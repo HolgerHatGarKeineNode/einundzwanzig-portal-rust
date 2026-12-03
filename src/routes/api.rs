@@ -3,6 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::guards::SanctumTokens;
+use crate::http::handlers::auth::{lightning, mobile_tokens};
 use crate::http::handlers::{
     btc_map_communities, changes, cities, countries, courses, lecturers, meetup_event_months, meetup_events,
     meetup_leaders, meetups, mobile_meetups, nostr_plebs, user, verein_gated_meetups,
@@ -43,6 +44,86 @@ pub fn routes(route: &mut Router) {
         .middleware((Authenticate::via::<SanctumTokens>(), Throttle::per_minute(60)))
         .group(|route| {
             route.get("/user", user::show);
+            route.patch("/user", user::update);
+        });
+
+    // Signing in. Every answer is JSON, also to a wallet that doesn't ask for it, so these stay
+    // outside `html_errors_for_browsers`. The wallet callback and the error poll are unthrottled,
+    // as in the PHP app.
+    route.get("/lnurl-auth-callback", lightning::callback);
+    route.post("/check-auth-error", lightning::check_error);
+    route.middleware(Throttle::per_minute(30)).group(|route| {
+        route.get("/nostr-login-callback", mobile_tokens::nostr_callback);
+        route.get("/mobile/nostr/challenge", mobile_tokens::challenge);
+        route.post("/mobile/nostr/token", mobile_tokens::nostr_token);
+        route.post("/mobile/token", mobile_tokens::store);
+    });
+    route
+        .delete("/mobile/token", mobile_tokens::destroy)
+        .middleware((Authenticate::via::<SanctumTokens>(), Throttle::per_minute(30)));
+
+    // The router takes one parameter name per path segment, and the months route above named
+    // this one `{date}`; the handlers read it by position. PHP: `{meetupEvent}`.
+    route
+        .middleware((Authenticate::via::<SanctumTokens>(), Throttle::per_minute(60)))
+        .group(|route| {
+            use crate::http::handlers::{
+                course_events, course_logos, lecturer_avatars, meetup_event_rsvps, meetup_leadership, meetup_logos,
+                my_cities, my_lecturers, my_meetup_events, my_meetups,
+            };
+
+            route.post("/meetup-events", meetup_events::store);
+            route.patch("/meetup-events/{date}", meetup_events::update);
+            route.get("/my-meetup-events", my_meetup_events::index);
+            route.get("/my-meetup-events/{meetupEvent}", my_meetup_events::show);
+            route.get("/meetup-events/{date}/rsvp", meetup_event_rsvps::show);
+            route.post("/meetup-events/{date}/rsvp", meetup_event_rsvps::store);
+
+            // PHP binds `my-meetups/{meetup:slug}` for writes and `my-meetups/{meetup}` by id
+            // for the read; one segment name serves both here.
+            route.post("/meetup", meetups::store);
+            route.patch("/meetup/{meetup}", meetups::update);
+            route.post("/meetup/{meetup}/logo", meetup_logos::store);
+            route.get("/meetup/{meetup}/leaders", meetup_leadership::index);
+            route.post("/meetup/{meetup}/leaders", meetup_leadership::store);
+            route.delete("/meetup/{meetup}/leaders/{user}", meetup_leadership::destroy);
+            route.get("/my-meetups", my_meetups::index);
+            route.get("/my-meetups/{meetup}", my_meetups::show);
+            route.post("/my-meetups/{meetup}", my_meetups::store);
+            route.delete("/my-meetups/{meetup}", my_meetups::destroy);
+            route.post("/cities", cities::store);
+            route.patch("/cities/{city}", cities::update);
+            route.get("/my-cities", my_cities::index);
+            route.get("/my-cities/{city}", my_cities::show);
+            route.post("/lecturers", lecturers::store);
+            route.patch("/lecturers/{lecturer}", lecturers::update);
+            route.post("/lecturers/{lecturer}/avatar", lecturer_avatars::store);
+            route.get("/my-lecturers", my_lecturers::index);
+            route.get("/my-lecturers/{lecturer}", my_lecturers::show);
+            route.post("/courses", courses::store);
+            route.patch("/courses/{course}", courses::update);
+            route.post("/courses/{course}/logo", course_logos::store);
+            // PHP: `{courseEvent}`.
+            route.get("/course-events", course_events::index);
+            route.post("/course-events", course_events::store);
+            route.patch("/course-events/{course_event}", course_events::update);
+        });
+
+    route
+        .middleware((Authenticate::via::<SanctumTokens>(), Throttle::per_minute(60)))
+        .group(|route| {
+            use crate::http::handlers::webhook_subscriptions;
+
+            route.get("/webhook-subscriptions", webhook_subscriptions::index);
+            route.post("/webhook-subscriptions", webhook_subscriptions::store);
+            route.patch(
+                "/webhook-subscriptions/{webhook_subscription}",
+                webhook_subscriptions::update,
+            );
+            route.delete(
+                "/webhook-subscriptions/{webhook_subscription}",
+                webhook_subscriptions::destroy,
+            );
         });
 
     // The PHP app answers an unknown API path with `{"message": ""}`, abort(404)'s empty message.

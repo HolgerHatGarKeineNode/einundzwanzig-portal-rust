@@ -1,3 +1,7 @@
+mod nip52;
+mod notes;
+mod whoami;
+
 use std::collections::HashMap;
 
 use laravel::console::{Console, command};
@@ -5,8 +9,15 @@ use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 
+use crate::login::nostr_profile::FetchNostrProfile;
 use crate::models::{City, Meetup, MeetupEvent};
 use crate::nostr::{Payload, calendar};
+use crate::php;
+
+const SUCCESS: u8 = 0;
+const FAILURE: u8 = 1;
+/// Symfony's `Command::INVALID`, for a model the command doesn't know.
+const INVALID: u8 = 2;
 
 #[derive(Default)]
 struct Tally {
@@ -92,6 +103,14 @@ async fn verify(console: &mut Console) -> laravel::Result<u8> {
     Ok(u8::from(!(meetup_tally.is_clean() && event_tally.is_clean())))
 }
 
+/// Queue a copy of the Nostr name and photo onto every user with an npub.
+#[command("nostr:sync-nostr-profiles")]
+async fn sync_profiles() -> laravel::Result<()> {
+    FetchNostrProfile::for_everyone().dispatch().await?;
+
+    Ok(())
+}
+
 /// The published event coordinates of each meetup, ordered by start as the PHP app lists them.
 fn event_coordinates(events: &[MeetupEvent]) -> HashMap<i64, Vec<String>> {
     let mut by_meetup: HashMap<i64, Vec<&MeetupEvent>> = HashMap::new();
@@ -160,6 +179,24 @@ fn calendar_event(event: &MeetupEvent) -> Result<calendar::MeetupEvent, calendar
 /// Carbon's `timestamp`, which floors; Jiff's `as_second` truncates toward zero instead.
 fn unix_seconds(at: Timestamp) -> i64 {
     at.as_microsecond().div_euclid(1_000_000)
+}
+
+/// The PHP model's `NormalizesText` on save: the name as a label, kept even when empty because it
+/// is required, and the intro as prose.
+fn normalised_meetup_text(meetup: &Meetup) -> (String, Option<String>) {
+    (php::label(&meetup.name), normalised_prose(meetup.intro.as_deref()))
+}
+
+/// `TextNormalizer::prose` as `NormalizesText` applies it: trimmed, and null only when trimming
+/// changed it to nothing, so a stored empty string stays one.
+fn normalised_prose(text: Option<&str>) -> Option<String> {
+    let text = text?;
+    let clean = php::trim(text);
+    if clean == text || !clean.is_empty() {
+        return Some(clean.to_owned());
+    }
+
+    None
 }
 
 impl Tally {

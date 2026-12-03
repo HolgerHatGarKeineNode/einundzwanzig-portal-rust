@@ -1,7 +1,21 @@
 //! Eloquent's `toArray()` of the models the PHP API nests in its responses.
 
+mod city;
+mod course;
+mod course_event;
+mod lecturer;
+mod meetup;
+mod meetup_event;
+
 use serde::Serialize;
 use serde_json::Value;
+
+pub use city::CityResource;
+pub use course::CourseResource;
+pub use course_event::CourseEventResource;
+pub use lecturer::LecturerResource;
+pub use meetup::MeetupResource;
+pub use meetup_event::{MeetupEventResource, TagResource};
 
 use crate::models::Media;
 use crate::php;

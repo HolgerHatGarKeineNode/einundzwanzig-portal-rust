@@ -1,0 +1,720 @@
+{
+  "about": "NEW-side requests for the semantic write steps (lib/semantic.py; format in README 'NEW mapping'). null = NEW has not implemented it yet: the scenario reports NOT-IMPLEMENTED. Filled by the NEW implementer once the route exists.",
+  "login": {
+    "nostr": {
+      "page": "/login",
+      "challenge": "props.nostrChallenge",
+      "submit": {
+        "method": "POST",
+        "path": "/login/nostr",
+        "field": "signed_event"
+      },
+      "writes": "sessions only (shared: no); the fixture user signs in as itself"
+    },
+    "lnurl": {
+      "page": "/login",
+      "k1": "props.k1",
+      "callback": "/api/lnurl-auth-callback",
+      "complete": "/auth/complete-lightning/{k1}",
+      "writes": "login_keys (insert by the callback, delete on complete), users on a first login (insert); as the wallet key's user"
+    }
+  },
+  "scenarios": {
+    "admin:webhooks": {
+      "not-board": {
+        "page": "/de/admin/webhooks",
+        "method": "POST",
+        "path": "/de/admin/webhooks/{step:store-a:data.id}/approval",
+        "body": {},
+        "writes": "nothing (owner is not on the board: GET answers 403 before any write)"
+      },
+      "approve": {
+        "page": "/de/admin/webhooks",
+        "method": "POST",
+        "path": "/de/admin/webhooks/{step:store-a:data.id}/approval",
+        "body": {},
+        "writes": "webhook_subscriptions: approved_at = now, rejected_at = null"
+      },
+      "reject": {
+        "page": "/de/admin/webhooks",
+        "method": "POST",
+        "path": "/de/admin/webhooks/{step:store-b:data.id}/rejection",
+        "body": {},
+        "writes": "webhook_subscriptions: rejected_at = now (only while still pending)"
+      },
+      "revoke": {
+        "page": "/de/admin/webhooks",
+        "method": "DELETE",
+        "path": "/de/admin/webhooks/{step:store-a:data.id}/approval",
+        "body": {},
+        "writes": "webhook_subscriptions: approved_at = null"
+      },
+      "_fixture": "board = ctx.board, made a board member by the scenario's grant-board SQL step after its Nostr login"
+    },
+    "meetups:dashboard-my-meetups": {
+      "add": {
+        "page": "/de/dashboard",
+        "method": "POST",
+        "path": "/de/dashboard/meetups",
+        "body": {
+          "selectedMeetupId": 2
+        },
+        "writes": "meetup_user: attach/detach the session user's own membership of meetup 2 (the scenario's ctx meetup, einundzwanzig-heilbronn in parity_base); identity = stranger (Nostr test key)"
+      },
+      "add-again": {
+        "page": "/de/dashboard",
+        "method": "POST",
+        "path": "/de/dashboard/meetups",
+        "body": {
+          "selectedMeetupId": 2
+        },
+        "writes": "meetup_user: attach/detach the session user's own membership of meetup 2 (the scenario's ctx meetup, einundzwanzig-heilbronn in parity_base); identity = stranger (Nostr test key)"
+      },
+      "remove": {
+        "page": "/de/dashboard",
+        "method": "DELETE",
+        "path": "/de/dashboard/meetups/2",
+        "body": {},
+        "writes": "meetup_user: attach/detach the session user's own membership of meetup 2 (the scenario's ctx meetup, einundzwanzig-heilbronn in parity_base); identity = stranger (Nostr test key)"
+      }
+    },
+    "services:livewire-create": {
+      "missing-name": {
+        "page": "/de/service-create",
+        "method": "POST",
+        "path": "/de/services",
+        "body": {
+          "type": "other",
+          "url_clearnet": "https://example.org/svc"
+        },
+        "writes": "nothing (422)"
+      },
+      "no-url": {
+        "page": "/de/service-create",
+        "method": "POST",
+        "path": "/de/services",
+        "body": {
+          "name": "Parity Service",
+          "type": "other",
+          "url_clearnet": ""
+        },
+        "writes": "nothing (redirect back without errors, P8)"
+      },
+      "create": {
+        "page": "/de/service-create",
+        "method": "POST",
+        "path": "/de/services",
+        "body": {
+          "name": "Parity Service",
+          "type": "other",
+          "url_clearnet": "https://example.org/svc",
+          "intro": "A parity service."
+        },
+        "writes": "self_hosted_services: insert, as the stranger (created_by)"
+      }
+    },
+    "services:livewire-edit-delete": {
+      "_fixture": "service 4 / mempool-block-explorer is ctx.service / ctx.service_slug of plan_context on parity_base (measured 2026-12-02 on a clone); the mapping has no ctx placeholder",
+      "edit-forbidden": {
+        "page": "/de/service-edit/4",
+        "method": "PUT",
+        "path": "/de/service-edit/4",
+        "body": {},
+        "writes": "nothing (403)"
+      },
+      "edit": {
+        "page": "/de/service-edit/4",
+        "method": "PUT",
+        "path": "/de/service-edit/4",
+        "body": {
+          "intro": "Updated by the parity harness."
+        },
+        "writes": "self_hosted_services: update of service 4, as its creator (service_owner)"
+      },
+      "delete-forbidden": {
+        "page": "/de/service/mempool-block-explorer",
+        "method": "DELETE",
+        "path": "/de/service/mempool-block-explorer",
+        "body": {},
+        "writes": "nothing (403)"
+      },
+      "delete": {
+        "page": "/de/service/mempool-block-explorer",
+        "method": "DELETE",
+        "path": "/de/service/mempool-block-explorer",
+        "body": {},
+        "writes": "taggables: delete of the service's rows, media: delete of its rows and folders, self_hosted_services: delete, as its creator (service_owner)"
+      }
+    },
+    "settings:api-tokens": {
+      "create-invalid": {
+        "page": "/de/settings/api-tokens",
+        "method": "POST",
+        "path": "/de/settings/api-tokens",
+        "body": {
+          "name": ""
+        },
+        "writes": "nothing (name required)"
+      },
+      "create": {
+        "page": "/de/settings/api-tokens",
+        "method": "POST",
+        "path": "/de/settings/api-tokens",
+        "body": {
+          "name": "parity-livewire-token"
+        },
+        "writes": "personal_access_tokens: one row for the session user, plaintext flashed once"
+      },
+      "delete-foreign": {
+        "page": "/de/settings/api-tokens",
+        "method": "DELETE",
+        "path": "/de/settings/api-tokens/2",
+        "body": {},
+        "writes": "nothing (token 2 is the stranger's fixture token; the delete is scoped to the session user)"
+      },
+      "delete-own": {
+        "page": "/de/settings/api-tokens",
+        "method": "DELETE",
+        "path": "/de/settings/api-tokens/1",
+        "body": {},
+        "writes": "personal_access_tokens: the owner's fixture token 1 deleted"
+      }
+    },
+    "tags:picker-create": {
+      "too-short": {
+        "page": "/de/meetup/2/events/create",
+        "method": "POST",
+        "path": "/tags",
+        "body": {
+          "name": "x",
+          "type": "meetup_event"
+        },
+        "writes": "nothing (name under 2 characters, JSON null)"
+      },
+      "create": {
+        "page": "/de/meetup/2/events/create",
+        "method": "POST",
+        "path": "/tags",
+        "body": {
+          "name": "Parity Harness Tag",
+          "type": "meetup_event"
+        },
+        "writes": "tags: insert as the owner (created_by), name/slug in the current locale only"
+      },
+      "create-again": {
+        "page": "/de/meetup/2/events/create",
+        "method": "POST",
+        "path": "/tags",
+        "body": {
+          "name": "parity harness tag",
+          "type": "meetup_event"
+        },
+        "writes": "nothing (same name in any locale selects the existing tag)"
+      },
+      "_fixture": "meetup 2 is ctx.meetup (owner 1 may edit it), measured from parity_base by the harness's plan_context"
+    },
+    "cities:livewire-create": {
+      "missing-name": {
+        "page": "/de/city-create",
+        "method": "POST",
+        "path": "/de/cities",
+        "body": {
+          "name": "",
+          "country_id": "1",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 49.7,
+          "longitude": 8.4,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia city form posts every field of cities.create; country_id 1 = de in parity_base (mount() presets it from the route); identity = stranger (Nostr test key)"
+      },
+      "zero-coordinates": {
+        "page": "/de/city-create",
+        "method": "POST",
+        "path": "/de/cities",
+        "body": {
+          "name": "Parity Nullpunkt",
+          "country_id": "1",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 0,
+          "longitude": 0,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia city form posts every field of cities.create; country_id 1 = de in parity_base (mount() presets it from the route); identity = stranger (Nostr test key)"
+      },
+      "create": {
+        "page": "/de/city-create",
+        "method": "POST",
+        "path": "/de/cities",
+        "body": {
+          "name": " Parity Livewirestadt ",
+          "country_id": "1",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 49.7,
+          "longitude": 8.4,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia city form posts every field of cities.create; country_id 1 = de in parity_base (mount() presets it from the route); identity = stranger (Nostr test key)"
+      }
+    },
+    "cities:livewire-edit": {
+      "enrich": {
+        "page": "/de/city-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/cities/{step:store:data.id}",
+        "body": {
+          "name": "Parity Editstadt",
+          "country_id": "{step:store:data.country_id}",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 49.65,
+          "longitude": 8.4,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
+      },
+      "identity-forbidden": {
+        "page": "/de/city-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/cities/{step:store:data.id}",
+        "body": {
+          "name": "Fremdstadt",
+          "country_id": "{step:store:data.country_id}",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 49.65,
+          "longitude": 8.4,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
+      },
+      "rename": {
+        "page": "/de/city-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/cities/{step:store:data.id}",
+        "body": {
+          "name": "Parity Editstadt am Rhein",
+          "country_id": "{step:store:data.country_id}",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 49.65,
+          "longitude": 8.4,
+          "population": 1200,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
+      }
+    },
+    "cities:meetup-form-create-city": {
+      "create-form-zero": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityName": "Parity Flyout",
+          "newCityCountryId": "1",
+          "newCityLatitude": "0",
+          "newCityLongitude": "0",
+          "confirmDuplicateCity": false
+        },
+        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
+      },
+      "create-form": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityName": " Parity Flyout ",
+          "newCityCountryId": "1",
+          "newCityLatitude": "49.5",
+          "newCityLongitude": "8.3",
+          "confirmDuplicateCity": false
+        },
+        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
+      },
+      "edit-form-missing-name": {
+        "page": "/de/meetup-edit/2",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityName": "",
+          "newCityCountryId": "1",
+          "newCityLatitude": "49.4",
+          "newCityLongitude": "8.2",
+          "confirmDuplicateCity": false
+        },
+        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
+      },
+      "edit-form": {
+        "page": "/de/meetup-edit/2",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityName": "Parity Flyout Zwei",
+          "newCityCountryId": "1",
+          "newCityLatitude": "49.4",
+          "newCityLongitude": "8.2",
+          "confirmDuplicateCity": false
+        },
+        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
+      }
+    },
+    "lecturers:livewire-create": {
+      "missing-name": {
+        "page": "/de/lecturer-create",
+        "method": "POST",
+        "path": "/de/lecturers",
+        "body": {
+          "name": "",
+          "subtitle": null,
+          "intro": null,
+          "description": null,
+          "active": true,
+          "website": "https://example.org/dozent",
+          "twitter_username": null,
+          "nostr": null,
+          "lightning_address": null,
+          "lnurl": null,
+          "node_id": null,
+          "paynym": null,
+          "avatar": null
+        },
+        "writes": "lecturers: the Inertia lecturer form posts every field of lecturers.create (avatar null); identity = stranger (Nostr test key)"
+      },
+      "create": {
+        "page": "/de/lecturer-create",
+        "method": "POST",
+        "path": "/de/lecturers",
+        "body": {
+          "name": " Parity Livewire Dozent ",
+          "subtitle": "Harness ",
+          "intro": null,
+          "description": null,
+          "active": true,
+          "website": "https://example.org/dozent",
+          "twitter_username": null,
+          "nostr": null,
+          "lightning_address": null,
+          "lnurl": null,
+          "node_id": null,
+          "paynym": null,
+          "avatar": null
+        },
+        "writes": "lecturers: the Inertia lecturer form posts every field of lecturers.create (avatar null); identity = stranger (Nostr test key)"
+      },
+      "duplicate": {
+        "page": "/de/lecturer-create",
+        "method": "POST",
+        "path": "/de/lecturers",
+        "body": {
+          "name": "Parity Livewire Dozent",
+          "subtitle": null,
+          "intro": null,
+          "description": null,
+          "active": true,
+          "website": "https://example.org/dozent",
+          "twitter_username": null,
+          "nostr": null,
+          "lightning_address": null,
+          "lnurl": null,
+          "node_id": null,
+          "paynym": null,
+          "avatar": null
+        },
+        "writes": "lecturers: the Inertia lecturer form posts every field of lecturers.create (avatar null); identity = stranger (Nostr test key)"
+      }
+    },
+    "lecturers:livewire-edit": {
+      "edit-forbidden": {
+        "page": "/de/lecturer-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/lecturers/{step:store:data.id}",
+        "body": {
+          "name": "Parity Edit Dozent",
+          "subtitle": "Harness",
+          "intro": "x",
+          "description": null,
+          "active": true,
+          "website": null,
+          "twitter_username": null,
+          "nostr": null,
+          "lightning_address": null,
+          "lnurl": null,
+          "node_id": null,
+          "paynym": null,
+          "avatar": null
+        },
+        "writes": "lecturers: the Inertia edit form puts every field of lecturers.edit for the lecturer the scenario's API step created (creator = stranger); owner is refused at the page"
+      },
+      "invalid-website": {
+        "page": "/de/lecturer-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/lecturers/{step:store:data.id}",
+        "body": {
+          "name": "Parity Edit Dozent",
+          "subtitle": "Harness",
+          "intro": null,
+          "description": null,
+          "active": true,
+          "website": "kein link",
+          "twitter_username": null,
+          "nostr": null,
+          "lightning_address": null,
+          "lnurl": null,
+          "node_id": null,
+          "paynym": null,
+          "avatar": null
+        },
+        "writes": "lecturers: the Inertia edit form puts every field of lecturers.edit for the lecturer the scenario's API step created (creator = stranger); owner is refused at the page"
+      },
+      "edit": {
+        "page": "/de/lecturer-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/lecturers/{step:store:data.id}",
+        "body": {
+          "name": "Parity Edit Dozent",
+          "subtitle": "Harness",
+          "intro": " Neu vom Harness. ",
+          "description": null,
+          "active": true,
+          "website": null,
+          "twitter_username": null,
+          "nostr": null,
+          "lightning_address": null,
+          "lnurl": null,
+          "node_id": null,
+          "paynym": null,
+          "avatar": null
+        },
+        "writes": "lecturers: the Inertia edit form puts every field of lecturers.edit for the lecturer the scenario's API step created (creator = stranger); owner is refused at the page"
+      }
+    },
+    "courses:livewire-create": {
+      "missing-lecturer": {
+        "page": "/de/course-create",
+        "method": "POST",
+        "path": "/de/courses",
+        "body": {
+          "name": "Parity Livewire Kurs",
+          "lecturer_id": null,
+          "description": null,
+          "logo": null
+        },
+        "writes": "courses: the Inertia create form posts every field of courses.create; the store redirects to the new course's edit page"
+      },
+      "unknown-lecturer": {
+        "page": "/de/course-create",
+        "method": "POST",
+        "path": "/de/courses",
+        "body": {
+          "name": "Parity Livewire Kurs",
+          "lecturer_id": "999999",
+          "description": null,
+          "logo": null
+        },
+        "writes": "courses: the Inertia create form posts every field of courses.create; the store redirects to the new course's edit page"
+      },
+      "create": {
+        "page": "/de/course-create",
+        "method": "POST",
+        "path": "/de/courses",
+        "body": {
+          "name": " Parity Livewire Kurs ",
+          "lecturer_id": "3",
+          "description": " Grundlagen. ",
+          "logo": null
+        },
+        "writes": "courses: the Inertia create form posts every field of courses.create; the store redirects to the new course's edit page"
+      }
+    },
+    "courses:livewire-edit": {
+      "edit-forbidden": {
+        "page": "/de/course-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/courses/{step:store:data.id}",
+        "body": {
+          "name": "Parity Edit Kurs",
+          "lecturer_id": "{step:store:data.lecturer_id}",
+          "description": "x",
+          "logo": null
+        },
+        "writes": "courses: the Inertia edit form puts every field of courses.edit for the course the scenario's API step created (creator = stranger); owner is refused at the page"
+      },
+      "missing-name": {
+        "page": "/de/course-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/courses/{step:store:data.id}",
+        "body": {
+          "name": "",
+          "lecturer_id": "{step:store:data.lecturer_id}",
+          "description": null,
+          "logo": null
+        },
+        "writes": "courses: the Inertia edit form puts every field of courses.edit for the course the scenario's API step created (creator = stranger); owner is refused at the page"
+      },
+      "edit": {
+        "page": "/de/course-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/courses/{step:store:data.id}",
+        "body": {
+          "name": "Parity Edit Kurs",
+          "lecturer_id": "{step:store:data.lecturer_id}",
+          "description": " Neu. ",
+          "logo": null
+        },
+        "writes": "courses: the Inertia edit form puts every field of courses.edit for the course the scenario's API step created (creator = stranger); owner is refused at the page"
+      }
+    },
+    "course-events:livewire-save": {
+      "create-forbidden": {
+        "page": "/de/course/{step:store:data.course_id}/events/create",
+        "method": "POST",
+        "path": "/de/course/{step:store:data.course_id}/events",
+        "body": {
+          "fromDate": "2030-05-06",
+          "fromTime": "18:00",
+          "toDate": "2030-05-06",
+          "toTime": "21:00",
+          "city_id": "1",
+          "location": "Parity Hall",
+          "link": "https://example.org/kurs",
+          "tagIds": [],
+          "osmPlace": {}
+        },
+        "writes": "course_events: the Inertia date form posts every field of courses.create-edit-events on the create page of the course the sql step handed to the stranger; owner is refused at the page"
+      },
+      "missing-link": {
+        "page": "/de/course/{step:store:data.course_id}/events/create",
+        "method": "POST",
+        "path": "/de/course/{step:store:data.course_id}/events",
+        "body": {
+          "fromDate": "2030-05-06",
+          "fromTime": "18:00",
+          "toDate": "2030-05-06",
+          "toTime": "21:00",
+          "city_id": "1",
+          "location": "Parity Hall",
+          "link": "",
+          "tagIds": [],
+          "osmPlace": {}
+        },
+        "writes": "course_events: the Inertia date form posts every field of courses.create-edit-events on the create page of the course the sql step handed to the stranger; owner is refused at the page"
+      },
+      "create": {
+        "page": "/de/course/{step:store:data.course_id}/events/create",
+        "method": "POST",
+        "path": "/de/course/{step:store:data.course_id}/events",
+        "body": {
+          "fromDate": "2030-05-06",
+          "fromTime": "18:00",
+          "toDate": "2030-05-06",
+          "toTime": "21:00",
+          "city_id": "1",
+          "location": "Parity Hall",
+          "link": "https://example.org/kurs",
+          "tagIds": [],
+          "osmPlace": {}
+        },
+        "writes": "course_events: the Inertia date form posts every field of courses.create-edit-events on the create page of the course the sql step handed to the stranger; owner is refused at the page"
+      },
+      "edit": {
+        "page": "/de/course/{step:store:data.course_id}/events/{step:store:data.id}/edit",
+        "method": "PUT",
+        "path": "/de/course/{step:store:data.course_id}/events/{step:store:data.id}",
+        "body": {
+          "fromDate": "2030-05-06",
+          "fromTime": "18:00",
+          "toDate": "2030-05-06",
+          "toTime": "22:00",
+          "city_id": "1",
+          "location": " Parity Annex ",
+          "link": "https://example.org/kurs",
+          "tagIds": [],
+          "osmPlace": {}
+        },
+        "writes": "course_events: the Inertia date form puts every field of courses.create-edit-events for the date the scenario's API step created (creator = stranger)"
+      }
+    },
+    "course-events:livewire-delete": {
+      "delete-forbidden": {
+        "page": "/de/course/{step:store:data.course_id}/events/{step:store:data.id}/edit",
+        "method": "DELETE",
+        "path": "/de/course/{step:store:data.course_id}/events/{step:store:data.id}",
+        "body": {},
+        "writes": "course_events: the date form's delete button for the date the scenario's API step created (creator = stranger); owner is refused at the page"
+      },
+      "delete": {
+        "page": "/de/course/{step:store:data.course_id}/events/{step:store:data.id}/edit",
+        "method": "DELETE",
+        "path": "/de/course/{step:store:data.course_id}/events/{step:store:data.id}",
+        "body": {},
+        "writes": "course_events: the date form's delete button for the date the scenario's API step created (creator = stranger); owner is refused at the page"
+      }
+    },
+    "meetup-events:landingpage-rsvp": {
+      "too-short": {
+        "page": "/de/meetup/einundzwanzig-heilbronn/event/3926",
+        "method": "POST",
+        "path": "/de/meetup/einundzwanzig-heilbronn/event/3926/rsvp",
+        "body": {
+          "name": "x",
+          "answer": "maybe"
+        },
+        "writes": "nothing (name under 2 characters)"
+      },
+      "attend": {
+        "page": "/de/meetup/einundzwanzig-heilbronn/event/3926",
+        "method": "POST",
+        "path": "/de/meetup/einundzwanzig-heilbronn/event/3926/rsvp",
+        "body": {
+          "name": "Parity Gast",
+          "answer": "yes"
+        },
+        "writes": "meetup_events.attendees/might_attendees: removeFromLists, then id_<id>|name pushed; api_changes, broadcast, webhook per dirty save"
+      },
+      "maybe": {
+        "page": "/de/meetup/einundzwanzig-heilbronn/event/3926",
+        "method": "POST",
+        "path": "/de/meetup/einundzwanzig-heilbronn/event/3926/rsvp",
+        "body": {
+          "name": "Parity Gast",
+          "answer": "maybe"
+        },
+        "writes": "the entry moves from attendees to might_attendees"
+      },
+      "attend-again": {
+        "page": "/de/meetup/einundzwanzig-heilbronn/event/3926",
+        "method": "POST",
+        "path": "/de/meetup/einundzwanzig-heilbronn/event/3926/rsvp",
+        "body": {
+          "name": "Parity Gast Zwei",
+          "answer": "yes"
+        },
+        "writes": "the entry moves back to attendees under the new name"
+      },
+      "cannot-come": {
+        "page": "/de/meetup/einundzwanzig-heilbronn/event/3926",
+        "method": "POST",
+        "path": "/de/meetup/einundzwanzig-heilbronn/event/3926/rsvp",
+        "body": {
+          "answer": "no"
+        },
+        "writes": "the entry leaves both lists"
+      }
+    }
+  }
+}

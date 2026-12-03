@@ -11,24 +11,31 @@ type Props = {
 };
 
 /**
- * A logo or portrait. Without an image the domain's plate stands in, carrying the portal mark, instead of the old
- * generic app icon: a meetup without a logo still looks like a meetup. Decorative, as the name always follows.
+ * A logo or portrait. Without an image the domain's gradient stands in, carrying the portal mark, instead of the old
+ * generic app icon: a meetup without a logo still looks like a meetup. The gradient also sits under a real image, so
+ * a slow or broken one shows the domain's colour, never a white box. The mark scales with the tile (20 % of its
+ * width, 14px at least), so a 96px portrait slot does not hold a 14px chip. Decorative, as the name always follows.
  */
 export function EntityAvatar({ src, domain, muted = false, className }: Props) {
-    const box = cx('shrink-0 overflow-hidden rounded-lg', muted && 'grayscale', className);
-
-    if (src) {
-        return <img src={src} alt="" loading="lazy" className={cx(box, 'bg-surface-sunken object-cover')} />;
-    }
+    const box = cx('shrink-0 overflow-hidden rounded-xl', muted && 'grayscale', className);
 
     return (
-        <Plate domain={domain} className={cx(box, 'flex items-center justify-center [--tx-size:8px]')}>
+        <Plate domain={domain} className={cx(box, 'relative flex @container items-center justify-center')}>
             <span
                 aria-hidden
-                className="rounded-sm bg-accent px-1 font-display text-sm leading-tight font-bold text-accent-foreground"
+                className="rounded-[0.3em] bg-surface-raised/90 px-[0.35em] font-display text-[max(0.875rem,20cqi)] leading-normal font-bold text-ink"
             >
                 21
             </span>
+            {src ? (
+                <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    onError={(event) => event.currentTarget.remove()}
+                    className="absolute inset-0 size-full bg-white object-cover"
+                />
+            ) : null}
         </Plate>
     );
 }

@@ -2,8 +2,9 @@ import { Button, Heading, Modal, Text } from '@fluxui-dev/react';
 import { ArrowLeftIcon, PencilIcon, TrashIcon } from '@fluxui-dev/react/icons';
 import { router } from '@inertiajs/react';
 
-import { Plate } from '@/components/plate';
-import { Panel } from '@/components/portal/section';
+import { bandFrame, ColourPanel } from '@/components/plate';
+import { EmptyState } from '@/components/portal/empty-state';
+import { detailAside, detailGrid, Panel } from '@/components/portal/section';
 import { ServiceAccess } from '@/components/portal/service-access';
 import { ServiceCreator } from '@/components/portal/service-creator';
 import { ServiceDisclaimer } from '@/components/portal/service-disclaimer';
@@ -18,13 +19,14 @@ export default function ServicesLandingpage({ seo, service, editUrl, deleteUrl, 
         <PublicPage seo={seo}>
             <ServiceDisclaimer />
 
-            <Plate domain="services" across className="rounded-plate p-3 pt-12 shadow-plate sm:p-4 sm:pt-20">
-                <header className="plate-scrim flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <header className={bandFrame}>
+                <ColourPanel domain="services" />
+                <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-8 lg:px-10">
                     <div className="flex min-w-0 flex-col gap-2">
                         <Heading
                             level={1}
                             size="xl"
-                            className="font-display text-3xl font-bold tracking-tight wrap-anywhere"
+                            className="font-display text-3xl leading-display font-bold tracking-display wrap-anywhere sm:text-4xl lg:text-5xl"
                         >
                             {service.name}
                         </Heading>
@@ -40,28 +42,34 @@ export default function ServicesLandingpage({ seo, service, editUrl, deleteUrl, 
                             {deleteUrl ? <DeleteService url={deleteUrl} /> : null}
                         </div>
                     ) : null}
-                </header>
-            </Plate>
+                </div>
+            </header>
 
-            <div className="grid gap-8 lg:grid-cols-3">
-                <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+            <div className={detailGrid}>
+                <div className="flex min-w-0 flex-col gap-6">
                     {service.intro ? (
                         <Panel level={2} title="Beschreibung">
-                            <Text className="max-w-prose whitespace-pre-wrap wrap-anywhere text-ink">
+                            <Text className="max-w-[72ch] whitespace-pre-wrap wrap-anywhere text-ink">
                                 {service.intro}
                             </Text>
                         </Panel>
                     ) : null}
                     {service.contact ? (
                         <Panel level={2} title="Kontakt">
-                            <Text className="max-w-prose whitespace-pre-wrap wrap-anywhere text-ink">
+                            <Text className="max-w-[72ch] whitespace-pre-wrap wrap-anywhere text-ink">
                                 {service.contact}
                             </Text>
                         </Panel>
                     ) : null}
+                    {!service.intro && !service.contact ? (
+                        <EmptyState>
+                            <p className="font-semibold">Noch keine Beschreibung</p>
+                            <p className="text-ink-muted">Wie du den Service erreichst, steht unter Zugriff.</p>
+                        </EmptyState>
+                    ) : null}
                 </div>
 
-                <aside className="flex min-w-0 flex-col gap-6">
+                <aside className={detailAside}>
                     <Panel level={2} title="Zugriff">
                         <ServiceAccess service={service} />
                     </Panel>

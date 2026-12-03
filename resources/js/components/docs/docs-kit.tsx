@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/react';
 import { Fragment, type ComponentType, type ReactNode, type SVGProps } from 'react';
 
 import { AppMark } from '@/components/app-mark';
-import { Plate } from '@/components/plate';
+import { bandFrame, ColourPanel, PlateSwatch } from '@/components/plate';
 import { SeoHead } from '@/components/portal/seo-head';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cx } from '@/lib/cx';
@@ -14,7 +14,7 @@ type Icon = ComponentType<SVGProps<SVGSVGElement> & { variant?: 'outline' | 'sol
 
 /**
  * The developer docs keep the old standalone frame (no app sidebar): mark, API reference, then the page. The radial
- * orange glow is gone; the docs plate carries the hero, and the text sits on its scrim.
+ * orange glow is gone; the docs gradient is the hero's colour panel, and the text sits on the solid surface.
  */
 export function DocsLayout({
     seo,
@@ -41,9 +41,7 @@ export function DocsLayout({
                 <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
                     <Link href="/welcome" className="flex items-center gap-3 rounded-md">
                         <AppMark className="size-10 text-lg" />
-                        <span className="sr-only text-sm font-semibold tracking-tight sm:not-sr-only">
-                            EINUNDZWANZIG
-                        </span>
+                        <span className="sr-only text-sm font-semibold sm:not-sr-only">EINUNDZWANZIG</span>
                     </Link>
                     <div className="flex items-center gap-2">
                         {nav}
@@ -55,21 +53,20 @@ export function DocsLayout({
 
                 <main lang="en">
                     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-                        <Plate domain="docs" across className="rounded-plate p-3 pt-16 shadow-plate sm:p-4 sm:pt-28">
-                            <div className="plate-scrim flex max-w-3xl flex-col gap-4 p-5 sm:p-8">
-                                <p className="font-mono text-sm font-semibold tracking-wide text-accent-content">
-                                    {eyebrow}
-                                </p>
+                        <div className={bandFrame}>
+                            <ColourPanel domain="docs" />
+                            <div className="flex max-w-3xl min-w-0 flex-col gap-4 p-6 sm:p-10">
+                                <p className="font-mono text-sm font-semibold text-accent-content">{eyebrow}</p>
                                 <Heading
                                     level={1}
                                     size="xl"
-                                    className="text-4xl font-bold tracking-tight text-balance sm:text-5xl"
+                                    className="text-4xl font-bold tracking-display text-balance sm:text-5xl"
                                 >
                                     {title}
                                 </Heading>
                                 <p className="max-w-2xl text-lg text-pretty text-ink-muted">{lead}</p>
                             </div>
-                        </Plate>
+                        </div>
                     </div>
 
                     <div className="mx-auto flex max-w-5xl flex-col gap-16 px-4 py-16 sm:px-6">{children}</div>
@@ -171,10 +168,10 @@ export function P({
 }
 
 const tones = {
-    neutral: 'border-line text-ink-muted',
-    accent: 'border-l-accent text-accent-content',
-    success: 'border-l-success text-success',
-    warn: 'border-l-warn text-warn',
+    neutral: 'text-ink-muted',
+    accent: 'text-accent-content',
+    success: 'text-success',
+    warn: 'text-warn',
 } as const;
 
 /**
@@ -200,8 +197,7 @@ export function Box({
     return (
         <div
             className={cx(
-                'flex items-start gap-4 rounded-plate border bg-surface-raised p-5 sm:p-6',
-                tone !== 'neutral' && 'border-line border-l-4',
+                'flex items-start gap-4 rounded-plate border border-line bg-surface-raised p-5 sm:p-6',
                 tones[tone],
                 className,
             )}
@@ -209,7 +205,8 @@ export function Box({
             {Icon ? <Icon className="mt-0.5 size-5 shrink-0" aria-hidden /> : null}
             <div className="flex min-w-0 flex-col gap-3 text-ink">
                 {title ? (
-                    <Heading level={level} size="lg" className="text-lg font-semibold">
+                    <Heading level={level} size="lg" className="flex items-center gap-2 text-lg font-semibold">
+                        <PlateSwatch domain="docs" />
                         {title}
                     </Heading>
                 ) : null}
@@ -226,7 +223,7 @@ export function Code({ children, label, copy = true }: { children: string; label
             <pre
                 tabIndex={0}
                 aria-label={label}
-                className="overflow-x-auto rounded-plate border border-line bg-surface-raised p-5 pe-14 font-mono text-xs leading-relaxed text-ink"
+                className="overflow-x-auto rounded-plate border border-line bg-surface-raised p-5 pe-14 font-mono text-[0.875rem] leading-[1.375rem] text-ink"
             >
                 <code>{children}</code>
             </pre>

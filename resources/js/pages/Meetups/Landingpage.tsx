@@ -17,22 +17,23 @@ import { router } from '@inertiajs/react';
 
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { CopyCode } from '@/components/portal/copy-code';
+import { DateChip } from '@/components/portal/date-chip';
 import { EmptyState } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
+import { EventCard, eventGrid } from '@/components/portal/event-card';
 import { IdentityBand } from '@/components/portal/identity-band';
-import { LeafletMap } from '@/components/portal/leaflet-map';
+import { LeafletMap, MapZoomHint } from '@/components/portal/leaflet-map';
 import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address';
 import { OsmPlace } from '@/components/portal/osm-place';
-import { Panel, Section } from '@/components/portal/section';
-import { plateClass, plates } from '@/design/plates';
+import { detailAside, detailGrid, Panel, Section } from '@/components/portal/section';
 import { PublicPage } from '@/layouts/public-page';
-import { cx } from '@/lib/cx';
 import { asDate, asTime, choice, limit } from '@/lib/format';
 import type { MeetupsLandingpageProps, UpcomingEvent } from '@/types/pages/meetups';
 
 /**
- * `meetups.landingpage`. Upcoming dates come first at full width (issue #45); the meetup's own story, contacts and
- * location follow in the 8/4 columns.
+ * `meetups.landingpage`. Upcoming dates lead as a full-width row (issue #45), so one, two or four cards keep a card's
+ * width. Below, the story (72ch) and the location sit beside a sticky side column with the next date and the contacts.
+ * One calendar CTA, in the band (`calendar-stream-1-*`); the old page repeated it above the dates.
  */
 export default function MeetupsLandingpage({
     seo,
@@ -68,21 +69,18 @@ export default function MeetupsLandingpage({
                 data-testid="upcoming-events"
                 title="Kommende Veranstaltungen"
                 actions={
-                    <>
-                        {createEventUrl ? (
-                            <Button href={createEventUrl} variant="primary" icon={PlusIcon}>
-                                Neues Event erstellen
-                            </Button>
-                        ) : null}
-                        <CalendarStreamPicker calendar={calendar} instance={2} />
-                    </>
+                    createEventUrl ? (
+                        <Button href={createEventUrl} variant="primary" icon={PlusIcon}>
+                            Neues Event erstellen
+                        </Button>
+                    ) : null
                 }
             >
                 {events.length > 0 ? (
-                    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <ul className={eventGrid}>
                         {events.map((event) => (
                             <li key={event.id} className="flex">
-                                <EventCard event={event} />
+                                <MeetupEventCard event={event} />
                             </li>
                         ))}
                     </ul>
@@ -90,45 +88,56 @@ export default function MeetupsLandingpage({
                     <EmptyState data-testid="no-upcoming-events">
                         <p className="font-semibold">Keine bevorstehenden Termine</p>
                         {leadByMe ? (
-                            <p className="mt-1 text-ink-muted">Besucher sehen an dieser Stelle dasselbe.</p>
-                        ) : null}
+                            <p className="text-ink-muted">Besucher sehen an dieser Stelle dasselbe.</p>
+                        ) : (
+                            <p className="text-ink-muted">
+                                Abonniere den Kalender oben, dann landet der nächste Termin automatisch in deinem
+                                Kalender.
+                            </p>
+                        )}
                     </EmptyState>
                 )}
             </Section>
 
-            <div className="grid gap-8 lg:grid-cols-12">
-                <div className="flex min-w-0 flex-col gap-8 lg:col-span-8">
-                    {meetup.intro_html ? (
-                        <Section title="Über uns">
-                            <div className="prose" dangerouslySetInnerHTML={{ __html: meetup.intro_html }} />
-                        </Section>
-                    ) : null}
+            <div className={detailGrid}>
+                {meetup.intro_html || (meetup.latitude !== null && meetup.longitude !== null) ? (
+                    <div className="flex min-w-0 flex-col gap-12">
+                        {meetup.intro_html ? (
+                            <Section title="Über uns">
+                                <div
+                                    className="prose max-w-[72ch]"
+                                    dangerouslySetInnerHTML={{ __html: meetup.intro_html }}
+                                />
+                            </Section>
+                        ) : null}
 
-                    {meetup.latitude !== null && meetup.longitude !== null ? (
-                        <Section title="Standort">
-                            <LeafletMap
-                                label={`Standort von ${meetup.name}`}
-                                center={{ latitude: meetup.latitude, longitude: meetup.longitude }}
-                                zoom={8}
-                                className="h-[clamp(240px,34vh,420px)]"
-                                markers={[
-                                    {
-                                        id: meetup.id,
-                                        latitude: meetup.latitude,
-                                        longitude: meetup.longitude,
-                                        title: meetup.name,
-                                        popup: <p className="m-0 font-semibold">{meetup.name}</p>,
-                                    },
-                                ]}
-                            />
-                            <Text size="sm" className="font-mono text-ink-muted">
-                                Zoom = STRG+Scroll
-                            </Text>
-                        </Section>
-                    ) : null}
-                </div>
+                        {meetup.latitude !== null && meetup.longitude !== null ? (
+                            <Section title="Standort">
+                                <LeafletMap
+                                    label={`Standort von ${meetup.name}`}
+                                    center={{ latitude: meetup.latitude, longitude: meetup.longitude }}
+                                    zoom={8}
+                                    className="h-[clamp(240px,40vh,440px)]"
+                                    markers={[
+                                        {
+                                            id: meetup.id,
+                                            latitude: meetup.latitude,
+                                            longitude: meetup.longitude,
+                                            title: meetup.name,
+                                            popup: <p className="m-0 font-semibold">{meetup.name}</p>,
+                                        },
+                                    ]}
+                                />
+                                <Text size="sm" className="text-ink-muted">
+                                    <MapZoomHint />
+                                </Text>
+                            </Section>
+                        ) : null}
+                    </div>
+                ) : null}
 
-                <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+                <aside className={detailAside}>
+                    {events[0] ? <NextDate event={events[0]} count={events.length} /> : null}
                     <Panel title="Kontakt & Links">
                         <ContactButtons meetup={meetup} />
                         {meetup.nostr ? (
@@ -161,40 +170,21 @@ export default function MeetupsLandingpage({
     );
 }
 
-function EventCard({ event }: { event: UpcomingEvent }) {
+function MeetupEventCard({ event }: { event: UpcomingEvent }) {
     return (
-        <article className="plate-live flex w-full flex-col overflow-hidden rounded-plate border border-line bg-surface-raised shadow-plate">
-            <div className={cx('plate plate-across p-2 [--tx-size:8px]', plateClass[plates.meetupEvents.plate])}>
-                <div className="plate-scrim flex flex-wrap items-center gap-2 px-3 py-2">
-                    <Heading level={3} size="lg" className="font-mono text-xl font-bold tabular-nums">
-                        {asDate(event.start)}
-                    </Heading>
-                    {event.recurrence_group !== null ? (
-                        <Badge size="sm" color="zinc" icon={ArrowPathIcon} data-testid="series-badge">
-                            Serie
-                        </Badge>
-                    ) : null}
-                </div>
-            </div>
-            <div className="flex flex-1 flex-col gap-3 p-4">
-                <p className="flex items-center gap-2 font-mono font-semibold tabular-nums">
-                    <ClockIcon variant="micro" className="size-4 shrink-0" aria-hidden />
-                    {`${asTime(event.start)} Uhr`}
-                </p>
-                {event.osm_name || event.location ? (
-                    <div className="flex items-start gap-2">
-                        <MapPinIcon variant="micro" className="mt-1 size-4 shrink-0" aria-hidden />
-                        <OsmPlace place={event} />
-                    </div>
-                ) : null}
-                {event.description ? <Text className="text-ink-muted">{limit(event.description, 100)}</Text> : null}
-                {event.attendees !== null && event.might_attendees !== null ? (
-                    <p className="text-sm text-ink-muted">
-                        {choice(event.attendees, ':count Zusage', ':count Zusagen')} ·{' '}
-                        {choice(event.might_attendees, ':count Vielleicht', ':count Vielleicht')}
-                    </p>
-                ) : null}
-                <div className="mt-auto flex flex-wrap gap-2 pt-2">
+        <EventCard
+            domain="meetupEvents"
+            start={event.start}
+            title={asDate(event.start)}
+            tag={
+                event.recurrence_group !== null ? (
+                    <Badge size="sm" color="zinc" icon={ArrowPathIcon} data-testid="series-badge">
+                        Serie
+                    </Badge>
+                ) : null
+            }
+            actions={
+                <>
                     <Button href={event.url} variant="primary" className="flex-1">
                         Öffnen/RSVP
                     </Button>
@@ -204,9 +194,27 @@ function EventCard({ event }: { event: UpcomingEvent }) {
                         </Button>
                     ) : null}
                     {event.delete_url ? <DeleteEvent event={event} url={event.delete_url} /> : null}
+                </>
+            }
+        >
+            <p className="flex items-center gap-2 font-semibold tabular-nums">
+                <ClockIcon variant="micro" className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                {`${asTime(event.start)} Uhr`}
+            </p>
+            {event.osm_name || event.location ? (
+                <div className="flex items-start gap-2">
+                    <MapPinIcon variant="micro" className="mt-1 size-4 shrink-0 text-ink-muted" aria-hidden />
+                    <OsmPlace place={event} />
                 </div>
-            </div>
-        </article>
+            ) : null}
+            {event.description ? <Text className="text-ink-muted">{limit(event.description, 100)}</Text> : null}
+            {event.attendees !== null && event.might_attendees !== null ? (
+                <p className="mt-auto text-sm text-ink-muted tabular-nums">
+                    {choice(event.attendees, ':count Zusage', ':count Zusagen')} ·{' '}
+                    {choice(event.might_attendees, ':count Vielleicht', ':count Vielleicht')}
+                </p>
+            ) : null}
+        </EventCard>
     );
 }
 
@@ -275,5 +283,24 @@ function ContactButtons({ meetup }: { meetup: MeetupsLandingpageProps['meetup'] 
                 </li>
             ))}
         </ul>
+    );
+}
+
+/** The side column's answer to "when next?", still in view while the story and the map scroll past. */
+function NextDate({ event, count }: { event: UpcomingEvent; count: number }) {
+    return (
+        <section
+            aria-label="Nächster Termin"
+            className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6"
+        >
+            <p className="text-sm font-semibold text-ink-muted">Nächster Termin</p>
+            <DateChip domain="meetupEvents" href={event.url}>
+                {`${asDate(event.start)} ${asTime(event.start)}`}
+            </DateChip>
+            {event.osm_name || event.location ? <OsmPlace place={event} /> : null}
+            <p className="text-sm text-ink-muted tabular-nums">
+                {choice(count, ':count Termin geplant', ':count Termine geplant')}
+            </p>
+        </section>
     );
 }

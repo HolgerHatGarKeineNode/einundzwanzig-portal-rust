@@ -3,13 +3,15 @@ import { CalendarIcon, PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 import { Link } from '@inertiajs/react';
 
 import { PlateHeader } from '@/components/plate';
+import { BandLead } from '@/components/portal/band-lead';
 import { DateChip } from '@/components/portal/date-chip';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
+import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { GuestLogin } from '@/components/portal/guest-login';
 import { Pagination } from '@/components/portal/pagination';
 import { SearchField } from '@/components/portal/search-field';
 import { PublicPage } from '@/layouts/public-page';
-import { asDateTime, limit } from '@/lib/format';
+import { asDateTime, plainText } from '@/lib/format';
 import type { CourseRow, CoursesIndexProps } from '@/types/pages/courses';
 
 /** `courses.index`: courses with a date in the country. */
@@ -19,18 +21,25 @@ export default function CoursesIndex({ seo, courses, search, createUrl }: Course
             <PlateHeader
                 domain="courses"
                 title="Kurse"
+                description={
+                    <BandLead total={courses.total} one="Kurs" many="Kurse" search={search}>
+                        Bitcoin-Kurse mit ihren Terminen und Dozenten.
+                    </BandLead>
+                }
                 actions={
                     <Button href={createUrl} variant="primary" icon={PlusIcon}>
                         Neuer Kurs
                     </Button>
                 }
             />
-            <SearchField
-                value={search}
-                label="Kurse durchsuchen"
-                placeholder="Suche nach Kursen..."
-                className="md:ms-auto md:w-80"
-            />
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <SearchField
+                    value={search}
+                    label="Kurse durchsuchen"
+                    placeholder="Suche nach Kursen..."
+                    className="md:ms-auto md:w-80"
+                />
+            </div>
 
             {courses.data.length > 0 ? (
                 <Table className="table-auto whitespace-normal" containerClassName="table-stack">
@@ -49,6 +58,15 @@ export default function CoursesIndex({ seo, courses, search, createUrl }: Course
             ) : null}
 
             <Pagination paginator={courses} />
+
+            {courses.data.length === 0 ? (
+                <EmptyState action={search ? <ResetSearch /> : null}>
+                    <p className="font-semibold">Keine Kurse gefunden</p>
+                    <p className="text-ink-muted">
+                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                    </p>
+                </EmptyState>
+            ) : null}
         </PublicPage>
     );
 }
@@ -64,14 +82,13 @@ function Row({ course }: { course: CourseRow }) {
                     <div className="flex min-w-0 flex-col gap-1">
                         <Link
                             href={course.url}
-                            title={course.name}
                             className="rounded-sm text-base font-semibold wrap-anywhere text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent-content"
                         >
-                            {limit(course.name, 30)}
+                            {course.name}
                         </Link>
-                        {course.description ? (
-                            <Text size="sm" className="text-ink-muted">
-                                {limit(course.description, 60)}
+                        {course.description && plainText(course.description) ? (
+                            <Text size="sm" className="line-clamp-2 max-w-[60ch] text-ink-muted">
+                                {plainText(course.description)}
                             </Text>
                         ) : null}
                     </div>
@@ -96,7 +113,9 @@ function Row({ course }: { course: CourseRow }) {
                     <DateChip domain="courseEvents" href={course.url}>
                         {asDateTime(course.next_event.start)}
                     </DateChip>
-                ) : null}
+                ) : (
+                    <span className="text-sm text-ink-muted">Kein Termin geplant</span>
+                )}
             </Table.Cell>
             <Table.Cell>
                 <div className="flex flex-col items-start gap-2">

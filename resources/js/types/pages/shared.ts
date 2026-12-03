@@ -70,7 +70,8 @@ export type AuthUser = {
 export type SharedProps = {
     appName: string;
     status: string | null;
-    auth: { user: AuthUser | null };
+    /** `can`: the gates behind the editorial and board links (`TagEditorGate`, `BoardGate`); absent for guests. */
+    auth: { user: AuthUser | null; can?: { moderateTags: boolean; reviewWebhooks: boolean } };
     /** Lowercase ISO code of the country in the URL, `de` without one. */
     country: string;
     /** Session locale, `de` style. */
@@ -79,6 +80,8 @@ export type SharedProps = {
     langCountry: string;
     /** Where "Log in" points, with the intended URL already attached. */
     loginUrl: string;
+    /** The one-time note to meetup leaders (`meetup-privacy-hint-banner`); `null` once dismissed or for non-leaders. */
+    meetupPrivacyHint: { dismissUrl: string } | null;
 };
 
 /** Every public page: its own props plus the SEO head. */

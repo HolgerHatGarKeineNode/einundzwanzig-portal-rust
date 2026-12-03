@@ -116,3 +116,78 @@ class Accepted:
 
     def unexercised(self):
         return [self.entries[i] for i, done in enumerate(self.exercised) if not done]
+
+
+class WriteAccepted:
+    """accepted.json `write_entries`: owner-approved differences of --write, one scenario at a time.
+
+    An entry names `scenario` (exact id) and `where`. With `step` it matches a difference of that
+    step's response whose part is `where` (status | header:<name> | body | target); without `step`
+    a difference whose `where` is exactly `where` (db:<table>, broadcast, webhook, queue:<part>).
+    Optional narrowing: `kind` (e.g. inserted-count), `path` (as in `entries`, matched against the
+    difference's path, or its column for a DB row; absent = any), `left`/`right` (exact values).
+    A matched difference moves to the scenario's `accepted` list, never out of the report. An entry
+    is exercised when its scenario ran (not NOT-IMPLEMENTED); an exercised entry with 0 hits is
+    stale and fails the run, one whose scenario did not run is listed as unexercised."""
+
+    REQUIRED = ("scenario", "where", "reason", "approved")
+    OPTIONAL = ("step", "kind", "path", "left", "right")
+
+    def __init__(self, entries):
+        for i, entry in enumerate(entries):
+            missing = [k for k in self.REQUIRED if not entry.get(k)]
+            if missing:
+                raise ValueError(f"accepted.json write entry {i} lacks {missing}")
+            unknown = sorted(set(entry) - set(self.REQUIRED) - set(self.OPTIONAL))
+            if unknown:
+                raise ValueError(f"accepted.json write entry {i} has unknown keys {unknown}")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", entry["approved"]):
+                raise ValueError(f"accepted.json write entry {i}: approved must be YYYY-MM-DD")
+        self.entries = entries
+        self.hits = [0] * len(entries)
+        self.exercised = [False] * len(entries)
+
+    @classmethod
+    def load(cls, path):
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return cls(data.get("write_entries", []))
+
+    def _matches(self, entry, diff) -> bool:
+        if "step" in entry:
+            if diff["where"] != f"response:{entry['step']}" or diff.get("part") != entry["where"]:
+                return False
+        elif diff["where"] != entry["where"]:
+            return False
+        if "kind" in entry and diff.get("kind") != entry["kind"]:
+            return False
+        if any(side in entry and entry[side] != diff.get(side) for side in ("left", "right")):
+            return False
+        path = diff["path"] if "path" in diff else diff.get("column", "")
+        return "path" not in entry or Accepted._path_matches(entry["path"], path or "")
+
+    def apply(self, result):
+        """Move the accepted differences of one scenario result aside; a FAIL left with nothing passes."""
+        if result["status"] == "NOT-IMPLEMENTED":
+            return result
+        mine = [i for i, e in enumerate(self.entries) if e["scenario"] == result["id"]]
+        for i in mine:
+            self.exercised[i] = True
+        kept, accepted = [], []
+        for d in result["differences"]:
+            idx = next((i for i in mine if self._matches(self.entries[i], d)), None)
+            if idx is None:
+                kept.append(d)
+            else:
+                self.hits[idx] += 1
+                accepted.append({**d, "accepted_entry": idx})
+        result["differences"], result["accepted"] = kept, accepted
+        if result["status"] == "FAIL" and not kept and not result["calibration_failures"]:
+            result["status"] = "PASS"
+        return result
+
+    def stale(self):
+        return [e for i, e in enumerate(self.entries) if self.exercised[i] and self.hits[i] == 0]
+
+    def unexercised(self):
+        return [e for i, e in enumerate(self.entries) if not self.exercised[i]]

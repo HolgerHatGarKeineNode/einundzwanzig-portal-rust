@@ -1,11 +1,11 @@
 use laravel::auth::policy;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
 use laravel::time::Timestamp;
 
 use crate::models::{Country, Region, User};
 
-#[model]
+#[model(hooks)]
 pub struct City {
     pub id: i64,
     pub country_id: i64,
@@ -36,6 +36,38 @@ pub struct City {
     pub country: BelongsTo<Country>,
     #[belongs_to]
     pub region: BelongsTo<Option<Region>>,
+}
+
+impl Hooks for City {
+    /// spatie/laravel-sluggable: the slug of "<country code> <region code> <name>" in German,
+    /// made unique, set once and never regenerated.
+    async fn creating(city: &mut Draft<Self>) -> laravel::Result<()> {
+        if city.get(City::slug).is_some() {
+            return Ok(());
+        }
+        let country = match city.get(City::country_id) {
+            Some(id) => Country::find(*id).await?.map(|country| country.code),
+            None => None,
+        };
+        let region = match city.get(City::region_id) {
+            Some(Some(id)) => Region::find(*id).await?.map(|region| region.code),
+            _ => None,
+        };
+        let name = city.get(City::name).cloned();
+        let source = [country, region, name]
+            .into_iter()
+            .flatten()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let slug = crate::php::slug::unique(&source, |slug| async move {
+            City::query().filter(City::slug.eq(slug)).exists().await
+        })
+        .await?;
+        city.set(City::slug, slug);
+
+        Ok(())
+    }
 }
 
 /// A city is reference data: anyone signed in may enrich it, but only its creator or a city

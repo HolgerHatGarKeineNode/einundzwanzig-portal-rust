@@ -13,27 +13,32 @@ type Props = {
 };
 
 /**
- * The next date, the thing a visitor came for: set in Inconsolata on a scrim, framed by the domain's plate. As a
- * link the plate's texture slides on hover and keyboard focus, so the date answers before it is clicked.
+ * The next date, the thing a visitor came for: Inconsolata on the sunken surface, keyed by a swatch of the domain's
+ * gradient. As a link the swatch's colour travels and the chip steps up a surface on hover and keyboard focus.
  */
 export function DateChip({ domain, children, href, className, ...props }: Props) {
-    const frame = cx(
-        'plate inline-flex rounded-lg p-1 [--tx-size:8px]',
-        plateClass[plates[domain].plate],
-        href && 'plate-live',
+    const chip = cx(
+        'group inline-flex min-h-8 items-center gap-2 rounded-lg bg-surface-sunken py-1 ps-1 pe-3 font-mono text-sm font-semibold whitespace-nowrap text-ink tabular-nums',
+        href &&
+            'transition-colors duration-(--duration-quick) ease-(--ease-out-quart) hover:bg-line focus-visible:bg-line',
         className,
     );
-    const label = (
-        <span className="plate-scrim rounded-md px-2 py-1 font-mono text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
-            {children}
-        </span>
+    const swatch = (
+        <span
+            aria-hidden
+            className={cx('plate plate-live size-6 shrink-0 rounded-md', plateClass[plates[domain].plate])}
+        />
     );
 
     return href ? (
-        <Link href={href} className={frame} {...props}>
-            {label}
+        <Link href={href} className={chip} {...props}>
+            {swatch}
+            {children}
         </Link>
     ) : (
-        <span className={frame}>{label}</span>
+        <span className={chip}>
+            {swatch}
+            {children}
+        </span>
     );
 }

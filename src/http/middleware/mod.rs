@@ -9,7 +9,7 @@ use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
 pub use browser_errors::html_errors_for_browsers;
-pub use guests::redirect_guests;
+pub use guests::{redirect_authenticated, redirect_guests};
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use locale::{localize, set_api_locale, set_timezone};
 pub use verein_gate::verein_gate_token;
@@ -25,6 +25,34 @@ pub async fn default_cache_control(request: Request, next: Next) -> Response {
         response
     } else {
         response.with_header("cache-control", "no-cache, private")
+    }
+}
+
+/// `redirect()->back()` with neither a `Referer` nor a previous page in the session goes to
+/// `url('/')`: the request's host under the forced `https` of production, without a trailing slash.
+/// `Redirect::back` (and the validation redirect built on it) sends `{origin}/` there instead, so
+/// that one fallback target becomes `url::to("/")` here, whichever handler sent it.
+#[middleware]
+pub async fn php_back_fallback(request: Request, next: Next) -> Response {
+    let has_previous = request.header("referer").is_some()
+        || request
+            .session()
+            .ok()
+            .and_then(|session| session.previous_url())
+            .is_some();
+    let fallback = (!has_previous).then(|| format!("{}/", request.origin()));
+
+    let response = next.run(request).await;
+    let went_to_fallback = fallback.is_some_and(|fallback| {
+        response
+            .headers()
+            .get("location")
+            .is_some_and(|location| location == fallback.as_str())
+    });
+    if went_to_fallback {
+        response.with_header("location", crate::http::url::to("/").trim_end_matches('/'))
+    } else {
+        response
     }
 }
 

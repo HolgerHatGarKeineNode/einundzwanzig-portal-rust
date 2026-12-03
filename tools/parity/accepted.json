@@ -1,5 +1,5 @@
 {
-  "_doc": "Owner-approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD of owner approval). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted.",
+  "_doc": "Owner-approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD of owner approval). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted. write_entries: the same for --write (never --write-selftest/--write-mutation-probe), one scenario at a time: scenario (exact id), where, reason, approved; with step, where is that step's response part (status | header:<name> | body | target), without step the difference's own where (db:<table>, broadcast, webhook, queue:<part>). Optional: kind, path (absent = any; a DB row matches by column), left / right. An entry whose scenario ran with 0 hits is stale and fails the run; an entry naming an unknown scenario stops the run.",
   "entries": [
     {
       "route": "GET|HEAD api/user",
@@ -204,6 +204,93 @@
       "right": null,
       "reason": "Owner/console decision 2026-12-02: the native framework health route answers before the middleware stack (laravel-rust docs/routing.md#the-health-route), so NEW sends no Cache-Control where OLD's web middleware sends `no-cache, private`. Pinned on both sides.",
       "approved": "2026-12-02"
+    }
+  ],
+  "write_entries": [
+    {
+      "scenario": "course-events:store-foreign-course",
+      "step": "store-foreign-course",
+      "where": "status",
+      "left": 201,
+      "right": 403,
+      "reason": "Owner/console decision 2026-12-02 (deliberate deviation, OLD authorization gap fixed early): POST api/course-events by a user who does not own the course. OLD's StoreCourseEventRequest authorizes only `create` (always true), so it answers 201 and inserts the date, its api_changes row and broadcast; NEW asks CourseEventPolicy::createForCourse, as the Livewire date form does, and answers 403 {\"message\": \"This action is unauthorized.\"} without writing. Listed for P8.",
+      "approved": "2026-12-02"
+    },
+    {
+      "scenario": "course-events:store-foreign-course",
+      "step": "store-foreign-course",
+      "where": "body",
+      "path": "$.data",
+      "right": "null",
+      "reason": "Owner/console decision 2026-12-02 (deliberate deviation, OLD authorization gap fixed early): POST api/course-events by a user who does not own the course. OLD's StoreCourseEventRequest authorizes only `create` (always true), so it answers 201 and inserts the date, its api_changes row and broadcast; NEW asks CourseEventPolicy::createForCourse, as the Livewire date form does, and answers 403 {\"message\": \"This action is unauthorized.\"} without writing. Listed for P8.",
+      "approved": "2026-12-02"
+    },
+    {
+      "scenario": "course-events:store-foreign-course",
+      "step": "store-foreign-course",
+      "where": "body",
+      "path": "$.message",
+      "left": "null",
+      "right": "\"This action is unauthorized.\"",
+      "reason": "Owner/console decision 2026-12-02 (deliberate deviation, OLD authorization gap fixed early): POST api/course-events by a user who does not own the course. OLD's StoreCourseEventRequest authorizes only `create` (always true), so it answers 201 and inserts the date, its api_changes row and broadcast; NEW asks CourseEventPolicy::createForCourse, as the Livewire date form does, and answers 403 {\"message\": \"This action is unauthorized.\"} without writing. Listed for P8.",
+      "approved": "2026-12-02"
+    },
+    {
+      "scenario": "course-events:store-foreign-course",
+      "where": "db:course_events",
+      "kind": "inserted-count",
+      "left": 1,
+      "right": 0,
+      "reason": "Owner/console decision 2026-12-02 (deliberate deviation, OLD authorization gap fixed early): POST api/course-events by a user who does not own the course. OLD's StoreCourseEventRequest authorizes only `create` (always true), so it answers 201 and inserts the date, its api_changes row and broadcast; NEW asks CourseEventPolicy::createForCourse, as the Livewire date form does, and answers 403 {\"message\": \"This action is unauthorized.\"} without writing. Listed for P8.",
+      "approved": "2026-12-02"
+    },
+    {
+      "scenario": "course-events:store-foreign-course",
+      "where": "db:api_changes",
+      "kind": "inserted-count",
+      "left": 1,
+      "right": 0,
+      "reason": "Owner/console decision 2026-12-02 (deliberate deviation, OLD authorization gap fixed early): POST api/course-events by a user who does not own the course. OLD's StoreCourseEventRequest authorizes only `create` (always true), so it answers 201 and inserts the date, its api_changes row and broadcast; NEW asks CourseEventPolicy::createForCourse, as the Livewire date form does, and answers 403 {\"message\": \"This action is unauthorized.\"} without writing. Listed for P8.",
+      "approved": "2026-12-02"
+    },
+    {
+      "scenario": "course-events:store-foreign-course",
+      "where": "broadcast",
+      "kind": "count",
+      "left": 1,
+      "right": 0,
+      "reason": "Owner/console decision 2026-12-02 (deliberate deviation, OLD authorization gap fixed early): POST api/course-events by a user who does not own the course. OLD's StoreCourseEventRequest authorizes only `create` (always true), so it answers 201 and inserts the date, its api_changes row and broadcast; NEW asks CourseEventPolicy::createForCourse, as the Livewire date form does, and answers 403 {\"message\": \"This action is unauthorized.\"} without writing. Listed for P8.",
+      "approved": "2026-12-02"
+    },
+    {
+      "scenario": "course-events:livewire-save",
+      "where": "db:api_changes",
+      "kind": "inserted",
+      "path": "payload.data.location",
+      "left": " Parity Annex ",
+      "right": "Parity Annex",
+      "reason": "console decision 2026-12-03: framework TrimStrings, kept; OLD behaviour revisited in P8",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "course-events:livewire-save",
+      "where": "db:course_events",
+      "kind": "inserted",
+      "path": "location",
+      "left": " Parity Annex ",
+      "right": "Parity Annex",
+      "reason": "console decision 2026-12-03: framework TrimStrings, kept; OLD behaviour revisited in P8",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "course-events:livewire-save",
+      "where": "broadcast",
+      "kind": "data",
+      "path": "[2].data.data.location",
+      "left": " Parity Annex ",
+      "right": "Parity Annex",
+      "reason": "console decision 2026-12-03: framework TrimStrings, kept; OLD behaviour revisited in P8",
+      "approved": "2026-12-03"
     }
   ]
 }

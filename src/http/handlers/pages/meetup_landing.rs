@@ -92,9 +92,8 @@ pub async fn show(mut meetup: Meetup, nostr: Section<NostrConfig>, request: Requ
             attendees: count(event.attendees.as_ref()),
             might_attendees: count(event.might_attendees.as_ref()),
             edit_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}/edit", meetup.id, event.id))),
-            // The PHP page deleted through a Livewire action; the route for it comes with the
-            // event writes in P5, and until then no leader gets a button that cannot work.
-            delete_url: None,
+            // `deleteEvent` deleted only for `leadByMe`, through the edit form's destroy route here.
+            delete_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}", meetup.id, event.id))),
         })
         .collect();
 

@@ -3,9 +3,10 @@ import { CalendarIcon, PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 import { Link } from '@inertiajs/react';
 
 import { PlateHeader } from '@/components/plate';
+import { BandLead } from '@/components/portal/band-lead';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { DateChip } from '@/components/portal/date-chip';
-import { EmptyState } from '@/components/portal/empty-state';
+import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { GuestLogin } from '@/components/portal/guest-login';
 import { Pagination } from '@/components/portal/pagination';
@@ -32,6 +33,11 @@ export default function MeetupsIndex({
             <PlateHeader
                 domain="meetups"
                 title={regionName ? `Meetups in ${regionName}` : 'Meetups'}
+                description={
+                    <BandLead total={meetups.total} one="Meetup" many="Meetups" search={search}>
+                        Bitcoin-Stammtische mit Terminen, Kontakten und Kalender.
+                    </BandLead>
+                }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
@@ -70,6 +76,15 @@ export default function MeetupsIndex({
             ) : null}
 
             <Pagination paginator={meetups} />
+
+            {meetups.data.length === 0 && !regionName ? (
+                <EmptyState action={search ? <ResetSearch /> : null}>
+                    <p className="font-semibold">Keine Meetups gefunden</p>
+                    <p className="text-ink-muted">
+                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                    </p>
+                </EmptyState>
+            ) : null}
 
             {regionName && meetups.data.length === 0 ? (
                 <EmptyState
@@ -157,7 +172,9 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                             {choice(meetup.next_event.might_attendees, ':count Vielleicht', ':count Vielleicht')}
                         </span>
                     </div>
-                ) : null}
+                ) : (
+                    <span className="text-sm text-ink-muted">Kein Termin geplant</span>
+                )}
             </Table.Cell>
             <Table.Cell>
                 <SocialLinks links={meetup} meetupName={meetup.name} />
