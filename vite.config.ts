@@ -17,6 +17,7 @@ export default defineConfig({
         // `error_page.html` is the PHP error layout byte for byte; the parity run compares it exactly.
         ignorePatterns: [
             '**/*.md',
+            'public/bitfest/**',
             'resources/views/**',
             'src/**/*.json',
             'src/http/middleware/error_page.html',
