@@ -1124,7 +1124,7 @@
           "description": "editDescription",
           "names": "editNames"
         },
-        "writes": "tags: the description of A in cs; the names as saved before. NEW reads no locale field yet (P7b): `locale` is the editor's editLocale"
+        "writes": "tags: the description of A in cs; the names as saved before. `locale` is the editor's switched editLocale, which NEW reads from the body"
       },
       "edit-open-xx": {
         "method": "GET",
@@ -1150,7 +1150,7 @@
           "description": "editDescription",
           "names": "editNames"
         },
-        "writes": "tags: the description of A in the request locale (xx is no tag locale); the names as saved before. NEW reads no locale field yet (P7b): `locale` is the editor's editLocale"
+        "writes": "tags: the description of A in the request locale (xx is no tag locale); the names as saved before. NEW, like OLD, falls back to the request's tag locale for a `locale` outside the nine"
       },
       "feature": {
         "page": "/de/tags/moderation",

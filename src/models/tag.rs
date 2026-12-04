@@ -54,18 +54,7 @@ impl Tag {
     /// The PHP app's `Tag::displayLocale`: the requested locale, the fallback locale, the portal's
     /// locales, then any other the tag has, whichever first holds a name that isn't blank.
     pub fn display_locale(&self, locale: &str) -> Option<&str> {
-        let fallback = laravel::config().section::<Localization>().fallback_locale.clone();
-
-        [locale, fallback.as_str()]
-            .into_iter()
-            .chain(LOCALES)
-            .chain(self.name.keys().map(String::as_str))
-            .find_map(|candidate| {
-                self.name
-                    .get_key_value(candidate)
-                    .filter(|(_, name)| !crate::php::trim(name).is_empty())
-                    .map(|(key, _)| key.as_str())
-            })
+        first_filled_locale(&self.name.0, locale)
     }
 
     pub fn display_name(&self, locale: &str) -> &str {
@@ -73,6 +62,37 @@ impl Tag {
             .and_then(|locale| self.name.get(locale))
             .map_or("", String::as_str)
     }
+
+    /// `Tag::displayDescriptionLocale`: the same chain as `display_locale`, but over the
+    /// descriptions, which drift apart from the names; `None` for a tag without any.
+    pub fn display_description_locale(&self, locale: &str) -> Option<&str> {
+        first_filled_locale(&self.description.as_ref()?.0, locale)
+    }
+
+    /// `Tag::displayDescription`: empty only when the tag has a description in no locale.
+    pub fn display_description(&self, locale: &str) -> &str {
+        self.display_description_locale(locale)
+            .zip(self.description.as_ref())
+            .and_then(|(locale, descriptions)| descriptions.get(locale))
+            .map_or("", String::as_str)
+    }
+}
+
+/// The requested locale, the fallback locale, the portal's locales, then any other the map has,
+/// whichever first holds a text that isn't blank.
+fn first_filled_locale<'a>(texts: &'a BTreeMap<String, String>, locale: &str) -> Option<&'a str> {
+    let fallback = laravel::config().section::<Localization>().fallback_locale.clone();
+
+    [locale, fallback.as_str()]
+        .into_iter()
+        .chain(LOCALES)
+        .chain(texts.keys().map(String::as_str))
+        .find_map(|candidate| {
+            texts
+                .get_key_value(candidate)
+                .filter(|(_, text)| !crate::php::trim(text).is_empty())
+                .map(|(key, _)| key.as_str())
+        })
 }
 
 #[factory(Tag)]

@@ -63,9 +63,9 @@ struct Choice {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct TagPicker {
-    create_url: String,
-    can_create_directly: bool,
+pub(crate) struct TagPicker {
+    pub(crate) create_url: String,
+    pub(crate) can_create_directly: bool,
 }
 
 #[derive(Serialize)]

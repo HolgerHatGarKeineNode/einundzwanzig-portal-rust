@@ -1,5 +1,12 @@
-import { Button, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
-import { ChevronDownIcon, ChevronUpIcon, ExclamationTriangleIcon, MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
+import { Button, Input, Select, Switch, Text, Textarea, Tooltip } from '@fluxui-dev/react';
+import {
+    ArrowsPointingOutIcon,
+    ChevronDownIcon,
+    ChevronUpIcon,
+    ClockIcon,
+    ExclamationTriangleIcon,
+    MagnifyingGlassIcon,
+} from '@fluxui-dev/react/icons';
 import { router, useForm } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
@@ -9,11 +16,17 @@ import { Callout } from '@/components/portal/callout';
 import { Tab, Tabs } from '@/components/flux-gaps/tabs';
 import { Section } from '@/components/portal/section';
 import { TagIcon } from '@/components/portal/tag-icon';
+import { CommitmentBadge } from '@/components/portal/tag-picker';
 import { PublicPage } from '@/layouts/public-page';
 import { cx } from '@/lib/cx';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
-import type { ModerationPendingRow, ModerationVocabularyRow, TagsModerationProps } from '@/types/pages/tags';
+import type {
+    ModerationLanguage,
+    ModerationPendingRow,
+    ModerationVocabularyRow,
+    TagsModerationProps,
+} from '@/types/pages/tags';
 
 const typeRank = (type: string | null) => ({ meetup_event: 0, course: 1, library_item: 2 })[type ?? ''] ?? 3;
 const typeLabel = (type: string | null, t: Translate) =>
@@ -26,8 +39,10 @@ export default function TagsModeration({
     tab: initialTab,
     pending,
     vocabulary,
-    editLocale,
+    editLocale: initialLocale,
     locales,
+    languages,
+    totalEvents,
     icons,
     reorderStatus,
     baseUrl,
@@ -35,6 +50,8 @@ export default function TagsModeration({
     const { t } = useTranslator();
     const { status } = useShared();
     const [tab, setTab] = useState(initialTab);
+    // `editLocale` of the PHP page: the switch sets it for the editor and for every row's description line.
+    const [editLocale, setEditLocale] = useState(initialLocale);
     const [filter, setFilter] = useState('');
     const [editing, setEditing] = useState<number | null>(null);
     const needle = filter.trim().toLowerCase();
@@ -55,7 +72,9 @@ export default function TagsModeration({
                 tag={vocabulary.find((each) => each.id === tag.id) ?? tag}
                 url={`${baseUrl}/${tag.id}`}
                 editLocale={editLocale}
+                onEditLocaleChange={setEditLocale}
                 locales={locales}
+                languages={languages}
                 icons={icons}
                 onClose={() => setEditing(null)}
             />
@@ -192,6 +211,7 @@ export default function TagsModeration({
                                                         tag={tag}
                                                         icons={icons}
                                                         editLocale={editLocale}
+                                                        totalEvents={totalEvents}
                                                         baseUrl={baseUrl}
                                                         position={index + 1}
                                                         total={featured.length}
@@ -216,6 +236,7 @@ export default function TagsModeration({
                                                         tag={tag}
                                                         icons={icons}
                                                         editLocale={editLocale}
+                                                        totalEvents={totalEvents}
                                                         baseUrl={baseUrl}
                                                         position={0}
                                                         total={0}
@@ -243,7 +264,7 @@ function Row({
     editor,
     children,
 }: {
-    tag: Pick<ModerationPendingRow, 'id' | 'name' | 'icon'>;
+    tag: Pick<ModerationPendingRow, 'id' | 'name' | 'icon' | 'commitment'>;
     icons: string[];
     lead?: ReactNode;
     editor: ReactNode;
@@ -263,6 +284,7 @@ function Row({
             <div className="min-w-0 flex-1 basis-48">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="min-w-0 font-medium wrap-anywhere text-ink">{tag.name}</span>
+                    {tag.commitment ? <CommitmentBadge testId={`commitment-${tag.id}`} /> : null}
                     {tag.icon && !icons.includes(tag.icon) ? (
                         <StatusBadge
                             size="sm"
@@ -293,6 +315,7 @@ function VocabularyRow({
     tag,
     icons,
     editLocale,
+    totalEvents,
     baseUrl,
     position,
     total,
@@ -302,6 +325,7 @@ function VocabularyRow({
     tag: ModerationVocabularyRow;
     icons: string[];
     editLocale: string;
+    totalEvents: number;
     baseUrl: string;
     position: number;
     total: number;
@@ -340,6 +364,41 @@ function VocabularyRow({
                         </Text>
                     )}
                 </>
+            ) : null}
+            {/* Issue #149's evidence line: display only, the thresholds feed no filter and no action. */}
+            {tag.usage > 0 || tag.tooBroad || tag.tooRare ? (
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {tag.usage > 0 ? (
+                        <span className="text-sm text-ink-muted" data-testid={`usage-${tag.id}`}>
+                            <span className="sr-only">{t(':count-mal verwendet', { count: tag.usage })}</span>
+                            <span aria-hidden="true">{`${tag.usage}×`}</span>
+                        </span>
+                    ) : null}
+                    {tag.tooBroad ? (
+                        <Tooltip
+                            content={t('Klebt auf :percent % aller :count Events — als Filter kaum noch brauchbar.', {
+                                percent: tag.eventSharePercent,
+                                count: totalEvents,
+                            })}
+                        >
+                            <StatusBadge
+                                size="sm"
+                                tone="warn"
+                                icon={ArrowsPointingOutIcon}
+                                data-testid={`too-broad-${tag.id}`}
+                            >
+                                {t('zu breit')}
+                            </StatusBadge>
+                        </Tooltip>
+                    ) : null}
+                    {tag.tooRare ? (
+                        <Tooltip content={t(':count× genutzt in den letzten 12 Monaten.', { count: tag.recentUsage })}>
+                            <StatusBadge size="sm" tone="warn" icon={ClockIcon} data-testid={`too-rare-${tag.id}`}>
+                                {t('zu selten')}
+                            </StatusBadge>
+                        </Tooltip>
+                    ) : null}
+                </div>
             ) : null}
             <Actions>
                 <Switch
@@ -384,14 +443,18 @@ function TagEditor({
     tag,
     url,
     editLocale,
+    onEditLocaleChange,
     locales,
+    languages,
     icons,
     onClose,
 }: {
     tag: ModerationPendingRow | ModerationVocabularyRow;
     url: string;
     editLocale: string;
+    onEditLocaleChange: (locale: string) => void;
     locales: string[];
+    languages: ModerationLanguage[];
     icons: string[];
     onClose: () => void;
 }) {
@@ -411,6 +474,7 @@ function TagEditor({
             className="flex flex-col gap-4"
             onSubmit={(submit) => {
                 submit.preventDefault();
+                form.transform((fields) => ({ ...fields, locale: editLocale }));
                 form.put(url, { preserveScroll: true, onSuccess: onClose });
             }}
         >
@@ -455,6 +519,43 @@ function TagEditor({
                     </option>
                 ))}
             </Select>
+            {/* The switch reloads the stored description of the chosen language, as `updatedEditLocale` did. */}
+            <div
+                className="flex flex-wrap gap-1"
+                role="group"
+                aria-label={t('Sprache der Beschreibung')}
+                data-testid="description-locale-switch"
+            >
+                {languages.map((language) => (
+                    <button
+                        key={language.code}
+                        type="button"
+                        title={language.name}
+                        aria-pressed={editLocale === language.code}
+                        data-testid={`locale-button-${language.code}`}
+                        onClick={() => {
+                            onEditLocaleChange(language.code);
+                            setData('description', vocabulary?.descriptions[language.code] ?? '');
+                        }}
+                        className={cx(
+                            'flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs transition-colors',
+                            editLocale === language.code
+                                ? 'border-accent-content bg-accent-soft text-ink'
+                                : 'border-line text-ink-muted hover:bg-surface-sunken',
+                        )}
+                    >
+                        {language.flag ? (
+                            <img
+                                src={language.flag}
+                                alt=""
+                                aria-hidden="true"
+                                className="inline h-3 w-[18px] rounded-[2px] object-cover ring-1 ring-black/10 dark:ring-white/20"
+                            />
+                        ) : null}
+                        <span>{language.code.toUpperCase()}</span>
+                    </button>
+                ))}
+            </div>
             <Textarea
                 label={t('Beschreibung (:lang)', { lang: editLocale.toUpperCase() })}
                 descriptionTrailing={t('Gespeichert wird nur diese Sprache; die anderen acht bleiben unverändert.')}
