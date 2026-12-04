@@ -262,7 +262,7 @@ export default function Login({
                     }}
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/70 backdrop-blur-md"
                 >
-                    <div className="mx-4 w-full max-w-md rounded-plate bg-surface-raised px-8 py-10 text-center shadow-plate">
+                    <div className="mx-4 w-full max-w-md rounded-card bg-surface-raised px-8 py-10 text-center shadow-raised">
                         <ArrowPathIcon
                             className="mx-auto size-10 animate-spin text-accent-content"
                             aria-hidden="true"

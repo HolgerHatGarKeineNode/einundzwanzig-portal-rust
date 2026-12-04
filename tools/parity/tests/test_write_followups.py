@@ -105,22 +105,63 @@ class StorageRoots(Tmp):
         super().setUp()
         self.old = os.path.join(self.tmp, "old")
         os.makedirs(os.path.join(self.old, "storage", "app", "public"))
-        with open(os.path.join(self.old, "storage", "oauth-private.key"), "w") as fh:
-            fh.write("k")
+        self.key_files("oauth-private.key", "oauth-public.key")
         self.new = os.path.join(self.tmp, "new")
         for d in ("storage/app/public", "public", "resources"):
             os.makedirs(os.path.join(self.new, d))
         self.config = {"PARITY_OLD_ROOT": self.old, "PARITY_NEW_ROOT": self.new}
         self.run_dir = os.path.join(self.tmp, "run")
 
-    def test_old_side_gets_own_tree_and_linked_passport_key(self):
+    def key_files(self, *entries):
+        storage = os.path.join(self.old, "storage")
+        for entry in storage_roots.OLD_LINKED:
+            if os.path.lexists(os.path.join(storage, entry)):
+                os.remove(os.path.join(storage, entry))
+        for entry in entries:
+            with open(os.path.join(storage, entry), "w") as fh:
+                fh.write("k")
+
+    def test_old_side_gets_own_tree_and_linked_passport_keys(self):
         root, env = storage_roots.old_storage(self.run_dir, "w0a", self.config)
         self.assertEqual(env, {"LARAVEL_STORAGE_PATH": root})
         self.assertTrue(root.startswith(self.run_dir))
         for d in storage_roots.STORAGE_DIRS:
             self.assertTrue(os.path.isdir(os.path.join(root, d)), d)
-        self.assertTrue(os.path.islink(os.path.join(root, "oauth-private.key")))
-        self.assertFalse(os.path.lexists(os.path.join(root, "oauth-public.key")))
+        for entry in storage_roots.OLD_LINKED:
+            self.assertEqual(os.readlink(os.path.join(root, entry)), os.path.join(self.old, "storage", entry))
+
+    def test_both_keys_present_uses_old_storage(self):
+        self.assertEqual(storage_roots.passport_key_source(self.config), "old")
+        self.assertEqual(storage_roots.passport_key_dir(self.run_dir, self.config), os.path.join(self.old, "storage"))
+        self.assertFalse(os.path.exists(os.path.join(self.run_dir, "passport-keys")))
+
+    def test_no_key_generates_a_private_pair_for_the_run(self):
+        self.key_files()
+        self.assertEqual(storage_roots.passport_key_source(self.config), "none")
+        root, _ = storage_roots.old_storage(self.run_dir, "w0a", self.config)
+        generated = os.path.join(self.run_dir, "passport-keys")
+        for entry in storage_roots.OLD_LINKED:
+            self.assertEqual(os.readlink(os.path.join(root, entry)), os.path.join(generated, entry))
+            self.assertEqual(os.stat(os.path.join(generated, entry)).st_mode & 0o777, 0o600)
+        with open(os.path.join(generated, "oauth-private.key")) as fh:
+            self.assertIn("BEGIN PRIVATE KEY", fh.read())
+        with open(os.path.join(generated, "oauth-public.key")) as fh:
+            self.assertIn("BEGIN PUBLIC KEY", fh.read())
+
+    def test_half_pair_fails_closed(self):
+        for present in storage_roots.OLD_LINKED:
+            with self.subTest(present=present):
+                self.key_files(present)
+                with self.assertRaisesRegex(HarnessError, f"holds only {present}"):
+                    storage_roots.old_storage(self.run_dir, "w0a", self.config)
+                self.assertFalse(os.path.exists(os.path.join(self.run_dir, "passport-keys")))
+
+    def test_dangling_key_link_fails_closed(self):
+        self.key_files("oauth-private.key")
+        os.symlink(os.path.join(self.tmp, "gone.key"), os.path.join(self.old, "storage", "oauth-public.key"))
+        with self.assertRaisesRegex(HarnessError, "dangles.*oauth-public.key"):
+            storage_roots.passport_key_dir(self.run_dir, self.config)
+        self.assertFalse(os.path.exists(os.path.join(self.run_dir, "passport-keys")))
 
     def test_new_base_links_everything_but_storage(self):
         base, root, env = storage_roots.new_base(self.run_dir, "w0b", self.config)

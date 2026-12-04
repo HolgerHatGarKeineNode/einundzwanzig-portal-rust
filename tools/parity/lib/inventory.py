@@ -11,7 +11,7 @@ when a covered route's rate limit is not above the per-address request budget of
 the client (the corpus would trip the limiter, lib/client.py).
 
 Corpus requests may also use a STATIC_ROUTES key: files OLD's web server serves
-from public/ without a Laravel route (the blade-flags SVGs).
+from public/ without a Laravel route (the blade-flags SVGs, robots.txt, the bitfest deck).
 """
 
 from __future__ import annotations
@@ -35,13 +35,20 @@ SCOPE = [
     r"^\{country:code\}/meetup/(overview|world|meetup-events)$",
 ]
 API_ROUTE_FLOOR = 61
-# GET routes in OLD's route:list under the parity env (APP_ENV=production), measured 2026-12-02: 149.
-GET_ROUTE_FLOOR = 149
+# GET routes in OLD's route:list under the parity env (APP_ENV=production), measured 2026-12-02: 149 (OLD 3a32c2e).
+# Remeasured 2026-12-04 against OLD prod master 593480a: 148. Four password pages left (confirm-password,
+# forgot-password, reset-password/{token}, {country:code}/settings/password), three Flux phone assets came:
+# 149 - 4 + 3. The floor follows the measured count down by one; lowered on purpose, decided by the console.
+GET_ROUTE_FLOOR = 148
 
 # Served from einundzwanzig-portal public/ by the web server, not by a route (inventory 2a "Flags":
 # asset('vendor/blade-flags/country-{code}.svg'), 414 SVGs that must keep being served at that path).
 STATIC_ROUTES = {
     "GET|HEAD vendor/blade-flags/{flag}": "public/vendor/blade-flags/country-{code}.svg (inventory 2a Flags)",
+    "GET|HEAD robots.txt": "public/robots.txt (Disallow: /bitfest/ since OLD 593480a)",
+    "GET|HEAD bitfest/{path}": "public/bitfest/: index.html and its content-hashed assets (new in OLD 593480a)",
+    "GET|HEAD img/einundzwanzig.png": "public/img/einundzwanzig.png, the logoSquare() fallback (new in OLD 593480a); "
+                                      "the file wins over the img/{path} Glide route",
 }
 
 THROTTLE = re.compile(r"ThrottleRequests(?::(.+))?$")

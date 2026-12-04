@@ -1,6 +1,5 @@
 import { Button, Heading, Text } from '@fluxui-dev/react';
 
-import { Plate } from '@/components/plate';
 import { type Translate, useTranslator } from '@/lib/translation';
 
 /** The old portal's error phrases, the message an error page carries for its status. */
@@ -50,8 +49,7 @@ type ErrorShellProps = { status: number; message: string };
 
 /**
  * The error frame, after the old `components/layouts/error.blade.php` (title and message on a dark panel over a
- * full-bleed picture). The picture is now the client- or server-error gradient as a full-page fill; the panel is
- * a solid raised card on it. A message of its own (a 403's reason) stands under the title as in the old views; an
+ * full-bleed picture). The picture gives way to the plain page surface; the panel is a solid raised card on it. A message of its own (a 403's reason) stands under the title as in the old views; an
  * empty one, or one that only repeats the title ("Nicht gefunden" twice on a 404), gives way to a line on what to do.
  */
 export function ErrorShell({ status, message }: ErrorShellProps) {
@@ -64,11 +62,8 @@ export function ErrorShell({ status, message }: ErrorShellProps) {
     const detail = said !== '' && said !== title ? said : help(status, t);
 
     return (
-        <Plate
-            domain={status >= 500 ? 'serverError' : 'clientError'}
-            className="flex min-h-dvh items-center justify-center p-4 sm:p-8"
-        >
-            <main className="flex w-full max-w-md flex-col items-start gap-4 rounded-plate bg-surface-raised p-8 text-ink shadow-plate sm:p-10">
+        <div className="flex min-h-dvh items-center justify-center bg-surface p-4 sm:p-8">
+            <main className="flex w-full max-w-md flex-col items-start gap-4 rounded-card bg-surface-raised p-8 text-ink shadow-raised sm:p-10">
                 <p className="font-display text-6xl leading-none font-bold tracking-display text-accent-content">
                     {status}
                 </p>
@@ -84,6 +79,6 @@ export function ErrorShell({ status, message }: ErrorShellProps) {
                     {t('Zur Startseite')}
                 </Button>
             </main>
-        </Plate>
+        </div>
     );
 }

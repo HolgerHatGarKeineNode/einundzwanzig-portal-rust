@@ -21,6 +21,46 @@
 }
 
 /*
+ * Placeholders take their own role, ink-placeholder (5.10:1 light, 5.00:1 dark on a field over a raised card), where
+ * Flux paints zinc-400 (3.03:1 on white). Unlayered, so it beats Flux's placeholder utilities; disabled fields keep
+ * Flux's dimmer placeholder.
+ */
+:is(input, textarea):not(:disabled)::placeholder {
+    color: var(--color-ink-placeholder);
+}
+
+select[data-flux-select-native]:not(:disabled):has(option[data-flux-select-placeholder]:checked) {
+    color: var(--color-ink-placeholder);
+}
+
+/*
+ * The native select's chevron is the combobox's: Heroicons' micro chevron-up-down at 16px, 12px from the edge, in the
+ * icon role (ink-muted), where Flux draws a 22px stroke in #d4d4d4 (1.48:1 on white). A data URI cannot read a custom
+ * property, so the values are spelled out: zinc-600 light, zinc-300 dark; hover keeps Flux's darker and white.
+ */
+select[data-flux-select-native] {
+    background-size: 1rem 1rem;
+    background-position: right 0.75rem center;
+    background-image: url("data:image/svg+xml,%3csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill='%23545454' fill-rule='evenodd' d='M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z'/%3e%3c/svg%3e");
+}
+
+[dir='rtl'] select[data-flux-select-native] {
+    background-position: left 0.75rem center;
+}
+
+select[data-flux-select-native]:hover:not(:disabled) {
+    background-image: url("data:image/svg+xml,%3csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill='%2327272a' fill-rule='evenodd' d='M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z'/%3e%3c/svg%3e");
+}
+
+.dark select[data-flux-select-native] {
+    background-image: url("data:image/svg+xml,%3csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill='%23bfbfbf' fill-rule='evenodd' d='M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z'/%3e%3c/svg%3e");
+}
+
+.dark select[data-flux-select-native]:hover:not(:disabled) {
+    background-image: url("data:image/svg+xml,%3csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill='%23ffffff' fill-rule='evenodd' d='M5.22 10.22a.75.75 0 0 1 1.06 0L8 11.94l1.72-1.72a.75.75 0 1 1 1.06 1.06l-2.25 2.25a.75.75 0 0 1-1.06 0l-2.25-2.25a.75.75 0 0 1 0-1.06ZM10.78 5.78a.75.75 0 0 1-1.06 0L8 4.06 6.28 5.78a.75.75 0 0 1-1.06-1.06l2.25-2.25a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.06Z'/%3e%3c/svg%3e");
+}
+
+/*
  * A Flux table becomes a stack of cards below 768px instead of scrolling sideways (WCAG 1.4.10). The header row
  * stays in the accessibility tree, only visually hidden, so the cells keep their column names.
  */
@@ -51,7 +91,7 @@
 
     .table-stack [data-flux-row] {
         border: 1px solid var(--color-line);
-        border-radius: var(--radius-plate);
+        border-radius: var(--radius-card);
         background-color: var(--color-surface-raised);
         padding: calc(var(--spacing) * 4);
     }
@@ -179,7 +219,7 @@
 .leaflet-container .leaflet-popup-tip {
     background-color: var(--color-surface-raised);
     color: var(--color-ink);
-    box-shadow: var(--shadow-plate);
+    box-shadow: var(--shadow-raised);
 }
 
 .leaflet-container .leaflet-popup-content-wrapper {
@@ -344,25 +384,6 @@
 }
 
 /*
- * The front door's dusk: the kyoto-dusk stops in their palette order, with the first stop held as a calm night sky
- * the claim can stand on. White on #0a1633 is 18.3:1 and zinc-300 on it 10.5:1; the hold is at least 14rem tall,
- * which is taller than the claim block at every width (it is measured by the polish probe), so no text ever
- * reaches the lighter stops.
- */
-.hero-dusk {
-    background-color: #0a1633;
-    background-image: linear-gradient(
-        180deg,
-        #0a1633 0,
-        #0a1633 max(42%, 14rem),
-        #1e3d6e calc(max(42%, 14rem) + 12%),
-        #8294a8 calc(max(42%, 14rem) + 26%),
-        #ebae7e calc(max(42%, 14rem) + 40%),
-        #e66c27 100%
-    );
-}
-
-/*
  * Marker clusters (leaflet.markercluster): a solid 44px accent disc with the count in ink (8.16:1, check-contrast),
  * ringed in the surface colour so it separates from busy tiles. 44px is the touch target, so dense areas stop failing
  * WCAG 2.5.8. Only the plugin's core CSS is imported; its green/yellow default theme is not.
@@ -379,7 +400,7 @@
     font-variant-numeric: tabular-nums;
     box-shadow:
         0 0 0 3px var(--color-surface-raised),
-        var(--shadow-plate);
+        var(--shadow-raised);
 }
 
 .leaflet-container .map-cluster:focus-visible {

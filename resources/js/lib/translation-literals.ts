@@ -35,9 +35,6 @@ export const UNTRANSLATED_PATHS: Record<string, string> = {
     'resources/js/components/docs/': 'The building blocks of the English-only API documentation.',
     'resources/js/pages/Dev/': 'The developer preview; `src/routes/dev.rs` is only routed in the local environment.',
     'resources/js/dev/': 'The fixtures of the developer preview.',
-    // A page that reads a plate's `.label` would need this exemption removed.
-    'resources/js/design/plates.ts':
-        "Only the developer preview (`dev/showcase/foundations.tsx`) shows the plates' labels and texture notes.",
     'resources/js/lib/mill-chrome.ts':
         "nostr-mill's chrome as the PHP app's millAuth.js:11-44 sets it: CSS tokens and the brand name, no language.",
     'resources/js/lib/translation-keys.ts': 'Build tooling for `npm run i18n:keys`; no page imports it.',

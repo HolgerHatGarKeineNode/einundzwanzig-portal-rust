@@ -96,14 +96,17 @@ def protocol_scenarios(ctx):
                  random_headers=["mcp-session-id"]),
             _http("initialized", "POST", "/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"}, "owner",
                   202, mcp=True, headers={"Accept": MCP_ACCEPT}),
-            _rpc("initialized-with-id", "notifications/initialized"),
+            # OLD 593480a's laravel/mcp answers a JSON-RPC error with an HTTP status (HttpTransport::statusCode):
+            # method not found 404, internal error 500, any other 400. `"arguments": null` on tools/call is one of
+            # them: JsonRpcRequest::toRequest rejects a non-object arguments member with -32602.
+            _rpc("initialized-with-id", "notifications/initialized", status=404),
             _rpc("ping", "ping"),
             _rpc("tools-list", "tools/list"),
             _rpc("tools-list-stranger", "tools/list", auth="stranger"),
             _rpc("resources-list", "resources/list"),
             _rpc("prompts-list", "prompts/list"),
-            _rpc("unknown-method", "parity/unknown"),
-            _rpc("unknown-tool", "tools/call", {"name": "parity-missing-tool", "arguments": {}}),
+            _rpc("unknown-method", "parity/unknown", status=404),
+            _rpc("unknown-tool", "tools/call", {"name": "parity-missing-tool", "arguments": {}}, status=400),
             _rpc("unauthenticated", "tools/list", auth=None, status=401),
             _http("get", "GET", "/mcp", None, "owner", 405, headers={"Accept": MCP_ACCEPT}),
             _http("delete", "DELETE", "/mcp", None, "owner", 405, headers={"Accept": MCP_ACCEPT}),
@@ -113,7 +116,47 @@ def protocol_scenarios(ctx):
             _rpc("tools-list", "tools/list", auth="revoker"),
             _rpc("tools-list-owner", "tools/list"),
         ], ["model_has_roles"]),
+        # laravel/mcp in OLD 593480a: ValidateOrigin on both mcp routes (a foreign Origin is refused, loopback and
+        # APP_URL pass) and ValidateMcpHeaders on POST (protocol 2026-07-28 carries its version in _meta and
+        # mirrors version, method and tool name in headers; a legacy message may only name an initialize version).
+        # Server::validateProtocolMeta also requires the clientCapabilities member of _meta.
+        _scenario("protocol-headers", [
+            _post("foreign-origin", _rpc_body("tools/list"), 403, Origin="https://parity-foreign.invalid"),
+            _post("loopback-origin", _rpc_body("tools/list"), 200, Origin="http://localhost:6274"),
+            _post("legacy-unknown-version", _rpc_body("tools/list"), 400, **{"MCP-Protocol-Version": "1999-01-01"}),
+            _post("legacy-latest-version", _rpc_body("tools/list"), 400, **{"MCP-Protocol-Version": MODERN_PROTOCOL}),
+            _post("legacy-initialize-version", _rpc_body("tools/list"), 200, **{"MCP-Protocol-Version": "2025-06-18"}),
+            _post("modern-tools-list", _rpc_body("tools/list", meta=MODERN_META), 200, **_modern_headers("tools/list")),
+            _post("modern-missing-capabilities", _rpc_body("tools/list", meta={PROTOCOL_META_KEY: MODERN_PROTOCOL}), 400,
+                  **_modern_headers("tools/list")),
+            _post("modern-missing-method", _rpc_body("tools/list", meta=MODERN_META), 400,
+                  **{**_modern_headers("tools/list"), "Mcp-Method": ""}),
+            _post("modern-name-mismatch", _rpc_body("tools/call", COUNTRIES_CALL, MODERN_META), 400,
+                  **_modern_headers("tools/call", "search-meetups-tool")),
+            _post("modern-tool-call", _rpc_body("tools/call", COUNTRIES_CALL, MODERN_META), 200,
+                  **_modern_headers("tools/call", "list-countries-tool")),
+        ], []),
     ]
+
+
+MODERN_PROTOCOL = "2026-07-28"
+PROTOCOL_META_KEY = "io.modelcontextprotocol/protocolVersion"
+MODERN_META = {PROTOCOL_META_KEY: MODERN_PROTOCOL, "io.modelcontextprotocol/clientCapabilities": {}}
+COUNTRIES_CALL = {"name": "list-countries-tool", "arguments": {}}
+
+
+def _rpc_body(method, params=None, meta=None):
+    params = {**(params or {}), **({"_meta": meta} if meta else {})}
+    return {"jsonrpc": "2.0", "id": 1, "method": method, **({"params": params} if params else {})}
+
+
+def _modern_headers(method, name=None):
+    return {"MCP-Protocol-Version": MODERN_PROTOCOL, "Mcp-Method": method, **({"Mcp-Name": name} if name else {})}
+
+
+def _post(sid, body, status, **headers):
+    """A JSON-RPC POST as the owner with extra request headers (Origin, the MCP protocol headers)."""
+    return _http(sid, "POST", "/mcp", body, "owner", status, mcp=True, headers={"Accept": MCP_ACCEPT, **headers})
 
 
 def meetup_scenarios(ctx):
@@ -151,7 +194,7 @@ def meetup_scenarios(ctx):
             _tool("add", "add-meetup-to-mine", {"meetup_id": m}, "stranger"),
             _tool("stranger-after-add", "list-my-meetups", auth="stranger"),
             _tool("revoker", "list-my-meetups", auth="revoker"),
-            _rpc("null-arguments", "tools/call", {"name": "list-my-meetups-tool", "arguments": None}, "stranger"),
+            _rpc("null-arguments", "tools/call", {"name": "list-my-meetups-tool", "arguments": None}, "stranger", status=400),
             _tool("unauthenticated", "list-my-meetups", auth=None, status=401),
         ], ["meetup_user"]),
         _scenario("tool-show-my-meetup", [
@@ -196,7 +239,7 @@ def meetup_event_scenarios(ctx):
             _tool("extra-arguments", "list-my-meetup-events", {"meetup": "x"}),
             _tool("create", "create-meetup-event", {"meetup_id": m, "start": FUTURE_START, "title": "Parity MCP Liste"}),
             _tool("owner-after-create", "list-my-meetup-events"),
-            _rpc("null-arguments", "tools/call", {"name": "list-my-meetup-events-tool", "arguments": None}),
+            _rpc("null-arguments", "tools/call", {"name": "list-my-meetup-events-tool", "arguments": None}, status=400),
             _tool("unauthenticated", "list-my-meetup-events", auth=None, status=401),
         ], ["meetup_events", "meetups"]),
         _scenario("tool-show-my-meetup-event", [
@@ -240,7 +283,7 @@ def city_scenarios(ctx):
             _tool("stranger-after", "list-my-cities", auth="stranger"),
             _tool("revoker", "list-my-cities", auth="revoker"),
             _tool("extra-arguments", "list-my-cities", {"search": "x"}, "stranger"),
-            _rpc("null-arguments", "tools/call", {"name": "list-my-cities-tool", "arguments": None}, "stranger"),
+            _rpc("null-arguments", "tools/call", {"name": "list-my-cities-tool", "arguments": None}, "stranger", status=400),
             _tool("unauthenticated", "list-my-cities", auth=None, status=401),
         ], ["cities"]),
         _scenario("tool-show-my-city", [
@@ -394,7 +437,7 @@ def search_scenarios(ctx):
             _tool("stranger", "list-event-tags", auth="stranger"),
             _tool("extra-arguments", "list-event-tags", {"search": "x"}),
             _rpc("no-arguments-key", "tools/call", {"name": "list-event-tags-tool"}),
-            _rpc("null-arguments", "tools/call", {"name": "list-event-tags-tool", "arguments": None}),
+            _rpc("null-arguments", "tools/call", {"name": "list-event-tags-tool", "arguments": None}, status=400),
             _tool("revoker", "list-event-tags", auth="revoker"),
             _tool("unauthenticated", "list-event-tags", auth=None, status=401),
         ], []),
@@ -405,20 +448,22 @@ def super_admin_scenarios(ctx):
     grant = _sql("grant", super_admin_sql(ctx["revoker"]))
     admin = lambda sid, tool, arguments=None: _tool(sid, tool, arguments, "revoker")
     m, city = ctx["meetup"], ctx["city"]
+    # A super-admin tool is not registered for anyone else: tools/call answers "Tool [...] not found." (-32602),
+    # which OLD 593480a's laravel/mcp sends as HTTP 400.
     return [
         _scenario("tool-super-admin-list-models", [
-            _tool("not-admin", "super-admin-list-models", auth="stranger"),
+            _tool("not-admin", "super-admin-list-models", auth="stranger", status=400),
             grant,
             admin("list", "super-admin-list-models"),
             admin("extra-arguments", "super-admin-list-models", {"model": "meetups"}),
-            _tool("owner", "super-admin-list-models"),
+            _tool("owner", "super-admin-list-models", status=400),
             admin("again", "super-admin-list-models"),
             _rpc("null-arguments", "tools/call", {"name": "super-admin-list-models-tool", "arguments": None},
-                 "revoker"),
+                 "revoker", status=400),
             _tool("unauthenticated", "super-admin-list-models", auth=None, status=401),
         ], ["model_has_roles"]),
         _scenario("tool-super-admin-describe-model", [
-            _tool("not-admin", "super-admin-describe-model", {"model": "meetups"}, "stranger"),
+            _tool("not-admin", "super-admin-describe-model", {"model": "meetups"}, "stranger", status=400),
             grant,
             admin("meetups", "super-admin-describe-model", {"model": "meetups"}),
             admin("users", "super-admin-describe-model", {"model": "users"}),
@@ -427,7 +472,7 @@ def super_admin_scenarios(ctx):
             admin("no-model", "super-admin-describe-model", {}),
         ], ["model_has_roles"]),
         _scenario("tool-super-admin-list-records", [
-            _tool("not-admin", "super-admin-list-records", {"model": "meetups"}, "stranger"),
+            _tool("not-admin", "super-admin-list-records", {"model": "meetups"}, "stranger", status=400),
             grant,
             admin("limited", "super-admin-list-records", {"model": "meetups", "limit": 3}),
             admin("filtered", "super-admin-list-records", {"model": "meetups", "filters": {"id": m}}),
@@ -436,7 +481,7 @@ def super_admin_scenarios(ctx):
             admin("unknown", "super-admin-list-records", {"model": "parity_missing"}),
         ], ["model_has_roles"]),
         _scenario("tool-super-admin-show-record", [
-            _tool("not-admin", "super-admin-show-record", {"model": "meetups", "id": m}, "stranger"),
+            _tool("not-admin", "super-admin-show-record", {"model": "meetups", "id": m}, "stranger", status=400),
             grant,
             admin("meetup", "super-admin-show-record", {"model": "meetups", "id": m}),
             admin("city", "super-admin-show-record", {"model": "cities", "id": city}),
@@ -445,7 +490,7 @@ def super_admin_scenarios(ctx):
             admin("unknown-model", "super-admin-show-record", {"model": "parity_missing", "id": 1}),
         ], ["model_has_roles"]),
         _scenario("tool-super-admin-create-record", [
-            _tool("not-admin", "super-admin-create-record", {"model": "cities", "attributes": {"name": "x"}}, "stranger"),
+            _tool("not-admin", "super-admin-create-record", {"model": "cities", "attributes": {"name": "x"}}, "stranger", status=400),
             grant,
             admin("city", "super-admin-create-record", {"model": "cities", "attributes": {
                 "name": "Parity Admin Stadt", "country_id": ctx["country"], "latitude": 50.1, "longitude": 8.7}}),
@@ -457,7 +502,7 @@ def super_admin_scenarios(ctx):
         ], ["model_has_roles", "cities", "users"]),
         _scenario("tool-super-admin-update-record", [
             _tool("not-admin", "super-admin-update-record", {"model": "meetups", "id": m,
-                                                             "attributes": {"intro": "Hijacked"}}, "stranger"),
+                                                             "attributes": {"intro": "Hijacked"}}, "stranger", status=400),
             grant,
             admin("meetup", "super-admin-update-record", {"model": "meetups", "id": m,
                                                           "attributes": {"intro": "Parity admin intro."}}),

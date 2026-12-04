@@ -3,7 +3,7 @@ import { BoltIcon, KeyIcon, LinkIcon, SwatchIcon, UserIcon } from '@fluxui-dev/r
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { PublicPage } from '@/layouts/public-page';
 import { useTranslator } from '@/lib/translation';
 import type { SettingsNav } from '@/types/pages/settings';
@@ -40,11 +40,7 @@ export function SettingsPage({ seo, nav, heading, subheading, children }: Props)
 
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="settings"
-                title={t('Settings')}
-                description={t('Manage your profile and account settings')}
-            />
+            <PageHeader title={t('Settings')} description={t('Manage your profile and account settings')} />
             <div className="flex flex-col gap-8 md:flex-row">
                 <Navlist aria-label={t('Settings')} className="w-full shrink-0 md:w-56">
                     {items.map((item) => (

@@ -32,8 +32,8 @@ P4_ROUTES = [
     "GET|HEAD api/courses/{course}", "GET|HEAD api/nostrplebs", "GET|HEAD api/mobile/meetups",
     "GET|HEAD api/meetup-leaders", "GET|HEAD api/meetup-events", "GET|HEAD api/meetup-events/{date}",
     "GET|HEAD api/btc-map-communities", "GET|HEAD api/changes", "GET|HEAD api/meetup/ical",
-    "GET|HEAD api/verein/gated-meetups", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
-    "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
+    "GET|HEAD api/verein/gated-meetups", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /",
+    "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
     "GET|HEAD {country:code}/meetup/overview", "GET|HEAD {country:code}/meetup/world",
     "GET|HEAD {country:code}/meetup/meetup-events", "GET|HEAD dashboard", "GET|HEAD error/{code}",
     "GET|HEAD vendor/blade-flags/{flag}", "GET|HEAD img/{path}", "GET|HEAD img-public/{path}",
@@ -102,6 +102,31 @@ class Parameters(unittest.TestCase):
     def test_flags_sample_present_absent_and_wrong_case(self):
         names = {r["target"].rsplit("/", 1)[1] for r in build() if r["route"] == "GET|HEAD vendor/blade-flags/{flag}"}
         self.assertEqual(names, {"country-de.svg", "country-at.svg", "country-xk.svg", "country-DE.svg"})
+
+    def test_country_segments_case_variants_and_the_unbound_404s(self):
+        self.assertEqual(corpus._country_segments("de"),
+                         [("first", "de"), ("upper", "DE"), ("unknown", "zz"), ("language-code", "en")])
+        self.assertEqual(corpus._country_segments(None), [("unknown", "zz"), ("language-code", "en")])
+
+    def test_meetup_event_filters_valid_invalid_and_the_month_path(self):
+        answers = {"limit 2": [(7,), (9,)]}
+        ones = {"min(start)": "2024-01-05", "date_trunc": "2025-03-01", "lower(k.code)": "de",
+                "select meetup_id from": 9, "YYYY-MM-01": "2025-02-01"}
+        b = corpus.Builder()
+        corpus._meetup_event_filters(b, lambda q: next((v for k, v in answers.items() if k in q), []),
+                                     lambda q: next((v for k, v in ones.items() if k in q), None), TODAY)
+        params = {r["id"]: dict(parse_qsl(urlsplit(r["target"]).query, keep_blank_values=True)) for r in b.requests}
+        self.assertEqual(params["meetup-events?meetup_id=csv-padded"], {"meetup_id": " 7, ,9 "})
+        self.assertEqual(params["meetup-events?country=upper"], {"country": "DE"})
+        self.assertEqual(params["meetup-events?from=week-ago"], {"from": "2026-11-25"})
+        self.assertEqual(params["meetup-events?links"], {"meetup_id": "9", "from": "2024-01-05"})
+        self.assertEqual(params["meetup-events?limit#no-accept"], {"limit": "1"})
+        months = {r["id"]: urlsplit(r["target"]).path for r in b.requests if r["id"].startswith("meetup-events/")}
+        self.assertEqual(months["meetup-events/{date}?links"], "/api/meetup-events/2025-02-01")
+        self.assertEqual(months["meetup-events/{date}?upcoming=1"], "/api/meetup-events/2025-03-01")
+        empty = corpus.Builder()
+        corpus._meetup_event_filters(empty, lambda q: [], lambda q: None, TODAY)
+        self.assertEqual(empty.requests, [])
 
 
 if __name__ == "__main__":

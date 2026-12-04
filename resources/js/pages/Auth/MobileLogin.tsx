@@ -35,7 +35,7 @@ export default function MobileLogin({
                     >
                         {t('Mit der App verbinden')}
                     </Heading>
-                    <div className="flex flex-col items-center gap-4 rounded-plate border border-line p-6">
+                    <div className="flex flex-col items-center gap-4 rounded-card border border-line p-6">
                         <Text className="text-center">
                             {t(
                                 'Du bist als :name angemeldet. Möchtest du dieses Gerät (:device) mit deinem Konto verbinden?',

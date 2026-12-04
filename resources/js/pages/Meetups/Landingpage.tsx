@@ -1,20 +1,8 @@
 import { Badge, Button, Heading, Modal, Text } from '@fluxui-dev/react';
-import {
-    ArrowPathIcon,
-    ChatBubbleBottomCenterTextIcon,
-    ChatBubbleLeftIcon,
-    ClockIcon,
-    GlobeAltIcon,
-    MapPinIcon,
-    PaperAirplaneIcon,
-    PencilIcon,
-    PlusIcon,
-    ShieldCheckIcon,
-    TrashIcon,
-    XMarkIcon,
-} from '@fluxui-dev/react/icons';
+import { ArrowPathIcon, GlobeAltIcon, MapPinIcon, PencilIcon, PlusIcon, TrashIcon } from '@fluxui-dev/react/icons';
 import { router } from '@inertiajs/react';
 
+import { MatrixIcon, SignalIcon, SimplexIcon, TelegramIcon, XBrandIcon } from '@/components/portal/brand-icons';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { CopyCode } from '@/components/portal/copy-code';
 import { DateChip } from '@/components/portal/date-chip';
@@ -47,11 +35,13 @@ export default function MeetupsLandingpage({
 }: MeetupsLandingpageProps) {
     const { t } = useTranslator();
     const place = [meetup.city, meetup.country].filter(Boolean).join(', ');
+    // A series carries one text on every date: said once above the cards instead of three times inside them.
+    const descriptions = new Set(events.map((event) => event.description));
+    const sharedDescription = events.length > 1 && descriptions.size === 1 ? events[0].description : null;
 
     return (
         <PublicPage seo={seo}>
             <IdentityBand
-                domain="meetups"
                 avatar={<EntityAvatar src={meetup.logo} domain="meetups" className="size-24" />}
                 title={meetup.name}
                 subtitle={place || null}
@@ -79,13 +69,22 @@ export default function MeetupsLandingpage({
                 }
             >
                 {events.length > 0 ? (
-                    <ul className={eventGrid}>
-                        {events.map((event) => (
-                            <li key={event.id} className="flex">
-                                <MeetupEventCard event={event} />
-                            </li>
-                        ))}
-                    </ul>
+                    <>
+                        {sharedDescription ? (
+                            <Text className="max-w-[72ch] text-ink-muted">{sharedDescription}</Text>
+                        ) : null}
+                        <ul className={eventGrid}>
+                            {events.map((event, index) => (
+                                <li key={event.id} className="flex">
+                                    <MeetupEventCard
+                                        event={event}
+                                        next={index === 0}
+                                        description={sharedDescription ? null : event.description}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </>
                 ) : (
                     <EmptyState data-testid="no-upcoming-events">
                         <p className="font-semibold">{t('Keine bevorstehenden Termine')}</p>
@@ -173,13 +172,22 @@ export default function MeetupsLandingpage({
     );
 }
 
-function MeetupEventCard({ event }: { event: UpcomingEvent }) {
+/** One date. Only the next date's RSVP is the primary action; the later ones are secondary. */
+function MeetupEventCard({
+    event,
+    next,
+    description,
+}: {
+    event: UpcomingEvent;
+    next: boolean;
+    description: string | null;
+}) {
     const { t, tChoice } = useTranslator();
     return (
         <EventCard
-            domain="meetupEvents"
             start={event.start}
-            title={asDate(event.start)}
+            date={asDate(event.start)}
+            title={t(':time Uhr', { time: asTime(event.start) })}
             tag={
                 event.recurrence_group !== null ? (
                     <Badge size="sm" color="zinc" icon={ArrowPathIcon} data-testid="series-badge">
@@ -189,7 +197,7 @@ function MeetupEventCard({ event }: { event: UpcomingEvent }) {
             }
             actions={
                 <>
-                    <Button href={event.url} variant="primary" className="flex-1">
+                    <Button href={event.url} variant={next ? 'primary' : 'outline'} className="flex-1">
                         {t('Öffnen/RSVP')}
                     </Button>
                     {event.edit_url ? (
@@ -201,17 +209,13 @@ function MeetupEventCard({ event }: { event: UpcomingEvent }) {
                 </>
             }
         >
-            <p className="flex items-center gap-2 font-semibold tabular-nums">
-                <ClockIcon variant="micro" className="size-4 shrink-0 text-ink-muted" aria-hidden />
-                {t(':time Uhr', { time: asTime(event.start) })}
-            </p>
             {event.osm_name || event.location ? (
                 <div className="flex items-start gap-2">
-                    <MapPinIcon variant="micro" className="mt-1 size-4 shrink-0 text-ink-muted" aria-hidden />
+                    <MapPinIcon className="size-5 shrink-0 text-ink-muted" aria-hidden />
                     <OsmPlace place={event} />
                 </div>
             ) : null}
-            {event.description ? <Text className="text-ink-muted">{limit(event.description, 100)}</Text> : null}
+            {description ? <Text className="text-ink-muted">{limit(description, 100)}</Text> : null}
             {event.attendees !== null && event.might_attendees !== null ? (
                 <p className="mt-auto text-sm text-ink-muted tabular-nums">
                     {tChoice(':count Zusage|:count Zusagen', event.attendees)} ·{' '}
@@ -258,34 +262,32 @@ function ContactButtons({ meetup }: { meetup: MeetupsLandingpageProps['meetup'] 
     const { t } = useTranslator();
     const contacts = [
         { href: meetup.webpage, label: t('Webseite'), icon: GlobeAltIcon },
-        { href: meetup.telegram_link, label: t('Telegram'), icon: PaperAirplaneIcon },
+        { href: meetup.telegram_link, label: t('Telegram'), icon: TelegramIcon },
         {
             href: meetup.twitter_username ? `https://twitter.com/${meetup.twitter_username}` : null,
             label: 'Twitter/X',
-            icon: XMarkIcon,
+            icon: XBrandIcon,
         },
-        { href: meetup.matrix_group, label: t('Matrix'), icon: ChatBubbleLeftIcon },
-        { href: meetup.signal, label: t('Signal'), icon: ShieldCheckIcon },
-        { href: meetup.simplex, label: t('SimpleX'), icon: ChatBubbleBottomCenterTextIcon },
+        { href: meetup.matrix_group, label: t('Matrix'), icon: MatrixIcon },
+        { href: meetup.signal, label: t('Signal'), icon: SignalIcon },
+        { href: meetup.simplex, label: t('SimpleX'), icon: SimplexIcon },
     ].filter((contact): contact is typeof contact & { href: string } => Boolean(contact.href));
 
     if (contacts.length === 0) return null;
 
     return (
-        <ul className="flex flex-col gap-1">
-            {contacts.map(({ href, label, icon }) => (
+        <ul className="flex flex-col">
+            {contacts.map(({ href, label, icon: Icon }) => (
                 <li key={label}>
-                    <Button
+                    <a
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        variant="ghost"
-                        icon={icon}
-                        align="start"
-                        className="w-full"
+                        className="flex min-h-11 items-center gap-3 rounded-md font-medium text-ink underline-offset-4 hover:underline"
                     >
+                        <Icon aria-hidden className="size-5 text-ink-muted" />
                         {label}
-                    </Button>
+                    </a>
                 </li>
             ))}
         </ul>
@@ -298,12 +300,10 @@ function NextDate({ event, count }: { event: UpcomingEvent; count: number }) {
     return (
         <section
             aria-label={t('Nächster Termin')}
-            className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface-raised p-6"
         >
             <p className="text-sm font-semibold text-ink-muted">{t('Nächster Termin')}</p>
-            <DateChip domain="meetupEvents" href={event.url}>
-                {`${asDate(event.start)} ${asTime(event.start)}`}
-            </DateChip>
+            <DateChip href={event.url}>{`${asDate(event.start)} ${asTime(event.start)}`}</DateChip>
             {event.osm_name || event.location ? <OsmPlace place={event} /> : null}
             <p className="text-sm text-ink-muted tabular-nums">
                 {tChoice(':count date planned|:count dates planned', count)}
