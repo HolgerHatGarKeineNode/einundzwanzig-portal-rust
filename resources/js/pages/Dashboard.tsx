@@ -242,7 +242,7 @@ const rankList =
     'grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 divide-y divide-line @min-[26rem]:grid-cols-[minmax(0,1fr)_auto_auto]';
 const rankRow = 'col-span-full grid grid-cols-subgrid items-center gap-y-2 py-3';
 const rankLead = 'col-span-full row-start-1 flex min-w-0 items-center @min-[26rem]:col-span-1';
-const rankName = 'font-medium text-ink wrap-break-word';
+const rankName = 'min-w-0 font-medium text-ink wrap-break-word';
 const rankTrend = 'col-start-1 row-start-2 @min-[26rem]:col-start-2 @min-[26rem]:row-start-1';
 const rankCount =
     'col-start-2 row-start-2 text-end text-sm whitespace-nowrap text-ink-muted tabular-nums @min-[26rem]:col-start-3 @min-[26rem]:row-start-1';

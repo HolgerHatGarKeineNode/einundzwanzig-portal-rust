@@ -172,8 +172,10 @@ All in `resources/js/components/`. Prefer these over new markup.
   (meetup and lecturer lists, the map popup, the dashboard). A status with more than two values (webhook deliveries)
   names every value.
 - **`RankBar`** (`Dashboard.tsx`) — ranking rows: name (Top Meetups: led by a 32 px `EntityAvatar`, greyscale when
-  inactive, as in OLD), the growth trend and the count (tabular, right) on one line, below a full-width 4 px bar in
-  `ink-muted` on `surface-sunken`, one scale per list. The bar is decorative (`aria-hidden`); the number is the data.
+  inactive, as in OLD), the growth trend and the count (tabular, right): on one line from a 26rem panel up; below
+  that the name takes the first line alone and trend and count share the second. Under them a full-width 4 px bar in
+  `ink-muted` on `surface-sunken`, one scale per list. The name link is `min-w-0` with `wrap-break-word`: names wrap
+  at spaces, and only a single word longer than the row breaks inside itself instead of pushing the page sideways. The bar is decorative (`aria-hidden`); the number is the data.
 - **`Sparkline`** (`portal/sparkline.tsx`) — OLD's 12-point growth trend per ranking row: one line, no axes, in
   `currentColor` (`ink-muted` on the dashboard), in a fixed 72 × 24 px slot beside the count, never stretched across
   the row. `role="img"` with "Growth of :name". A row with fewer than two points keeps the empty slot. The rows are
