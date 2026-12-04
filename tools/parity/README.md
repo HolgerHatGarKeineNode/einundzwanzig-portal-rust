@@ -583,9 +583,9 @@ signed out), `auth:mobile-nostr-challenge`, `auth:mobile-token`, `auth:mobile-si
 `auth:check-auth-error`, `auth:logout` (web logout and the verify-email page's button),
 `settings:livewire-profile-page` (name, timezone, privacy hint; the removed password page for a fresh client
 and for the signed-in owner, and its PUT), `settings:livewire-delete-user` (OLD 593480a: the confirmation word,
-wrong then trimmed lower-case; NEW's mapping still sends the password; the candidate first gets one row in each
-table `User::booted` purges on delete, a Sanctum token, Passport access, refresh, auth and device codes, a
-login key and a badge, and all seven must be gone),
+wrong then trimmed lower-case; the candidate first gets one row in each table its deletion purges,
+`User::booted` and spatie's traits: a Sanctum token, Passport access, refresh, auth and device codes, a login
+key, a badge, a role and a permission, and all nine must be gone),
 `settings:livewire-link-identity` (wrong intent, missing acknowledgement, key added),
 `settings:livewire-link-identity-merge` (the candidate merged into a new Lightning account),
 `webhooks:livewire-settings`, `tags:livewire-moderation` (approve, reject, edit, feature, reorder, move; fc1e2db:

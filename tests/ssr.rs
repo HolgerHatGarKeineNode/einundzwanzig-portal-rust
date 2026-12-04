@@ -106,5 +106,13 @@ async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: A
         assert!(!html.contains(link), "{link} in {html}");
     }
 
+    // `MillLoginTest`: Google, Nostr and Lightning are three buttons; the Lightning code waits, hidden, behind the third.
+    let html = app.get("/login").await.assert_ok().text();
+    for label in ["Log in mit Google", "Log in mit Nostr", "Log in mit Lightning"] {
+        assert!(html.contains(label), "{label} in {html}");
+    }
+    assert!(html.contains(r#"id="lightning-login" hidden="""#), "{html}");
+    assert!(!html.contains("Lightning-Login anzeigen"), "{html}");
+
     Ok(())
 }

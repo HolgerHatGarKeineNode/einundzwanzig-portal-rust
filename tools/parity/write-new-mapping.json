@@ -858,18 +858,18 @@
         "method": "DELETE",
         "path": "/de/settings/profile",
         "body": {
-          "password": "wrong"
+          "confirmation": "DELET"
         },
-        "writes": "nothing: NEW still asks the password (OLD 593480a: the confirmation word, issue #150); the step's error key differs until NEW follows"
+        "writes": "nothing: not the confirmation word"
       },
       "delete": {
         "page": "/de/settings/profile",
         "method": "DELETE",
         "path": "/de/settings/profile",
         "body": {
-          "password": "parity-delete-password"
+          "confirmation": " delete "
         },
-        "writes": "users: the candidate's row deleted (signed out first); NEW still asks the password, OLD 593480a the confirmation word"
+        "writes": "users: the candidate's row deleted (signed out first)"
       }
     },
     "settings:livewire-link-identity": {

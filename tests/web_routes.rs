@@ -1,5 +1,6 @@
 use app::http::redirect_page::{RedirectPage, stays_on_site};
 use app::models::Country;
+use laravel::http::Method;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -225,6 +226,29 @@ async fn an_unknown_page_is_not_found(app: Application) {
         .assert_json(json!({ "message": "" }));
 }
 
+/// `NoPasswordRoutesTest`: the starter kit's password flows are gone; nobody signs in with a password,
+/// and their paths answer as every unknown path does.
+#[laravel::test]
+async fn there_is_no_password_page(app: Application) -> laravel::Result<()> {
+    let user = app::models::User::factory().create().await?;
+    for path in [
+        "/forgot-password",
+        "/reset-password/some-token",
+        "/confirm-password",
+        "/de/settings/password",
+    ] {
+        app.get(path).await.assert_not_found();
+        app.get(path).acting_as(&user).await.assert_not_found();
+        app.put(path)
+            .acting_as(&user)
+            .await
+            .assert_status(405)
+            .assert_header("allow", "GET, HEAD");
+    }
+
+    Ok(())
+}
+
 /// The PHP app's `CalendarStreamPickerUnknownCountryTest`: the router used to take any country
 /// segment, so `/en/meetups` rendered with a missing flag and a country picker without "en". The
 /// `country` binder answers a segment that no country's code matches, in any case, with a 404.
@@ -244,6 +268,50 @@ async fn a_country_segment_that_no_country_carries_is_not_found(app: Application
     }
 
     Ok(())
+}
+
+/// The PHP app's fallback route is `GET|HEAD` only: Laravel's router answers every other method on an
+/// unmatched path itself, before the session starts and before the CSRF check could answer `419`.
+#[laravel::test]
+async fn unmatched_paths_answer_other_methods_as_laravels_router_does(app: Application) {
+    for (path, route) in [
+        ("/parity-no-such-page", "parity-no-such-page"),
+        ("/de/settings/password", "de/settings/password"),
+        ("/api/no-such-page", "api/no-such-page"),
+    ] {
+        for method in [Method::GET, Method::HEAD] {
+            app.request(method, path)
+                .await
+                .assert_not_found()
+                .assert_header_missing("allow");
+        }
+        for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
+            let message =
+                format!("The {method} method is not supported for route {route}. Supported methods: GET, HEAD.");
+            app.request(method.clone(), path)
+                .header("accept", "application/json")
+                .header("sec-fetch-site", "cross-site")
+                .await
+                .assert_status(405)
+                .assert_header("allow", "GET, HEAD")
+                .assert_header("cache-control", "no-cache, private")
+                .assert_header_missing("set-cookie")
+                .assert_json(json!({ "message": message }));
+            app.request(method, path)
+                .await
+                .assert_status(405)
+                .assert_header("allow", "GET, HEAD")
+                .assert_header_missing("set-cookie");
+        }
+        let options = app.request(Method::OPTIONS, path).await;
+        options
+            .assert_ok()
+            .assert_header("allow", "GET,HEAD")
+            .assert_header("content-type", "text/html; charset=utf-8")
+            .assert_header("cache-control", "no-cache, private")
+            .assert_header_missing("set-cookie");
+        assert_eq!(options.text(), "", "OPTIONS {path}");
+    }
 }
 
 /// The binder runs where `SubstituteBindings` sorts in the PHP app, after `auth` and `throttle`:

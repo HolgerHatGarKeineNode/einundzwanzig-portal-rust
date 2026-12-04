@@ -130,10 +130,6 @@ pub const SETTINGS_PROFILE: SeoPage = page(
     "Profil bearbeiten - Bitcoin Meetups",
     "Aktualisiere deine persönlichen Informationen und Profileinstellungen.",
 );
-pub const SETTINGS_PASSWORD: SeoPage = page(
-    "Passwort ändern - Bitcoin Meetups",
-    "Ändere dein Passwort für mehr Sicherheit deines Bitcoin Meetup Kontos.",
-);
 pub const SETTINGS_APPEARANCE: SeoPage = page(
     "Erscheinungsbild - Einstellungen",
     "Passe das Erscheinungsbild deines Bitcoin Meetup Profils an.",

@@ -1,21 +1,25 @@
 import { Button, Field, Heading, Input, Modal, Text } from '@fluxui-dev/react';
+import { ClipboardDocumentIcon, KeyIcon } from '@fluxui-dev/react/icons';
 import { router, useForm, usePage } from '@inertiajs/react';
 
 import { Combobox } from '@/components/flux-gaps/combobox';
+import { CopyCode } from '@/components/portal/copy-code';
 import { FlashToast } from '@/components/portal/flash-toast';
 import { LanguageSelect } from '@/components/portal/language-select';
 import { SettingsPage } from '@/layouts/settings-page';
+import { copyToClipboard } from '@/lib/clipboard';
 import { useTranslator } from '@/lib/translation';
 import type { SettingsProfileProps } from '@/types/pages/settings';
 
 /**
- * `settings.profile` (`livewire/settings/profile.blade.php`): the name, the timezone chooser, the language selector
- * and account deletion. The old form also re-validated the hidden email; only the name was ever editable.
+ * `settings.profile` (`livewire/settings/profile.blade.php`): the name, the npub, the timezone chooser, the language
+ * selector and account deletion. The old form also re-validated the hidden email; only the name was ever editable.
  */
 export default function Profile({
     seo,
     nav,
     name,
+    npub,
     timezone,
     timezones,
     languages,
@@ -56,6 +60,8 @@ export default function Profile({
                 </div>
             </form>
 
+            <NostrKey npub={npub} linkIdentityUrl={nav.linkIdentity} />
+
             <div className="flex flex-col gap-2">
                 <Combobox
                     label={t('Zeitzone')}
@@ -81,9 +87,46 @@ export default function Profile({
     );
 }
 
+/** The npub to hand to a meetup leader; an account without one is sent to "Konten verbinden". */
+function NostrKey({ npub, linkIdentityUrl }: { npub: string | null; linkIdentityUrl: string }) {
+    const { t } = useTranslator();
+
+    return (
+        <section className="flex flex-col gap-2" aria-labelledby="nostr-key-heading">
+            <Heading id="nostr-key-heading" level={3} size="lg">
+                {t('Dein Nostr-Schlüssel')}
+            </Heading>
+            {npub ? (
+                <>
+                    <Text>
+                        {t(
+                            'Dein öffentlicher Schlüssel (npub) — gefahrlos teilbar, zum Beispiel wenn dich jemand als Leader eines Meetups einsetzen möchte.',
+                        )}
+                    </Text>
+                    <div className="flex items-start gap-2">
+                        <CopyCode value={npub} data-testid="profile-npub" />
+                        <Button
+                            icon={ClipboardDocumentIcon}
+                            aria-label={t('npub kopieren')}
+                            onClick={() => copyToClipboard(npub, t)}
+                        />
+                    </div>
+                </>
+            ) : (
+                <>
+                    <Text>{t('Mit deinem Konto ist noch kein Nostr-Schlüssel verbunden.')}</Text>
+                    <Button icon={KeyIcon} href={linkIdentityUrl} className="self-start">
+                        {t('Nostr-Schlüssel verbinden')}
+                    </Button>
+                </>
+            )}
+        </section>
+    );
+}
+
 function DeleteAccount({ url }: { url: string }) {
     const { t } = useTranslator();
-    const form = useForm({ password: '' });
+    const form = useForm({ confirmation: '' });
 
     return (
         <section
@@ -94,7 +137,7 @@ function DeleteAccount({ url }: { url: string }) {
                 <Heading id="delete-account-heading" level={3} size="lg">
                     {t('Delete account')}
                 </Heading>
-                <Text>{t('Delete your account and all of its resources')}</Text>
+                <Text>{t('Permanently delete your account')}</Text>
             </div>
             <Modal.Trigger name="confirm-user-deletion">
                 <Button variant="danger" className="self-start">
@@ -106,28 +149,32 @@ function DeleteAccount({ url }: { url: string }) {
                     className="flex flex-col gap-6"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        form.delete(url, { preserveScroll: true, onFinish: () => form.reset('password') });
+                        form.delete(url, { preserveScroll: true });
                     }}
                 >
                     <div className="flex flex-col gap-2">
                         <Heading size="lg">{t('Are you sure you want to delete your account?')}</Heading>
                         <Text>
                             {t(
-                                'Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
+                                'Once your account is deleted, your profile and personal settings are permanently removed. Meetups, events, cities and other content you created stay in the portal without an author.',
                             )}
                         </Text>
                     </div>
                     <Field>
-                        <Field.Label>{t('Password')}</Field.Label>
+                        <Field.Label>{t('Confirm')}</Field.Label>
+                        <Field.Description>
+                            {t('Type :word to confirm you would like to permanently delete your account.', {
+                                word: t('DELETE'),
+                            })}
+                        </Field.Description>
                         <Input
-                            type="password"
-                            name="password"
-                            autoComplete="current-password"
-                            value={form.data.password}
-                            onValueChange={(value) => form.setData('password', String(value))}
-                            invalid={Boolean(form.errors.password)}
+                            name="confirmation"
+                            autoComplete="off"
+                            value={form.data.confirmation}
+                            onValueChange={(value) => form.setData('confirmation', String(value))}
+                            invalid={Boolean(form.errors.confirmation)}
                         />
-                        <Field.Error message={form.errors.password} />
+                        <Field.Error message={form.errors.confirmation} />
                     </Field>
                     <div className="flex justify-end gap-2">
                         <Modal.Close>

@@ -49,3 +49,28 @@
         outline-offset: 2px;
     }
 }
+
+/*
+ * nostr-mill's dialog lives in Shadow DOM. `connectMill()` passes the same tokens to `MILL.open({ theme })`, but the
+ * host element carries them too, so a late-upgraded element never flashes mill's purple defaults. The accent is the
+ * design system's (`#f7931a`), not the PHP app's amber.
+ */
+nostr-signer {
+    --mill-bg: #09090b;
+    --mill-surface: #18181b;
+    --mill-card: #27272a;
+    --mill-card-hover: #3f3f46;
+    --mill-overlay: rgba(9, 9, 11, 0.72);
+    --mill-border: #3f3f46;
+    --mill-border-light: #52525b;
+    --mill-accent: #f7931a;
+    --mill-accent-hover: #f9a03c;
+    --mill-accent-dim: rgba(247, 147, 26, 0.13);
+    --mill-text: #fafafa;
+    --mill-text-secondary: #a1a1aa;
+    --mill-muted: #71717a;
+    --mill-radius: 8px;
+    --mill-font: 'Inconsolata', ui-monospace, monospace;
+    --mill-font-mono: 'Inconsolata', ui-monospace, monospace;
+    --mill-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}

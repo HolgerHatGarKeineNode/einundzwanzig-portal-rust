@@ -6,9 +6,7 @@ use crate::http::handlers::pages::{
     cities, courses, dashboard, docs, lecturers, meetup_event_rsvps, meetup_events, meetup_landing, meetup_maps,
     meetups, misc, services, welcome,
 };
-use crate::http::handlers::settings::{
-    api_tokens, appearance, identity_proof, link_identity, password, profile, timezone,
-};
+use crate::http::handlers::settings::{api_tokens, appearance, identity_proof, link_identity, profile, timezone};
 use crate::http::handlers::{error_pages, images, lang_country_switch, meetup_calendars};
 use crate::http::middleware::{known_country, redirect_authenticated, redirect_guests, throttle_calendar};
 use crate::http::redirect_page::RedirectPage;
@@ -95,8 +93,6 @@ pub fn routes(route: &mut Router) {
         route.put("/{country}/settings/profile", profile::update);
         route.delete("/{country}/settings/profile", profile::destroy);
         route.put("/{country}/settings/timezone", timezone::update);
-        route.get("/{country}/settings/password", password::show);
-        route.put("/{country}/settings/password", password::update);
         route.get("/{country}/settings/appearance", appearance::show);
         route.get("/{country}/settings/api-tokens", api_tokens::index);
         route.post("/{country}/settings/api-tokens", api_tokens::store);
@@ -258,8 +254,7 @@ pub fn routes(route: &mut Router) {
         });
     });
 
-    // `abort(404)`: the JSON message is empty.
-    route.fallback(async || laravel::abort_with(404, ""));
+    route.fallback(error_pages::fallback);
 }
 
 fn legacy_redirect(country: &str, page: &str) -> RedirectPage {

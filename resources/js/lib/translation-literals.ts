@@ -35,6 +35,8 @@ export const UNTRANSLATED_PATHS: Record<string, string> = {
     'resources/js/components/docs/': 'The building blocks of the English-only API documentation.',
     'resources/js/pages/Dev/': 'The developer preview; `src/routes/dev.rs` is only routed in the local environment.',
     'resources/js/dev/': 'The fixtures of the developer preview.',
+    'resources/js/lib/mill-chrome.ts':
+        "nostr-mill's chrome as the PHP app's millAuth.js:11-44 sets it: CSS tokens and the brand name, no language.",
     'resources/js/lib/translation-keys.ts': 'Build tooling for `npm run i18n:keys`; no page imports it.',
     'resources/js/lib/translation-literals.ts': 'This check; no page imports it.',
 };
@@ -63,15 +65,18 @@ export const UNTRANSLATED: Record<string, string> = {
     'placeholder: https://...': 'services/edit.blade.php:118: an example URL',
     'placeholder: http://...onion': 'services/edit.blade.php:125: an example URL',
     'header: Authorization': "settings/api-tokens.blade.php:72: `['header' => 'Authorization']`, an HTTP header",
-    // The Nostr login's toast: resources/js/nostrLogin.js writes its messages in English only.
-    'heading: Authentication Error': 'resources/js/nostrLogin.js:183',
-    'text: Login challenge missing. Please reload and try again.': 'resources/js/nostrLogin.js:65',
-    'text: No Nostr signer found. Please install a Nostr browser extension.': 'resources/js/nostrLogin.js:71',
-    'text: Could not sign Nostr login event. Please try again.': 'resources/js/nostrLogin.js:88',
-    'text: Wallet returned an incompatible signature. Please try a different wallet.': 'resources/js/nostrLogin.js:101',
-    'text: Authentication failed. Please try again.': 'resources/js/nostrLogin.js:112 and :168',
-    'text: Wallet signature format incompatible. Please try a different wallet.': 'resources/js/nostrLogin.js:174',
-    'text: Session expired. Please try again.': 'resources/js/nostrLogin.js:177',
+    // The Nostr login's toast: resources/js/nostrLogin.js (PHP app 593480a) writes these messages in English only.
+    'heading: Authentication Error': 'resources/js/nostrLogin.js:236',
+    'text: Login challenge missing. Please reload and try again.': 'resources/js/nostrLogin.js:115',
+    'text: No Nostr signer found. Please install a Nostr browser extension.': 'resources/js/nostrLogin.js:121',
+    'text: Could not sign Nostr login event. Please try again.': 'resources/js/nostrLogin.js:139',
+    'text: Wallet returned an incompatible signature. Please try a different wallet.': 'resources/js/nostrLogin.js:153',
+    'text: Authentication failed. Please try again.': 'resources/js/nostrLogin.js:164 and :221',
+    'text: Wallet signature format incompatible. Please try a different wallet.': 'resources/js/nostrLogin.js:227',
+    'text: Session expired. Please try again.': 'resources/js/nostrLogin.js:230',
+    // These two it writes in German only.
+    'text: Google-Anmeldung fehlgeschlagen. Bitte Nostr oder Lightning versuchen.': 'resources/js/nostrLogin.js:70',
+    'text: Nostr-Connect abgebrochen. Google und Lightning bleiben verfügbar.': 'resources/js/nostrLogin.js:95 and :97',
     'expression: Signatur fehlgeschlagen':
         "settings/link-identity.blade.php:597: `e.message ?? 'Signatur fehlgeschlagen'`",
     'expression: Clearnet': 'services/landingpage.blade.php:130',

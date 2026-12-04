@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/portal/status-badge';
 import { Callout } from '@/components/portal/callout';
 import { SettingsPage } from '@/layouts/settings-page';
 import { asDateTime, limit } from '@/lib/format';
+import { connectMill, dropFailedBunker, hasNostrExtension } from '@/lib/mill-auth';
 import { type Translate, useTranslator } from '@/lib/translation';
 import type {
     IdentityProof,
@@ -100,9 +101,20 @@ function ProveStep({
         if (signing) return;
         setSigning(true);
         setSignerError(null);
+        const noSigner = t('Kein Nostr-Signierer gefunden. Bitte installiere eine Nostr-Browser-Extension.');
         try {
+            // Without an extension, mill's NIP-46 bunker signs instead, as on the login page.
+            if (!hasNostrExtension()) {
+                try {
+                    await connectMill(['nip46']);
+                } catch {
+                    dropFailedBunker();
+                    throw new Error(noSigner);
+                }
+            }
             if (!window.nostr || typeof window.nostr.signEvent !== 'function') {
-                throw new Error(t('Kein Nostr-Signierer gefunden. Bitte installiere eine Nostr-Browser-Extension.'));
+                dropFailedBunker();
+                throw new Error(noSigner);
             }
             const signed = await window.nostr.signEvent({
                 kind: 22242,

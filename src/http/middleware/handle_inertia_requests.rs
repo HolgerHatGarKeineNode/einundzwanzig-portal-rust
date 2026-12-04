@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use crate::http::handlers::meetup_privacy_hint;
-use crate::http::pages::UserCard;
+use crate::http::pages::AuthUser;
 use crate::localization::{self, Domain, languages::FALLBACK_LANG_COUNTRY};
 use crate::models::User;
 use crate::{board, tags};
@@ -15,7 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let session = request.session().ok();
         let (user, can, privacy_hint) = match request.user::<User>().await? {
             Some(user) => (
-                Some(UserCard::of(&user).await?),
+                Some(AuthUser::of(&user).await?),
                 // Shows the editorial and board links; each page checks its gate itself.
                 Some(json!({ "moderateTags": tags::is_editor(&user), "reviewWebhooks": board::allows(&user) })),
                 meetup_privacy_hint::shows_for(&user)

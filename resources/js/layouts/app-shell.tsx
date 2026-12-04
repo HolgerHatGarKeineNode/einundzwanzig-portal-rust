@@ -6,6 +6,7 @@ import {
     BookOpenIcon,
     BuildingOffice2Icon,
     CheckIcon,
+    ClipboardDocumentIcon,
     CodeBracketIcon,
     Cog6ToothIcon,
     HomeIcon,
@@ -24,10 +25,11 @@ import type { ReactNode } from 'react';
 import { Callout } from '@/components/portal/callout';
 import { Wordmark } from '@/components/wordmark';
 import { AppearanceSwitch } from '@/components/appearance-switch';
+import { copyToClipboard } from '@/lib/clipboard';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
 
-type ShellUser = { name: string; avatar?: string | null };
+type ShellUser = { name: string; avatar?: string | null; npub?: string | null; shortNpub?: string | null };
 
 type AppShellProps = {
     children: ReactNode;
@@ -101,6 +103,7 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
     const can = shared.auth.can;
     const segment = sectionOf(url, t)?.[0];
     const current = segment ? (listOf[segment] ?? segment) : null;
+    const npub = user?.npub;
 
     return (
         <div className="app-canvas min-h-dvh">
@@ -220,6 +223,20 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                                 <Sidebar.Profile name={user.name} avatar={user.avatar ?? undefined} />
                             </Dropdown.Trigger>
                             <Dropdown.Menu>
+                                {npub ? (
+                                    <>
+                                        <Dropdown.Heading className="font-mono" data-testid="user-menu-npub">
+                                            {user.shortNpub}
+                                        </Dropdown.Heading>
+                                        <Dropdown.Item
+                                            icon={ClipboardDocumentIcon}
+                                            onClick={() => copyToClipboard(npub, t)}
+                                            data-testid="user-menu-copy-npub"
+                                        >
+                                            {t('npub kopieren')}
+                                        </Dropdown.Item>
+                                    </>
+                                ) : null}
                                 <Dropdown.Item icon={Cog6ToothIcon} href={`${c}/settings/profile`}>
                                     {t('Settings')}
                                 </Dropdown.Item>

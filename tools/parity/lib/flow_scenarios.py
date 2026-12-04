@@ -24,10 +24,6 @@ K1_UNKNOWN = "d4" * 32
 K1_CHECK = "e5" * 32
 K1_RETIRED_FIRST = "f6" * 32
 K1_RETIRED_SECOND = "a7" * 32
-# A test password for the account deletion, bcrypt cost 10 ($2y$ as PHP writes it); not a credential of anyone.
-# OLD 593480a no longer asks it (confirmation word); NEW's form and write-new-mapping.json still send it.
-DELETE_PASSWORD = "parity-delete-password"
-DELETE_PASSWORD_HASH = "$2y$10$9I5wWLKz3V1g7ytmLLy8B.EgCgf3f0z5cRzWTdtdWBQww5jUUVKWa"
 MOBILE_PAGE = "/auth/mobile?device_name=Parity%20Phone"
 TABLET_PAGE = "/auth/mobile?device_name=Parity%20Tablet"
 
@@ -188,7 +184,7 @@ def auth_scenarios(ctx):
 # tokens(), the refresh tokens of its access tokens, then ACCOUNT_ONLY_TABLES by user_id). One row per table
 # for the deleted candidate, so each purge has something to delete; none of these tables has a foreign key.
 PURGED_TABLES = ["personal_access_tokens", "oauth_access_tokens", "oauth_refresh_tokens", "oauth_auth_codes",
-                 "oauth_device_codes", "login_keys", "user_badges"]
+                 "oauth_device_codes", "login_keys", "user_badges", "model_has_roles", "model_has_permissions"]
 PURGE_CLIENT = "00000000-0000-4000-8000-0000000000aa"
 
 
@@ -208,6 +204,11 @@ def purge_seed_sql(user_id):
         "now() + interval '1 day')",
         f"insert into login_keys (k1, user_id, created_at, updated_at) values ('parity-purge-k1', {user_id}, now(), now())",
         f"insert into user_badges (user_id, badge_id, created_at, updated_at) values ({user_id}, 1, now(), now())",
+        # spatie's HasRoles and HasPermissions detach both on deleting.
+        "insert into model_has_roles (role_id, model_type, model_id) "
+        f"select id, 'App\\Models\\User', {user_id} from roles order by id limit 1",
+        "insert into model_has_permissions (permission_id, model_type, model_id) "
+        f"select id, 'App\\Models\\User', {user_id} from permissions order by id limit 1",
     ])
 
 
@@ -238,11 +239,9 @@ def settings_scenarios(ctx):
                                   "password_confirmation": "parity-new-password-1"})],
          "tables": ["users", "blind_indexes"], "expect": {"broadcasts": "min:0", "webhooks": 0}},
         {"id": "settings:livewire-delete-user", "domain": "settings", "covers": ["livewire:settings.delete-user-form::deleteUser"],
-         "steps": [ws._semantic("password", "sql",
-                                sql=f"update users set password = '{DELETE_PASSWORD_HASH}' where id = {ctx['candidate']}"),
-                   ws._semantic("credentials", "sql", sql=purge_seed_sql(ctx["candidate"])),
+         "steps": [ws._semantic("credentials", "sql", sql=purge_seed_sql(ctx["candidate"])),
                    # OLD 593480a (issue #150): every account confirms by typing the confirmation word (DELETE or its
-                   # translation, trimmed, any case), no password. NEW's mapping still sends the password (P7b).
+                   # translation, trimmed, any case), no password.
                    _lw("wrong-word", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
                        {"confirmation": "DELET"}, status=422),
                    _lw("delete", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
