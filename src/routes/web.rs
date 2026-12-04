@@ -245,8 +245,7 @@ pub fn routes(route: &mut Router) {
         RedirectPage::permanent(format!("/{}/courses", php::route_parameter(&country)))
     });
 
-    // `abort(404)`: the JSON message is empty.
-    route.fallback(async || laravel::abort_with(404, ""));
+    route.fallback(error_pages::fallback);
 }
 
 fn legacy_redirect(country: &str, page: &str) -> RedirectPage {

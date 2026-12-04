@@ -1,4 +1,4 @@
-use app::models::{City, Meetup, MeetupEvent, PersonalAccessToken, User};
+use app::models::{City, Meetup, MeetupEvent, Permission, PersonalAccessToken, Role, User};
 use laravel::db;
 use laravel::hash::PasswordHash;
 use laravel::model::create;
@@ -173,7 +173,13 @@ async fn deleting_the_account_keeps_its_content_without_a_creator(app: Applicati
 
 const OAUTH_CLIENT: &str = "9a7f3c4e-0000-4000-8000-000000000001";
 
-async fn seed_credentials(user: &User, suffix: &str, badge: i32) -> laravel::Result<()> {
+async fn seed_credentials(
+    user: &User,
+    suffix: &str,
+    badge: i32,
+    role: &Role,
+    permission: &Permission,
+) -> laravel::Result<()> {
     let id = user.id;
     let access = format!("at-{suffix}");
     let refresh = format!("rt-{suffix}");
@@ -210,6 +216,8 @@ async fn seed_credentials(user: &User, suffix: &str, badge: i32) -> laravel::Res
     db::query!("INSERT INTO user_badges (user_id, badge_id) VALUES ({id}, {badge})")
         .insert()
         .await?;
+    user.roles().attach(role).await?;
+    user.permissions().attach(permission).await?;
 
     Ok(())
 }
@@ -236,6 +244,15 @@ async fn credential_counts(user: &User, suffix: &str) -> laravel::Result<Vec<(&'
         counts.push((
             table,
             db::table(table).filter(db::col("user_id").eq(user.id)).count().await?,
+        ));
+    }
+    for table in ["model_has_roles", "model_has_permissions"] {
+        counts.push((
+            table,
+            db::table(table)
+                .filter(db::col("model_type").eq(User::MORPH_TYPE) & db::col("model_id").eq(user.id))
+                .count()
+                .await?,
         ));
     }
 
@@ -268,7 +285,8 @@ async fn the_user_menu_carries_the_npub_of_the_signed_in_user(app: Application) 
     Ok(())
 }
 
-/// 667caec: no foreign key ties these tables to `users`, so nothing cascades on its own.
+/// 667caec: no foreign key ties these tables to `users`, so nothing cascades on its own. Roles and
+/// permissions go too, as spatie's HasRoles and HasPermissions detach them on `deleting`.
 #[laravel::test]
 async fn deleting_the_account_removes_its_credentials_and_keeps_everyone_elses(
     app: Application,
@@ -277,10 +295,12 @@ async fn deleting_the_account_removes_its_credentials_and_keeps_everyone_elses(
         .scalar::<i32>()
         .await?
         .expect("a badge id");
+    let role = create!(Role::factory() { name: Role::MEETUP_STEWARD }).await?;
+    let permission = Permission::factory().create().await?;
     let other = User::factory().create().await?;
-    seed_credentials(&other, "kept", badge).await?;
+    seed_credentials(&other, "kept", badge, &role, &permission).await?;
     let user = User::factory().create().await?;
-    seed_credentials(&user, "gone", badge).await?;
+    seed_credentials(&user, "gone", badge, &role, &permission).await?;
     let (morph_type, user_id) = (User::MORPH_TYPE, user.id);
     db::query!(
         "INSERT INTO blind_indexes (indexable_type, indexable_id, name, value)

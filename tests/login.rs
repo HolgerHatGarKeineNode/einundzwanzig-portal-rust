@@ -245,6 +245,44 @@ async fn signed_in_users_skip_the_login_page_and_can_log_out(app: Application) -
     Ok(())
 }
 
+/// a973ae2: deleting the account runs the PHP app's `Logout` action, which invalidates the session.
+/// The old session cookie then carries nothing of the account, not even its language.
+#[laravel::test(app = app)]
+async fn deleting_the_account_ends_its_session(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { nostr: npub(), lang_country: "en-US" }).await?;
+    let (page, challenge) = login_page(&app).await;
+    let login = app
+        .post("/login/nostr")
+        .with_cookies_from(&page)
+        .json(json!({ "signed_event": login_event(&challenge, now()) }))
+        .await;
+    login
+        .assert_authenticated_as(&user)
+        .assert_session_has("lang_country", "en-US");
+    let profile = app_url("us/settings/profile");
+    app.get(&profile)
+        .with_cookies_from(&login)
+        .await
+        .assert_inertia()
+        .component("Settings/Profile");
+
+    app.delete("/us/settings/profile")
+        .with_cookies_from(&login)
+        .from(&profile)
+        .form([("confirmation", "DELETE")])
+        .await
+        .assert_status(302)
+        .assert_header("location", laravel::config().app.url.trim_end_matches('/'))
+        .assert_guest();
+
+    let old_session = app.get("/login").with_cookies_from(&login).await;
+    old_session.assert_session_has("lang_country", "de-DE");
+    old_session.assert_inertia().component("Auth/Login");
+    assert!(User::find(user.id).await?.is_none());
+
+    Ok(())
+}
+
 #[derive(Deserialize)]
 struct LnurlVector {
     case: String,

@@ -8,8 +8,10 @@ mod pkce;
 mod verein_gate;
 
 use laravel::http::middleware::Throttle;
-use laravel::http::{HeaderValue, Next, middleware};
+use laravel::http::{HeaderValue, Method, Next, middleware};
 use laravel::prelude::*;
+
+use crate::http::handlers::error_pages;
 
 pub use body::{RawBody, raw_body};
 pub use browser_errors::html_errors_for_browsers;
@@ -19,6 +21,34 @@ pub use locale::{localize, set_api_locale, set_timezone};
 pub use mcp::mcp_transport;
 pub use pkce::enforce_pkce_s256;
 pub use verein_gate::verein_gate_token;
+
+/// The PHP app's fallback route takes only `GET` and `HEAD`, so Laravel's router answers any other
+/// method on an unmatched path before the web group runs: a `405` naming both verbs, and for
+/// `OPTIONS` a `200` that lists them. The framework's fallback takes every method, hence this
+/// middleware, outside the session and the CSRF check.
+#[middleware]
+pub async fn fallback_methods(request: Request, next: Next) -> laravel::Result<Response> {
+    let method = request.method().clone();
+    if !request.route_is(error_pages::fallback) || method == Method::GET || method == Method::HEAD {
+        return Ok(next.run(request).await);
+    }
+    if method == Method::OPTIONS {
+        return Ok(Response::new(String::new())
+            .with_header("allow", "GET,HEAD")
+            .with_header("content-type", "text/html; charset=utf-8"));
+    }
+
+    // `Request::path()`: the raw path without its outer slashes, `/` for the root.
+    let path = match request.uri().path().trim_matches('/') {
+        "" => "/",
+        path => path,
+    };
+    Err(laravel::abort_with(
+        405,
+        format!("The {method} method is not supported for route {path}. Supported methods: GET, HEAD."),
+    )
+    .with_header("allow", "GET, HEAD"))
+}
 
 /// The paths of `passport.authorizations.*`, `passport.device` and
 /// `passport.device.authorizations.*`; `passport.token.refresh` is not one of them.

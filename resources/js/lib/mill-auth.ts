@@ -1,5 +1,7 @@
 import type { Mill, MillConnection, MillOpenOptions } from '@/vendor/nostr-mill/mill.umd.js';
 
+import { MILL_CHROME } from './mill-chrome';
+
 /**
  * The PHP app's `millAuth.js`, a wrapper of nostr-mill 1.7.0 (`vendor/nostr-mill`, copied from the PHP app). Mill
  * loads on demand, so `window.nostr` stays untouched until a successful connect; otherwise a NIP-07 extension would
@@ -16,45 +18,6 @@ declare global {
 
 const BUNKER_STORAGE_KEY = 'mill:nip46:state';
 const CONNECT_TIMEOUT_MS = 90_000;
-
-/** The PHP app's dark chrome, with the design system's accent (`#f7931a`) and Inconsolata. */
-const MILL_CHROME = {
-    appName: 'EINUNDZWANZIG',
-    theme: {
-        '--mill-bg': '#09090b',
-        '--mill-surface': '#18181b',
-        '--mill-card': '#27272a',
-        '--mill-card-hover': '#3f3f46',
-        '--mill-inset': 'rgba(0,0,0,0.25)',
-        '--mill-inset-strong': 'rgba(0,0,0,0.4)',
-        '--mill-overlay': 'rgba(9,9,11,0.72)',
-        '--mill-border': '#3f3f46',
-        '--mill-border-light': '#52525b',
-        '--mill-accent': '#f7931a',
-        '--mill-accent-hover': '#f9a03c',
-        '--mill-accent-dim': 'rgba(247,147,26,0.13)',
-        '--mill-teal': '#a1a1aa',
-        '--mill-teal-dim': 'rgba(161,161,170,0.13)',
-        '--mill-text': '#fafafa',
-        '--mill-text-secondary': '#a1a1aa',
-        '--mill-muted': '#71717a',
-        '--mill-danger': '#f87171',
-        '--mill-danger-dim': 'rgba(248,113,113,0.13)',
-        '--mill-warning': '#fbbf24',
-        '--mill-warning-dim': 'rgba(251,191,36,0.13)',
-        '--mill-success': '#4ade80',
-        '--mill-success-dim': 'rgba(74,222,128,0.13)',
-        '--mill-radius': '8px',
-        '--mill-border-width': '1px',
-        '--mill-border-style': 'solid',
-        '--mill-shadow': '0 25px 50px -12px rgba(0,0,0,0.7)',
-        '--mill-font': '"Inconsolata", ui-monospace, monospace',
-        '--mill-font-mono': '"Inconsolata", ui-monospace, monospace',
-    },
-    header: { title: 'EINUNDZWANZIG', message: '', align: 'center', label: '' },
-    tip: false,
-    footer: { attribution: false },
-};
 
 let millModule: Promise<Mill> | null = null;
 

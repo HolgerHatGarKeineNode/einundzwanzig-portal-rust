@@ -5,8 +5,8 @@ use laravel::prelude::*;
 use crate::http::guards::SanctumTokens;
 use crate::http::handlers::auth::{lightning, mobile_tokens};
 use crate::http::handlers::{
-    btc_map_communities, changes, cities, countries, courses, lecturers, meetup_event_months, meetup_events,
-    meetup_leaders, meetups, mobile_meetups, nostr_plebs, user, verein_gated_meetups,
+    btc_map_communities, changes, cities, countries, courses, error_pages, lecturers, meetup_event_months,
+    meetup_events, meetup_leaders, meetups, mobile_meetups, nostr_plebs, user, verein_gated_meetups,
 };
 use crate::http::middleware::{html_errors_for_browsers, verein_gate_token};
 
@@ -127,5 +127,5 @@ pub fn routes(route: &mut Router) {
         });
 
     // The PHP app answers an unknown API path with `{"message": ""}`, abort(404)'s empty message.
-    route.fallback(async || laravel::abort_with(404, ""));
+    route.fallback(error_pages::fallback);
 }

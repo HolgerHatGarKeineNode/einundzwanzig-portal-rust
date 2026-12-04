@@ -79,8 +79,8 @@ const ACCOUNT_ONLY_TABLES: [&str; 6] = [
     "user_badges",
 ];
 
-/// spatie's `deleting` observer and the PHP app's own: a deleted user's blind indexes and sign-in
-/// credentials go with it, from every delete path (the settings form and the account merge). An
+/// spatie's `deleting` observers and the PHP app's own: a deleted user's blind indexes, roles,
+/// permissions and sign-in credentials go with it, from every delete path (the settings form and the account merge). An
 /// orphaned token no longer authenticates, but it is still data about a person who asked to be removed.
 impl Hooks for User {
     async fn deleting(&self) -> laravel::Result<()> {
@@ -103,6 +103,9 @@ impl Hooks for User {
         for table in ACCOUNT_ONLY_TABLES {
             db::table(table).filter(db::col("user_id").eq(id)).delete().await?;
         }
+        // spatie's HasRoles and HasPermissions detach both on `deleting`; syncing to nothing is that detach.
+        self.roles().sync(Vec::<i64>::new()).await?;
+        self.permissions().sync(Vec::<i64>::new()).await?;
 
         Ok(())
     }

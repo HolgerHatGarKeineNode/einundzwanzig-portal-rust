@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 
 import { PlateHeader } from '@/components/plate';
 import { PublicPage } from '@/layouts/public-page';
-import { cx } from '@/lib/cx';
 import { useTranslator } from '@/lib/translation';
 import type { SettingsNav } from '@/types/pages/settings';
 import type { SeoProps } from '@/types/pages/shared';
@@ -15,11 +14,6 @@ type Props = {
     nav: SettingsNav;
     heading: string;
     subheading?: string;
-    /**
-     * An item the page sends you to, shown like the current one. Not `aria-current`: that would claim the visitor is
-     * on that page. The passwordless password page points at "Konten verbinden" this way.
-     */
-    pointTo?: string;
     children: ReactNode;
 };
 
@@ -31,9 +25,9 @@ const pageOf = (url: string) => new URL(url, 'http://x').pathname.split('/').sli
 
 /**
  * The old `components/settings/layout.blade.php`: "Einstellungen", the settings navigation beside the page, and
- * the page's own heading. The password page has no item, as in the old navigation, where it was commented out.
+ * the page's own heading.
  */
-export function SettingsPage({ seo, nav, heading, subheading, pointTo, children }: Props) {
+export function SettingsPage({ seo, nav, heading, subheading, children }: Props) {
     const { t } = useTranslator();
     const current = pageOf(usePage().url);
     const items = [
@@ -59,10 +53,7 @@ export function SettingsPage({ seo, nav, heading, subheading, pointTo, children 
                             href={item.href}
                             icon={item.icon}
                             current={pageOf(item.href) === current}
-                            className={cx(
-                                'data-current:bg-surface-raised data-current:text-ink hover:data-current:text-ink dark:data-current:bg-surface-raised',
-                                pointTo === item.href && 'bg-surface-raised text-ink ring-1 ring-line-strong',
-                            )}
+                            className="data-current:bg-surface-raised data-current:text-ink hover:data-current:text-ink dark:data-current:bg-surface-raised"
                         >
                             {item.label}
                         </Navlist.Item>
