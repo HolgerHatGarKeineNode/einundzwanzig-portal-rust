@@ -85,17 +85,20 @@ def plan_context(one, rows):
 
 
 BOARD_NPUB = re.compile(r"'board_members'\s*=>\s*\[\s*'(npub1[02-9ac-hj-np-z]+)'")
+TAG_EDITOR_NPUB = re.compile(r"'tag_editors'\s*=>\s*\[\s*'(npub1[02-9ac-hj-np-z]+)'")
 
 
-def board_npub(old_root):
+def board_npub(old_root, pattern=BOARD_NPUB):
     """The first board npub of OLD's config/einundzwanzig.php ('board_members'); BoardGate compares users.nostr
-    against that list. The admin scenarios grant it to a logged-in fixture user by an sql step."""
+    against that list. The admin scenarios grant it to a logged-in fixture user by an sql step. With
+    TAG_EDITOR_NPUB the first of 'tag_editors' (TagEditorGate, the tag moderation screen)."""
     import os
 
+    key = "tag_editors" if pattern is TAG_EDITOR_NPUB else "board_members"
     with open(os.path.join(old_root, "config", "einundzwanzig.php")) as fh:
-        m = BOARD_NPUB.search(fh.read())
+        m = pattern.search(fh.read())
     if not m:
-        raise ValueError("no board_members npub in OLD's config/einundzwanzig.php")
+        raise ValueError(f"no {key} npub in OLD's config/einundzwanzig.php")
     return m.group(1)
 
 
@@ -632,6 +635,9 @@ def scenarios(ctx):
                     "tables": [], "expect": {"untouched": ["meetup_events", "api_changes"], "broadcasts": 0, "webhooks": 0}})
     out += upload_scenarios(ctx) + leader_scenarios(ctx) + login_scenarios(ctx) + livewire_scenarios(ctx)
     out += mcp_scenarios.scenarios(ctx)
+    from . import flow_scenarios  # it builds on the helpers above
+
+    out += flow_scenarios.scenarios(ctx)
     return out
 
 
@@ -642,11 +648,14 @@ def covers(scenario_list):
 def step_requests(scenario):
     """(method, concrete path) of every HTTP step; a reference to an earlier response stands in as id 1. Semantic
     steps (login, livewire) have no route of their own; write-new-mapping.json decides whether NEW can run them.
+    A browser step sends its own request to both apps, so it needs its route; a signed event in its path stands in
+    as "%7B%7D".
     An "oauth-old-token" step sends its token requests to NEW as they are, so it needs those two routes."""
     requests = []
     for step in scenario["steps"]:
         if step.get("kind") == "oauth-old-token":
             requests += [("POST", "/mcp"), ("POST", "/oauth/token")]
-        elif not step.get("kind"):
-            requests.append((step["method"], re.sub(r"\{step:[^}]+\}", "1", step["path"]).split("?", 1)[0]))
+        elif not step.get("kind") or (step["kind"] == "browser" and step.get("path")):
+            path = re.sub(r"\{step:[^}]+\}", "1", step["path"]).replace("{nostr-event}", "%7B%7D")
+            requests.append((step["method"], path.split("?", 1)[0]))
     return requests

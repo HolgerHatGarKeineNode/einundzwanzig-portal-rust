@@ -129,6 +129,8 @@ def inner(args):
         return write_run(mode, args, config, db, stamp, run_dir)
     if args.scope:
         raise HarnessError("--scope only applies to --write, --write-selftest and --write-inventory")
+    if args.ids:
+        raise HarnessError("--ids applies to the write modes, with --scope")
     if mode == "compat-sanctum":
         return sanctum_run(args, config, db, stamp, run_dir)
     return corpus_run(mode, args, config, db, stamp, run_dir, facts)
@@ -421,6 +423,7 @@ def write_gate(config, db, plan_db, run_dir):
     one = lambda q: (db.rows(plan_db, q) or [[None]])[0][0]
     ctx = write_scenarios.plan_context(one, lambda q: db.rows(plan_db, q))
     ctx["board_npub"] = write_scenarios.board_npub(config["PARITY_OLD_ROOT"])
+    ctx["tag_editor_npub"] = write_scenarios.board_npub(config["PARITY_OLD_ROOT"], write_scenarios.TAG_EDITOR_NPUB)
     scenario_list = write_scenarios.scenarios(ctx)
     summary, problems, _ops = write_inventory.gate(routes, livewire, inventory_doc, write_scenarios.covers(scenario_list))
     ids = [s["id"] for s in scenario_list]
@@ -458,6 +461,8 @@ def write_run(mode, args, config, db, stamp, run_dir):
             unknown = sorted({e["scenario"] for e in write_accepted.entries} - {s["id"] for s in scenario_list})
             if unknown:
                 raise HarnessError(f"accepted.json write_entries name unknown scenarios: {', '.join(unknown)}")
+        if args.ids and (not args.scope or mode == "write-mutation-probe"):
+            raise HarnessError("--ids needs --scope and runs the chosen scenarios only in --write and --write-selftest")
         if mode == "write-mutation-probe":
             scenario_list = [s for s in scenario_list if s["id"] == WRITE_PROBE_SCENARIO]
         elif args.scope:
@@ -467,6 +472,12 @@ def write_run(mode, args, config, db, stamp, run_dir):
                 raise HarnessError(f"--scope {','.join(unknown)}: unknown domain (write-inventory.json domains: "
                                    f"{', '.join(inventory_doc['domains'])})")
             scenario_list = [s for s in scenario_list if s["domain"] in scopes]
+            if args.ids:
+                wanted = {i.strip() for i in args.ids.split(",") if i.strip()}
+                missing = sorted(wanted - {s["id"] for s in scenario_list})
+                if missing:
+                    raise HarnessError(f"--ids {','.join(missing)}: no such scenario in --scope {args.scope}")
+                scenario_list = [s for s in scenario_list if s["id"] in wanted]
             if not scenario_list:
                 ops = sum(summary["per_domain"].get(d, {}).get("operations", 0) for d in scopes)
                 print(f"parity: mode={mode} result=ERROR reason=no-scenarios-for-domain scope={args.scope} "
@@ -609,6 +620,7 @@ def parse_args(argv=None):
                        help="reference write scenario OLD vs OLD with planted differences; passes when exactly those are reported")
     group.add_argument("--write-inventory", action="store_true", help="write-inventory gate only")
     parser.add_argument("--scope", metavar="DOMAIN", help="write modes: run only the scenarios of these domains (comma-separated)")
+    parser.add_argument("--ids", metavar="ID", help="write modes, with --scope: only these scenario ids (comma-separated), for iterating")
     parser.add_argument("--inner", action="store_true")
     parser.add_argument("--keep", action="store_true", help="keep the two clone databases")
     parser.add_argument("--workers", type=int, default=4)

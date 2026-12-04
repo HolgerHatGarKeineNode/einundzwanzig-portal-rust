@@ -715,6 +715,605 @@
         },
         "writes": "the entry leaves both lists"
       }
+    },
+    "auth:login-lightning": {
+      "poll-early": {
+        "page": "/login",
+        "method": "GET",
+        "path": "/login/lightning",
+        "body": {},
+        "follow": "url",
+        "writes": "nothing: no wallet answered the page's k1 yet, so the poll answers url null"
+      },
+      "reset": {
+        "method": "GET",
+        "path": "/login",
+        "body": {},
+        "writes": "session only: a new Lightning k1 and Nostr challenge (resetAuth re-mounts the component)"
+      },
+      "poll": {
+        "method": "GET",
+        "path": "/login/lightning",
+        "body": {},
+        "follow": "url",
+        "wallet_from": "props.k1",
+        "writes": "users + blind_indexes: the wallet's new account; login_keys: the callback's row, deleted again when the completion URL signs the browser in"
+      }
+    },
+    "auth:login-request-challenge": {
+      "request": {
+        "method": "GET",
+        "path": "/login",
+        "body": {},
+        "writes": "session only: a new Nostr challenge (requestNostrChallenge)"
+      },
+      "login": {
+        "method": "POST",
+        "path": "/login/nostr",
+        "body": {
+          "signed_event": "{nostr-event}"
+        },
+        "challenge": "props.nostrChallenge",
+        "writes": "session login of the existing owner; FetchNostrProfile queued"
+      }
+    },
+    "auth:mobile-lightning": {
+      "reset": {
+        "page": "/auth/mobile?device_name=Parity%20Phone",
+        "method": "GET",
+        "path": "/auth/mobile?device_name=Parity%20Phone",
+        "body": {},
+        "writes": "session only: mobile_auth (device Parity Phone) and a new k1 (resetAuth)"
+      },
+      "poll": {
+        "method": "GET",
+        "path": "/auth/mobile/status",
+        "body": {},
+        "follow": "url",
+        "wallet_from": "props.lnurl",
+        "writes": "users + blind_indexes: the wallet's new account; login_keys: the callback's row; personal_access_tokens: the device token the completion page hands over"
+      }
+    },
+    "auth:mobile-signed-in": {
+      "switch": {
+        "page": "/auth/mobile?device_name=Parity%20Tablet",
+        "method": "POST",
+        "path": "/auth/mobile/switch-account",
+        "body": {},
+        "writes": "session only: signed out, back to the mobile page for the same device",
+        "keep_redirect": true
+      }
+    },
+    "auth:logout": {
+      "verify-page-logout": {
+        "method": "POST",
+        "path": "/logout",
+        "body": {},
+        "writes": "session only: signed out (NEW has no verification page, no mail transport: console decision 2026-12-03)"
+      }
+    },
+    "settings:livewire-profile-page": {
+      "name-missing": {
+        "page": "/de/settings/profile",
+        "method": "PUT",
+        "path": "/de/settings/profile",
+        "body": {
+          "name": ""
+        },
+        "writes": "nothing: name is required"
+      },
+      "name": {
+        "page": "/de/settings/profile",
+        "method": "PUT",
+        "path": "/de/settings/profile",
+        "body": {
+          "name": "Parity Profilname"
+        },
+        "writes": "users.name"
+      },
+      "timezone": {
+        "page": "/de/settings/profile",
+        "method": "PUT",
+        "path": "/de/settings/timezone",
+        "body": {
+          "timezone": "America/New_York"
+        },
+        "writes": "users.timezone (the profile page's chooser, no redirect)"
+      },
+      "dismiss-hint": {
+        "page": "/de/settings/link-identity",
+        "method": "DELETE",
+        "path": "/meetup-privacy-hint",
+        "body": {},
+        "writes": "users.meetup_privacy_hint_dismissed_at"
+      }
+    },
+    "settings:livewire-delete-user": {
+      "wrong-password": {
+        "page": "/de/settings/profile",
+        "method": "DELETE",
+        "path": "/de/settings/profile",
+        "body": {
+          "password": "wrong"
+        },
+        "writes": "nothing: the password does not match"
+      },
+      "delete": {
+        "page": "/de/settings/profile",
+        "method": "DELETE",
+        "path": "/de/settings/profile",
+        "body": {
+          "password": "parity-delete-password"
+        },
+        "writes": "users: the candidate's row deleted (signed out first)"
+      }
+    },
+    "settings:livewire-link-identity": {
+      "wrong-intent": {
+        "page": "/de/settings/link-identity",
+        "method": "POST",
+        "path": "/de/settings/link-identity/proof",
+        "body": {
+          "event": "{nostr-event}"
+        },
+        "challenge": "props.challenge",
+        "writes": "nothing: the event's content is not the merge intent"
+      },
+      "prove": {
+        "page": "/de/settings/link-identity",
+        "method": "POST",
+        "path": "/de/settings/link-identity/proof",
+        "body": {
+          "event": "{nostr-event}"
+        },
+        "challenge": "props.challenge",
+        "writes": "session only: the verified npub"
+      },
+      "unacknowledged": {
+        "page": "/de/settings/link-identity",
+        "method": "POST",
+        "path": "/de/settings/link-identity",
+        "body": {
+          "acknowledgedBackup": false
+        },
+        "writes": "nothing: the backup acknowledgement is missing",
+        "body_from": "props.proof.choices"
+      },
+      "confirm": {
+        "page": "/de/settings/link-identity",
+        "method": "POST",
+        "path": "/de/settings/link-identity",
+        "body": {
+          "acknowledgedBackup": true
+        },
+        "writes": "users.nostr of the Lightning account (no account had the key), lightning_retired_at set",
+        "body_from": "props.proof.choices"
+      }
+    },
+    "settings:livewire-link-identity-merge": {
+      "prove": {
+        "page": "/de/settings/link-identity",
+        "method": "POST",
+        "path": "/de/settings/link-identity/proof",
+        "body": {
+          "event": "{nostr-event}"
+        },
+        "challenge": "props.challenge",
+        "writes": "session only: the verified npub (the candidate's)"
+      },
+      "confirm": {
+        "page": "/de/settings/link-identity",
+        "method": "POST",
+        "path": "/de/settings/link-identity",
+        "body": {
+          "acknowledgedBackup": true
+        },
+        "writes": "the candidate's account merged into the Lightning account (MergeUserAccounts), lightning_retired_at set",
+        "body_from": "props.proof.choices"
+      }
+    },
+    "webhooks:livewire-settings": {
+      "create-private-url": {
+        "page": "/de/settings/webhooks",
+        "method": "POST",
+        "path": "/de/settings/webhooks",
+        "body": {
+          "url": "https://127.0.0.1/hook",
+          "resources": [
+            "meetup"
+          ]
+        },
+        "writes": "nothing: a private address is no public https URL"
+      },
+      "create": {
+        "page": "/de/settings/webhooks",
+        "method": "POST",
+        "path": "/de/settings/webhooks",
+        "body": {
+          "url": "https://203.0.113.10:8443/parity-livewire",
+          "resources": [
+            "meetup-event"
+          ],
+          "reveal_secret": true
+        },
+        "writes": "webhook_subscriptions: the stranger's new subscription (secret random, flashed once)"
+      },
+      "edit-foreign": {
+        "page": "/de/settings/webhooks",
+        "method": "PUT",
+        "path": "/de/settings/webhooks/{step:store-a:data.id}",
+        "body": {
+          "url": "https://203.0.113.10:8443/parity-a",
+          "resources": [
+            "meetup"
+          ]
+        },
+        "writes": "nothing: another user's subscription is not found"
+      },
+      "edit-open": {
+        "method": "GET",
+        "path": "/de/settings/webhooks",
+        "body": {},
+        "writes": "nothing: NEW's edit form is client-side, so opening it is the page"
+      },
+      "save-insecure": {
+        "page": "/de/settings/webhooks",
+        "method": "PUT",
+        "path": "/de/settings/webhooks/{step:store-a:data.id}",
+        "body": {
+          "url": "http://example.org/hook",
+          "resources": [
+            "meetup"
+          ]
+        },
+        "error_keys": {
+          "url": "editUrl",
+          "resources": "editResources"
+        },
+        "writes": "nothing: http is refused"
+      },
+      "save": {
+        "page": "/de/settings/webhooks",
+        "method": "PUT",
+        "path": "/de/settings/webhooks/{step:store-a:data.id}",
+        "body": {
+          "url": "https://203.0.113.10:8443/parity-a2",
+          "resources": [
+            "meetup",
+            "meetup-event"
+          ],
+          "reveal_secret": true
+        },
+        "error_keys": {
+          "url": "editUrl",
+          "resources": "editResources"
+        },
+        "writes": "webhook_subscriptions: url, resources, reveal_secret of store-a"
+      },
+      "toggle": {
+        "page": "/de/settings/webhooks",
+        "method": "PUT",
+        "path": "/de/settings/webhooks/{step:store-a:data.id}/activity",
+        "body": {},
+        "writes": "webhook_subscriptions.active of store-a flipped"
+      },
+      "delete": {
+        "page": "/de/settings/webhooks",
+        "method": "DELETE",
+        "path": "/de/settings/webhooks/{step:store-b:data.id}",
+        "body": {},
+        "writes": "webhook_subscriptions: store-b deleted"
+      }
+    },
+    "tags:livewire-moderation": {
+      "not-editor": {
+        "page": "/de/tags/moderation",
+        "method": "POST",
+        "path": "/de/tags/moderation/0/approval",
+        "body": {},
+        "writes": "nothing: the owner is no tag editor, the page answers 403"
+      },
+      "approve": {
+        "page": "/de/tags/moderation",
+        "method": "POST",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}/approval",
+        "body": {},
+        "writes": "tags.approved_at of A"
+      },
+      "reject": {
+        "page": "/de/tags/moderation",
+        "method": "DELETE",
+        "path": "/de/tags/moderation/{step:seed:rows.1.0}",
+        "body": {},
+        "writes": "tags: B deleted"
+      },
+      "edit-open": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's edit form is client-side, so opening it is the page"
+      },
+      "save-unknown-icon": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}",
+        "body": {
+          "icon": "nope",
+          "description": "",
+          "names": {
+            "de": "Parity Offen A"
+          }
+        },
+        "error_keys": {
+          "icon": "editIcon",
+          "description": "editDescription",
+          "names": "editNames"
+        },
+        "writes": "nothing: the icon is not in the list"
+      },
+      "save": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}",
+        "body": {
+          "icon": "bolt",
+          "description": " Parity Beschreibung ",
+          "names": {
+            "de": " Parity  Tag A ",
+            "en": "Parity Tag A"
+          }
+        },
+        "error_keys": {
+          "icon": "editIcon",
+          "description": "editDescription",
+          "names": "editNames"
+        },
+        "writes": "tags: name (squished), slug of the new locale, icon, description of the request locale of A"
+      },
+      "feature": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.2.0}/featured",
+        "body": {
+          "featured": 1
+        },
+        "writes": "tags: C featured at the end, the featured sequence renumbered"
+      },
+      "reorder-first": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.2.0}/position",
+        "body": {
+          "position": 0
+        },
+        "writes": "tags.order_column: C first"
+      },
+      "move-down": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.2.0}/position",
+        "body": {
+          "position": 1
+        },
+        "writes": "tags.order_column: C second (moveDown = reorder to index + 1)"
+      },
+      "move-up": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.2.0}/position",
+        "body": {
+          "position": 0
+        },
+        "writes": "tags.order_column: C first again (moveUp = reorder to index - 1)"
+      },
+      "unfeature": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.2.0}/featured",
+        "body": {
+          "featured": 0
+        },
+        "writes": "tags.featured of C off, the featured sequence renumbered"
+      },
+      "_fixture": "board = ctx.board, made a tag editor by the grant-editor SQL step after its Nostr login; A..E seeded by the seed step"
+    },
+    "meetups:livewire-create": {
+      "missing-community": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetups",
+        "body": {
+          "name": "Parity Livewire Meetup",
+          "city_id": "{step:ctx:rows.0.0}"
+        },
+        "body_from": "props.form",
+        "writes": "nothing: community is required"
+      },
+      "create": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetups",
+        "body": {
+          "name": "Parity Livewire Meetup",
+          "city_id": "{step:ctx:rows.0.0}",
+          "intro": "Parity intro.",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "meetups: the stranger's meetup; meetup_user: the creator as leader; change feed"
+      }
+    },
+    "meetups:livewire-edit": {
+      "edit-forbidden": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {},
+        "body_from": "props.form",
+        "writes": "nothing: the owner may not edit the stranger's meetup, the page answers 403"
+      },
+      "invalid-webpage": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {
+          "webpage": "kein link",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "nothing: webpage is no URL"
+      },
+      "update": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {
+          "webpage": "https://example.org/parity-livewire",
+          "intro": "Parity intro, edited.",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "meetups: webpage, intro, community; change feed"
+      },
+      "leader-invalid": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "POST",
+        "path": "/de/meetups/{step:store:data.id}/leaders",
+        "body": {
+          "leaderNpub": "npub1notanpub"
+        },
+        "writes": "nothing: no npub"
+      },
+      "leader": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "POST",
+        "path": "/de/meetups/{step:store:data.id}/leaders",
+        "body": {
+          "leaderNpub": "npub1247veyaq6x9r8ygwpgm5henqsd6sj6ujnkw8zt3356msl4jk86eqe3ugny"
+        },
+        "writes": "meetup_user: the candidate as leader"
+      },
+      "remove-creator": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "DELETE",
+        "path": "/de/meetups/{step:store:data.id}/leaders/{step:ctx:rows.0.0}",
+        "body": {},
+        "writes": "nothing: the creator cannot be removed"
+      },
+      "remove": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "DELETE",
+        "path": "/de/meetups/{step:store:data.id}/leaders/{step:ctx:rows.0.1}",
+        "body": {},
+        "writes": "meetup_user: the candidate no longer leader"
+      }
+    },
+    "meetup-events:livewire-save": {
+      "create-forbidden": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/create",
+        "method": "POST",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events",
+        "body": {
+          "startDate": "2030-05-06",
+          "startTime": "19:00",
+          "endTime": "21:30",
+          "title": "Parity Livewire Termin",
+          "location": "Parity Hall",
+          "description": "Created by the parity harness (Livewire).",
+          "seriesMode": false
+        },
+        "body_from": "props.form",
+        "writes": "nothing: the stranger leads no meetup here, the page answers 403"
+      },
+      "missing-description": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/create",
+        "method": "POST",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events",
+        "body": {
+          "startDate": "2030-05-06",
+          "startTime": "19:00",
+          "endTime": "21:30",
+          "title": "Parity Livewire Termin",
+          "location": "Parity Hall",
+          "description": "",
+          "seriesMode": false
+        },
+        "body_from": "props.form",
+        "writes": "nothing: description is required"
+      },
+      "create": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/create",
+        "method": "POST",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events",
+        "body": {
+          "startDate": "2030-05-06",
+          "startTime": "19:00",
+          "endTime": "21:30",
+          "title": "Parity Livewire Termin",
+          "location": "Parity Hall",
+          "description": "Created by the parity harness (Livewire).",
+          "seriesMode": false
+        },
+        "body_from": "props.form",
+        "writes": "meetup_events: one event; change feed, broadcast, webhook"
+      },
+      "edit": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/{step:ctx:rows.0.2}/edit",
+        "method": "PUT",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:ctx:rows.0.2}",
+        "body": {
+          "title": "Parity Livewire umbenannt",
+          "description": "Updated by the parity harness (Livewire)."
+        },
+        "body_from": "props.form",
+        "writes": "meetup_events: title and description of the meetup's last event; change feed, broadcast, webhook"
+      }
+    },
+    "meetup-events:livewire-cancel-delete": {
+      "cancel": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/edit",
+        "method": "POST",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/cancellation",
+        "body": {},
+        "writes": "meetup_events.cancelled_at; change feed, broadcast, webhook"
+      },
+      "cancel-again": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/edit",
+        "method": "POST",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/cancellation",
+        "body": {},
+        "writes": "nothing: already cancelled"
+      },
+      "uncancel": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/edit",
+        "method": "DELETE",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/cancellation",
+        "body": {},
+        "writes": "meetup_events.cancelled_at null; change feed, broadcast, webhook"
+      },
+      "delete-forbidden": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/edit",
+        "method": "DELETE",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}",
+        "body": {},
+        "writes": "nothing: the stranger may not manage the meetup, the page answers 403"
+      },
+      "delete": {
+        "page": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}/edit",
+        "method": "DELETE",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}",
+        "body": {},
+        "writes": "meetup_events: the API-created event deleted; change feed, broadcast, webhook"
+      }
+    },
+    "meetup-events:livewire-landingpage-delete": {
+      "delete": {
+        "page": "/de/meetup/{step:ctx:rows.0.1}",
+        "method": "DELETE",
+        "path": "/de/meetup/{step:ctx:rows.0.0}/events/{step:store:data.id}",
+        "body": {},
+        "writes": "meetup_events: the API-created event deleted by its meetup's leader; change feed, broadcast, webhook"
+      }
     }
   }
 }

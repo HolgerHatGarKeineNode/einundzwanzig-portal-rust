@@ -15,7 +15,8 @@ CTX = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5,
        "event": 3, "closed_event": None, "country": 1, "city": 1, "lecturer": 1, "course": 1, "subscription": None,
        "first_token_id": 10, "service": 1, "service_owner": 750, "service_slug": "svc",
        "meetup_name": "M", "city_name": "C", "lecturer_name": "L", "course_name": "K",
-       "board_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6"}
+       "board_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6",
+       "tag_editor_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6"}
 
 
 def lw_page(*snapshots):
@@ -75,6 +76,39 @@ class Cookies(unittest.TestCase):
     def test_local_path(self):
         self.assertEqual(session.local_path("http://portal.test/de/dashboard?x=1"), "/de/dashboard?x=1")
         self.assertIsNone(session.local_path(None))
+
+
+class InertiaAssetVersion(unittest.TestCase):
+    """With built assets NEW's version is the manifest hash; a visit without it answers 409."""
+
+    def run_with(self, responses):
+        sent = []
+
+        def fake_send(port, method, target, headers, ip, label, body):
+            sent.append(dict(headers))
+            status, hdrs = responses[min(len(sent), len(responses)) - 1]
+            return {"status": status, "headers": hdrs, "body": b"{}"}
+
+        original, session.send = session.send, fake_send
+        try:
+            cap = session.Session(1, "127.0.0.2", "t").request("GET", "/login", {"X-Inertia": "true"})
+        finally:
+            session.send = original
+        return cap, sent
+
+    def test_version_conflict_is_retried_once_with_the_servers_version(self):
+        cap, sent = self.run_with([(409, [["X-Inertia-Version", "h1"], ["X-Inertia-Location", "/login"]]),
+                                   (200, [])])
+        self.assertEqual(cap["status"], 200)
+        self.assertEqual([h.get("X-Inertia-Version") for h in sent], [None, "h1"])
+
+    def test_a_full_page_redirect_is_not_retried(self):
+        cap, sent = self.run_with([(409, [["X-Inertia-Location", "https://example.test/x"]])])
+        self.assertEqual((cap["status"], len(sent)), (409, 1))
+
+    def test_a_persistent_conflict_stops_after_one_retry(self):
+        cap, sent = self.run_with([(409, [["X-Inertia-Version", "h1"]])])
+        self.assertEqual((cap["status"], len(sent)), (409, 2))
 
 
 class Outcomes(unittest.TestCase):

@@ -70,6 +70,13 @@ class Session:
         cap["target"] = target
         self.absorb(cap["headers"])
         self.exchanges.append({"step": step, "method": method, "target": target, "status": cap["status"]})
+        current = header(cap, "X-Inertia-Version")
+        if (method == "GET" and cap["status"] == 409 and "X-Inertia" in hdrs and current is not None
+                and current != hdrs.get("X-Inertia-Version", "")):
+            # Inertia's asset-version check: a browser loaded the HTML document first and so carries the
+            # current version. Without built assets the version is "" and the check never fires; with them
+            # (public/build/manifest.json) a first visit without a known page would answer 409 here.
+            return self.request(method, target, {**(headers or {}), "X-Inertia-Version": current}, body, step)
         return cap
 
     def xsrf(self):

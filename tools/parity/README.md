@@ -68,6 +68,13 @@ Options:
 - `--workers N`: parallel exchanges (default 4).
 - `--scope DOMAINS` (write modes): comma-separated domains of `write-inventory.json`, e.g.
   `--scope meetups,auth`. An unknown domain is an error (exit 2).
+- `--ids IDS` (write modes, with `--scope`): only these scenario ids of the scoped domains,
+  comma-separated, for iterating on a few scenarios (`--write --scope auth --ids auth:logout`). An id
+  the scope does not contain is an error (exit 2). The gate still checks the whole inventory.
+- `PARITY_WRITE_OUTCOMES=1` (environment, write modes): writes `w<n>-outcomes.json` per scenario into the
+  run directory with each semantic step's synthetic outcome on both sides (status and the compared body:
+  tokens and codes are already masked there). An equal outcome is only worth something when it says
+  what the step claims, e.g. a `followed` that is not `null`; this is where to look.
 
 Environment (or the same key in `.work/parity.env`; the environment wins):
 
@@ -403,10 +410,14 @@ After the drain, NEW's queue compares like OLD's: pending and failed jobs as (jo
 class]) lists, the job being the payload's `displayName` when NEW sets one, else its `job` type.
 Any other table a side has and the reference lacks is reported (`db:schema`, `extra-tables`).
 
-Status 2026-12-02: no NEW binary with the queue migration and `DeliverWebhookJob` existed yet
-(the main tree's `target/release` predates it, track B builds in its own worktree), so a NEW-side
-dispatch into the webhook sink is not verified yet. The command for that build is under
-`PARITY_NEW_ROOT` above.
+Status 2026-12-04: verified against a NEW build that has the webhook job (`src/changes/webhooks.rs`,
+`src/console/webhooks.rs`; release `preview-p6`). In the full write run of 2026-12-04 (111 scenarios,
+PASS) 17 scenarios get webhook deliveries from both sides into the sink (5 of them the Livewire meetup
+and meetup-event scenarios), NEW's attributed to the right side's drain window and
+compared one by one with OLD's (`list_differences("webhook", …)`: count, path, headers with the
+signature checked against the fixture secret, body), e.g. `meetup-events:store` 1/1,
+`meetup-events:rsvp` 4/4, `mcp-oauth:tool-create-meetup-event` 5/5. A NEW side that dispatched
+nothing would fail there as a `webhook` `count` difference; calibration only checks OLD's count.
 
 ### Per-side storage
 
@@ -485,6 +496,34 @@ queue lists compare as for every scenario.
   `config/einundzwanzig.php`, because BoardGate compares `users.nostr` with that list and no test key
   can sign for a real board member.
 
+- `browser` (`as`, `method`, `path`, `form`, `guest`, `handoff`): the same plain (or form-encoded) request on both sides in that user's
+  session, for routes a page's script calls (the mobile confirm, the signer callbacks). It needs a route on
+  NEW (the write gate checks it like a JSON step). `handoff: true` reads the app's deep link from the answer
+  and compares only its shape and whose token it is (`token_user`: the token's `/api/user` id), never the token.
+
+Extras of a `livewire` step (`lib/semantic.py` docstring, unit tests in `tests/test_flow_steps.py`):
+
+- `nostr_event` (`as`, `content`, `tamper`, optional `challenge`): `{nostr-event}` in the call parameters (or
+  a JSON body, or a path) becomes a kind 22242 event signed at send time over the snapshot's
+  `nostrChallenge` (NEW: the mapping's `challenge` path into the page). Events are never in the plan, so a
+  long run cannot make them stale.
+- `wallet` (a key label): the LNURL wallet answers the k1 of the snapshot's `lnurl` (NEW: `wallet_from`);
+  the callback status is compared as `wallet`.
+- `follow_dispatch` (a browser event name): OLD dispatched an event whose `url` the page's script opens; the
+  harness visits it and compares the answer as `followed` (NEW: the mapping's `follow` path into a JSON
+  poll answer). With `handoff: true` the followed page is read for the mobile deep link as above.
+- `old_html_errors` (`{key: text}`): Livewire keeps only errors named like a component property in the
+  snapshot (`SupportValidation::dehydrate`); an error under another key (`nostr` in link-identity) is only
+  rendered, so the step names the text that shows it. Separately, an error bag the request carried in and a
+  call that then redirects left unchanged is stale (Livewire keeps the bag until a `validate()`), so it is
+  dropped; without a redirect the carried bag still counts, as the page still shows it.
+- `component_data`: picks one of several instances of a component on the page by snapshot data (the profile
+  page's `timezone.chooser` with `withRedirect` false, not the sidebar's).
+
+A scenario's `expect.failed_jobs` (`[[job, queue, exception], ...]`) is the exact list of jobs OLD must
+fail; any other failed OLD job is a calibration failure. Only `settings:livewire-delete-user` uses it (see
+its comment and accepted entry).
+
 The test keys are checked against OLD's own libraries (2026-12-02): `eza\lnurl\auth()` accepts the
 ECDSA signature and rejects one over another digest, swentel nostr-php `Event::verify()` accepts the
 event and rejects it with changed content, `Key::convertPublicKeyToBech32()` gives the same npub
@@ -498,6 +537,18 @@ created), `services:livewire-edit-delete` (403 for a stranger, edit
 and delete by the creator), `meetups:dashboard-my-meetups`, `settings:api-tokens`, `tags:picker-create`
 (too short, created, duplicate in another case), `admin:webhooks` (403 without board, approve, reject,
 revoke two subscriptions created through the API), `navigation:lang-country-switch` (`visit` steps).
+
+Flow scenarios (`lib/flow_scenarios.py`, 2026-12-04): `auth:login-lightning` (poll before and after the
+wallet answered, `resetAuth`), `auth:login-request-challenge`, `auth:mobile-lightning` (mobile page, wallet,
+deep link with a token of the new account), `auth:mobile-signed-in` (confirm twice, `switchAccount`, confirm
+signed out), `auth:mobile-nostr-challenge`, `auth:mobile-token`, `auth:mobile-signer-callbacks`,
+`auth:check-auth-error`, `auth:logout` (web logout and the verify-email page's button),
+`settings:livewire-profile-page` (name, timezone, privacy hint), `settings:livewire-delete-user`,
+`settings:livewire-link-identity` (wrong intent, missing acknowledgement, key added),
+`settings:livewire-link-identity-merge` (the candidate merged into a new Lightning account),
+`webhooks:livewire-settings`, `tags:livewire-moderation` (approve, reject, edit, feature, reorder, move),
+`meetups:livewire-create`, `meetups:livewire-edit` (form and leaders), `meetup-events:livewire-save`,
+`meetup-events:livewire-cancel-delete`, `meetup-events:livewire-landingpage-delete`.
 
 ### MCP and OAuth (`mcp-oauth`)
 
@@ -599,6 +650,13 @@ scenario's Livewire steps, or when `login` lacks `nostr` or `lnurl`.
   validation errors (non-empty: 422). A 4xx/5xx status is the outcome status. A 302/303 back to the
   step's `page` path (query ignored) counts as no redirect: it is Inertia's form that stays on its page,
   which Livewire re-renders in place; a redirect anywhere else still compares.
+- Extras: `body_from` (a dotted path into the page whose object the form starts from, as `useForm(props)`
+  does; `body` overrides fields), `challenge` (where a `nostr_event` reads its challenge), `error_keys`
+  (`{NEW key: OLD key}` where the Livewire property has another name than the form field), method `GET` (an
+  Inertia visit without a body whose page later steps without `page` use), `follow` and `wallet_from` (see
+  the step extras above), `keep_redirect: true` (a redirect to the page's own path with another query is a
+  real redirect, e.g. the mobile switch-account back to `/auth/mobile?...`). An Inertia 409 with
+  `X-Inertia-Location` counts as the redirect it hands the browser. `writes` is a note for the reader.
 
 The paths above are examples; the shipped file has every entry `null`. The login handler in NEW's
 source (`src/http/handlers/auth/login.rs`, untracked on 2026-12-02) matches the `login` example, but no
@@ -606,12 +664,33 @@ binary with it was available to verify it.
 
 ### Not covered yet, and why
 
-- Livewire write actions without a scenario (the form saves of meetups, courses, lecturers, cities,
-  meetup and course events, tag moderation, profile and identity merge): each needs a page-specific
-  form payload; the semantic step format above takes them one by one.
-- LNURL login of an existing user (needs a CipherSweet blind index of a test key in the fixture),
-  mobile login, e-mail flows (out of scope).
-- Domains without a scenario are listed per domain by `--write-inventory` (`with_scenarios=0`).
+Every in-scope write operation has a scenario (`--write-inventory` on 2026-12-04:
+`in_scope_write_operations=106 operations_with_scenarios=106`); the 20 out-of-scope entries carry their
+reason in `write-inventory.json`. What the scenarios still do not reach:
+
+- LNURL login of an existing user (needs a CipherSweet blind index of a test key in the fixture); the
+  scenarios log in by LNURL only as a new account, existing users by Nostr.
+- E-mail flows: NEW ships without mail transport (console decision 2026-12-03), so the verification
+  e-mail and `settings.profile::resendVerificationNotification` are out of scope.
+- `meetups.landingpage::deleteEvent` by a non-leader and with an event of another meetup: OLD's
+  `deleteEvent` asks only `$this->meetup->leadByMe` (a non-leader's call is a silent no-op with 200)
+  and never matches the event against the page's meetup, so a leader of one meetup can delete any
+  meetup's event through its own landing page. NEW's `meetup_event_forms::destroy` refuses both
+  (`authorize`, `belonging_to`; read in the source, not run). Pinning either would compare a hole in OLD, so
+  `meetup-events:livewire-landingpage-delete` deletes the leader's own event only.
+- `tags:livewire-moderation` runs only when OLD's `config/einundzwanzig.php` names a tag editor npub
+  (`TAG_EDITOR_NPUB`); without one the scenario is not planned and `operations_with_scenarios` drops by
+  its seven tag actions.
+
+All accepted write entries are decided (`approved_by: console`, 2026-12-04). The two NEW defects the
+P7 run found are fixed and pinned instead of accepted: `event: {}` on the Nostr token exchange
+(`auth:mobile-nostr-challenge`, steps `invalid` and `empty-event`) and the RFC 3986 `%20` in the
+switch-account redirect (`auth:mobile-signed-in`, step `switch`).
+
+The session driver sends NEW's current Inertia asset version: with built assets
+(`public/build/manifest.json`, `npm run build:ssr`) the version is the manifest hash and a GET visit
+without it answers 409, so a first visit without a known page is retried once with the version the 409
+names, as a browser that loaded the HTML document would send it.
 
 ## Unit tests
 
@@ -671,8 +750,9 @@ also go to stderr.
   `--mutation-probe` apply no accepted entry. `write_entries` is the same for `--write` only, one scenario
   at a time: `scenario`, `where`, `reason`, `approved`; with `step`, `where` is that step's response part
   (`status`, `header:<name>`, `body`, `target`), without it the difference's own `where` (`db:<table>`,
-  `broadcast`, `webhook`, `queue:<part>`); optional `kind`, `path` (absent = any) and `left`/`right`.
-  Accepted differences move to the scenario's `accepted` list in `report.json`; an entry whose scenario ran
+  `broadcast`, `webhook`, `queue:<part>`); optional `kind`, `path` (absent = any), `left`/`right` and
+  `approved_by` (who decided; `console (proposed by test-engineer, pending)` would mark a proposal that applies
+  in the run but still waits for the console). Accepted differences move to the scenario's `accepted` list in `report.json`; an entry whose scenario ran
   without a hit is stale and fails the run, one naming an unknown scenario stops it before the first scenario.
 - `schema-exclusions.json`: tables `--schema` leaves out, each with a reason (see Schema diff).
 - `exclusions.json`: in-scope OLD routes not in the corpus, each with a reason. The scope is every

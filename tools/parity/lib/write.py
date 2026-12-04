@@ -24,7 +24,7 @@ import time
 
 from . import dbstate
 from . import diff as diff_mod
-from . import images, semantic, storage_roots
+from . import images, semantic, signed_steps, storage_roots
 from .client import next_source_ip, send
 from .config import build_app_env, new_root
 from .errors import HarnessError
@@ -80,7 +80,9 @@ def parse_new_routes(entries):
     for entry in entries:
         methods = entry.get("methods") or str(entry.get("method", "")).split("|")
         uri = (entry.get("uri") or entry.get("path") or "").lstrip("/")
-        pattern = "^" + re.sub(r"\\\{[^/]*?\\\}", "[^/]+", re.escape(uri)) + "$"
+        # "{*rest}" is a catch-all segment (axum/matchit): it takes the remaining path, slashes included.
+        pattern = re.sub(r"\\\{\\\*[^/]*?\\\}", ".+", re.escape(uri))
+        pattern = "^" + re.sub(r"\\\{[^/]*?\\\}", "[^/]+", pattern) + "$"
         out.append(({m.upper() for m in methods}, re.compile(pattern)))
     return out
 
@@ -209,12 +211,21 @@ def run_side(side, scenario, tokens, ips, uploads=None):
             captures[step["id"]] = {**side["driver"].run(step, captures), "t0": time.time(), "t1": time.time()}
             continue
         headers = headers_for(step, tokens, captures)
+        event = None
+        if step.get("nostr_event"):
+            spec = step["nostr_event"]
+            event = signed_steps.event_for(spec, resolve_path(spec["challenge"], captures))
         if step.get("files"):
             body, headers["Content-Type"] = multipart(step["json"], {k: uploads[v] for k, v in step["files"].items()})
         else:
-            body = None if step["json"] is None else json.dumps(resolve_body(step["json"], captures)).encode()
+            payload = None if step["json"] is None else resolve_body(step["json"], captures)
+            if event is not None:
+                payload = signed_steps.fill_value(payload, event)
+            body = None if payload is None else json.dumps(payload).encode()
         target = resolve_path(step["path"], captures)
-        cap = send(side["port"], step["method"], target, headers, ip, f"{scenario['id']}:{step['id']}", body)
+        sent = signed_steps.fill_path(target, event) if event is not None else target
+        cap = send(side["port"], step["method"], sent, headers, ip, f"{scenario['id']}:{step['id']}", body)
+        # The placeholder stays in the compared target: each side signs its own event at its own second.
         cap["target"] = target
         captures[step["id"]] = cap
     return captures
@@ -455,8 +466,9 @@ def calibration(scenario, left, facts, effects, queue_left, left_files=0):
         fails.append("an OLD webhook delivery carries a signature the fixture secret does not verify")
     if effects["unattributed"]:
         fails.append(f"{effects['unattributed']} side effect(s) arrived outside a drain window or with an unknown app id")
-    if queue_left["failed_jobs"]:
-        fails.append(f"OLD failed jobs: {queue_left['failed_jobs']}")
+    # expect.failed_jobs: [[job, queue, exception], ...] OLD must fail exactly (a scenario names why).
+    if queue_left["failed_jobs"] != expect.get("failed_jobs", []):
+        fails.append(f"OLD failed jobs: {queue_left['failed_jobs']}, scenario expects {expect.get('failed_jobs', [])}")
     if queue_left["jobs"]:
         fails.append(f"OLD left jobs in the queue after the drain: {queue_left['jobs']}")
     return fails
@@ -544,7 +556,8 @@ class WriteRun:
                 kind = "old" if side == "left" else self.right_kind
                 t0 = time.time()
                 driver = semantic.SideDriver(kind, ports[side], scenario, self.mapping, f"w{index}-{side}",
-                                             db_exec=lambda sql, n=names[side]: self.db.execute(n, sql))
+                                             db_exec=lambda sql, n=names[side]: self.db.execute(n, sql),
+                                             db_rows=lambda q, n=names[side]: self.db.rows(n, q))
                 driver.old_tokens = old_tokens
                 captures[side] = run_side({"port": ports[side], "driver": driver}, scenario, self.tokens, ips, self.uploads)
                 self.webhook.recorder.side = side
@@ -556,6 +569,13 @@ class WriteRun:
                     raise HarnessError(f"{scenario['id']}: {side} queue worker exited {code}, see w{index}-{side}-worker.log")
             for s in servers:
                 s.stop()
+            if os.environ.get("PARITY_WRITE_OUTCOMES"):
+                # Iteration aid: what each semantic step compared (synthetic bodies only; they mask tokens).
+                sem = [st["id"] for st in scenario["steps"] if st.get("kind")]
+                with open(os.path.join(self.run_dir, f"w{index}-outcomes.json"), "w") as fh:
+                    json.dump({side: {sid: {"status": captures[side][sid]["status"],
+                                            "body": json.loads(captures[side][sid]["body"] or b"null")} for sid in sem}
+                               for side in ("left", "right")}, fh, indent=1)
             storage_roots.untouched_guard(guard)
             effects = self.collect_effects(windows)
             planted = plant(self, names, windows, captures, effects) if plant else None

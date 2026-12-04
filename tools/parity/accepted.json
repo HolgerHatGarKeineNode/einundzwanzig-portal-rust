@@ -439,7 +439,7 @@
       "step": "not-mine",
       "where": "body",
       "path": "$.result.content[0].text",
-      "right": "\"Nur der Ersteller des Kurses oder ein Super-Admin darf Kurs-Events f\u00fcr diesen Kurs anlegen.\"",
+      "right": "\"Nur der Ersteller des Kurses oder ein Super-Admin darf Kurs-Events für diesen Kurs anlegen.\"",
       "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
       "approved": "2026-12-04"
     },
@@ -479,6 +479,153 @@
       "right": 3,
       "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
       "approved": "2026-12-04"
+    },
+    {
+      "scenario": "auth:logout",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "email",
+      "left": "<random:email>",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (SessionGuard::logout cycles the existing remember_token). Blind indexes stay strict.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "auth:logout",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "public_key",
+      "left": "<random:public_key>",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (SessionGuard::logout cycles the existing remember_token). Blind indexes stay strict.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "auth:logout",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "remember_token",
+      "left": null,
+      "right": "<random:remember_token>",
+      "reason": "Console decision 2026-12-04: NEW's logout (the framework's SessionGuard logout) always cycles the remember token, also for a user whose remember_token was NULL; OLD's Laravel SessionGuard::logout cycles only an existing one. No functional effect (no remember-me cookie carries it). P9 candidate.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "auth:mobile-signed-in",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "email",
+      "left": "<random:email>",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (switchAccount's logout cycles the existing remember_token). Blind indexes stay strict.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "auth:mobile-signed-in",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "public_key",
+      "left": "<random:public_key>",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (switchAccount's logout cycles the existing remember_token). Blind indexes stay strict.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "auth:mobile-lightning",
+      "where": "db:login_keys",
+      "kind": "inserted-count",
+      "left": 1,
+      "right": 0,
+      "reason": "Console decision 2026-12-04, deliberate deviation listed for P8: NEW consumes the LoginKey on the mobile completion (GET auth/mobile/complete/{k1}, src/http/handlers/auth/mobile.rs) and is safer than OLD, where the key stays and a replayed completion URL mints a second token.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-profile-page",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "email",
+      "left": "<random:email>",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (timezone.chooser and the privacy banner's dismiss() save the user). Blind indexes stay strict.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-profile-page",
+      "where": "db:users",
+      "kind": "updated",
+      "path": "public_key",
+      "left": "<random:public_key>",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (timezone.chooser and the privacy banner's dismiss() save the user). Blind indexes stay strict.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-delete-user",
+      "where": "queue:failed_jobs",
+      "kind": "list",
+      "left": [
+        [
+          "App\\Jobs\\FetchNostrProfileJob",
+          "default",
+          "Illuminate\\Database\\Eloquent\\ModelNotFoundException"
+        ]
+      ],
+      "right": [],
+      "reason": "Console decision 2026-12-04: harmless. The candidate's Nostr login queues FetchNostrProfileJob, which the harness drains after the account is deleted; OLD's SerializesModels restore throws ModelNotFoundException into failed_jobs, NEW's job (src/login/nostr_profile.rs) finds no user and no-ops.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-link-identity-merge",
+      "where": "db:merge_audits",
+      "kind": "inserted",
+      "path": "moved_counts[\"created_by:tags\"]",
+      "left": null,
+      "reason": "Console decision 2026-12-04: follows from the \"fixed early (P8 list)\" decision (plan 2026-12-01T2239): NEW's MergeUserAccounts also repoints the FK tables OLD misses (src/login/merge.rs ADDED_CREATED_BY_TABLES, ADDED_USER_ID_TABLES, ADDED_PIVOT), so its audit row counts them; OLD's row has no such key.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-link-identity-merge",
+      "where": "db:merge_audits",
+      "kind": "inserted",
+      "path": "moved_counts[\"user_id:api_changes\"]",
+      "left": null,
+      "reason": "Console decision 2026-12-04: follows from the \"fixed early (P8 list)\" decision (plan 2026-12-01T2239): NEW's MergeUserAccounts also repoints the FK tables OLD misses (src/login/merge.rs ADDED_CREATED_BY_TABLES, ADDED_USER_ID_TABLES, ADDED_PIVOT), so its audit row counts them; OLD's row has no such key.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-link-identity-merge",
+      "where": "db:merge_audits",
+      "kind": "inserted",
+      "path": "moved_counts[\"user_id:meetup_event_nostr_rsvps\"]",
+      "left": null,
+      "reason": "Console decision 2026-12-04: follows from the \"fixed early (P8 list)\" decision (plan 2026-12-01T2239): NEW's MergeUserAccounts also repoints the FK tables OLD misses (src/login/merge.rs ADDED_CREATED_BY_TABLES, ADDED_USER_ID_TABLES, ADDED_PIVOT), so its audit row counts them; OLD's row has no such key.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-link-identity-merge",
+      "where": "db:merge_audits",
+      "kind": "inserted",
+      "path": "moved_counts[\"user_id:webhook_subscriptions\"]",
+      "left": null,
+      "reason": "Console decision 2026-12-04: follows from the \"fixed early (P8 list)\" decision (plan 2026-12-01T2239): NEW's MergeUserAccounts also repoints the FK tables OLD misses (src/login/merge.rs ADDED_CREATED_BY_TABLES, ADDED_USER_ID_TABLES, ADDED_PIVOT), so its audit row counts them; OLD's row has no such key.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
+    },
+    {
+      "scenario": "settings:livewire-link-identity-merge",
+      "where": "db:merge_audits",
+      "kind": "inserted",
+      "path": "moved_counts.meetup_event_rsvp_times",
+      "left": null,
+      "reason": "Console decision 2026-12-04: follows from the \"fixed early (P8 list)\" decision (plan 2026-12-01T2239): NEW's MergeUserAccounts also repoints the FK tables OLD misses (src/login/merge.rs ADDED_CREATED_BY_TABLES, ADDED_USER_ID_TABLES, ADDED_PIVOT), so its audit row counts them; OLD's row has no such key.",
+      "approved": "2026-12-04",
+      "approved_by": "console"
     }
   ]
 }

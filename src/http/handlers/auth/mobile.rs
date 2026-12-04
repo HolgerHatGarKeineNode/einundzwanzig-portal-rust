@@ -121,14 +121,15 @@ pub async fn status(request: Request) -> laravel::Result<Response> {
 }
 
 /// `switchAccount`: signed out, the session invalidated, back to the page with the app's request.
+/// `route()` builds its query with RFC 3986 encoding, so a space is `%20`, not `+`.
 pub async fn switch_account(auth: Auth<User>, request: Request) -> laravel::Result<RedirectPage> {
     let mobile_auth = request.session()?.get::<MobileAuth>(MOBILE_AUTH).unwrap_or_default();
     auth.logout().await?;
 
     let query = format!(
         "redirect_uri={}&device_name={}",
-        php::urlencode(mobile_auth.redirect_uri.as_deref().unwrap_or_default()),
-        php::urlencode(mobile_auth.device_name.as_deref().unwrap_or_default()),
+        php::rawurlencode(mobile_auth.redirect_uri.as_deref().unwrap_or_default()),
+        php::rawurlencode(mobile_auth.device_name.as_deref().unwrap_or_default()),
     );
     Ok(RedirectPage::to(crate::http::url::to(&format!("auth/mobile?{query}"))))
 }

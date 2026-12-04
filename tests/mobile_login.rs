@@ -146,6 +146,28 @@ async fn a_signed_in_user_confirms_or_switches_account(app: Application) -> lara
 }
 
 #[laravel::test(app = app)]
+async fn switching_account_keeps_the_device_name_rfc_3986_encoded(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let page = app
+        .get("/auth/mobile?device_name=Parity%20Tablet")
+        .acting_as(&user)
+        .await;
+
+    // `route()` encodes the query per RFC 3986: a space is `%20`, never `+`.
+    app.post("/auth/mobile/switch-account")
+        .acting_as(&user)
+        .with_cookies_from(&page)
+        .await
+        .assert_status(302)
+        .assert_header(
+            "location",
+            &app_url("auth/mobile?redirect_uri=einundzwanzig%3A%2F%2Fauth&device_name=Parity%20Tablet"),
+        );
+
+    Ok(())
+}
+
+#[laravel::test(app = app)]
 async fn amber_s_web_fallback_logs_in_the_signer(app: Application) -> laravel::Result<()> {
     let queue = queue::fake().only::<FetchNostrProfile>();
     let launcher = app.get("/auth/mobile/nostr?device_name=Phone").await;
@@ -246,6 +268,16 @@ async fn the_released_apps_exchange_checks_input_and_signature(app: Application)
         .await
         .assert_status(422)
         .assert_invalid(&["k1", "event"]);
+
+    // `{}` is an empty PHP array, which `required` rejects, on both exchanges.
+    for route in ["/api/mobile/token", "/api/mobile/nostr/token"] {
+        app.post(route)
+            .json(json!({ "k1": k1, "event": {} }))
+            .await
+            .assert_status(422)
+            .assert_invalid(&["event"])
+            .assert_valid(&["k1"]);
+    }
 
     let mut forged = signed_event(&k1);
     forged["sig"] = json!("00".repeat(64));

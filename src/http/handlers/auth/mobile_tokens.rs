@@ -168,6 +168,8 @@ fn present(value: Option<&Value>) -> Option<&Value> {
         Value::Null => false,
         Value::String(text) => !text.trim().is_empty(),
         Value::Array(items) => !items.is_empty(),
+        // `{}` decodes to an empty PHP array, which `required` rejects.
+        Value::Object(fields) => !fields.is_empty(),
         _ => true,
     })
 }

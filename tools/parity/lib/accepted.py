@@ -131,7 +131,9 @@ class WriteAccepted:
     stale and fails the run, one whose scenario did not run is listed as unexercised."""
 
     REQUIRED = ("scenario", "where", "reason", "approved")
-    OPTIONAL = ("step", "kind", "path", "left", "right")
+    # approved_by: who decided; "console (proposed by test-engineer, pending)" marks a proposal that applies
+    # in the run but still waits for the console's decision (README "Accepted differences").
+    OPTIONAL = ("step", "kind", "path", "left", "right", "approved_by")
 
     def __init__(self, entries):
         for i, entry in enumerate(entries):
