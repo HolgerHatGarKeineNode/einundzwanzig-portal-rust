@@ -107,9 +107,9 @@ pub async fn validate(
 
     validator.check("intro", &with(&[Nullable, String])).await?;
     validator
-        .check("telegram_link", &with(&[Nullable, Url, Max(255)]))
+        .check("telegram_link", &with(&[Nullable, Url, Max(2048)]))
         .await?;
-    validator.check("webpage", &with(&[Nullable, Url, Max(255)])).await?;
+    validator.check("webpage", &with(&[Nullable, Url, Max(2048)])).await?;
     validator
         .check("twitter_username", &with(&[Nullable, String, Max(255)]))
         .await?;
@@ -122,16 +122,8 @@ pub async fn validate(
         &[Nullable, String]
     };
     validator.check("nostr", &with(nostr)).await?;
-    let simplex: &[Rule] = if matches!(rules, Rules::FormUpdate(_)) {
-        &[Nullable, String, Max(255)]
-    } else {
-        &[Nullable, String]
-    };
-    validator.check("simplex", &with(simplex)).await?;
-    let signal_max = if rules == Rules::FormCreate { 510 } else { 255 };
-    validator
-        .check("signal", &with(&[Nullable, String, Max(signal_max)]))
-        .await?;
+    validator.check("simplex", &with(&[Nullable, String])).await?;
+    validator.check("signal", &with(&[Nullable, String, Max(510)])).await?;
     let community: &[Rule] = if form {
         &[Required, String, Max(255)]
     } else {

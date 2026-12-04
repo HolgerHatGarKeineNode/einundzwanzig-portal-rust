@@ -6,7 +6,8 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
+        // `resources/js/vendor` holds third-party bundles copied verbatim from the PHP app (nostr-mill).
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'resources/js/vendor/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {
@@ -18,6 +19,7 @@ export default defineConfig({
         ignorePatterns: [
             '**/*.md',
             'public/bitfest/**',
+            'resources/js/vendor/**',
             'resources/views/**',
             'src/**/*.json',
             'src/http/middleware/error_page.html',
@@ -36,6 +38,8 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ]),
+    // Agent worktrees live under .claude/; their copies of the suite are not this checkout's tests.
+    test: { exclude: ['**/node_modules/**', '.claude/**'] },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

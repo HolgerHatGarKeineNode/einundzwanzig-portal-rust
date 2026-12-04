@@ -12,7 +12,19 @@ sys.path.insert(0, HERE)
 
 from lib import write_inventory as wi  # noqa: E402
 
-OLD_ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "einundzwanzig-portal"))
+def _old_root():
+    """The OLD checkout the harness itself compares against, so this test never judges a different OLD."""
+    env = os.path.join(HERE, ".work", "parity.env")
+    if os.path.isfile(env):
+        with open(env) as fh:
+            for line in fh:
+                key, _, value = line.strip().partition("=")
+                if key == "PARITY_OLD_ROOT" and value:
+                    return os.path.normpath(os.path.join(HERE, "..", "..", value.strip().strip('"')))
+    return os.path.normpath(os.path.join(HERE, "..", "..", "..", "einundzwanzig-portal"))
+
+
+OLD_ROOT = _old_root()
 
 
 def route(method, uri):

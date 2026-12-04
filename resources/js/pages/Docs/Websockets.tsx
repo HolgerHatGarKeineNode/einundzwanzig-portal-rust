@@ -184,7 +184,7 @@ export default function DocsWebsockets({
             >
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {resourceNames.map((resource) => (
-                        <li key={resource} className="rounded-plate border border-line bg-surface-raised p-5">
+                        <li key={resource} className="rounded-card border border-line bg-surface-raised p-5">
                             <p className="font-mono text-sm font-semibold">{resource}</p>
                             <ul className="mt-2 flex flex-col gap-1 font-mono text-sm text-ink-muted">
                                 <li>{resource}.created</li>

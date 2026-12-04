@@ -111,6 +111,18 @@
           "intro": "A parity service."
         },
         "writes": "self_hosted_services: insert, as the stranger (created_by)"
+      },
+      "create-long-url": {
+        "page": "/de/service-create",
+        "method": "POST",
+        "path": "/de/services",
+        "body": {
+          "name": "Parity Service Lang",
+          "type": "other",
+          "url_clearnet": "https://example.org/parity/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "intro": "A parity service."
+        },
+        "writes": "self_hosted_services: insert, as the stranger (created_by)"
       }
     },
     "services:livewire-edit-delete": {
@@ -231,6 +243,23 @@
         },
         "writes": "cities: the Inertia city form posts every field of cities.create; country_id 1 = de in parity_base (mount() presets it from the route); identity = stranger (Nostr test key)"
       },
+      "no-place": {
+        "page": "/de/city-create",
+        "method": "POST",
+        "path": "/de/cities",
+        "body": {
+          "name": "Parity Ohneort",
+          "country_id": "1",
+          "region_id": null,
+          "osmPlace": {},
+          "latitude": 49.7,
+          "longitude": 8.4,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "nothing on OLD 593480a (osmPlace.osm_id required); NEW's form still takes the typed coordinates"
+      },
       "zero-coordinates": {
         "page": "/de/city-create",
         "method": "POST",
@@ -239,7 +268,17 @@
           "name": "Parity Nullpunkt",
           "country_id": "1",
           "region_id": null,
-          "osmPlace": {},
+          "osmPlace": {
+            "osm_type": "relation",
+            "osm_id": 987654320,
+            "osm_name": "Parity Livewirestadt",
+            "osm_address": "Parity Livewirestadt, Parity-Kreis, Deutschland",
+            "osm_lat": 0,
+            "osm_lon": 0,
+            "wikidata": "Q99999998",
+            "wikipedia": "de:Parity Livewirestadt",
+            "population": 2345
+          },
           "latitude": 0,
           "longitude": 0,
           "population": null,
@@ -256,7 +295,17 @@
           "name": " Parity Livewirestadt ",
           "country_id": "1",
           "region_id": null,
-          "osmPlace": {},
+          "osmPlace": {
+            "osm_type": "relation",
+            "osm_id": 987654321,
+            "osm_name": "Parity Livewirestadt",
+            "osm_address": "Parity Livewirestadt, Parity-Kreis, Deutschland",
+            "osm_lat": 49.7,
+            "osm_lon": 8.4,
+            "wikidata": "Q99999998",
+            "wikipedia": "de:Parity Livewirestadt",
+            "population": 2345
+          },
           "latitude": 49.7,
           "longitude": 8.4,
           "population": null,
@@ -278,6 +327,33 @@
           "osmPlace": {},
           "latitude": 49.65,
           "longitude": 8.4,
+          "population": null,
+          "population_date": null,
+          "confirmDuplicate": false
+        },
+        "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
+      },
+      "enrich-osm": {
+        "page": "/de/city-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/cities/{step:store:data.id}",
+        "body": {
+          "name": "Parity Editstadt",
+          "country_id": "{step:store:data.country_id}",
+          "region_id": null,
+          "osmPlace": {
+            "osm_type": "relation",
+            "osm_id": 987654321,
+            "osm_name": "Parity Editstadt",
+            "osm_address": "Parity Livewirestadt, Parity-Kreis, Deutschland",
+            "osm_lat": 49.66,
+            "osm_lon": 8.41,
+            "wikidata": "Q99999998",
+            "wikipedia": "de:Parity Livewirestadt",
+            "population": 2345
+          },
+          "latitude": 49.66,
+          "longitude": 8.41,
           "population": null,
           "population_date": null,
           "confirmDuplicate": false
@@ -319,60 +395,8 @@
         "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
       }
     },
-    "cities:meetup-form-create-city": {
-      "create-form-zero": {
-        "page": "/de/meetup-create",
-        "method": "POST",
-        "path": "/de/meetup-cities",
-        "body": {
-          "newCityName": "Parity Flyout",
-          "newCityCountryId": "1",
-          "newCityLatitude": "0",
-          "newCityLongitude": "0",
-          "confirmDuplicateCity": false
-        },
-        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
-      },
-      "create-form": {
-        "page": "/de/meetup-create",
-        "method": "POST",
-        "path": "/de/meetup-cities",
-        "body": {
-          "newCityName": " Parity Flyout ",
-          "newCityCountryId": "1",
-          "newCityLatitude": "49.5",
-          "newCityLongitude": "8.3",
-          "confirmDuplicateCity": false
-        },
-        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
-      },
-      "edit-form-missing-name": {
-        "page": "/de/meetup-edit/2",
-        "method": "POST",
-        "path": "/de/meetup-cities",
-        "body": {
-          "newCityName": "",
-          "newCityCountryId": "1",
-          "newCityLatitude": "49.4",
-          "newCityLongitude": "8.2",
-          "confirmDuplicateCity": false
-        },
-        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
-      },
-      "edit-form": {
-        "page": "/de/meetup-edit/2",
-        "method": "POST",
-        "path": "/de/meetup-cities",
-        "body": {
-          "newCityName": "Parity Flyout Zwei",
-          "newCityCountryId": "1",
-          "newCityLatitude": "49.4",
-          "newCityLongitude": "8.2",
-          "confirmDuplicateCity": false
-        },
-        "writes": "cities: the meetup form's city flyout posts to /de/meetup-cities and goes back to the form; newCityCountryId 1 = de in parity_base; the edit form is meetup 2's (the scenario's ctx meetup), identity owner, the create form's stranger"
-      }
-    },
+    "cities:meetup-form-choose-city": null,
+    "course-events:livewire-add-city": null,
     "lecturers:livewire-create": {
       "missing-name": {
         "page": "/de/lecturer-create",
@@ -829,21 +853,21 @@
       }
     },
     "settings:livewire-delete-user": {
-      "wrong-password": {
+      "wrong-word": {
         "page": "/de/settings/profile",
         "method": "DELETE",
         "path": "/de/settings/profile",
         "body": {
-          "password": "wrong"
+          "confirmation": "DELET"
         },
-        "writes": "nothing: the password does not match"
+        "writes": "nothing: not the confirmation word"
       },
       "delete": {
         "page": "/de/settings/profile",
         "method": "DELETE",
         "path": "/de/settings/profile",
         "body": {
-          "password": "parity-delete-password"
+          "confirmation": " delete "
         },
         "writes": "users: the candidate's row deleted (signed out first)"
       }
@@ -1070,6 +1094,64 @@
         },
         "writes": "tags: name (squished), slug of the new locale, icon, description of the request locale of A"
       },
+      "edit-open-cs": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's edit form is client-side, so opening it is the page"
+      },
+      "switch-cs": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's locale switch is client-side, so it is the page"
+      },
+      "save-cs": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}",
+        "body": {
+          "icon": "bolt",
+          "description": "Parity popis",
+          "names": {
+            "de": "Parity Tag A",
+            "en": "Parity Tag A"
+          },
+          "locale": "cs"
+        },
+        "error_keys": {
+          "icon": "editIcon",
+          "description": "editDescription",
+          "names": "editNames"
+        },
+        "writes": "tags: the description of A in cs; the names as saved before. NEW reads no locale field yet (P7b): `locale` is the editor's editLocale"
+      },
+      "edit-open-xx": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's edit form is client-side, so opening it is the page"
+      },
+      "save-xx": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}",
+        "body": {
+          "icon": "bolt",
+          "description": " Parity Beschreibung neu ",
+          "names": {
+            "de": "Parity Tag A",
+            "en": "Parity Tag A"
+          },
+          "locale": "xx"
+        },
+        "error_keys": {
+          "icon": "editIcon",
+          "description": "editDescription",
+          "names": "editNames"
+        },
+        "writes": "tags: the description of A in the request locale (xx is no tag locale); the names as saved before. NEW reads no locale field yet (P7b): `locale` is the editor's editLocale"
+      },
       "feature": {
         "page": "/de/tags/moderation",
         "method": "PUT",
@@ -1208,6 +1290,7 @@
         "writes": "meetup_user: the candidate no longer leader"
       }
     },
+    "meetups:livewire-edit-slug": null,
     "meetup-events:livewire-save": {
       "create-forbidden": {
         "page": "/de/meetup/{step:ctx:rows.0.0}/events/create",

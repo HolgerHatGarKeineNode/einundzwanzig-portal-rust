@@ -31,7 +31,7 @@ export function Components() {
                 <Card size="sm" className="flex flex-col gap-4">
                     <div className="flex flex-wrap gap-2">
                         <Button variant="primary">Termin anlegen</Button>
-                        <Button variant="filled">Speichern</Button>
+                        <Button>Speichern</Button>
                         <Button>Abbrechen</Button>
                         <Button variant="ghost">Mehr</Button>
                         <Button variant="danger">Löschen</Button>

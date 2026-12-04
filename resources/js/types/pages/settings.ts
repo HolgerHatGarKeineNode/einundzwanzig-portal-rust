@@ -14,24 +14,19 @@ type SettingsPage<T> = PageProps<T & { nav: SettingsNav }>;
 /** `settings.profile`, with the timezone chooser, the language selector and account deletion. */
 export type SettingsProfileProps = SettingsPage<{
     name: string;
+    /** Null for an account without an npub, which gets a link to "Konten verbinden" instead. */
+    npub: string | null;
     timezone: string;
     /** `DateTimeZone::listIdentifiers()`. */
     timezones: string[];
     languages: LanguageOption[];
-    /** `PUT { name }`; `DELETE { password }` deletes the account. */
+    /** `PUT { name }`; `DELETE { confirmation }` deletes the account. */
     updateUrl: string;
     /** `PUT { timezone }`. */
     timezoneUrl: string;
 }>;
 
 export type SettingsAppearanceProps = SettingsPage<Record<never, never>>;
-
-export type SettingsPasswordProps = SettingsPage<{
-    /** `PUT { current_password, password, password_confirmation }`. */
-    updateUrl: string;
-    /** False for a Nostr- or Lightning-only account, which has no password to change. */
-    hasPassword: boolean;
-}>;
 
 export type ApiToken = {
     id: number;

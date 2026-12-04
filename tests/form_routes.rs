@@ -342,13 +342,6 @@ const SUBMISSIONS: &[Submission] = &[
         &["{confirmUrl}"],
     ),
     submit(
-        "pages/Settings/Password.tsx",
-        "put",
-        "updateUrl",
-        "settings-password",
-        &["{updateUrl}"],
-    ),
-    submit(
         "pages/Settings/Profile.tsx",
         "put",
         "updateUrl",
@@ -715,7 +708,6 @@ async fn render_pages(app: &Application) -> laravel::Result<BTreeMap<&'static st
         ("service-landing", format!("/de/service/{}", service.slug)),
         ("dashboard", "/de/dashboard".to_owned()),
         ("settings-profile", "/de/settings/profile".to_owned()),
-        ("settings-password", "/de/settings/password".to_owned()),
         ("settings-api-tokens", "/de/settings/api-tokens".to_owned()),
         ("settings-webhooks", "/de/settings/webhooks".to_owned()),
         ("tag-moderation", "/de/tags/moderation".to_owned()),

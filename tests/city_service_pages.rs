@@ -1,4 +1,5 @@
 use app::models::{City, Country, Region, SelfHostedService, SelfHostedServiceType, User};
+use app::testing::portal_country;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -76,6 +77,8 @@ async fn the_city_list_keeps_to_the_country_and_region(app: Application) -> lara
 
 #[laravel::test(app = page_shape::app)]
 async fn the_service_list_filters_by_type_and_hides_anonymous_creators(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
+    create!(Country::factory() { code: "at" }).await?;
     let owner = create!(User::factory() { name: "Betreiberin", nostr: "npub1betreiberin" }).await?;
     let relay = create!(SelfHostedService::factory() {
         name: "Relay Nord",
@@ -128,6 +131,7 @@ async fn the_service_list_filters_by_type_and_hides_anonymous_creators(app: Appl
 
 #[laravel::test(app = page_shape::app)]
 async fn the_service_page_shows_the_entry_and_its_owner_actions(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let owner = User::factory().create().await?;
     let service = create!(SelfHostedService::factory() {
         name: "Mempool Süd",

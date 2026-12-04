@@ -24,9 +24,6 @@ K1_UNKNOWN = "d4" * 32
 K1_CHECK = "e5" * 32
 K1_RETIRED_FIRST = "f6" * 32
 K1_RETIRED_SECOND = "a7" * 32
-# A test password for the account deletion, bcrypt cost 10 ($2y$ as PHP writes it); not a credential of anyone.
-DELETE_PASSWORD = "parity-delete-password"
-DELETE_PASSWORD_HASH = "$2y$10$9I5wWLKz3V1g7ytmLLy8B.EgCgf3f0z5cRzWTdtdWBQww5jUUVKWa"
 MOBILE_PAGE = "/auth/mobile?device_name=Parity%20Phone"
 TABLET_PAGE = "/auth/mobile?device_name=Parity%20Tablet"
 
@@ -183,6 +180,38 @@ def auth_scenarios(ctx):
     ]
 
 
+# OLD 593480a (667caec) purges an account's credentials when it is deleted (app/Models/User.php booted():
+# tokens(), the refresh tokens of its access tokens, then ACCOUNT_ONLY_TABLES by user_id). One row per table
+# for the deleted candidate, so each purge has something to delete; none of these tables has a foreign key.
+PURGED_TABLES = ["personal_access_tokens", "oauth_access_tokens", "oauth_refresh_tokens", "oauth_auth_codes",
+                 "oauth_device_codes", "login_keys", "user_badges", "model_has_roles", "model_has_permissions"]
+PURGE_CLIENT = "00000000-0000-4000-8000-0000000000aa"
+
+
+def purge_seed_sql(user_id):
+    access = "parity-purge-access-token"
+    return "; ".join([
+        "insert into personal_access_tokens (tokenable_type, tokenable_id, name, token, abilities, created_at, updated_at) "
+        f"values ('App\\Models\\User', {user_id}, 'parity-purge', '{'5' * 64}', '[\"*\"]', now(), now())",
+        "insert into oauth_access_tokens (id, user_id, client_id, name, scopes, revoked, created_at, updated_at, expires_at) "
+        f"values ('{access}', {user_id}, '{PURGE_CLIENT}', 'parity-purge', '[]', false, now(), now(), now() + interval '1 day')",
+        "insert into oauth_refresh_tokens (id, access_token_id, revoked, expires_at) "
+        f"values ('parity-purge-refresh-token', '{access}', false, now() + interval '1 day')",
+        "insert into oauth_auth_codes (id, user_id, client_id, scopes, revoked, expires_at) "
+        f"values ('parity-purge-auth-code', {user_id}, '{PURGE_CLIENT}', '[]', false, now() + interval '1 day')",
+        "insert into oauth_device_codes (id, user_id, client_id, user_code, scopes, revoked, expires_at) "
+        f"values ('parity-purge-device-code', {user_id}, '{PURGE_CLIENT}', 'PARITYPG', '[]', false, "
+        "now() + interval '1 day')",
+        f"insert into login_keys (k1, user_id, created_at, updated_at) values ('parity-purge-k1', {user_id}, now(), now())",
+        f"insert into user_badges (user_id, badge_id, created_at, updated_at) values ({user_id}, 1, now(), now())",
+        # spatie's HasRoles and HasPermissions detach both on deleting.
+        "insert into model_has_roles (role_id, model_type, model_id) "
+        f"select id, 'App\\Models\\User', {user_id} from roles order by id limit 1",
+        "insert into model_has_permissions (permission_id, model_type, model_id) "
+        f"select id, 'App\\Models\\User', {user_id} from permissions order by id limit 1",
+    ])
+
+
 def settings_scenarios(ctx):
     profile = "/de/settings/profile"
     link = "/de/settings/link-identity"
@@ -200,21 +229,30 @@ def settings_scenarios(ctx):
                    _lw("timezone", "owner", profile, "timezone.chooser", [], {"selectedTimezone": "America/New_York"},
                        component_data={"withRedirect": False}),
                    # OLD renders the banner only in components.layouts.app, which link-identity alone uses.
-                   _lw("dismiss-hint", "owner", link, "meetup-privacy-hint-banner", [["dismiss", []]])],
+                   _lw("dismiss-hint", "owner", link, "meetup-privacy-hint-banner", [["dismiss", []]]),
+                   # OLD 593480a (c867e15) removed the password page: /{country}/settings/password falls through
+                   # to the GET-only fallback route, for a guest and a signed-in user alike; a PUT finds no verb.
+                   _browser("password-page-guest", None, "GET", "/de/settings/password", status=404),
+                   _browser("password-page", "owner", "GET", "/de/settings/password", status=404),
+                   _browser("password-update", "owner", "PUT", "/de/settings/password", status=405,
+                            form={"current_password": "parity-old-password", "password": "parity-new-password-1",
+                                  "password_confirmation": "parity-new-password-1"})],
          "tables": ["users", "blind_indexes"], "expect": {"broadcasts": "min:0", "webhooks": 0}},
         {"id": "settings:livewire-delete-user", "domain": "settings", "covers": ["livewire:settings.delete-user-form::deleteUser"],
-         "steps": [ws._semantic("password", "sql",
-                                sql=f"update users set password = '{DELETE_PASSWORD_HASH}' where id = {ctx['candidate']}"),
-                   _lw("wrong-password", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
-                       {"password": "wrong"}, status=422),
+         "steps": [ws._semantic("credentials", "sql", sql=purge_seed_sql(ctx["candidate"])),
+                   # OLD 593480a (issue #150): every account confirms by typing the confirmation word (DELETE or its
+                   # translation, trimmed, any case), no password.
+                   _lw("wrong-word", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
+                       {"confirmation": "DELET"}, status=422),
                    _lw("delete", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
-                       {"password": DELETE_PASSWORD}),
+                       {"confirmation": " delete "}),
                    ws._visit("after-delete", "candidate", "/de/dashboard")],
          # Deleting the candidate clears created_by of what it created (ON DELETE SET NULL). Its Nostr login
          # queued FetchNostrProfileJob, which the drain runs after the account is gone: OLD's SerializesModels
          # restore throws, NEW's job finds no user and returns.
-         "tables": ["users", "blind_indexes", "cities", "course_events", "courses", "lecturers"],
-         "expect": {"broadcasts": "min:0", "webhooks": "min:0",
+         # inserted 0 in every purged table: OLD deleted the seeded row with the account.
+         "tables": ["users", "blind_indexes", "cities", "course_events", "courses", "lecturers", *PURGED_TABLES],
+         "expect": {"broadcasts": "min:0", "webhooks": "min:0", "inserted": {t: 0 for t in PURGED_TABLES},
                     "failed_jobs": [["App\\Jobs\\FetchNostrProfileJob", "default",
                                      "Illuminate\\Database\\Eloquent\\ModelNotFoundException"]]}},
         # A Lightning account proves a Nostr key no account has: the wrong intent and the missing backup
@@ -321,6 +359,16 @@ def tag_scenarios(ctx):
                    _lw("save", "board", page, comp, [["save", []]],
                        {"editIcon": "bolt", "editDescription": " Parity Beschreibung ",
                         "editNames": {"de": " Parity  Tag A ", "en": "Parity Tag A"}}),
+                   # OLD 593480a (fc1e2db): the description goes to editLocale, one of the tag locales; a value
+                   # outside them is reset to the request's locale (de), not kept at the previous one (cs). Livewire
+                   # runs updated hooks after all updates of a request, so the switch, whose hook refills the
+                   # description from the tag, is a request of its own, as in the browser.
+                   _lw("edit-open-cs", "board", page, comp, [["edit", [a]]]),
+                   _lw("switch-cs", "board", page, comp, [], {"editLocale": "cs"}),
+                   _lw("save-cs", "board", page, comp, [["save", []]], {"editDescription": "Parity popis"}),
+                   _lw("edit-open-xx", "board", page, comp, [["edit", [a]]]),
+                   _lw("save-xx", "board", page, comp, [["save", []]],
+                       {"editLocale": "xx", "editDescription": " Parity Beschreibung neu "}),
                    _lw("feature", "board", page, comp, [], {f"featured.{c}": True}),
                    _lw("reorder-first", "board", page, comp, [["reorder", [c, 0]]]),
                    _lw("move-down", "board", page, comp, [["moveDown", [c]]]),
@@ -334,6 +382,7 @@ def meetup_scenarios(ctx):
     m, slug = ctx["meetup"], ctx["meetup_slug"]
     edit = "/de/meetup-edit/{step:store:data.id}"
     community = {"community": "einundzwanzig"}
+    first_slug = "parity-slug-meetup"  # what OLD derives from the name "Parity Slug Meetup"
     event_form = {"startDate": "2030-05-06", "startTime": "19:00", "endTime": "21:30", "title": "Parity Livewire Termin",
                   "location": "Parity Hall", "description": "Created by the parity harness (Livewire).", "seriesMode": False,
                   "tagIds": [ctx["event_tag"]] if ctx.get("event_tag") else []}
@@ -371,6 +420,30 @@ def meetup_scenarios(ctx):
                    _lw("remove", "stranger", edit, "meetups.edit", [["removeLeader", [ctx["candidate"]]]])],
          "tables": ["meetups", "meetup_user"],
          "expect": {"inserted": {"meetups": 1}, "broadcasts": "min:2", "webhooks": "min:0"}},
+        # OLD 593480a (issue #167): the slug is editable in the edit form. updatedSlug slugifies what is typed,
+        # UniqueMeetupSlug refuses the reserved word and another meetup's slug, and the slug given up keeps
+        # redirecting (meetup_slug_redirects, written by the Meetup::updating hook). Taking it back makes it live
+        # again and retires the other one.
+        {"id": "meetups:livewire-edit-slug", "domain": "meetups",
+         "covers": ["livewire:meetups.edit::updateMeetup", "route:POST api/my-meetups/{meetup:slug}"],
+         "steps": [ws._step("store", "POST", "/api/meetup", {"name": "Parity Slug Meetup", "city_id": ctx["city"]},
+                            auth="stranger", status=201),
+                   _lw("slug-reserved", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": "meetup-events", **community}, status=422),
+                   _lw("slug-taken", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": slug, **community}, status=422),
+                   _lw("rename", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": "Parity Neue Adresse!", **community}),
+                   # BTC Map keeps the first slug as the id (stableSlug), if the city passes its production filter.
+                   ws._step("btc-map", "GET", "/api/btc-map-communities", auth=None),
+                   ws._visit("old-slug", "stranger", f"/de/meetup/{first_slug}", status=301),
+                   ws._visit("old-slug-query", "stranger", f"/de/meetup/{first_slug}?ref=parity", status=301),
+                   ws._step("add-by-old-slug", "POST", f"/api/my-meetups/{first_slug}", auth="revoker", status=201),
+                   _lw("take-back", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": first_slug, **community}),
+                   ws._visit("new-slug-retired", "stranger", "/de/meetup/parity-neue-adresse", status=301)],
+         "tables": ["meetups", "meetup_user", "meetup_slug_redirects"],
+         "expect": {"inserted": {"meetups": 1, "meetup_slug_redirects": 1}, "broadcasts": "min:2", "webhooks": "min:0"}},
         {"id": "meetup-events:livewire-save", "domain": "meetup-events", "covers": ["livewire:meetups.create-edit-events::save"],
          "steps": [_ctx_step(ctx, m, slug, ctx["event"]),
                    _lw("create-forbidden", "stranger", create, comp, [["save", []]], event_form, status=403),

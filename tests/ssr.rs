@@ -78,7 +78,7 @@ fn app() -> Application {
 
 // One test per server: tests run in parallel, and only one server fits on the gateway's port.
 #[laravel::test(app = app)]
-async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: Application) {
+async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: Application) -> laravel::Result<()> {
     let _server = SsrServer::start();
 
     let html = app.get("/welcome").await.assert_ok().text();
@@ -99,9 +99,20 @@ async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: A
 
     // A crafted country is the segment as typed; the navigation must not turn it into a link to
     // another host, as `/\host` and `//host` are.
+    laravel::model::create!(app::models::Country::factory() { code: "\\evil.com" }).await?;
     let html = app.get("/%5Cevil.com/meetups").await.assert_ok().text();
     assert!(html.contains(r#"href="/%5Cevil.com/meetups""#), "{html}");
     for link in [r#"href="//"#, r#"href="/\"#] {
         assert!(!html.contains(link), "{link} in {html}");
     }
+
+    // `MillLoginTest`: Google, Nostr and Lightning are three buttons; the Lightning code waits, hidden, behind the third.
+    let html = app.get("/login").await.assert_ok().text();
+    for label in ["Log in mit Google", "Log in mit Nostr", "Log in mit Lightning"] {
+        assert!(html.contains(label), "{label} in {html}");
+    }
+    assert!(html.contains(r#"id="lightning-login" hidden="""#), "{html}");
+    assert!(!html.contains("Lightning-Login anzeigen"), "{html}");
+
+    Ok(())
 }

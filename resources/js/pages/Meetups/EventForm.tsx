@@ -3,7 +3,7 @@ import { ArrowPathIcon, MapPinIcon, PlusIcon, TrashIcon } from '@fluxui-dev/reac
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/portal/status-badge';
 import { Callout } from '@/components/portal/callout';
 import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
@@ -76,10 +76,9 @@ export default function MeetupEventForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Wann und wo sich das Meetup trifft.')}
-                    domain="meetupEvents"
                     title={`${event ? t('Event bearbeiten') : t('Neues Event erstellen')}: ${meetup.name}`}
                 />
 

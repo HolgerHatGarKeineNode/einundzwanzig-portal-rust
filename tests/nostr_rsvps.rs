@@ -11,7 +11,7 @@ mod log_capture;
 
 use std::collections::{BTreeMap, HashMap};
 use std::future::IntoFuture;
-use std::sync::{Arc, LazyLock, Mutex, mpsc};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use app::models::{
@@ -970,13 +970,16 @@ async fn it_stops_when_its_wall_clock_budget_is_spent_and_advances_no_cursor(app
     let answer = rsvp(&event, "accepted", unix() - 60);
     for relay in &OUT_OF_TIME.relays {
         relay.hold(vec![answer.clone()]);
-        let app = app.clone();
-        relay.on_req(move || {
-            app.travel(241.seconds());
-        });
     }
+    let first = OUT_OF_TIME.relay(0);
+    first.hold_answers_to("REQ");
 
-    let result = app.command(INGEST).await;
+    // Four minutes pass while the first relay is asked.
+    let (result, ()) = tokio::join!(app.command(INGEST).into_future(), async {
+        first.received("REQ").await;
+        app.travel(241.seconds());
+        first.release();
+    });
 
     result.assert_failed();
     assert!(output(&result).contains("Run incomplete (budget spent) — no cursor was advanced."));
@@ -1026,31 +1029,21 @@ async fn a_scheduled_ingest_waits_for_the_run_holding_its_lock_but_no_longer_tha
     app.travel_to(at(1_796_904_300)); // 2026-12-10 12:05:00 UTC
     published_event(&city().await?, true, true).await?;
     let relay = OVERLAP.relay(0);
-    let (release, held) = mpsc::channel::<()>();
-    let held = Mutex::new(Some(held));
-    // Only the first REQ waits; the guard is dropped first, or every later REQ would queue behind it.
-    relay.on_req(move || {
-        let first = held.lock().unwrap().take();
-        if let Some(held) = first {
-            let _ = held.recv_timeout(Duration::from_secs(30));
-        }
+    fn is_ingest_read(frame: &Value) -> bool {
+        frame[0] == "REQ"
+            && frame.as_array().unwrap()[2..]
+                .iter()
+                .any(|filter| filter["kinds"] == json!([31925]))
+    }
+    // Only the first run's read waits, recognised by its subscription id.
+    let first_read = Mutex::new(None::<Value>);
+    relay.hold_answers_where(move |frame| {
+        is_ingest_read(frame) && *first_read.lock().unwrap().get_or_insert_with(|| frame[1].clone()) == frame[1]
     });
-    let ingest_reads = || {
-        relay
-            .requests()
-            .iter()
-            .filter(|filters| filters.iter().any(|filter| filter["kinds"] == json!([31925])))
-            .count()
-    };
+    let ingest_reads = || relay.frames().iter().filter(|frame| is_ingest_read(frame)).count();
 
     let (_, after_expiry) = tokio::join!(app.command("schedule:run").into_future(), async {
-        tokio::time::timeout(Duration::from_secs(10), async {
-            while ingest_reads() == 0 {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
-        .await
-        .expect("the first run reads");
+        relay.received_where(is_ingest_read).await;
 
         // The held read gives up after 15 s of silence, so these runs must end well inside that.
         app.command("schedule:run").await;
@@ -1061,7 +1054,7 @@ async fn a_scheduled_ingest_waits_for_the_run_holding_its_lock_but_no_longer_tha
         app.travel(5.minutes());
         app.command("schedule:run").await;
         let after_expiry = ingest_reads();
-        release.send(()).unwrap();
+        relay.release();
         after_expiry
     });
 
@@ -1128,6 +1121,7 @@ async fn token(user: &User) -> laravel::Result<String> {
 /// The PHP test's setting: a meetup taking answers, an event three days ahead with one portal
 /// attendee.
 async fn franken(attendees_public: bool) -> laravel::Result<(Meetup, MeetupEvent)> {
+    app::testing::portal_country().await?;
     let meetup = create!(Meetup::factory() { slug: "franken", rsvp_enabled: true, attendees_public }).await?;
     let event = create!(MeetupEvent::factory() {
         meetup: &meetup,

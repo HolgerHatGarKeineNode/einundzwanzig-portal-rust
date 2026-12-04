@@ -1,11 +1,11 @@
-//! `settings.profile`: the name, the timezone chooser, the language selector, and deleting the
-//! account (`settings.delete-user-form`).
+//! `settings.profile`: the name, the npub, the timezone chooser, the language selector, and
+//! deleting the account (`settings.delete-user-form`).
 
 use laravel::auth::Auth;
-use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::validation::invalid;
 use serde::Serialize;
 
 use super::{SettingsNav, settings_url};
@@ -21,6 +21,8 @@ struct Profile {
     seo: Seo,
     nav: SettingsNav,
     name: String,
+    /// Null for an account without one, which gets a link to "Konten verbinden" instead.
+    npub: Option<String>,
     /// The timezone this request shows times in, preselected as `config('app.timezone')` was.
     timezone: String,
     timezones: &'static [&'static str],
@@ -37,6 +39,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, request: Request) ->
         Profile {
             seo: Seo::new(&visit, seo::SETTINGS_PROFILE).await?,
             nav: SettingsNav::of(&visit),
+            npub: user.npub().map(str::to_owned),
             name: user.name,
             timezone: localization::timezone(),
             timezones: crate::ics::php_timezones(),
@@ -66,19 +69,32 @@ pub async fn update(
     Ok(Redirect::back())
 }
 
+/// The untranslated confirmation word. Always accepted, so a locale switch between rendering the
+/// dialog and submitting it cannot lock anyone out.
+const CONFIRMATION_WORD: &str = "DELETE";
+
 #[laravel::input]
 #[validate(authenticated)]
 pub struct DeleteAccount {
-    #[validate(required, current_password)]
-    password: Password,
+    confirmation: Option<String>,
 }
 
-/// `deleteUser`: the password confirms it; signed out, then the account is deleted.
+/// `deleteUser`: typing the confirmation word confirms it, never a password, which no account signs
+/// in with; signed out, then the account is deleted. Both messages are the PHP app's translated ones.
 pub async fn destroy(
     auth: Auth<User>,
     Authenticated(user): Authenticated<User>,
-    Valid(_form): Valid<DeleteAccount>,
+    Valid(form): Valid<DeleteAccount>,
 ) -> laravel::Result<RedirectPage> {
+    let Some(typed) = form.confirmation else {
+        invalid!(confirmation => localization::trans_with("validation.required", &[("attribute", "confirmation")]).await?);
+    };
+    let word = localization::trans(CONFIRMATION_WORD).await?;
+    let typed = typed.to_uppercase();
+    if typed != CONFIRMATION_WORD && typed != word.to_uppercase() {
+        invalid!(confirmation => localization::trans_with("Please type :word to confirm.", &[("word", &word)]).await?);
+    }
+
     auth.logout().await?;
     user.delete().await?;
 

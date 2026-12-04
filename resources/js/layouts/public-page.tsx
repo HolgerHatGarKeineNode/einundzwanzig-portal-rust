@@ -17,7 +17,14 @@ type Props = {
 /** Every public page inside the app frame: the SEO head, the shell, one content column. */
 export function PublicPage({ seo, children, width = 'list' }: Props) {
     const { country, auth } = useShared();
-    const user = auth.user ? { name: auth.user.name, avatar: ownPhoto(auth.user.profile_photo_url) ?? null } : null;
+    const user = auth.user
+        ? {
+              name: auth.user.name,
+              avatar: ownPhoto(auth.user.profile_photo_url) ?? null,
+              npub: auth.user.npub,
+              shortNpub: auth.user.short_npub,
+          }
+        : null;
 
     return (
         <>

@@ -197,7 +197,7 @@ Before you open a pull request:
 
 Please do **not** open a public issue for a security problem. Report it privately via
 [GitHub Security Advisories](https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust/security/advisories/new).
-All reports are addressed promptly.
+See [`SECURITY.md`](SECURITY.md) for scope and what to expect. All reports are addressed promptly.
 
 ## License
 

@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react';
 
 import { StatusBadge } from '@/components/portal/status-badge';
 import { Callout } from '@/components/portal/callout';
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
@@ -28,8 +28,7 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
-                    domain="board"
+                <PageHeader
                     title={t('Webhook-Freigaben')}
                     description={t(
                         'Neue Webhook-Subscriptions bleiben inaktiv, bis ein Vorstandsmitglied sie hier freischaltet.',
@@ -167,7 +166,7 @@ function Row({
 }) {
     const { t } = useTranslator();
     return (
-        <li className="flex items-start justify-between gap-4 rounded-plate border border-line bg-surface-raised p-4">
+        <li className="flex items-start justify-between gap-4 rounded-card border border-line bg-surface-raised p-4">
             <div className="min-w-0" data-testid={infoTestId}>
                 <p className="truncate font-mono text-sm text-ink">{subscription.url}</p>
                 <Detail>{`${t('Besitzer')}: ${subscription.owner}`}</Detail>

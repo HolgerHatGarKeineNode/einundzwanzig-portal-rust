@@ -77,7 +77,7 @@ pub async fn validate(
         validator.check(field, &with(&[Nullable, String])).await?;
     }
     validator.check("active", &with(&[Boolean])).await?;
-    validator.check("website", &with(&[Nullable, Url, Max(255)])).await?;
+    validator.check("website", &with(&[Nullable, Url, Max(2048)])).await?;
     validator
         .check("twitter_username", &with(&[Nullable, String, Max(255)]))
         .await?;

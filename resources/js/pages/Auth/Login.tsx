@@ -1,15 +1,15 @@
 import { Button, Heading, toast } from '@fluxui-dev/react';
-import { ArrowPathIcon, BoltIcon, ClipboardIcon, CursorArrowRippleIcon } from '@fluxui-dev/react/icons';
+import { ArrowPathIcon, BoltIcon, ClipboardIcon, CursorArrowRippleIcon, GlobeAltIcon } from '@fluxui-dev/react/icons';
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { Callout } from '@/components/portal/callout';
-import { Accordion } from '@/components/flux-gaps/accordion';
 import { LanguageSelect } from '@/components/portal/language-select';
 import { SeoHead } from '@/components/portal/seo-head';
 import { AuthShell } from '@/layouts/auth-shell';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useLoginPoll } from '@/lib/login-poll';
+import { connectMill, dropFailedBunker, hasNostrExtension } from '@/lib/mill-auth';
 import { useTranslator } from '@/lib/translation';
 import type { LoginProps } from '@/types/pages/auth';
 
@@ -42,9 +42,10 @@ function showAuthError(error: unknown) {
 }
 
 /**
- * `auth.login` (`livewire/auth/login.blade.php` with `nostrLogin.js`): Nostr via a NIP-07 extension first, the
- * retiring Lightning login behind an accordion. Both pollers of the old page run every four seconds and pause
- * while a login is in flight, so no poll races the session change.
+ * `auth.login` (`livewire/auth/login.blade.php` with `nostrLogin.js`): Google, Nostr and the retiring Lightning login
+ * as three equal buttons. Google signs in through nostr-mill's pomegranate; Nostr uses a NIP-07 extension and
+ * otherwise mill's NIP-46 bunker. A failed or cancelled mill connect leaves the other two usable. Both pollers of the
+ * old page run every four seconds and pause while a login is in flight, so no poll races the session change.
  */
 export default function Login({
     seo,
@@ -59,6 +60,9 @@ export default function Login({
 }: LoginProps) {
     const { t } = useTranslator();
     const [signing, setSigning] = useState(false);
+    const [millOpen, setMillOpen] = useState(false);
+    const [lightningOpen, setLightningOpen] = useState(false);
+    const busy = signing || millOpen;
     const completing = useLoginPoll(lightningStatusUrl, () => signing);
 
     useEffect(() => {
@@ -100,6 +104,7 @@ export default function Login({
         setSigning(true);
         if (!nostrChallenge) return fail('Login challenge missing. Please reload and try again.');
         if (!window.nostr || typeof window.nostr.signEvent !== 'function') {
+            dropFailedBunker();
             return fail('No Nostr signer found. Please install a Nostr browser extension.');
         }
 
@@ -113,6 +118,7 @@ export default function Login({
             });
         } catch (error) {
             console.error('Nostr signEvent failed:', error);
+            dropFailedBunker();
             return fail('Could not sign Nostr login event. Please try again.');
         }
 
@@ -134,6 +140,35 @@ export default function Login({
         );
     };
 
+    /** Connects mill, then signs in as an extension would; `failure` is the toast for anything but a cancel. */
+    const connectThenSignIn = async (methods: string[], failure: string, pomegranate = false) => {
+        setMillOpen(true);
+        try {
+            await connectMill(methods, pomegranate);
+            await openNostrLogin();
+        } catch (error) {
+            dropFailedBunker();
+            if (!(error instanceof Error && error.message === 'cancelled')) showAuthError(failure);
+        } finally {
+            setMillOpen(false);
+        }
+    };
+
+    const loginWithGoogle = () => {
+        if (busy) return;
+        void connectThenSignIn(
+            ['pomegranate'],
+            'Google-Anmeldung fehlgeschlagen. Bitte Nostr oder Lightning versuchen.',
+            true,
+        );
+    };
+
+    const loginWithNostr = () => {
+        if (busy) return;
+        if (hasNostrExtension()) return void openNostrLogin();
+        void connectThenSignIn(['nip46'], 'Nostr-Connect abgebrochen. Google und Lightning bleiben verfügbar.');
+    };
+
     return (
         <>
             <SeoHead seo={seo} />
@@ -142,16 +177,37 @@ export default function Login({
                     {t('Willkommen zurück')}
                 </Heading>
                 <div className="flex flex-col gap-6">
-                    <Button
-                        variant="primary"
-                        icon={signing ? ArrowPathIcon : CursorArrowRippleIcon}
-                        disabled={signing}
-                        aria-busy={signing}
-                        onClick={() => void openNostrLogin()}
-                        className="w-full"
-                    >
-                        {signing ? t('Signiere…') : t('Log in mit Nostr')}
-                    </Button>
+                    <div className="flex flex-col gap-3">
+                        <Button
+                            variant="filled"
+                            icon={GlobeAltIcon}
+                            disabled={busy}
+                            onClick={loginWithGoogle}
+                            className="w-full"
+                        >
+                            {t('Log in mit Google')}
+                        </Button>
+                        <Button
+                            variant="primary"
+                            icon={signing ? ArrowPathIcon : CursorArrowRippleIcon}
+                            disabled={busy}
+                            aria-busy={signing}
+                            onClick={loginWithNostr}
+                            className="w-full"
+                        >
+                            {signing ? t('Signiere…') : t('Log in mit Nostr')}
+                        </Button>
+                        <Button
+                            icon={BoltIcon}
+                            disabled={busy}
+                            aria-expanded={lightningOpen}
+                            aria-controls="lightning-login"
+                            onClick={() => setLightningOpen((open) => !open)}
+                            className="w-full"
+                        >
+                            {t('Log in mit Lightning')}
+                        </Button>
+                    </div>
                     <Callout variant="warning" icon={BoltIcon}>
                         <Callout.Heading>{t('Lightning-Login wird abgelöst')}</Callout.Heading>
                         <Callout.Text>
@@ -160,41 +216,37 @@ export default function Login({
                             )}
                         </Callout.Text>
                     </Callout>
-                    <Accordion>
-                        <Accordion.Item heading={t('Lightning-Login anzeigen')} level={2}>
-                            <div className="flex flex-col gap-4 pt-2">
-                                {/*
-                                 * On a phone the wallet link is the one thing here that works (the QR needs a second
-                                 * device), so it comes first and is the strongest control of this region: an outline
-                                 * button on the control line (portal.css). Nostr above stays the one filled primary.
-                                 */}
-                                <Button icon={BoltIcon} href={`lightning:${lnurl}`} className="w-full font-semibold">
-                                    {t('Click to connect')}
-                                </Button>
-                                {/*
-                                 * OLD's markup (the QR wrapped in the same lightning: link), but out of the tab order
-                                 * and the accessibility tree: "Click to connect" above is the same link with a name.
-                                 */}
-                                <a
-                                    href={`lightning:${lnurl}`}
-                                    tabIndex={-1}
-                                    aria-hidden="true"
-                                    className="mx-auto block bg-white p-4"
-                                >
-                                    <img src={qrCode} alt="qrcode" width={240} height={240} data-testid="login-qr" />
-                                </a>
-                                <Button variant="ghost" icon={ClipboardIcon} onClick={() => copyToClipboard(lnurl, t)}>
-                                    {t('Copy')}
-                                </Button>
-                                {completing ? (
-                                    <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
-                                        <ArrowPathIcon className="size-4 animate-spin" aria-hidden="true" />
-                                        {t('Anmeldung wird abgeschlossen…')}
-                                    </p>
-                                ) : null}
-                            </div>
-                        </Accordion.Item>
-                    </Accordion>
+                    <div id="lightning-login" hidden={!lightningOpen} className="flex flex-col gap-4">
+                        {/*
+                         * On a phone the wallet link is the one thing here that works (the QR needs a second
+                         * device), so it comes first and is the strongest control of this region: an outline
+                         * button on the control line (portal.css). Nostr above stays the one filled primary.
+                         */}
+                        <Button icon={BoltIcon} href={`lightning:${lnurl}`} className="w-full font-semibold">
+                            {t('Click to connect')}
+                        </Button>
+                        {/*
+                         * OLD's markup (the QR wrapped in the same lightning: link), but out of the tab order
+                         * and the accessibility tree: "Click to connect" above is the same link with a name.
+                         */}
+                        <a
+                            href={`lightning:${lnurl}`}
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className="mx-auto block bg-white p-4"
+                        >
+                            <img src={qrCode} alt="qrcode" width={240} height={240} data-testid="login-qr" />
+                        </a>
+                        <Button variant="ghost" icon={ClipboardIcon} onClick={() => copyToClipboard(lnurl, t)}>
+                            {t('Copy')}
+                        </Button>
+                        {completing ? (
+                            <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
+                                <ArrowPathIcon className="size-4 animate-spin" aria-hidden="true" />
+                                {t('Anmeldung wird abgeschlossen…')}
+                            </p>
+                        ) : null}
+                    </div>
                 </div>
                 <LanguageSelect languages={languages} />
             </AuthShell>
@@ -210,7 +262,7 @@ export default function Login({
                     }}
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/70 backdrop-blur-md"
                 >
-                    <div className="mx-4 w-full max-w-md rounded-plate bg-surface-raised px-8 py-10 text-center shadow-plate">
+                    <div className="mx-4 w-full max-w-md rounded-card bg-surface-raised px-8 py-10 text-center shadow-raised">
                         <ArrowPathIcon
                             className="mx-auto size-10 animate-spin text-accent-content"
                             aria-hidden="true"

@@ -31,6 +31,14 @@ pub async fn store(
     let input = input(&request);
     let status = validate(&input).await?;
 
+    // A usage probe: shipped app builds still call this endpoint, and the user agent names the build.
+    tracing::info!(
+        meetup_event_id = event.id,
+        user_id = user.id,
+        user_agent = request.header("user-agent"),
+        "REST RSVP received"
+    );
+
     let meetup = event.meetup().first().await?;
     if !meetup.is_some_and(|meetup| meetup.rsvp_enabled) {
         let message = crate::localization::trans("Die Anmeldung ist für dieses Meetup deaktiviert.").await?;

@@ -3,7 +3,7 @@ import { InformationCircleIcon, PlusIcon, StarIcon, UserMinusIcon, UserPlusIcon 
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/portal/status-badge';
 import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
@@ -56,10 +56,9 @@ export default function MeetupForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Name, Stadt und Kanäle deines Meetups.')}
-                    domain="meetups"
                     title={meetup ? `${t('Meetup bearbeiten')}: ${meetup.name}` : t('Neues Meetup erstellen')}
                 />
 

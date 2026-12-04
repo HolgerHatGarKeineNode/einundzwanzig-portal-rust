@@ -27,7 +27,7 @@ export function Section({ title, actions, className, children, ...props }: Props
 export function Panel({ title, children, className, level = 3, ...props }: Omit<Props, 'actions'> & { level?: 2 | 3 }) {
     return (
         <section
-            className={cx('flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6', className)}
+            className={cx('flex flex-col gap-4 rounded-card border border-line bg-surface-raised p-6', className)}
             {...props}
         >
             <Heading level={level} size="lg" className="text-lg font-bold">

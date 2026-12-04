@@ -6,7 +6,8 @@
 
 use std::collections::VecDeque;
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
+use std::task::{Poll, Waker};
 use std::thread;
 use std::time::Duration;
 
@@ -41,15 +42,19 @@ struct State {
     answer: Answer,
     refusal: Mutex<String>,
     refused_d_tags: Mutex<Vec<String>>,
-    delay: Mutex<Duration>,
+    /// Which frames' answers wait for `release`, while held.
+    held: Mutex<Option<FrameTest>>,
+    released: Condvar,
+    /// Woken by every frame received, for `received`.
+    arrival: Mutex<Option<Waker>>,
     pace: Mutex<Duration>,
     matching: bool,
     pushed: Mutex<Vec<Value>>,
     hang_up_from: Mutex<Option<usize>>,
-    on_req: Mutex<Option<Hook>>,
 }
 
-type Hook = Arc<dyn Fn() + Send + Sync>;
+/// Whether a received frame is one a test cares about.
+type FrameTest = Box<dyn Fn(&Value) -> bool + Send>;
 
 impl FakeRelay {
     /// A relay serving `events` to every subscription and accepting what is published.
@@ -78,12 +83,13 @@ impl FakeRelay {
             answer,
             refusal: Mutex::new("blocked: not on the allow list".to_owned()),
             refused_d_tags: Mutex::new(Vec::new()),
-            delay: Mutex::new(Duration::ZERO),
+            held: Mutex::new(None),
+            released: Condvar::new(),
+            arrival: Mutex::new(None),
             pace: Mutex::new(Duration::ZERO),
             matching,
             pushed: Mutex::new(Vec::new()),
             hang_up_from: Mutex::new(None),
-            on_req: Mutex::new(None),
         });
         let shared = Arc::clone(&state);
         thread::spawn(move || {
@@ -118,9 +124,40 @@ impl FakeRelay {
         *self.state.events.lock().unwrap() = events;
     }
 
-    /// Wait this long before every answer, as a slow relay does.
-    pub fn delay(&self, delay: Duration) {
-        *self.state.delay.lock().unwrap() = delay;
+    /// Answer no frame of this type (`"EVENT"`, `"REQ"`) until `release`, so a test can act at the
+    /// moment the client waits for that answer instead of guessing it with a sleep.
+    pub fn hold_answers_to(&self, frame_type: &str) {
+        let frame_type = frame_type.to_owned();
+        self.hold_answers_where(move |frame| frame[0] == frame_type.as_str());
+    }
+
+    /// Answer no frame for which `held` is true until `release`.
+    pub fn hold_answers_where(&self, held: impl Fn(&Value) -> bool + Send + 'static) {
+        *self.state.held.lock().unwrap() = Some(Box::new(held));
+    }
+
+    /// Let the held answers go, and answer at once from now on.
+    pub fn release(&self) {
+        *self.state.held.lock().unwrap() = None;
+        self.state.released.notify_all();
+    }
+
+    /// Resolves once a frame of this type has been received.
+    pub async fn received(&self, frame_type: &str) {
+        self.received_where(|frame| frame[0] == frame_type).await;
+    }
+
+    /// Resolves once a frame for which `wanted` is true has been received.
+    pub async fn received_where(&self, wanted: impl Fn(&Value) -> bool) {
+        std::future::poll_fn(|context| {
+            let mut arrival = self.state.arrival.lock().unwrap();
+            if self.frames().iter().any(&wanted) {
+                return Poll::Ready(());
+            }
+            *arrival = Some(context.waker().clone());
+            Poll::Pending
+        })
+        .await;
     }
 
     /// Wait this long before each frame of an answer to a `REQ`, as a relay trickling its events does.
@@ -137,12 +174,6 @@ impl FakeRelay {
     /// `EOSE`; `Some(0)` withholds it from every subscription, `None` lifts it.
     pub fn hang_up_from(&self, index: Option<usize>) {
         *self.state.hang_up_from.lock().unwrap() = index;
-    }
-
-    /// Run `hook` on the relay's thread when a `REQ` arrives, before it is answered; a hook that
-    /// blocks holds only its own connection.
-    pub fn on_req(&self, hook: impl Fn() + Send + Sync + 'static) {
-        *self.state.on_req.lock().unwrap() = Some(Arc::new(hook));
     }
 
     /// The filters of every `REQ`, one list per subscription.
@@ -198,16 +229,19 @@ fn serve(stream: TcpStream, state: &State) {
             continue;
         };
         state.frames.lock().unwrap().push(frame.clone());
-        thread::sleep(*state.delay.lock().unwrap());
+        if let Some(waker) = state.arrival.lock().unwrap().take() {
+            waker.wake();
+        }
+        let mut held = state.held.lock().unwrap();
+        while held.as_ref().is_some_and(|held| held(&frame)) {
+            held = state.released.wait(held).unwrap();
+        }
+        drop(held);
         let reply = |socket: &mut tokio_tungstenite::tungstenite::WebSocket<TcpStream>, frame: Value| {
             socket.send(Message::text(frame.to_string()))
         };
         match frame[0].as_str() {
             Some("REQ") => {
-                let hook = state.on_req.lock().unwrap().clone();
-                if let Some(hook) = hook {
-                    hook();
-                }
                 let subscription = &frame[1];
                 let filters = &frame.as_array().unwrap()[2..];
                 let mut events: Vec<Value> = state

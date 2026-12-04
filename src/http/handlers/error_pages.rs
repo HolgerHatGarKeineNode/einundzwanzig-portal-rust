@@ -11,3 +11,9 @@ pub async fn show(Params(code): Params<String>) -> laravel::Result<()> {
 
     Err(laravel::abort_with(status, ""))
 }
+
+/// The fallback route of the web and the API routes: `abort(404)`, so the JSON message is empty.
+/// [`fallback_methods`](crate::http::middleware::fallback_methods) answers its other methods.
+pub async fn fallback() -> laravel::Result<()> {
+    Err(laravel::abort_with(404, ""))
+}

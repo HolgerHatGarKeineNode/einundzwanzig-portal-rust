@@ -63,6 +63,10 @@ export type AuthUser = {
     id: number;
     name: string;
     profile_photo_url: string | null;
+    /** Null for an account without an npub (Lightning only). */
+    npub: string | null;
+    /** `npub1abcd…wxyz`, for the user menu. */
+    short_npub: string | null;
 };
 
 /**

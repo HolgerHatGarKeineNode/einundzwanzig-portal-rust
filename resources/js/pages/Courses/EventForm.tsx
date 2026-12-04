@@ -3,7 +3,7 @@ import { MagnifyingGlassIcon, MapPinIcon } from '@fluxui-dev/react/icons';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
@@ -49,10 +49,9 @@ export default function CourseEventForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Wann und wo der Kurs stattfindet.')}
-                    domain="courseEvents"
                     title={`${event ? t('Event bearbeiten') : t('Neues Event erstellen')}: ${course.name}`}
                 />
 

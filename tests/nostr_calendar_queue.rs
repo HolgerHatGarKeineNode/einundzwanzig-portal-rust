@@ -7,8 +7,8 @@
 mod fake_relay;
 mod log_capture;
 
+use std::future::IntoFuture;
 use std::sync::LazyLock;
-use std::time::Duration;
 
 use app::models::{City, Country, Meetup, MeetupEvent};
 use fake_relay::{Answer, Event, FakeRelay, dead_relay, pubkey, signed_with_tags, test_key};
@@ -141,6 +141,16 @@ fn later(span: Span) -> Timestamp {
 async fn cancel(event: &MeetupEvent) -> laravel::Result<()> {
     let id = event.id;
     db::query!("UPDATE meetup_events SET cancelled_at = now() WHERE id = {id}")
+        .statement()
+        .await?;
+
+    Ok(())
+}
+
+/// What an organiser may do while a run reads the relays: turn the date into one four years ahead.
+async fn move_beyond_the_horizon(event: &MeetupEvent) -> laravel::Result<()> {
+    let id = event.id;
+    db::query!("UPDATE meetup_events SET start = now() + interval '4 years' WHERE id = {id}")
         .statement()
         .await?;
 
@@ -521,13 +531,15 @@ async fn a_run_starts_no_transmission_once_its_budget_is_used_up(app: Applicatio
     let meetup = meetup(&city().await?).await?;
     let first = date(&meetup, in_days(1)).await?;
     let second = date(&meetup, in_days(2)).await?;
-    BUDGET.relay(0).delay(Duration::from_millis(400));
+    let relay = BUDGET.relay(0);
+    relay.hold_answers_to("EVENT");
     app.freeze_time();
 
     // Four minutes pass while the relay takes its time over the first record.
     let (result, ()) = tokio::join!(app.command(PUBLISH_EVENTS).into_future(), async {
-        tokio::time::sleep(Duration::from_millis(150)).await;
+        relay.received("EVENT").await;
         app.travel(241.seconds());
+        relay.release();
     });
 
     assert_eq!(result.exit_code(), 0, "{result:?}");
@@ -969,11 +981,13 @@ async fn rebroadcast_does_not_send_a_date_that_began_while_the_relays_were_read(
     app.freeze_time();
     let meetup = published_meetup(&BEGAN, &city().await?).await?;
     published_date(&BEGAN, &meetup, later(30.seconds())).await?;
-    BEGAN.relay(0).delay(Duration::from_millis(300));
+    let relay = BEGAN.relay(0);
+    relay.hold_answers_to("REQ");
 
     let (result, ()) = tokio::join!(app.command(REBROADCAST_EVENTS).into_future(), async {
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        relay.received("REQ").await;
         app.travel(60.seconds());
+        relay.release();
     });
 
     result.assert_successful();
@@ -982,6 +996,96 @@ async fn rebroadcast_does_not_send_a_date_that_began_while_the_relays_were_read(
         assert_eq!(BEGAN.relay(relay).filters().len(), 1);
         assert!(BEGAN.events(relay).is_empty());
     }
+
+    Ok(())
+}
+
+rig!(MOVED_DATE, moved_date_app, [ACCEPT]);
+
+#[laravel::test(app = moved_date_app)]
+async fn rebroadcast_does_not_send_a_date_moved_beyond_the_horizon_while_the_relays_were_read(
+    app: Application,
+) -> laravel::Result<()> {
+    let meetup = published_meetup(&MOVED_DATE, &city().await?).await?;
+    let stays = published_date(&MOVED_DATE, &meetup, in_days(10)).await?;
+    let moved = published_date(&MOVED_DATE, &meetup, in_days(20)).await?;
+    let relay = MOVED_DATE.relay(0);
+    relay.hold_answers_to("REQ");
+
+    let (result, moving) = tokio::join!(app.command(REBROADCAST_EVENTS).into_future(), async {
+        relay.received("REQ").await;
+        let moving = move_beyond_the_horizon(&moved).await;
+        relay.release();
+        moving
+    });
+
+    moving?;
+    result.assert_successful();
+    assert!(MOVED_DATE.asked(0).contains(&event_d(&moved)));
+    assert_eq!(MOVED_DATE.sent(0, 31923), [event_d(&stays)]);
+
+    Ok(())
+}
+
+rig!(MOVED_CALENDAR, moved_calendar_app, [ACCEPT]);
+
+#[laravel::test(app = moved_calendar_app)]
+async fn rebroadcast_does_not_send_a_calendar_whose_only_near_date_was_moved_beyond_the_horizon_during_the_reads(
+    app: Application,
+) -> laravel::Result<()> {
+    let city = city().await?;
+    let keeps = published_meetup(&MOVED_CALENDAR, &city).await?;
+    published_date(&MOVED_CALENDAR, &keeps, in_days(10)).await?;
+    let loses = published_meetup(&MOVED_CALENDAR, &city).await?;
+    let moved = published_date(&MOVED_CALENDAR, &loses, in_days(20)).await?;
+    let relay = MOVED_CALENDAR.relay(0);
+    relay.hold_answers_to("REQ");
+
+    let (result, moving) = tokio::join!(app.command(REBROADCAST_MEETUPS).into_future(), async {
+        relay.received("REQ").await;
+        let moving = move_beyond_the_horizon(&moved).await;
+        relay.release();
+        moving
+    });
+
+    moving?;
+    result.assert_successful();
+    assert!(MOVED_CALENDAR.asked(0).contains(&meetup_d(&loses)));
+    assert_eq!(MOVED_CALENDAR.sent(0, 31924), [meetup_d(&keeps)]);
+
+    Ok(())
+}
+
+rig!(OVERLAP, overlap_app, [ACCEPT]);
+
+/// A rebroadcast's read of the relays: a `REQ` for calendar events or calendars.
+fn is_calendar_read(frame: &Value) -> bool {
+    frame[0] == "REQ"
+        && frame[2]["kinds"]
+            .as_array()
+            .is_some_and(|kinds| kinds.iter().any(|kind| kind == 31923 || kind == 31924))
+}
+
+/// The PHP schedule's `withoutOverlapping()` on the rebroadcast, through `schedule:run` itself.
+#[laravel::test(app = overlap_app)]
+async fn a_scheduled_rebroadcast_does_not_start_while_a_run_holds_its_lock(app: Application) -> laravel::Result<()> {
+    app.travel_to(Timestamp::from_second(1_796_904_600)?); // 2026-12-10 12:10:00 UTC, a rebroadcast minute
+    let meetup = published_meetup(&OVERLAP, &city().await?).await?;
+    published_date(&OVERLAP, &meetup, in_days(7)).await?;
+    let relay = OVERLAP.relay(0);
+    relay.hold_answers_where(is_calendar_read);
+    let calendar_reads = || relay.frames().iter().filter(|frame| is_calendar_read(frame)).count();
+
+    let (_, during_first) = tokio::join!(app.command("schedule:run").into_future(), async {
+        relay.received_where(is_calendar_read).await;
+        // Without the lock this run's read would be held as well, until the reader's timeout.
+        app.command("schedule:run").await;
+        let reads = calendar_reads();
+        relay.release();
+        reads
+    });
+
+    assert_eq!(during_first, 1, "a second run in the same minute read the relays");
 
     Ok(())
 }

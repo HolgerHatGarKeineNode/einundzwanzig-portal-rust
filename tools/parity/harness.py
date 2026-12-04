@@ -141,6 +141,18 @@ def storage_app(config):
     return os.path.join(config["PARITY_OLD_ROOT"], "storage", "app")
 
 
+def bitfest_sample(root):
+    """index.html and the first file (by name) of each extension under public/bitfest of OLD: the asset names are
+    content-hashed, so a hand-kept list would go stale with the next build of the deck."""
+    if not os.path.isdir(root):
+        return []
+    files = sorted(os.path.relpath(os.path.join(d, f), root) for d, _, fs in os.walk(root) for f in fs)
+    by_ext = {}
+    for name in files:
+        by_ext.setdefault(os.path.splitext(name)[1], name)
+    return sorted(set(by_ext.values()) | ({"index.html"} & set(files)))
+
+
 def prepare_run_env(mode, config, stamp, run_dir):
     """Run-scoped inputs both apps share: the Verein gate token and the image fixtures.
 
@@ -152,7 +164,8 @@ def prepare_run_env(mode, config, stamp, run_dir):
     names = list(images.FIXTURE_NAMES) if mode == "inventory" else images.write_fixtures(source_dir)
     flag_dir = os.path.join(config["PARITY_OLD_ROOT"], "public", "vendor", "blade-flags")
     extras = {"gate_token": token, "image_fixtures": [f"{rel}/{n}" for n in names],
-              "flag_files": set(os.listdir(flag_dir)) if os.path.isdir(flag_dir) else set()}
+              "flag_files": set(os.listdir(flag_dir)) if os.path.isdir(flag_dir) else set(),
+              "bitfest_files": bitfest_sample(os.path.join(config["PARITY_OLD_ROOT"], "public", "bitfest"))}
     env = {"old": {"VEREIN_GATE_TOKEN": token},
            # Contract for NEW: read /img sources from IMAGE_SOURCE_ROOT (OLD: storage_path('app')).
            "new": {"VEREIN_GATE_TOKEN": token, "IMAGE_SOURCE_ROOT": storage_app(config)}}
@@ -436,7 +449,7 @@ def write_gate(config, db, plan_db, run_dir):
 
 def write_run(mode, args, config, db, stamp, run_dir):
     plan_db = clone_name(stamp, "a")
-    broadcast = webhook = None
+    broadcast = webhook = nominatim = None
     created = []
     try:
         db.clone(plan_db)
@@ -508,6 +521,10 @@ def write_run(mode, args, config, db, stamp, run_dir):
         ca_env = {"PHP_INI_SCAN_DIR": ":" + ini_dir, "SSL_CERT_FILE": ca}
         broadcast = sinks.BroadcastSink().start()
         webhook = sinks.WebhookSink(cert, key).start()
+        nominatim = sinks.NominatimStub().start()
+        keys = storage_roots.passport_key_dir(run_dir, config)
+        log("passport keys: " + ("OLD's storage" if keys.startswith(config["PARITY_OLD_ROOT"])
+                                 else "OLD has neither key file, a pair generated for this run"))
         fixtures = write_scenarios.fixture_sql(ctx, tokens, webhook.url(ctx["subscription"]),
                                                write_scenarios.encrypted_subscription_secret(secret, old_env["APP_KEY"]))
         log(f"write fixtures: users owner={ctx['owner']} stranger={ctx['stranger']} revoker={ctx['revoker']} "
@@ -516,6 +533,7 @@ def write_run(mode, args, config, db, stamp, run_dir):
         run = write_mod.WriteRun(config, db, stamp, run_dir, right_kind, args.new_binary, fixtures, tokens, secret,
                                  broadcast, webhook, log, keep=args.keep)
         run.mapping = mapping
+        run.nominatim = nominatim
         started = time.time()
         results = []
         for index, scenario in enumerate(scenario_list, start=1):
@@ -534,6 +552,8 @@ def write_run(mode, args, config, db, stamp, run_dir):
             broadcast.stop()
         if webhook:
             webhook.stop()
+        if nominatim:
+            nominatim.stop()
         if not args.keep:
             for name in created:
                 db.drop(name)

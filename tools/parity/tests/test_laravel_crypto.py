@@ -103,6 +103,16 @@ class Sinks(unittest.TestCase):
         self.assertEqual([(i["side"], i["path"], i["headers"]["x-portal-event"]) for i in items],
                          [("left", "/parity-webhook/2", "a.b")])
 
+    def test_nominatim_rows_one_settlement_one_street_stable_per_query(self):
+        settlement, street = sinks.nominatim_rows(" Parity Kursstadt ")
+        self.assertEqual((settlement["category"], street["category"]), ("boundary", "highway"))
+        self.assertEqual(settlement["name"], "Parity Kursstadt")
+        self.assertEqual(settlement["osm_id"], settlement["place_id"])
+        self.assertEqual(street["osm_id"], settlement["osm_id"] + 1)
+        # The same place again for the same query in any case: a second search must not create a second city.
+        self.assertEqual(sinks.nominatim_rows("parity kursstadt")[0]["osm_id"], settlement["osm_id"])
+        self.assertNotEqual(sinks.nominatim_rows("Parity Osmdorf")[0]["osm_id"], settlement["osm_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,6 @@
 use app::http::handlers::pages::dashboard::sparkline;
 use app::models::{City, Country, Meetup, MeetupEvent, User};
+use app::testing::portal_country;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -43,7 +44,9 @@ async fn meetup(name: &str, slug: &str, country_code: &str) -> laravel::Result<M
 }
 
 #[laravel::test]
-async fn guests_are_sent_to_the_login_page_without_remembering_the_dashboard(app: Application) {
+async fn guests_are_sent_to_the_login_page_without_remembering_the_dashboard(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
+
     app.get("/de/dashboard")
         .await
         .assert_status(302)
@@ -52,10 +55,13 @@ async fn guests_are_sent_to_the_login_page_without_remembering_the_dashboard(app
             &format!("{}/login", laravel::config().app.url.trim_end_matches('/')),
         )
         .assert_session_missing("url.intended");
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn an_empty_dashboard_has_every_list_empty(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
 
     app.get("/de/dashboard")
@@ -78,6 +84,7 @@ async fn the_dashboard_shows_my_meetups_dates_and_the_rankings(app: Application)
     let other = User::factory().create().await?;
     let franken = meetup("Franken", "franken", "de").await?;
     let wien = meetup("Wien", "wien", "at").await?;
+    create!(Country::factory() { code: "ch" }).await?;
     franken.leaders().attach(&user).await?;
     wien.users().attach(&user).await?;
     wien.users().attach(&other).await?;

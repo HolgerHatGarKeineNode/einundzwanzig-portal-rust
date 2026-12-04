@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/react';
 import { Fragment, type ComponentType, type ReactNode, type SVGProps } from 'react';
 
 import { AppMark } from '@/components/app-mark';
-import { bandFrame, ColourPanel, PlateSwatch } from '@/components/plate';
+import { bandFrame } from '@/components/page-header';
 import { SeoHead } from '@/components/portal/seo-head';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cx } from '@/lib/cx';
@@ -14,8 +14,8 @@ import type { SeoProps } from '@/types/pages/shared';
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { variant?: 'outline' | 'solid' | 'mini' | 'micro' }>;
 
 /**
- * The developer docs keep the old standalone frame (no app sidebar): mark, API reference, then the page. The radial
- * orange glow is gone; the docs gradient is the hero's colour panel, and the text sits on the solid surface.
+ * The developer docs keep the old standalone frame (no app sidebar): mark, API reference, then the page. The hero is
+ * a solid raised box (`bandFrame`) on the page surface; no glow, no gradient.
  */
 export function DocsLayout({
     seo,
@@ -55,7 +55,6 @@ export function DocsLayout({
                 <main lang="en">
                     <div className="mx-auto max-w-5xl px-4 sm:px-6">
                         <div className={bandFrame}>
-                            <ColourPanel domain="docs" />
                             <div className="flex max-w-3xl min-w-0 flex-col gap-4 p-6 sm:p-10">
                                 <p className="font-mono text-sm font-semibold text-accent-content">{eyebrow}</p>
                                 <Heading
@@ -198,7 +197,7 @@ export function Box({
     return (
         <div
             className={cx(
-                'flex items-start gap-4 rounded-plate border border-line bg-surface-raised p-5 sm:p-6',
+                'flex items-start gap-4 rounded-card border border-line bg-surface-raised p-5 sm:p-6',
                 tones[tone],
                 className,
             )}
@@ -207,7 +206,6 @@ export function Box({
             <div className="flex min-w-0 flex-col gap-3 text-ink">
                 {title ? (
                     <Heading level={level} size="lg" className="flex items-center gap-2 text-lg font-semibold">
-                        <PlateSwatch domain="docs" />
                         {title}
                     </Heading>
                 ) : null}
@@ -225,7 +223,7 @@ export function Code({ children, label, copy = true }: { children: string; label
             <pre
                 tabIndex={0}
                 aria-label={label}
-                className="overflow-x-auto rounded-plate border border-line bg-surface-raised p-5 pe-14 font-mono text-[0.875rem] leading-[1.375rem] text-ink"
+                className="overflow-x-auto rounded-card border border-line bg-surface-raised p-5 pe-14 font-mono text-[0.875rem] leading-[1.375rem] text-ink"
             >
                 <code>{children}</code>
             </pre>
@@ -257,7 +255,7 @@ export function DocTable({
     rowHeader?: boolean;
 }) {
     return (
-        <div className="doc-table overflow-hidden rounded-plate border border-line bg-surface-raised">
+        <div className="doc-table overflow-hidden rounded-card border border-line bg-surface-raised">
             <table className="w-full text-start text-sm">
                 <thead className="bg-surface-sunken text-ink-muted">
                     <tr>

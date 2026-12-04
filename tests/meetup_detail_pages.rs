@@ -98,6 +98,7 @@ async fn a_private_list_hides_the_counts_and_a_leader_gets_the_actions(app: Appl
     let event = create!(MeetupEvent::factory() { meetup: &meetup, start: laravel::now().plus(2.days()), attendees: json!(["anon_a|A"]) }).await?;
     let leader = User::factory().create().await?;
     meetup.leaders().attach(&leader).await?;
+    create!(Country::factory() { code: "at" }).await?;
 
     app.get("/at/meetup/franken")
         .await

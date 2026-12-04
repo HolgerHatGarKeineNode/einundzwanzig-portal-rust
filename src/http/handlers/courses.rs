@@ -187,6 +187,8 @@ struct CourseDate {
     osm_lon: Option<String>,
     from: String,
     to: String,
+    from_iso: String,
+    to_iso: String,
     link: String,
     city: Option<CitySummary>,
 }
@@ -207,6 +209,8 @@ impl CourseDate {
             osm_lon: event.osm_lon.as_ref().map(|lon| lon.with_scale(7).to_string()),
             from: php::date::json(&event.from),
             to: php::date::json(&event.to),
+            from_iso: php::date::iso8601(&event.from),
+            to_iso: php::date::iso8601(&event.to),
             link: event.link.clone(),
             city: event.city.as_ref().map(|city| CitySummary {
                 id: city.id,

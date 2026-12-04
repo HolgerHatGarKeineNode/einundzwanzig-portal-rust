@@ -20,6 +20,11 @@ harness namespace. Its certificate comes from a CA generated per run; OLD's queu
 an ini file (curl.cainfo, openssl.cafile) appended with PHP_INI_SCAN_DIR, NEW through SSL_CERT_FILE.
 Webhook deliveries carry no side marker, so the runner drains one side at a time and the sink records
 the side it is told; a delivery outside a drain window is recorded as unattributed and fails the run.
+
+Nominatim. The meetup forms' city search (OLD 593480a: meetups.create/edit searchCity, chooseCity) asks
+OpenStreetMap's Nominatim, which the namespace cannot reach. Both apps read NOMINATIM_URL (OLD
+config/services.php `nominatim.url`, NEW src/osm.rs NominatimConfig), so a local stub answers `/search`
+with jsonv2 rows derived from the query alone: the same hits for both sides and every run.
 """
 
 from __future__ import annotations
@@ -31,12 +36,14 @@ import os
 import ssl
 import subprocess
 import threading
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 WEBHOOK_SINK_IP = "203.0.113.10"
 WEBHOOK_SINK_PORT = 8443
 BROADCAST_SINK_PORT = 8021
+NOMINATIM_STUB_PORT = 8022
 APP_IDS = {"left": "parity-left", "right": "parity-right"}
 
 
@@ -209,3 +216,57 @@ class WebhookSink:
     def stop(self):
         self.server.shutdown()
         self.server.server_close()
+
+
+def nominatim_rows(query):
+    """jsonv2 /search rows for a query: one settlement named like the query, with an osm_id fixed by the query
+    (the same query finds the same place again), and one street that the meetup forms filter out (category
+    `highway`, not place/boundary)."""
+    name = query.strip()
+    osm_id = 900_000_000 + zlib.crc32(name.lower().encode()) % 100_000_000
+    return [
+        {"place_id": osm_id, "osm_type": "relation", "osm_id": osm_id, "lat": "49.6123456", "lon": "8.4123456",
+         "category": "boundary", "type": "administrative", "place_rank": 16, "importance": 0.41, "addresstype": "town",
+         "name": name, "display_name": f"{name}, Parity-Kreis, Deutschland",
+         "address": {"town": name, "country": "Deutschland", "country_code": "de"},
+         "extratags": {"wikidata": "Q99999999", "wikipedia": f"de:{name}", "population": "4321"}},
+        {"place_id": osm_id + 1, "osm_type": "way", "osm_id": osm_id + 1, "lat": "49.6", "lon": "8.4",
+         "category": "highway", "type": "residential", "place_rank": 26, "importance": 0.05, "addresstype": "road",
+         "name": f"{name}er Straße", "display_name": f"{name}er Straße, {name}, Deutschland",
+         "address": {"road": f"{name}er Straße", "country_code": "de"}, "extratags": {}},
+    ]
+
+
+class NominatimStub:
+    """GET /search?q=... answers nominatim_rows(q) as JSON; every other path answers []."""
+
+    def __init__(self, port=NOMINATIM_STUB_PORT):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                url = urlsplit(self.path)
+                query = (parse_qs(url.query).get("q") or [""])[0]
+                rows = nominatim_rows(query) if url.path.rstrip("/").endswith("/search") and query.strip() else []
+                payload = json.dumps(rows).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *_args):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+    def start(self):
+        self.thread.start()
+        return self
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def env(self):
+        return {"NOMINATIM_URL": f"http://127.0.0.1:{self.port}", "NOMINATIM_USER_AGENT": "parity-harness"}

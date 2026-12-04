@@ -93,8 +93,10 @@ async fn publish_to(relay: &str, event: &Event, timeout: Duration) -> Delivery {
     }
 }
 
-/// The PHP transmitter's `interpret`: only an `OK true` naming this event accepts, unless the
-/// relay asks for authentication or says the author is restricted. Every other frame is a refusal
+/// swentel's `Request::getResponseFromRelay`, which refuses an `OK true` saying the author is
+/// restricted, with the PHP transmitter's `interpret` on top: only an `OK true` naming this event
+/// accepts. An `OK true` asking for authentication refuses too; swentel would answer it with an
+/// `AUTH` instead, a choice this app does not follow. Every other frame is a refusal
 /// whose reason is the first such frame's, kept in `refusal` so a timeout still reports it; the
 /// wait ends with this event's `OK`, a `CLOSED`, an `ERROR:` notice or the end of the stream.
 async fn await_ok(
@@ -115,6 +117,9 @@ async fn await_ok(
                 );
                 match (event_id == event.id, status) {
                     (true, true) if !gated => return Ok(Ok(message.into_owned())),
+                    // Divergence, kept on purpose: swentel ends the wait at the first `OK true` and
+                    // throws on the first `OK false`, whatever their id, so the PHP app refuses on an
+                    // `OK` for another event; this waits on for the `OK` naming ours.
                     (false, true) => (format!("OK for another event id: {event_id}"), false),
                     (ours, _) if message.is_empty() => ("OK false without a message".to_owned(), ours),
                     (ours, _) => (message.into_owned(), ours),
