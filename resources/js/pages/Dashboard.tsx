@@ -6,6 +6,7 @@ import { Combobox } from '@/components/flux-gaps/combobox';
 import { PageHeader } from '@/components/page-header';
 import { EmptyState } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
+import { Sparkline } from '@/components/portal/sparkline';
 import { Panel } from '@/components/portal/section';
 import { StatusBadge } from '@/components/portal/status-badge';
 import { PublicPage } from '@/layouts/public-page';
@@ -149,6 +150,10 @@ export default function Dashboard({
                                             {country.name}
                                         </Link>
                                     </span>
+                                    <RankTrend
+                                        points={country.sparkline}
+                                        label={t('Growth of :name', { name: country.name })}
+                                    />
                                     <span className={rankCount} data-testid="dashboard-top-country-members">
                                         {tChoice(':count Nutzer|:count Nutzer', country.user_count)}
                                     </span>
@@ -173,16 +178,28 @@ export default function Dashboard({
                                     data-testid="dashboard-top-meetup"
                                     data-active={meetup.is_active ? 'true' : 'false'}
                                 >
-                                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                                        <Link href={meetup.url} className={rankName}>
-                                            {meetup.name}
-                                        </Link>
-                                        {meetup.is_active ? null : (
-                                            <StatusBadge size="sm" tone="neutral">
-                                                {t('Inaktiv')}
-                                            </StatusBadge>
-                                        )}
+                                    <span className="flex min-w-0 items-center gap-3">
+                                        <EntityAvatar
+                                            src={meetup.logo}
+                                            domain="meetups"
+                                            muted={!meetup.is_active}
+                                            className="size-8 rounded-lg"
+                                        />
+                                        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                            <Link href={meetup.url} className={rankName}>
+                                                {meetup.name}
+                                            </Link>
+                                            {meetup.is_active ? null : (
+                                                <StatusBadge size="sm" tone="neutral">
+                                                    {t('Inaktiv')}
+                                                </StatusBadge>
+                                            )}
+                                        </span>
                                     </span>
+                                    <RankTrend
+                                        points={meetup.sparkline}
+                                        label={t('Growth of :name', { name: meetup.name })}
+                                    />
                                     <span className={rankCount}>
                                         {tChoice(':count Nutzer|:count Nutzer', meetup.users_count)}
                                     </span>
@@ -212,19 +229,26 @@ export default function Dashboard({
 }
 
 /*
- * A ranking list: name and count on one line, the count right-aligned in tabular figures, and under them a 4px bar
- * across the full row on one scale for the whole list (the first row is the longest, as the list is ranked). The bar
- * repeats the number, so it is decorative; it is drawn in muted ink, as orange marks only what can be clicked.
+ * A ranking list: name, the old portal's 12-point growth trend in a fixed 72px slot, and the count right-aligned in
+ * tabular figures on one line; under them a 4px bar across the full row on one scale for the whole list (the first
+ * row is the longest, as the list is ranked). The bar repeats the number, so it is decorative; the trend is data and
+ * carries "Growth of :name". Both are drawn in muted ink, as orange marks only what can be clicked. A row without a
+ * trend keeps the empty slot. The rows are subgrids of the list, so trend and count line up across all rows.
  */
-const rankList = 'flex flex-col divide-y divide-line';
-const rankRow = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3';
+const rankList = 'grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 divide-y divide-line';
+const rankRow = 'col-span-3 grid grid-cols-subgrid items-center gap-y-2 py-3';
 const rankName = 'font-medium text-ink wrap-anywhere';
 const rankCount = 'text-end text-sm whitespace-nowrap text-ink-muted tabular-nums';
+
+function RankTrend({ points, label }: { points: number[]; label: string }) {
+    if (points.length < 2) return <span aria-hidden className="w-18" />;
+    return <Sparkline points={points} label={label} className="h-6 w-18 shrink-0 text-ink-muted" />;
+}
 
 function RankBar({ value, max }: { value: number; max: number }) {
     const share = max > 0 ? Math.max(value / max, 0.01) : 0;
     return (
-        <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-surface-sunken">
+        <span aria-hidden className="col-span-3 h-1 overflow-hidden rounded-full bg-surface-sunken">
             <span className="block h-full rounded-full bg-ink-muted" style={{ width: `${share * 100}%` }} />
         </span>
     );

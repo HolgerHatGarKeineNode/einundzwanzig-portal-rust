@@ -6,7 +6,7 @@ import type { LocalMoment } from '@/types/pages/shared';
 
 type Props = {
     start: LocalMoment;
-    /** The date as text. The leaf shows it to the eye; this gives it to screen readers, first in the card's h3. */
+    /** The date as text, first in the card's h3 for screen readers; the leaf shows the same date, year included, to the eye. */
     date: string;
     /** The visible part of the h3, beside the leaf: the time. */
     title: ReactNode;
@@ -18,8 +18,8 @@ type Props = {
 
 /**
  * A date as a card, shared by meetup and course dates: the calendar leaf with the time and the tag beside it, then the
- * facts and the actions, all on the solid raised surface. The leaf already shows the day, so the date is not printed
- * a second time; it stays in the heading for screen readers. On hover or focus the edge steps up one line strength.
+ * facts and the actions, all on the solid raised surface. The leaf shows the full date (weekday, day, month, year),
+ * so it is not printed a second time; it stays in the heading for screen readers. On hover or focus the edge steps up one line strength.
  */
 export function EventCard({ start, date, title, tag, children, actions }: Props) {
     return (

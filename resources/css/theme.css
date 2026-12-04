@@ -45,7 +45,7 @@
     --color-line-strong: var(--color-zinc-500);
     /* Form-control borders (fields.css). Own role, because in dark a field is white/10 on a white/10 card. */
     --color-line-control: var(--color-zinc-500);
-    /* The app sidebar and the mobile header: white in light, the deepest slate in dark. */
+    /* The app sidebar and the mobile header: white in light, the deepest neutral grey (zinc-950) in dark. */
     --color-sidebar: var(--color-white);
 
     /* Bitcoin orange is a fill. As text on light surfaces it is too light (2.0:1), so text uses accent-content. */

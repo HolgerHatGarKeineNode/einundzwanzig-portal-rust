@@ -13,12 +13,16 @@ import { SearchField } from '@/components/portal/search-field';
 import { ChannelLinks, personChannels } from '@/components/portal/social-links';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
+import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { LecturerRow, LecturersIndexProps } from '@/types/pages/courses';
 
 /** `lecturers.index`. */
 export default function LecturersIndex({ seo, lecturers, search, createUrl }: LecturersIndexProps) {
     const { t, tChoice } = useTranslator();
+    const { auth } = useShared();
+    // As on the meetups index: a signed-in visitor who may edit no row gets no empty Actions column.
+    const actions = !auth.user || lecturers.data.some((lecturer) => lecturer.edit_url);
     return (
         <PublicPage seo={seo}>
             <PageHeader
@@ -56,11 +60,11 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
                         <Table.Column>{t('Nächster Termin')}</Table.Column>
                         <Table.Column>{t('Kurse')}</Table.Column>
                         <Table.Column>{t('Links')}</Table.Column>
-                        <Table.Column>{t('Aktionen')}</Table.Column>
+                        {actions ? <Table.Column>{t('Aktionen')}</Table.Column> : null}
                     </Table.Columns>
                     <Table.Rows>
                         {lecturers.data.map((lecturer) => (
-                            <Row key={lecturer.id} lecturer={lecturer} />
+                            <Row key={lecturer.id} lecturer={lecturer} actions={actions} />
                         ))}
                     </Table.Rows>
                 </Table>
@@ -80,7 +84,7 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
     );
 }
 
-function Row({ lecturer }: { lecturer: LecturerRow }) {
+function Row({ lecturer, actions }: { lecturer: LecturerRow; actions: boolean }) {
     const { t, tChoice } = useTranslator();
     return (
         <Table.Row>
@@ -94,11 +98,7 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
                     />
                     <div className="flex min-w-0 flex-col items-start gap-1">
                         <span className="font-semibold wrap-anywhere">{lecturer.name}</span>
-                        {lecturer.active ? (
-                            <StatusBadge size="sm" tone="success">
-                                {t('Aktiv')}
-                            </StatusBadge>
-                        ) : (
+                        {lecturer.active ? null : (
                             <StatusBadge size="sm" tone="neutral">
                                 {t('Inaktiv')}
                             </StatusBadge>
@@ -131,15 +131,17 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
             <Table.Cell>
                 <ChannelLinks channels={personChannels(lecturer, t)} owner={lecturer.name} />
             </Table.Cell>
-            <Table.Cell>
-                {lecturer.edit_url ? (
-                    <Button href={lecturer.edit_url} size="sm" icon={PencilIcon}>
-                        {t('Bearbeiten')}
-                    </Button>
-                ) : (
-                    <GuestLogin />
-                )}
-            </Table.Cell>
+            {actions ? (
+                <Table.Cell>
+                    {lecturer.edit_url ? (
+                        <Button href={lecturer.edit_url} size="sm" icon={PencilIcon}>
+                            {t('Bearbeiten')}
+                        </Button>
+                    ) : (
+                        <GuestLogin />
+                    )}
+                </Table.Cell>
+            ) : null}
         </Table.Row>
     );
 }

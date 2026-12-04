@@ -8,10 +8,11 @@ function shortName(date: Date, locale: string, part: 'weekday' | 'month') {
 }
 
 /**
- * A torn-off calendar leaf: weekday, day and month of a local moment on the solid raised surface, its top edge a 2px
- * line of the one accent, Bitcoin orange. Decorative, because the full date always stands in text beside it.
- * The parts come from the ISO string of the moment, so the leaf shows the event's own local day, never the reader's;
- * the names are the locale's short ones.
+ * A torn-off calendar leaf: weekday, day, month and year of a local moment on the solid raised surface, its top edge
+ * a 2px line of the one accent, Bitcoin orange. It is the visible date of a card, year included, because a series
+ * repeats the same day and month across years. It is `aria-hidden`: the card's heading carries the same date as text
+ * (`EventCard`'s `date`), so a screen reader hears it once. The parts come from the ISO string of the moment, so the
+ * leaf shows the event's own local day, never the reader's; the names are the locale's short ones.
  */
 export function CalendarLeaf({ moment, className }: { moment: LocalMoment; className?: string }) {
     const { locale } = useTranslator();
@@ -30,9 +31,10 @@ export function CalendarLeaf({ moment, className }: { moment: LocalMoment; class
                 {shortName(date, locale, 'weekday')}
             </span>
             <span className="font-mono text-2xl leading-none font-bold text-ink tabular-nums">{day}</span>
-            <span className="pt-1 pb-2 font-mono text-xs font-semibold text-ink-muted">
+            <span className="pt-1 font-mono text-xs font-semibold text-ink-muted">
                 {shortName(date, locale, 'month')}
             </span>
+            <span className="pb-2 font-mono text-xs font-semibold text-ink-muted tabular-nums">{year}</span>
         </span>
     );
 }

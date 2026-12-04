@@ -14,8 +14,8 @@ import type { SeoProps } from '@/types/pages/shared';
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { variant?: 'outline' | 'solid' | 'mini' | 'micro' }>;
 
 /**
- * The developer docs keep the old standalone frame (no app sidebar): mark, API reference, then the page. The radial
- * orange glow is gone; the docs gradient is the hero's colour panel, and the text sits on the solid surface.
+ * The developer docs keep the old standalone frame (no app sidebar): mark, API reference, then the page. The hero is
+ * a solid raised box (`bandFrame`) on the page surface; no glow, no gradient.
  */
 export function DocsLayout({
     seo,

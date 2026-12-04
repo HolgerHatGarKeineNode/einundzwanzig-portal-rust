@@ -20,11 +20,7 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
                 <Heading level={2} size="lg" className="min-w-0 wrap-anywhere">
                     {meetup.name}
                 </Heading>
-                {meetup.is_active ? (
-                    <StatusBadge tone="success" size="sm">
-                        {t('Aktiv')}
-                    </StatusBadge>
-                ) : (
+                {meetup.is_active ? null : (
                     <StatusBadge tone="neutral" size="sm">
                         {t('Inaktiv')}
                     </StatusBadge>

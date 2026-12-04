@@ -7,8 +7,8 @@ type BrandProps = SVGProps<SVGSVGElement> & { variant?: 'outline' | 'solid' | 'm
 /**
  * Channel brand marks, so a link reads as Telegram or X at a glance instead of as a generic glyph (the old X link
  * was an "x-mark" that read as "close"). Path data from Simple Icons (CC0, simpleicons.org, v16), single-colour in
- * currentColor so they take the muted ink like every other icon. Simple Icons has no Nostr mark; Nostr keeps the
- * zap bolt its clients use. `variant` is accepted and ignored, so a brand mark fits wherever a Flux icon does.
+ * currentColor so they take the muted ink like every other icon. Simple Icons has no Nostr mark, and a bolt would
+ * read as Lightning, so Nostr shows its name as text (`social-links.tsx`). `variant` is accepted and ignored, so a brand mark fits wherever a Flux icon does.
  */
 function brand(d: string) {
     function BrandIcon({ variant: _variant, className, ...props }: BrandProps) {

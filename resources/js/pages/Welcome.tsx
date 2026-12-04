@@ -12,10 +12,10 @@ import type { WelcomeProps } from '@/types/pages/misc';
 
 /**
  * `/welcome`, the front door, after einundzwanzig.space: one centred column of about 640 px on the page surface,
- * no panel and no photo. The old portal's wordmark, the claim as the one heading with the community line under it,
- * then the actions: meetups is the one primary action, the map follows, the login is the quiet third. Language,
- * country and region close the column below a hairline. The old split layout said "Bitcoin Meetups" twice and
- * repeated the two actions as cards on the night panel; both duplicates are gone.
+ * no panel and no photo. The old portal's wordmark, "Bitcoin Meetups" as the h1 (as in the old portal), the claim and
+ * the community line under it, then the actions: meetups is the one primary action, the map follows, the login is
+ * the quiet third. Language, country and region close the column below a hairline. The old night panel repeated the
+ * two actions as cards; those duplicates are gone.
  */
 export default function Welcome({
     seo,
@@ -46,8 +46,11 @@ export default function Welcome({
                             size="xl"
                             className="font-display text-4xl leading-display font-bold tracking-display sm:text-5xl"
                         >
-                            {t('Verbinde dich mit Bitcoinern in deiner Nähe')}
+                            {t('Bitcoin Meetups')}
                         </Heading>
+                        <p className="text-xl leading-snug font-semibold text-pretty text-ink sm:text-2xl">
+                            {t('Verbinde dich mit Bitcoinern in deiner Nähe')}
+                        </p>
                         <Text size="lg" className="text-ink-muted">
                             {t('Finde deine lokale Community')}
                         </Text>

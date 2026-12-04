@@ -19,7 +19,7 @@ https://einundzwanzig.space/ (owner, 2026-12-04: "cleaner look wie bei https://e
   the next date's), marks the current sidebar item and draws the 2 px top edge of the calendar leaf. Nothing else is coloured, except status (§2).
 - **One icon set:** Heroicons outline at 20 px (1.5 px stroke), the solid variant only for the current nav item.
   Channels (Telegram, X, Matrix, Signal, SimpleX) use their brand marks (`portal/brand-icons.tsx`, Simple Icons, CC0);
-  Nostr has no common mark and the bolt means Lightning, so Nostr is the word "nostr" in the same 44 px target. Every
+  Nostr has no common mark and the bolt means Lightning, so Nostr is its name, the word "Nostr", in the same 44 px target. Every
   icon-only link carries a Flux `Tooltip` with the channel name (hover and focus) besides its aria-label.
 - **Symbols are icons.** Every domain has one Heroicon (`@fluxui-dev/react/icons`, `design/domains.ts`), after the old
   sidebar's mapping; the sidebar, headings, badges and avatar placeholders show it. A colour patch never stands in for
@@ -116,7 +116,7 @@ OLD self-hosts its fonts too. Stack
 | `text-base` | 16 / 26 | body, prose |
 | `text-lg` | 18 / 28 | lead text, panel titles, card titles |
 | `text-xl`–`text-2xl` | 20, 24 | section titles (`text-2xl font-bold`) |
-| `text-3xl`–`text-5xl` | 30, 36, 48 | page titles (`text-3xl sm:text-4xl lg:text-5xl`, `leading-display`), Welcome claim up to 48 |
+| `text-3xl`–`text-5xl` | 30, 36, 48 | page titles (`text-3xl sm:text-4xl lg:text-5xl`, `leading-display`), Welcome h1 "Bitcoin Meetups" up to 48 |
 | code blocks | 14 / 22 (`text-[0.875rem] leading-[1.375rem]`) | `<pre>` samples in the docs; inline code in prose is 0.95em |
 
 The two small steps are 1 px above Tailwind's default because Inconsolata at 12/14 reads a size smaller than a
@@ -147,12 +147,13 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **`EntityAvatar`** — the entity's image on the sunken surface; underneath it, and alone when there is no image, the
   domain's icon in `ink-muted` (40 % of the tile, 20 px minimum box, so the outline glyph inks about 13 px). A broken image removes itself and shows the icon,
   never a white box or a broken glyph.
-- **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the time and the Series tag (the h3; the date is
-  in it as `sr-only` text, since the leaf already shows it), body, footer actions, all on the
+- **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the time and the Series tag (the h3; the full date
+  is in it as `sr-only` text, since the leaf shows it to the eye, year included), body, footer actions, all on the
   raised surface. `eventGrid` is `repeat(auto-fill, minmax(min(100%,17rem),1fr))`: a lone card keeps a card's width
   instead of stretching across the page, and a short last row leaves its gap at the end, not inside a fixed column.
-- **`CalendarLeaf`** — decorative tear-off leaf (weekday, day, month) with a 2 px `accent` top border;
-  `aria-hidden`, the date is always also in text.
+- **`CalendarLeaf`** — tear-off leaf (weekday, day, month, year) with a 2 px `accent` top border. It is the visible
+  date of an event card and always shows the year: a series repeats the same day and month across years (Westmünsterland
+  runs to 2034). `aria-hidden`, because the card's h3 carries the same date as text.
 - **`DateChip`** — `surface-sunken` chip, mono semibold, led by a 16 px `CalendarIcon` in `ink-muted`; hover shifts
   the fill to `line`.
 - **`EmptyState`** — centred solid card, a 40 px icon in `ink-muted` (`InboxIcon` unless the caller passes `icon`),
@@ -167,9 +168,16 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **`StatusBadge`** (`status-badge.tsx`) — a Flux badge on the roles: `tone` success / warn / danger for states,
   neutral for a plain tag, accent for the one emphasis a list may carry (the meetup's creator). A *category* (new
   meetup, new date on the dashboard) is a neutral text badge; the avatar beside it already carries the symbol. Badge
-  only the non-default state: "Inaktiv" is shown, "Aktiv" never.
-- **`RankBar`** (`Dashboard.tsx`) — ranking rows: name and count (tabular, right) on one line, below a full-width
-  4 px bar in `ink-muted` on `surface-sunken`, one scale per list. Decorative (`aria-hidden`); the number is the data.
+  only the non-default state: "Inaktiv" is shown, "Aktiv" never — on every surface that shows an entity's active flag
+  (meetup and lecturer lists, the map popup, the dashboard). A status with more than two values (webhook deliveries)
+  names every value.
+- **`RankBar`** (`Dashboard.tsx`) — ranking rows: name (Top Meetups: led by a 32 px `EntityAvatar`, greyscale when
+  inactive, as in OLD), the growth trend and the count (tabular, right) on one line, below a full-width 4 px bar in
+  `ink-muted` on `surface-sunken`, one scale per list. The bar is decorative (`aria-hidden`); the number is the data.
+- **`Sparkline`** (`portal/sparkline.tsx`) — OLD's 12-point growth trend per ranking row: one line, no axes, in
+  `currentColor` (`ink-muted` on the dashboard), in a fixed 72 × 24 px slot beside the count, never stretched across
+  the row. `role="img"` with "Growth of :name". A row with fewer than two points keeps the empty slot, so the counts
+  stay in one column.
 - **`Wordmark`** (`wordmark.tsx`) — OLD's EIN/UND/ZWAN/ZIG asset (`public/img/einundzwanzig-square.svg`) inlined,
   letters in `currentColor`. Welcome at 96-112 px; the sidebar and mobile header at 40/36 px, as OLD's shell header
   shows it (OLD: 20 px on a dark tile for de-DE). The 21 tile remains only on the auth shell, docs and KI-Assistent.
@@ -289,8 +297,9 @@ All in `resources/js/components/`. Prefer these over new markup.
 
 - Mobile first; breakpoints `sm` 40rem, `md` 48rem, `lg` 64rem, `2xl` 96rem.
 - Below `lg` the side column stacks after the main column; the sidebar goes off-canvas and the mobile header shows
-  the toggle, the 21 mark and the section name.
-- Welcome: one centred column, max 640 px (`max-w-160`): wordmark, claim, the three actions, then language, country
+  the toggle, the `Wordmark` (36 px) and the section name.
+- Welcome: one centred column, max 640 px (`max-w-160`): wordmark, the h1 "Bitcoin Meetups" (as in OLD), the claim
+  (20/24 px semibold) and the community line, the three actions, then language, country
   and region below a hairline. No panel, no link tiles.
 - Tables use `.table-stack`: rows become cards below 48rem; a cell whose value is a bare number gets `data-label`
   (population), which shows its column name above it. No horizontal scroll at 320 px.
