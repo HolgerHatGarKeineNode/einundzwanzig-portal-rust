@@ -113,6 +113,7 @@
         "leadByMe": true,
         "editUrl": "/de/meetup-edit/1",
         "createEventUrl": "/de/meetup/1/events/create",
+        "nostrPublishingNotice": true,
         "calendar": {
             "baseUrl": "https://portal.example/stream-calendar?meetup=1",
             "countries": [

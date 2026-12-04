@@ -1,9 +1,18 @@
 import { Badge, Button, Heading, Modal, Text } from '@fluxui-dev/react';
-import { ArrowPathIcon, GlobeAltIcon, MapPinIcon, PencilIcon, PlusIcon, TrashIcon } from '@fluxui-dev/react/icons';
+import {
+    ArrowPathIcon,
+    GlobeAltIcon,
+    InformationCircleIcon,
+    MapPinIcon,
+    PencilIcon,
+    PlusIcon,
+    TrashIcon,
+} from '@fluxui-dev/react/icons';
 import { router } from '@inertiajs/react';
 
 import { MatrixIcon, SignalIcon, SimplexIcon, TelegramIcon, XBrandIcon } from '@/components/portal/brand-icons';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
+import { Callout } from '@/components/portal/callout';
 import { CopyCode } from '@/components/portal/copy-code';
 import { DateChip } from '@/components/portal/date-chip';
 import { EmptyState } from '@/components/portal/empty-state';
@@ -31,6 +40,7 @@ export default function MeetupsLandingpage({
     leadByMe,
     editUrl,
     createEventUrl,
+    nostrPublishingNotice,
     calendar,
 }: MeetupsLandingpageProps) {
     const { t } = useTranslator();
@@ -41,6 +51,26 @@ export default function MeetupsLandingpage({
 
     return (
         <PublicPage seo={seo}>
+            {nostrPublishingNotice && editUrl ? (
+                <Callout
+                    data-testid="nostr-publishing-notice"
+                    icon={InformationCircleIcon}
+                    variant="secondary"
+                    heading={t('Termine dieses Meetups erscheinen jetzt auf Nostr')}
+                >
+                    <Callout.Text>
+                        {t(
+                            'Sie werden öffentlich als Nostr-Kalendereinträge veröffentlicht, damit Teilnehmer auch mit Nostr zusagen können. Du kannst das in den Meetup-Einstellungen abschalten.',
+                        )}
+                    </Callout.Text>
+                    <Callout.Text>
+                        <Button href={editUrl} size="sm" icon={PencilIcon}>
+                            {t('Zu den Meetup-Einstellungen')}
+                        </Button>
+                    </Callout.Text>
+                </Callout>
+            ) : null}
+
             <IdentityBand
                 avatar={<EntityAvatar src={meetup.logo} domain="meetups" className="size-24" />}
                 title={meetup.name}

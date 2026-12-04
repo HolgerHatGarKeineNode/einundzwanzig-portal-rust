@@ -298,3 +298,41 @@ async fn only_a_leader_deletes_a_date_from_the_landing_page(app: Application) ->
 
     Ok(())
 }
+
+/// The PHP page's notice that publishing became the default (NostrPublishingNoticeTest): for whoever
+/// may edit the meetup, and only while publishing is on.
+#[laravel::test(app = page_shape::app)]
+async fn the_nostr_publishing_notice_is_for_those_who_may_edit_while_publishing_is_on(
+    app: Application,
+) -> laravel::Result<()> {
+    let creator = User::factory().create().await?;
+    let mut meetup = franken(true).await?;
+    laravel::model::update!(meetup { created_by: creator.id }).await?;
+    let (leader, member) = (User::factory().create().await?, User::factory().create().await?);
+    meetup.promote_leader(leader.id).await?;
+    meetup.add_member(&member).await?;
+    let notice = |page: &laravel::inertia::AssertablePage| page.page().props["nostrPublishingNotice"].clone();
+
+    let page = app.get("/de/meetup/franken").acting_as(&leader).await.assert_inertia();
+    assert_eq!(notice(&page), true);
+    page.equals("editUrl", format!("http://portal.test/de/meetup-edit/{}", meetup.id));
+    let page = app.get("/de/meetup/franken").acting_as(&creator).await.assert_inertia();
+    assert_eq!(notice(&page), true);
+    let page = app.get("/de/meetup/franken").await.assert_inertia();
+    assert_eq!(notice(&page), false);
+    // A plain member may not edit, so is not told; the page did render for them.
+    let page = app.get("/de/meetup/franken").acting_as(&member).await.assert_inertia();
+    assert_eq!(notice(&page), false);
+    page.equals("meetup.name", "Franken");
+
+    laravel::model::update!(meetup {
+        nostr_publishing_enabled: false
+    })
+    .await?;
+    let page = app.get("/de/meetup/franken").acting_as(&leader).await.assert_inertia();
+    assert_eq!(notice(&page), false);
+    // The same leader still gets the edit button.
+    page.equals("editUrl", format!("http://portal.test/de/meetup-edit/{}", meetup.id));
+
+    Ok(())
+}

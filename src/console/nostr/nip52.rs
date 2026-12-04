@@ -11,27 +11,40 @@ use laravel::console::{Console, command};
 use laravel::db::{self, Values, col};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use nostr::event::Event;
 use nostr::key::Keys;
 use serde::Serialize;
 
-use super::{FAILURE, SUCCESS, calendar_event, calendar_meetup, normalised_meetup_text, unix_seconds};
+use super::{FAILURE, SUCCESS, calendar_event, calendar_meetup, normalised_meetup_text, unix_seconds, upcoming};
 use crate::changes::{self, Action};
 use crate::config::services::NostrConfig;
 use crate::models::{City, Meetup, MeetupEvent};
 use crate::nostr::event::{parse_keys, sign};
-use crate::nostr::{Payload, calendar, relay};
+use crate::nostr::relay::{Broadcast, Transmitter};
+use crate::nostr::{Payload, calendar};
 use crate::php;
 
-/// Per relay; all relays are asked at once.
-const RELAY_TIMEOUT: Duration = Duration::from_secs(10);
+/// A run starts every five minutes; it stops starting new transmissions well before the next.
+const RUN_BUDGET_SECONDS: i64 = 240;
 
-/// Publish the next unpublished calendar (`--model=Meetup`) or event (`--model=MeetupEvent`) to Nostr.
+/// `NostrPublishFailures::MAX_ATTEMPTS`: rejections of one payload before a record stops blocking
+/// the queue.
+const MAX_ATTEMPTS: i16 = 3;
+
+/// Publish the unpublished calendars (`--model=Meetup`) or events (`--model=MeetupEvent`) to Nostr,
+/// a batch per run.
 #[command("nostr:publish-calendar")]
 async fn publish(
     /// Meetup or MeetupEvent.
     #[arg(long)]
     model: Option<String>,
+    /// Publish at most this many records in one run.
+    #[arg(long, default_value = "25")]
+    limit: String,
+    /// Seconds to wait between two transmissions.
+    #[arg(long, default_value = "1")]
+    sleep: String,
     console: &mut Console,
 ) -> laravel::Result<u8> {
     let config = laravel::config().section::<NostrConfig>().clone();
@@ -40,91 +53,268 @@ async fn publish(
         return Ok(FAILURE);
     };
     let model = model.unwrap_or_default();
-    let record = match model.as_str() {
+    let limit = u64::try_from(php::int_cast(&limit).max(1)).unwrap_or(1);
+    let records: Vec<Record> = match model.as_str() {
         "Meetup" => Meetup::query()
             .with(Meetup::city.with((City::country, City::region)))
-            .filter(Meetup::nostr_coordinate.is_null() & Meetup::nostr_publishing_enabled.eq(true))
+            .filter(
+                Meetup::nostr_coordinate.is_null()
+                    & Meetup::nostr_publishing_enabled.eq(true)
+                    & Meetup::meetup_events.exists_where(MeetupEvent::cancelled_at.is_null() & upcoming(&config)),
+            )
             .order_by(Meetup::created_at)
             .order_by(Meetup::id)
-            .first()
+            .limit(limit)
+            .get()
             .await?
-            .map(Record::Meetup),
+            .into_iter()
+            .map(Record::Meetup)
+            .collect(),
         "MeetupEvent" => MeetupEvent::query()
             .with(MeetupEvent::meetup.with(Meetup::city.with((City::country, City::region))))
             .filter(
                 MeetupEvent::nostr_coordinate.is_null()
                     & MeetupEvent::cancelled_at.is_null()
-                    & MeetupEvent::start.gt(laravel::now())
+                    & upcoming(&config)
                     & MeetupEvent::meetup.exists_where(Meetup::nostr_publishing_enabled.eq(true)),
             )
             .order_by(MeetupEvent::start)
             .order_by(MeetupEvent::id)
-            .first()
+            .limit(limit)
+            .get()
             .await?
-            .map(Record::Event),
+            .into_iter()
+            .map(Record::Event)
+            .collect(),
         _ => {
             console.error(format!("Unsupported model: {model}"));
             return Ok(FAILURE);
         }
     };
-    let Some(mut record) = record else {
+    if records.is_empty() {
         console.info(format!("No unpublished items for model: {model}"));
         return Ok(SUCCESS);
-    };
+    }
     let Some(keys) = parse_keys(secret) else {
         console.error(UNDECODABLE_KEY);
         return Ok(FAILURE);
     };
 
-    let pubkey = keys.public_key().to_hex();
-    let payload = record.payload(&pubkey).await?;
-    let event = sign(&payload, now(), &keys);
-    if !transmit(&event, &config).await {
-        console.error(format!("Failed to publish calendar event for {model} #{}", record.id()));
-        return Ok(FAILURE);
+    let mut run = PublishRun {
+        model,
+        pubkey: keys.public_key().to_hex(),
+        keys,
+        quorum: config.quorum(),
+        relays: config.publish_relays(),
+        sender: Sender::new(&sleep),
+        started_at: laravel::now().timestamp(),
+        meetups_with_new_events: Vec::new(),
+    };
+    let mut result = SUCCESS;
+    let mut given_up = Vec::new();
+    let mut accepted_something = false;
+    for mut record in records {
+        if run.budget_used_up() {
+            console.warn(format!(
+                "Run budget of {RUN_BUDGET_SECONDS} s used up; the remaining records wait for the next run."
+            ));
+            break;
+        }
+        let payload = record.payload(&run.pubkey).await?;
+        let created_at = now();
+        if record.has_given_up_on(&payload) {
+            run.report_skipped(&record, console);
+            given_up.push((record, payload, created_at));
+            continue;
+        }
+        if !run.publish(&mut record, &payload, created_at, console).await? {
+            result = FAILURE;
+            break;
+        }
+        accepted_something = true;
+    }
+    if accepted_something {
+        run.reoffer(given_up, console).await?;
+    }
+    for meetup in std::mem::take(&mut run.meetups_with_new_events) {
+        run.refresh_calendar(&meetup, console).await?;
     }
 
-    let coordinate = record.coordinate(&pubkey);
-    record.store_coordinate(coordinate).await?;
-    remember(record.table(), record.id(), &payload).await?;
-    console.info(format!("Published calendar event for {model} #{}", record.id()));
-
-    if let Record::Event(event) = &record {
-        refresh_calendar(event, &keys, &config, console).await?;
-    }
-
-    Ok(SUCCESS)
+    Ok(result)
 }
 
-/// The PHP app's `refreshCalendarFor`: a calendar lists its events in `a` tags, so it goes out
-/// again once one more event is published.
-async fn refresh_calendar(
-    event: &MeetupEvent,
-    keys: &Keys,
-    config: &NostrConfig,
-    console: &mut Console,
-) -> laravel::Result<()> {
-    let meetup = &*event.meetup;
-    if meetup.nostr_coordinate.is_none() {
-        console.info(format!(
-            "Calendar for Meetup #{} is not published yet — it will include this event when it is.",
-            meetup.id
-        ));
-        return Ok(());
+/// One run of `nostr:publish-calendar`.
+struct PublishRun {
+    model: String,
+    keys: Keys,
+    pubkey: String,
+    quorum: usize,
+    relays: Vec<String>,
+    sender: Sender,
+    started_at: Timestamp,
+    /// The meetups whose calendar lists one more event once this run is done, in first-seen order.
+    meetups_with_new_events: Vec<Meetup>,
+}
+
+impl PublishRun {
+    fn budget_used_up(&self) -> bool {
+        self.started_at.diff_in_seconds(&laravel::now().timestamp()) >= RUN_BUDGET_SECONDS
     }
 
-    let payload = calendar::meetup_payload(&calendar_meetup(meetup), &published_event_coordinates(meetup.id).await?);
-    if !transmit(&sign(&payload, now(), keys), config).await {
+    /// A record skipped for its rejected payload gets one more chance once the relays have proven
+    /// in this run that they accept the publisher's events at all.
+    async fn reoffer(&mut self, given_up: Vec<(Record, Payload, i64)>, console: &mut Console) -> laravel::Result<()> {
+        for (mut record, payload, created_at) in given_up {
+            if self.budget_used_up() {
+                console.warn(format!(
+                    "Run budget of {RUN_BUDGET_SECONDS} s used up; the remaining re-offers wait for the next run."
+                ));
+                break;
+            }
+            console.info(format!(
+                "Re-offering {} #{}: the relays accepted another record in this run.",
+                self.model,
+                record.id()
+            ));
+            if !self.publish(&mut record, &payload, created_at, console).await? {
+                console.warn(format!(
+                    "Re-offered {} #{} and the relays rejected it again although they accepted another record in this run; its payload needs a change.",
+                    self.model,
+                    record.id()
+                ));
+                tracing::warn!(
+                    model = self.model,
+                    id = record.id(),
+                    attempts = record.attempts(),
+                    "Nostr calendar publish re-offer rejected"
+                );
+            }
+        }
+
+        Ok(())
+    }
+
+    fn report_skipped(&self, record: &Record, console: &mut Console) {
         console.warn(format!(
-            "Published the event but could not refresh the calendar for Meetup #{}; it will be retried.",
-            meetup.id
+            "Skipping {} #{} after {} rejected transmissions of the same payload; the rest of the batch continues and the record is retried when its payload changes.",
+            self.model,
+            record.id(),
+            record.attempts()
         ));
-        return Ok(());
+        tracing::warn!(
+            model = self.model,
+            id = record.id(),
+            attempts = record.attempts(),
+            "Nostr calendar publish skipped after repeated failures"
+        );
     }
-    remember("meetups", meetup.id, &payload).await?;
-    console.info(format!("Refreshed calendar for Meetup #{}", meetup.id));
 
-    Ok(())
+    /// Published only once the quorum of relays accepted it; a miss counts against this payload.
+    async fn publish(
+        &mut self,
+        record: &mut Record,
+        payload: &Payload,
+        created_at: i64,
+        console: &mut Console,
+    ) -> laravel::Result<bool> {
+        let answers = self
+            .sender
+            .send(&sign(payload, created_at, &self.keys), &self.relays)
+            .await;
+        if !answers.reached(self.quorum) {
+            let attempts = record.record_failure(payload).await?;
+            console.error(format!(
+                "Failed to publish calendar event for {} #{} (attempt {attempts} with this payload): {}",
+                self.model,
+                record.id(),
+                answers.summary()
+            ));
+            tracing::warn!(
+                model = self.model,
+                id = record.id(),
+                attempt = attempts,
+                quorum = self.quorum,
+                relays = answers.summary(),
+                "Nostr calendar publish missed the relay quorum"
+            );
+            return Ok(false);
+        }
+
+        record.store_coordinate(record.coordinate(&self.pubkey)).await?;
+        remember(record.table(), record.id(), payload).await?;
+        record.clear_failures().await?;
+        console.info(format!(
+            "Published calendar event for {} #{}: {}",
+            self.model,
+            record.id(),
+            answers.summary()
+        ));
+        if let Record::Event(event) = record
+            && !self
+                .meetups_with_new_events
+                .iter()
+                .any(|meetup| meetup.id == event.meetup_id)
+        {
+            self.meetups_with_new_events.push((*event.meetup).clone());
+        }
+
+        Ok(true)
+    }
+
+    /// The PHP app's `refreshCalendarFor`: a calendar lists its events in `a` tags, so it goes out
+    /// again once one more event is published.
+    async fn refresh_calendar(&mut self, meetup: &Meetup, console: &mut Console) -> laravel::Result<()> {
+        if meetup.nostr_coordinate.is_none() {
+            console.info(format!(
+                "Calendar for Meetup #{} is not published yet — it will include this event when it is.",
+                meetup.id
+            ));
+            return Ok(());
+        }
+
+        let payload =
+            calendar::meetup_payload(&calendar_meetup(meetup), &published_event_coordinates(meetup.id).await?);
+        let answers = self.sender.send(&sign(&payload, now(), &self.keys), &self.relays).await;
+        if !answers.reached(self.quorum) {
+            console.warn(format!(
+                "Published the event but could not refresh the calendar for Meetup #{}; it will be retried: {}",
+                meetup.id,
+                answers.summary()
+            ));
+            return Ok(());
+        }
+        remember("meetups", meetup.id, &payload).await?;
+        console.info(format!("Refreshed calendar for Meetup #{}", meetup.id));
+
+        Ok(())
+    }
+}
+
+/// The transmissions of one run: one transmitter, so a relay that refused twice in a row sits
+/// out the rest, and a pause of `--sleep` seconds before every transmission but the first.
+pub(super) struct Sender {
+    transmitter: Transmitter,
+    pause: Duration,
+    transmitted: bool,
+}
+
+impl Sender {
+    pub(super) fn new(sleep: &str) -> Self {
+        Self {
+            transmitter: Transmitter::default(),
+            pause: pause_between(php::float_cast(sleep).max(0.0)),
+            transmitted: false,
+        }
+    }
+
+    pub(super) async fn send(&mut self, event: &Event, relays: &[String]) -> Broadcast {
+        if self.transmitted && !self.pause.is_zero() {
+            tokio::time::sleep(self.pause).await;
+        }
+        self.transmitted = true;
+
+        self.transmitter.transmit(event, relays).await
+    }
 }
 
 /// Re-send published calendars and events so a payload fix reaches the ones already on the relays.
@@ -178,7 +368,7 @@ async fn republish(
     };
     let pubkey = keys.public_key().to_hex();
 
-    let mut records = records(model.as_deref(), only_meetup).await?;
+    let mut records = records(&config, model.as_deref(), only_meetup).await?;
     let mut skipped = 0;
     if changed {
         let candidates = records.len();
@@ -217,7 +407,8 @@ async fn republish(
         format!("DRY RUN — would republish {} record(s).", records.len())
     });
 
-    let (mut sent, mut failed, mut first) = (0, 0, true);
+    let (quorum, relays, mut sender) = (config.quorum(), config.publish_relays(), Sender::new(&sleep));
+    let (mut sent, mut failed) = (0, 0);
     for record in &records {
         let payload = record.payload(&pubkey).await?;
         if !under_configured_key(record, &pubkey, console) {
@@ -233,19 +424,17 @@ async fn republish(
             continue;
         }
 
-        if !first && pause > 0.0 {
-            tokio::time::sleep(pause_between(pause)).await;
-        }
-        first = false;
-        if transmit(&sign(&payload, created_at, &keys), &config).await {
+        let answers = sender.send(&sign(&payload, created_at, &keys), &relays).await;
+        if answers.reached(quorum) {
             remember(record.table(), record.id(), &payload).await?;
             sent += 1;
         } else {
             console.error(format!(
-                "Failed to republish {} #{} ({})",
+                "Failed to republish {} #{} ({}): {}",
                 record.class(),
                 record.id(),
-                record.coordinate(&pubkey)
+                record.coordinate(&pubkey),
+                answers.summary()
             ));
             failed += 1;
         }
@@ -255,7 +444,7 @@ async fn republish(
     if !force {
         console.warn(format!(
             "Nothing was sent. Re-run with --force to transmit to {} relay(s).",
-            config.relays().len()
+            relays.len()
         ));
         return Ok(SUCCESS);
     }
@@ -268,13 +457,13 @@ pub(super) const UNDECODABLE_KEY: &str =
     "NOSTR_PUBLISHER_NSEC is set but could not be decoded as an nsec or hex private key.";
 
 /// A published meetup event or meetup calendar.
-enum Record {
+pub(super) enum Record {
     Event(MeetupEvent),
     Meetup(Meetup),
 }
 
 impl Record {
-    fn id(&self) -> i64 {
+    pub(super) fn id(&self) -> i64 {
         match self {
             Self::Event(event) => event.id,
             Self::Meetup(meetup) => meetup.id,
@@ -288,7 +477,7 @@ impl Record {
         }
     }
 
-    fn table(&self) -> &'static str {
+    pub(super) fn table(&self) -> &'static str {
         match self {
             Self::Event(_) => "meetup_events",
             Self::Meetup(_) => "meetups",
@@ -309,6 +498,71 @@ impl Record {
         }
     }
 
+    /// How often the relays rejected the payload in `failed_hash` in a row.
+    fn attempts(&self) -> i16 {
+        match self {
+            Self::Event(event) => event.nostr_publish_attempts,
+            Self::Meetup(meetup) => meetup.nostr_publish_attempts,
+        }
+    }
+
+    fn failed_hash(&self) -> Option<&str> {
+        match self {
+            Self::Event(event) => event.nostr_publish_failed_hash.as_deref(),
+            Self::Meetup(meetup) => meetup.nostr_publish_failed_hash.as_deref(),
+        }
+    }
+
+    /// `NostrPublishFailures::hasGivenUpOn`: this very payload was rejected three times in a row.
+    fn has_given_up_on(&self, payload: &Payload) -> bool {
+        self.attempts() >= MAX_ATTEMPTS && self.failed_hash() == Some(payload.fingerprint().as_str())
+    }
+
+    /// `NostrPublishFailures::recordFailure`: one more rejection of the same payload, or the first
+    /// of a changed one. The new count.
+    async fn record_failure(&mut self, payload: &Payload) -> laravel::Result<i16> {
+        let fingerprint = payload.fingerprint();
+        let attempts = match self.failed_hash() == Some(fingerprint.as_str()) {
+            true => self.attempts().saturating_add(1),
+            false => 1,
+        };
+        self.write_failures(attempts, Some(fingerprint)).await?;
+
+        Ok(attempts)
+    }
+
+    /// `NostrPublishFailures::clear`, which leaves a clean record unwritten.
+    async fn clear_failures(&mut self) -> laravel::Result<()> {
+        if self.attempts() == 0 && self.failed_hash().is_none() {
+            return Ok(());
+        }
+
+        self.write_failures(0, None).await
+    }
+
+    /// Written past the model like the fingerprint, so neither `updated_at` nor the change feed
+    /// sees a rejection.
+    async fn write_failures(&mut self, attempts: i16, failed_hash: Option<String>) -> laravel::Result<()> {
+        db::table(self.table())
+            .filter(col("id").eq(self.id()))
+            .update(
+                Values::new()
+                    .set("nostr_publish_attempts", attempts)
+                    .set("nostr_publish_failed_hash", failed_hash.clone()),
+            )
+            .await?;
+        match self {
+            Self::Event(event) => {
+                (event.nostr_publish_attempts, event.nostr_publish_failed_hash) = (attempts, failed_hash)
+            }
+            Self::Meetup(meetup) => {
+                (meetup.nostr_publish_attempts, meetup.nostr_publish_failed_hash) = (attempts, failed_hash);
+            }
+        }
+
+        Ok(())
+    }
+
     /// `kind:pubkey:d`, the address the record has under `pubkey`.
     fn coordinate(&self, pubkey: &str) -> String {
         match self {
@@ -317,7 +571,7 @@ impl Record {
         }
     }
 
-    async fn payload(&self, pubkey: &str) -> laravel::Result<Payload> {
+    pub(super) async fn payload(&self, pubkey: &str) -> laravel::Result<Payload> {
         Ok(match self {
             Self::Event(event) => {
                 let meetup = calendar_meetup(&event.meetup);
@@ -359,15 +613,16 @@ impl Record {
     }
 }
 
-/// The PHP command's `records()`: events first, in start order, then calendars; only meetups that
-/// still opt in.
-async fn records(model: Option<&str>, only_meetup: Option<i64>) -> laravel::Result<Vec<Record>> {
+/// The PHP command's `records()`: upcoming events first, in start order, then the calendars that
+/// list at least one of them; only meetups that still opt in.
+async fn records(config: &NostrConfig, model: Option<&str>, only_meetup: Option<i64>) -> laravel::Result<Vec<Record>> {
     let mut records = Vec::new();
     if model != Some("Meetup") {
         let mut events = MeetupEvent::query()
             .with(MeetupEvent::meetup.with(Meetup::city.with((City::country, City::region))))
             .filter(
                 MeetupEvent::nostr_coordinate.is_not_null()
+                    & upcoming(config)
                     & MeetupEvent::meetup.exists_where(Meetup::nostr_publishing_enabled.eq(true)),
             );
         if let Some(meetup_id) = only_meetup {
@@ -383,7 +638,12 @@ async fn records(model: Option<&str>, only_meetup: Option<i64>) -> laravel::Resu
     if model != Some("MeetupEvent") {
         let mut meetups = Meetup::query()
             .with(Meetup::city.with((City::country, City::region)))
-            .filter(Meetup::nostr_coordinate.is_not_null() & Meetup::nostr_publishing_enabled.eq(true));
+            .filter(
+                Meetup::nostr_coordinate.is_not_null()
+                    & Meetup::nostr_publishing_enabled.eq(true)
+                    & Meetup::meetup_events
+                        .exists_where(MeetupEvent::nostr_coordinate.is_not_null() & upcoming(config)),
+            );
         if let Some(meetup_id) = only_meetup {
             meetups = meetups.filter(Meetup::id.eq(meetup_id));
         }
@@ -407,10 +667,12 @@ async fn find_meetup(filter: &str) -> laravel::Result<Option<Meetup>> {
     query.order_by(Meetup::id).first().await
 }
 
-/// The stored coordinates of a meetup's published events, in start order, as its calendar lists them.
+/// The stored coordinates of a meetup's published upcoming events, cancelled ones included, in
+/// start order, as its calendar lists them.
 async fn published_event_coordinates(meetup_id: i64) -> laravel::Result<Vec<String>> {
+    let config = laravel::config().section::<NostrConfig>().clone();
     let events = MeetupEvent::query()
-        .filter(MeetupEvent::meetup_id.eq(meetup_id) & MeetupEvent::nostr_coordinate.is_not_null())
+        .filter(MeetupEvent::meetup_id.eq(meetup_id) & MeetupEvent::nostr_coordinate.is_not_null() & upcoming(&config))
         .order_by(MeetupEvent::start)
         .order_by(MeetupEvent::id)
         .get()
@@ -436,13 +698,9 @@ fn under_configured_key(record: &Record, pubkey: &str, console: &mut Console) ->
     false
 }
 
-async fn transmit(event: &Event, config: &NostrConfig) -> bool {
-    relay::any_accepted(&relay::publish(event, &config.relays(), RELAY_TIMEOUT).await)
-}
-
 /// `NostrPayloadFingerprint::remember`: written past the model, so neither `updated_at` nor the
 /// change feed sees it.
-async fn remember(table: &str, id: i64, payload: &Payload) -> laravel::Result<()> {
+pub(super) async fn remember(table: &str, id: i64, payload: &Payload) -> laravel::Result<()> {
     db::table(table)
         .filter(col("id").eq(id))
         .update(Values::new().set("nostr_payload_hash", payload.fingerprint()))
@@ -451,7 +709,7 @@ async fn remember(table: &str, id: i64, payload: &Payload) -> laravel::Result<()
     Ok(())
 }
 
-fn now() -> i64 {
+pub(super) fn now() -> i64 {
     unix_seconds(laravel::now().timestamp())
 }
 
@@ -505,7 +763,6 @@ fn unsigned_json(payload: &Payload, created_at: i64) -> String {
     })
 }
 
-/// `rtrim(rtrim(number_format($seconds, 2, '.', ''), '0'), '.')`.
 /// `usleep((int) round($seconds * 1_000_000))`, where a pause too long for an integer casts to 0.
 fn pause_between(seconds: f64) -> Duration {
     let micros = (seconds * 1_000_000.0).round();
@@ -515,6 +772,7 @@ fn pause_between(seconds: f64) -> Duration {
     }
 }
 
+/// `rtrim(rtrim(number_format($seconds, 2, '.', ''), '0'), '.')`.
 fn seconds(value: f64) -> String {
     let rounded = format!("{:.2}", (value * 100.0).round() / 100.0);
 

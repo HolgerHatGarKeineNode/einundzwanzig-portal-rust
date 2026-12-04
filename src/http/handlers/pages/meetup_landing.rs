@@ -21,6 +21,8 @@ struct MeetupsLandingpage {
     lead_by_me: bool,
     edit_url: Option<String>,
     create_event_url: Option<String>,
+    /// The PHP page's notice that the dates go out on Nostr, for those who can switch it off.
+    nostr_publishing_notice: bool,
     calendar: CalendarStream,
 }
 
@@ -129,6 +131,7 @@ pub async fn show(mut meetup: Meetup, nostr: Section<NostrConfig>, request: Requ
             lead_by_me,
             edit_url: (lead_by_me || may_update).then(|| visit.url(&format!("meetup-edit/{}", meetup.id))),
             create_event_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/create", meetup.id))),
+            nostr_publishing_notice: (lead_by_me || may_update) && meetup.nostr_publishing_enabled,
             calendar: calendar::stream(&visit, Some(meetup.id)).await?,
             meetup: landing,
         },
