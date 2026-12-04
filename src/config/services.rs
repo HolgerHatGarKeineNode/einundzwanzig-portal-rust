@@ -91,7 +91,10 @@ impl NostrConfig {
         relay_list(&self.profile_sync_relays, &["wss://nos.lol"])
     }
 
-    /// The relays production's `noscl` published the latest announcement to.
+    /// The four relays production's `noscl` published the latest announcement to, widened by
+    /// those the twenty-one-esports league publishes to from production. All of them answered a
+    /// REQ from the portal's server three times out of three on 2026-12-04; relay.damus.io is
+    /// left out (one failed handshake there, and it answered the league's server with 403).
     pub fn note_relays(&self) -> Vec<String> {
         relay_list(
             &self.note_relays,
@@ -100,6 +103,9 @@ impl NostrConfig {
                 "wss://nos.lol",
                 "wss://nostr.einundzwanzig.space",
                 "wss://nostr.mom",
+                "wss://relay.ditto.pub",
+                "wss://relay.snort.social",
+                "wss://offchain.pub",
             ],
         )
     }
