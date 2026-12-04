@@ -308,11 +308,21 @@ pub async fn query(relays: &[String], filter: &Filter, timeout: Duration) -> Vec
 
 async fn query_relay(relay: &str, filter: &Filter, timeout: Duration) -> Vec<Event> {
     let mut events = Vec::new();
-    let outcome = tokio::time::timeout(timeout, read_until_eose(relay, filter, &mut events)).await;
+    let outcome = tokio::time::timeout(
+        timeout,
+        read_until_eose(
+            relay,
+            std::slice::from_ref(filter),
+            Checks::Verify,
+            timeout,
+            &mut events,
+        ),
+    )
+    .await;
     match outcome {
+        Ok(Ok(End::Silent)) | Err(_) => tracing::warn!(relay, "Nostr relay query timed out"),
         Ok(Ok(_)) => {}
         Ok(Err(error)) => tracing::warn!(relay, %error, "Nostr relay query failed"),
-        Err(_) => tracing::warn!(relay, "Nostr relay query timed out"),
     }
 
     events
@@ -333,22 +343,49 @@ impl Read {
     }
 }
 
-/// Ask one relay for the filter, the PHP `NostrRelayReader::read`.
-pub async fn read(relay: &str, filter: &Filter, timeout: Duration) -> Read {
-    let mut events = Vec::new();
-    let failure = match tokio::time::timeout(timeout, read_until_eose(relay, filter, &mut events)).await {
-        Ok(Ok(End::StoredEvents)) => None,
-        Ok(Ok(End::Closed(message))) => Some(format!("closed: {message}")),
-        Ok(Ok(End::Disconnected)) => Some("no EOSE for subscription".to_owned()),
-        Ok(Err(error)) => Some(format!("exception: {error}")),
-        Err(_) => Some(format!("exception: no EOSE within {} s", timeout.as_secs())),
-    };
+/// The filters one `REQ` carries at most, the PHP `NostrRelayReader::MAX_FILTERS_PER_REQUEST`:
+/// relay.damus.io answered 40 with EOSE, nos.lol refused 250.
+pub const MAX_FILTERS_PER_REQUEST: usize = 40;
 
-    if failure.is_some() {
-        events.clear();
+/// Ask one relay for the filters, the PHP `NostrRelayReader::read`: one subscription per
+/// [`MAX_FILTERS_PER_REQUEST`] filters, and complete only when every one of them ended with its
+/// own `EOSE`. `timeout` is the silence a subscription may keep, as swentel applied it per
+/// receive in the PHP app: a relay that keeps sending is bounded by the filters' `limit`.
+pub async fn read(relay: &str, filters: &[Filter], timeout: Duration) -> Read {
+    read_checked(relay, filters, timeout, Checks::Verify).await
+}
+
+/// [`read`] without checking ids and signatures, for a caller that rejects most events on their
+/// tags first and verifies the rest within a budget of its own.
+pub async fn read_unverified(relay: &str, filters: &[Filter], timeout: Duration) -> Read {
+    read_checked(relay, filters, timeout, Checks::None).await
+}
+
+async fn read_checked(relay: &str, filters: &[Filter], timeout: Duration, checks: Checks) -> Read {
+    let mut events = Vec::new();
+    for chunk in filters.chunks(MAX_FILTERS_PER_REQUEST) {
+        let failure = match read_until_eose(relay, chunk, checks, timeout, &mut events).await {
+            Ok(End::StoredEvents) => continue,
+            Ok(End::Closed(message)) => format!("closed: {message}"),
+            Ok(End::Disconnected) => "no EOSE for subscription".to_owned(),
+            Ok(End::Silent) => format!("exception: no frame within {} s", timeout.as_secs()),
+            Err(error) => format!("exception: {error}"),
+        };
+
+        return Read {
+            events: Vec::new(),
+            failure: Some(failure),
+        };
     }
 
-    Read { events, failure }
+    Read { events, failure: None }
+}
+
+/// Whether the reader checks each event's id and signature before keeping it.
+#[derive(Clone, Copy)]
+enum Checks {
+    Verify,
+    None,
 }
 
 /// How a subscription ended.
@@ -356,25 +393,48 @@ enum End {
     StoredEvents,
     Closed(String),
     Disconnected,
+    /// Nothing arrived for the idle timeout.
+    Silent,
 }
 
-async fn read_until_eose(relay: &str, filter: &Filter, events: &mut Vec<Event>) -> Result<End, RelayError> {
-    let mut socket = connect(relay).await?;
+async fn read_until_eose(
+    relay: &str,
+    filters: &[Filter],
+    checks: Checks,
+    idle: Duration,
+    events: &mut Vec<Event>,
+) -> Result<End, RelayError> {
     let subscription = SubscriptionId::generate();
-    socket
-        .send(Message::text(
-            ClientMessage::req(subscription.clone(), vec![filter.clone()]).as_json(),
-        ))
-        .await?;
+    let opened = tokio::time::timeout(idle, async {
+        let mut socket = connect(relay).await?;
+        socket
+            .send(Message::text(
+                ClientMessage::req(subscription.clone(), filters.to_vec()).as_json(),
+            ))
+            .await?;
+        Ok::<_, RelayError>(socket)
+    })
+    .await;
+    let Ok(socket) = opened else {
+        return Ok(End::Silent);
+    };
+    let mut socket = socket?;
 
-    while let Some(message) = socket.next().await {
+    loop {
+        let Ok(message) = tokio::time::timeout(idle, socket.next()).await else {
+            return Ok(End::Silent);
+        };
+        let Some(message) = message else {
+            break;
+        };
         match relay_message(message?) {
-            Some(RelayMessage::Event { subscription_id, event }) if *subscription_id == subscription => {
-                match event.verify() {
+            Some(RelayMessage::Event { subscription_id, event }) if *subscription_id == subscription => match checks {
+                Checks::None => events.push(event.into_owned()),
+                Checks::Verify => match event.verify() {
                     Ok(()) => events.push(event.into_owned()),
                     Err(error) => tracing::warn!(relay, %error, "Nostr relay sent an event that does not verify"),
-                }
-            }
+                },
+            },
             Some(RelayMessage::EndOfStoredEvents(subscription_id)) if *subscription_id == subscription => {
                 let _ = socket
                     .send(Message::text(ClientMessage::close(subscription).as_json()))
@@ -670,7 +730,7 @@ mod tests {
         let filter = Filter::new().kind(nostr::event::Kind::from(31923u16));
         let read = async |reply: Reply| {
             let (relay, _) = relay_replying(reply);
-            super::read(&relay, &filter, Duration::from_secs(5)).await
+            super::read(&relay, std::slice::from_ref(&filter), Duration::from_secs(5)).await
         };
 
         let stored = read(|frame| {
@@ -711,6 +771,44 @@ mod tests {
             assert!(!read.is_complete() && read.events.is_empty(), "{:?}", read.failure);
             assert!(read.failure.as_deref().unwrap().contains(failure), "{:?}", read.failure);
         }
+    }
+
+    #[tokio::test]
+    async fn a_read_asks_forty_filters_per_request_and_counts_only_when_every_request_ended() {
+        let filters = vec![Filter::new().kind(nostr::event::Kind::from(31925u16)); 95];
+        let sizes = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = Arc::clone(&sizes);
+        let (relay, _) = relay_replying(move |frame| {
+            seen.lock().unwrap().push(frame.as_array().unwrap().len() - 2);
+            vec![
+                serde_json::json!(["EVENT", frame[1], serde_json::to_value(note()).unwrap()]),
+                serde_json::json!(["EOSE", frame[1]]),
+            ]
+        });
+
+        let read = super::read(&relay, &filters, Duration::from_secs(5)).await;
+        assert_eq!(MAX_FILTERS_PER_REQUEST, 40);
+        assert_eq!(*sizes.lock().unwrap(), [40, 40, 15]);
+        assert!(read.is_complete());
+        assert_eq!(read.events.len(), 3);
+
+        // The third request goes unanswered: the events of the first two do not count either.
+        let answered = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&answered);
+        let (relay, _) = relay_replying(move |frame| {
+            let mut frames = vec![serde_json::json!([
+                "EVENT",
+                frame[1],
+                serde_json::to_value(note()).unwrap()
+            ])];
+            if counter.fetch_add(1, Ordering::SeqCst) < 2 {
+                frames.push(serde_json::json!(["EOSE", frame[1]]));
+            }
+            frames
+        });
+        let read = super::read(&relay, &filters, Duration::from_secs(5)).await;
+        assert!(!read.is_complete() && read.events.is_empty(), "{read:?}");
+        assert_eq!(read.failure.as_deref(), Some("no EOSE for subscription"));
     }
 
     fn read(frame: Value) -> Option<RelayMessage<'static>> {

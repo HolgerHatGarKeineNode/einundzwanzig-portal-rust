@@ -1,6 +1,6 @@
 //! A Nostr relay on 127.0.0.1 so no test reaches a real one. It answers every `REQ` with all of
-//! its events, ignoring the filter as a careless or hostile relay might, and records every frame
-//! it receives.
+//! its events, ignoring the filter as a careless or hostile relay might, unless it was started
+//! with [`FakeRelay::matching`], and records every frame it receives.
 
 #![allow(dead_code)]
 
@@ -9,6 +9,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Condvar, Mutex};
 use std::task::{Poll, Waker};
 use std::thread;
+use std::time::Duration;
 
 use k256::schnorr::{Signature, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -46,6 +47,10 @@ struct State {
     released: Condvar,
     /// Woken by every frame received, for `received`.
     arrival: Mutex<Option<Waker>>,
+    pace: Mutex<Duration>,
+    matching: bool,
+    pushed: Mutex<Vec<Value>>,
+    hang_up_from: Mutex<Option<usize>>,
 }
 
 /// Whether a received frame is one a test cares about.
@@ -54,15 +59,21 @@ type FrameTest = Box<dyn Fn(&Value) -> bool + Send>;
 impl FakeRelay {
     /// A relay serving `events` to every subscription and accepting what is published.
     pub fn serving(events: Vec<Value>) -> Self {
-        Self::start(events, Answer::Accept)
+        Self::start(events, Answer::Accept, false)
     }
 
     /// A relay with no events that answers published events with `answer`.
     pub fn answering(answer: Answer) -> Self {
-        Self::start(Vec::new(), answer)
+        Self::start(Vec::new(), answer, false)
     }
 
-    fn start(events: Vec<Value>, answer: Answer) -> Self {
+    /// A relay answering each `REQ` with only the events that match one of its filters, by
+    /// NIP-01's rules for `ids`, `kinds`, `authors`, `since`, `until` and `#<letter>`.
+    pub fn matching(events: Vec<Value>) -> Self {
+        Self::start(events, Answer::Accept, true)
+    }
+
+    fn start(events: Vec<Value>, answer: Answer, matching: bool) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a free local port");
         let url = format!("ws://{}", listener.local_addr().unwrap());
         let state = Arc::new(State {
@@ -75,6 +86,10 @@ impl FakeRelay {
             held: Mutex::new(None),
             released: Condvar::new(),
             arrival: Mutex::new(None),
+            pace: Mutex::new(Duration::ZERO),
+            matching,
+            pushed: Mutex::new(Vec::new()),
+            hang_up_from: Mutex::new(None),
         });
         let shared = Arc::clone(&state);
         thread::spawn(move || {
@@ -145,6 +160,31 @@ impl FakeRelay {
         .await;
     }
 
+    /// Wait this long before each frame of an answer to a `REQ`, as a relay trickling its events does.
+    pub fn pace(&self, pace: Duration) {
+        *self.state.pace.lock().unwrap() = pace;
+    }
+
+    /// Send these with the next `REQ` whatever its filters ask for, once, as a push arrives once.
+    pub fn push_once(&self, events: Vec<Value>) {
+        *self.state.pushed.lock().unwrap() = events;
+    }
+
+    /// From the `REQ` with this zero-based index on, send the events and hang up without an
+    /// `EOSE`; `Some(0)` withholds it from every subscription, `None` lifts it.
+    pub fn hang_up_from(&self, index: Option<usize>) {
+        *self.state.hang_up_from.lock().unwrap() = index;
+    }
+
+    /// The filters of every `REQ`, one list per subscription.
+    pub fn requests(&self) -> Vec<Vec<Value>> {
+        self.frames()
+            .into_iter()
+            .filter(|frame| frame[0] == "REQ")
+            .map(|frame| frame.as_array().unwrap()[2..].to_vec())
+            .collect()
+    }
+
     /// Every frame received, in order.
     pub fn frames(&self) -> Vec<Value> {
         self.state.frames.lock().unwrap().clone()
@@ -203,12 +243,37 @@ fn serve(stream: TcpStream, state: &State) {
         match frame[0].as_str() {
             Some("REQ") => {
                 let subscription = &frame[1];
-                let events = state.events.lock().unwrap().clone();
+                let filters = &frame.as_array().unwrap()[2..];
+                let mut events: Vec<Value> = state
+                    .events
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .filter(|event| !state.matching || filters.iter().any(|filter| matches(event, filter)))
+                    .cloned()
+                    .collect();
+                events.append(&mut state.pushed.lock().unwrap());
+                let pace = *state.pace.lock().unwrap();
                 for event in &events {
+                    thread::sleep(pace);
                     if reply(&mut socket, json!(["EVENT", subscription, event])).is_err() {
                         return;
                     }
                 }
+                let index = state
+                    .frames
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .filter(|frame| frame[0] == "REQ")
+                    .count()
+                    - 1;
+                if state.hang_up_from.lock().unwrap().is_some_and(|from| index >= from) {
+                    let _ = socket.close(None);
+                    let _ = socket.flush();
+                    return;
+                }
+                thread::sleep(pace);
                 if reply(&mut socket, json!(["EOSE", subscription])).is_err() {
                     return;
                 }
@@ -237,6 +302,29 @@ fn serve(stream: TcpStream, state: &State) {
     }
 }
 
+/// NIP-01 filter matching for the keys the portal asks with; `limit` is not applied.
+fn matches(event: &Value, filter: &Value) -> bool {
+    let listed = |values: &Value, value: &Value| values.as_array().is_some_and(|values| values.contains(value));
+    filter
+        .as_object()
+        .unwrap()
+        .iter()
+        .all(|(key, value)| match key.as_str() {
+            "ids" => listed(value, &event["id"]),
+            "kinds" => listed(value, &event["kind"]),
+            "authors" => listed(value, &event["pubkey"]),
+            "since" => event["created_at"].as_i64() >= value.as_i64(),
+            "until" => event["created_at"].as_i64() <= value.as_i64(),
+            "limit" => true,
+            tag if tag.starts_with('#') => event["tags"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|tag_value| tag_value[0] == tag[1..] && listed(value, &tag_value[1])),
+            _ => false,
+        })
+}
+
 fn refused_d_tag(state: &State, event: &Value) -> bool {
     let refused = state.refused_d_tags.lock().unwrap();
     event["tags"]
@@ -251,6 +339,11 @@ pub fn test_key() -> SigningKey {
     let mut secret = [0u8; 32];
     getrandom::fill(&mut secret).unwrap();
     SigningKey::from_slice(&secret).unwrap()
+}
+
+/// The key whose secret is 32 times `byte`, the PHP app's fixture secrets `'22' × 32` and so on.
+pub fn fixed_key(byte: u8) -> SigningKey {
+    SigningKey::from_slice(&[byte; 32]).unwrap()
 }
 
 pub fn pubkey(key: &SigningKey) -> String {

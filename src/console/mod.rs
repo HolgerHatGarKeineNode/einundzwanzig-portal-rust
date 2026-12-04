@@ -39,6 +39,12 @@ fn schedule(schedule: &mut Schedule) {
         .every_ten_minutes()
         .without_overlapping_for(15.minutes())
         .blocking();
+    // A run stops at its four-minute budget, well inside the lock and the five-minute tick.
+    schedule
+        .command("nostr:ingest-rsvps")
+        .every_five_minutes()
+        .without_overlapping_for(10.minutes())
+        .blocking();
     schedule.command("meetups:update-activity").daily_at("03:30").blocking();
     // After the activity run, which writes to `api_changes` itself.
     schedule.command("api-changes:prune").daily_at("04:00").blocking();

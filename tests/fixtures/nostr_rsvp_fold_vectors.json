@@ -1,0 +1,3858 @@
+{
+    "now": 1789700000,
+    "publisher": "466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27",
+    "cases": [
+        {
+            "name": "a valid RSVP",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "d446fd490ab2f64c63755dd420ab2abb7508a5c95159e31910ff668609c7536c",
+                    "sig": "4c42b3cc0e079491483251553279a21fa600808b553ed74d2929af0c29d94d08907d65805c8c1f478b4e99c023f6b69fa17ed580f8754a1a9eeeaaa19699fb9a",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "my-rsvp"
+                        ],
+                        [
+                            "status",
+                            "tentative"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "d446fd490ab2f64c63755dd420ab2abb7508a5c95159e31910ff668609c7536c"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "d446fd490ab2f64c63755dd420ab2abb7508a5c95159e31910ff668609c7536c",
+                        "d_tag": "my-rsvp",
+                        "status": "tentative",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "content holding U+2028",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "a4d7cfab9342955920d8a3fc4b0da1f6bf04e9919300429031a5eaa954b0a813",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "created_at": 1789600000,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ],
+                        [
+                            "d",
+                            "rsvp-u2028"
+                        ]
+                    ],
+                    "content": "Wir kommen\u2028zu zweit",
+                    "sig": "4b6952666b1785520d90d6fe3a0adb6f4a515ae3e88adf625354878d26fb797a8677e689a5d7af24809df0ded9898c214d6991674abf90a31cd82a5a895b1e54"
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "a4d7cfab9342955920d8a3fc4b0da1f6bf04e9919300429031a5eaa954b0a813"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "a4d7cfab9342955920d8a3fc4b0da1f6bf04e9919300429031a5eaa954b0a813",
+                        "d_tag": "rsvp-u2028",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789600000
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "altered content",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9",
+                    "sig": "97229d66a773895d902d5f3f8a91a95c7bcca172dae274df476458ea1f8182902fb97a06712bbc513205163cc2d08e6dd2c6bd472e4c50e567e82133f99c0da4",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_signature": 1
+                },
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "foreign publisher",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "7a4c44e41fb668bdbb0fbfac613d0ef6d73b71ac4f9b3b525cae9790126971d7",
+                    "sig": "731fdc2f651ed2bc01490cde2c75c9fc7f3fbf1143c14fe6a77ed7365b24d7edc1890ef6fe554db63b14fb8827d2f4cb617dd536244add657eab883dfe701348",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "foreign_coordinate": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "calendar kind instead of event kind",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "52ad212307d07a577722316e7e53063093170d7794d39de349fd6ec48a488e35",
+                    "sig": "0b7414100a637726d1c1d9e65a39d3f67483c39fffb9fed571e8e532de81015fc88023e81d91b8a195b4be97bd667e5c91b6d0927ad6429e114362eb37e218c9",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31924:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "foreign_coordinate": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "uppercase publisher pubkey",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "04f01ae3cd0d55c0429e503e91be87aabc8a34145ebcac97ece24819c026da5a",
+                    "sig": "f733f762b0c50cdfadf2a530237dda4e98a89fd641b3690b367ab635cbc847034f1a7a70f2dbbbc38d2992dfc7aa372191bf459072bbea72cd5d28023e47fc81",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466D7FCAE563E5CB09A0D1870BB580344804617879A14949CF22285F1BAE3F27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "foreign_coordinate": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "empty d in the coordinate",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "02e63baae86839ea4d1f588d890c9c81f57512f1bfd2694aee2c45700add7355",
+                    "sig": "66aea1be6f73279bcd5829f5e6a24f5709aecc6bef4b07d1769741cbbe4b60c1ecfdb667d7f7695bce1a1ea3eb3e70e0fc7c67ad41f1fed10ecbce6feb1bdc42",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "foreign_coordinate": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "never published",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "9a0a062b49d3725c556dbd797fafdc0e0c3beeb041a43049355ae3600a9ae462",
+                    "sig": "9dcd2cbe7ab83c89bd4bb46d9d09e32236abaa2bb77e6805b05e61f3181417779f7078913762501b894c581fcf3f13d442171638d36d22fe7521e315a0b2e0f1",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "unknown_event": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "second foreign a tag",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "e7a421efce38fbb7231ab73dd5ccf6e98c3fa6e97d8e6fa1bd810c6927efb3fa",
+                    "sig": "4068146ba46ddf33342fcfd2d3cffddf66696c7f236e781fb77f8dbdd4473250e96e10c20fe02e179d40af699de0f70d5fb2b216e51295fa743553b1d5c47a2b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ],
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-1"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "ambiguous_coordinate": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "no a tag",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "94f4b8bc31c2629f789fb988bc0dd96dc28d0f4075b8107f1bff0a0bdfbfb4c4",
+                    "sig": "49f5e916a4217c001eccb2d3657e1bd00ca1cccafa70e9c694c3569b157125b11045560038e8a5bad26601e176efee2edebd3a18d800fdd88d2dccd7db530ef7",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "d",
+                            "x"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "missing_coordinate": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "clock skew limit",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "0180279fc282d917db0a28dfa82ded273fd27d29e63a785b1502231d671a9c86",
+                    "sig": "4e6d9fd4351e627c2d0908d6e7e67c3aa4a9bba9a9039824962de2d97baa8f77d663ef3911a8a313bec42f11143ff1690df0063a06de84198083204f41eb85fe",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789700900,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "1e3855afd45148a24a32e937dfcc8edb4b0bca2fb68f171642b6e843885103d0",
+                    "sig": "18bbd68728e68a29017ceb76fd50811b558e851d00b85906e189709214e65be178c4e44d14ff7d6819b82b838911031b16257ce06d3d9fda7db1d43a4347abf5",
+                    "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                    "content": "",
+                    "created_at": 1789700901,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "0180279fc282d917db0a28dfa82ded273fd27d29e63a785b1502231d671a9c86"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "0180279fc282d917db0a28dfa82ded273fd27d29e63a785b1502231d671a9c86",
+                        "d_tag": "rsvp-1",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789700900
+                    }
+                ],
+                "deletions": [],
+                "dropped": {
+                    "future_created_at": 1
+                },
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "unknown status word",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "0e1fb671fcf21296afe25c1dae86176651d49127e9fd4c85c628965b1aab9e2a",
+                    "sig": "b0c53769952b1a27c583aa831d9e4972bff76113cc0b7a7248d37e4c80a1fff07fe34d6103caf24c2732f99809f473bc0d0046d4802c3b6b10fa84ddb1b8ed21",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "x"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_status": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "status in the wrong case",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "da7d286c8f49e4c1c380f77db26d6dc0f53a305eb9f293db311f7aa5488ffd7c",
+                    "sig": "aac030f9fcb65b3120874c8e3958e10acbb9819d7581435a8095e9363f74768ad1d08b94742be0e88e4bd809fd673c78cf5a6d672c4fbc019cabdf912e8b8163",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "x"
+                        ],
+                        [
+                            "status",
+                            "Accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_status": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "no status",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "bce1a5169ae04bb1ed283a356c9adc2c1b3b4eac70471fca9a101fd53eecca1f",
+                    "sig": "b98dfa7097bc6dd1d33a182c91a68efd32a7369fd2c1fe864ab492ab7db8e83602683d083e3f27ea251fad3f52b2007c062aadd14ad5fabe90cb642afaf46013",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "x"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_status": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "two contradicting statuses",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "03fa0cef0e235be60539c24ec3cac738eb9724f5a1b40b7ab3b4c8d5b52beaea",
+                    "sig": "4ac5e7f40f24d85c6113ba94164a31ef1968bf55d23073f0fa3dfb097c77d15ba2098415c2b15437a414e15e025bcfd1229d815457f1005e2cbe2359f1e718fe",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "x"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ],
+                        [
+                            "status",
+                            "declined"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_status": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "the same status twice",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "d21d2f5897295b1ea308c5489137fe7befe0acdadf2ab8a129c57172d07665b2",
+                    "sig": "f2721c933885530906e73dea89ef8c272fee3ac9742812b5227b641dfbfd04903fd0c99b80942ea000a054f7cd721bf02c00e69a33e86207330c97df7e5920fd",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "x"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "d21d2f5897295b1ea308c5489137fe7befe0acdadf2ab8a129c57172d07665b2"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "d21d2f5897295b1ea308c5489137fe7befe0acdadf2ab8a129c57172d07665b2",
+                        "d_tag": "x",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "cancelled event",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                    "sig": "3218445977ced1b3679bd18c839505410707a7eac7df2d94e6b9012627e7e9b445ab5abb30ea7813adf949cdc3cbca89bc1b519afdd5cffc5f88b7295465ff1c",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": true,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "event_cancelled": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "attendees not public",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                    "sig": "cc36c8c337f3259e8c13d8ed9e947d7612ddcc759362628460c664a202be2bd3e1eaffad2d6a59716d0dec4207a79a552d814bb1832a3b4d368ee0916505cef6",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": false,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "attendees_not_public": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "RSVP disabled",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                    "sig": "59a490be0273f8c62aaaa1c0ae575a84bd99c56fa8b1a9eaa6cc4b60d0124d3559cd7279583b63effdd2d78e58b3c4c3aedaf15097954efd673fd8aaa10203ce",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": false,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "rsvp_disabled": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "event long past",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                    "sig": "a3e16e42ec780c2f11c74b086016167784d53348f5031efdec9b957fab81d67e006067346ab7f3a02d147845d88c6ad178a5efa3040cea86b4ae552648b396af",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": false
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "event_out_of_window": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "cancelled and long past",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                    "sig": "b77294fabf20da4f5f594dc044db29636cf951634cc6cd951d96ccd70a8c7d90b25b513591d860a9475ae956e8a7e7c98870d91dd85085218ff48f92556cdbd8",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": true,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": false
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "event_cancelled": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "d tag of 256 characters",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "73bf14001d7e9ccc4dca562536f20dcbd5bfbd7b4406fed48799cb699c578661",
+                    "sig": "7ce7642bbbc92e4c98627b449806216912f7beeaeebc60ca5a57488ac598f629685438167145ebf7e28742e1589b3a53f04e2f7348b21483d4d2109a80147b28",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_d_tag": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "d tag of 255 characters",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "bca40e41e4aa5879f543773148e9c91a21652fdac75bbca39c30c6267e5a3e1f",
+                    "sig": "6d176a2d4a75ce0b6a46d0752a17a23ca3eedff946111896cd99073639e7f8b509ad97583a5504ef5464ec1ac635d72fa93803eec3ffeafe150064b96c3a4b6c",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "bca40e41e4aa5879f543773148e9c91a21652fdac75bbca39c30c6267e5a3e1f"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "bca40e41e4aa5879f543773148e9c91a21652fdac75bbca39c30c6267e5a3e1f",
+                        "d_tag": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "no d tag",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "f04f9dac38feb5a6b47be01c31e0f91cf51588260f42da08adb8451d34e5cf75",
+                    "sig": "ed07a89e1749d782875cd7a454ef39fec719d99de1a92d6a42fc7729d3cca34c548ff742dc8f8159aa17912086c646ebdc5785f0b5d8aff6936d76a65556ade2",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "f04f9dac38feb5a6b47be01c31e0f91cf51588260f42da08adb8451d34e5cf75"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "f04f9dac38feb5a6b47be01c31e0f91cf51588260f42da08adb8451d34e5cf75",
+                        "d_tag": "",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "newest across d tags and relays",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "64985e9fce9c8e93afa8d3425ebfa9c5328150493d0f2ca20e2280f50c75d997",
+                    "sig": "18b0d04418f01a0a5e678c0310f656f8571e12b8193cac33561ffe5b70014132d6f30d56b81d8dc891657346b624e9b48fa7463a07b30072308d802456a3a25b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "laptop"
+                        ],
+                        [
+                            "status",
+                            "declined"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "bb84098d811e7583c5003e27340d3a1ce11c59ec83528dad912201696463f0b4",
+                    "sig": "b17a051cace66aa67f2f5f982361e4f079aa38d61ca118d0eb3179253f2d0a495317ef757d503c98a5ddf34eb7327751a5ce7bdc02601f1bc2595bbd40665919",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699400,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "phone"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "64985e9fce9c8e93afa8d3425ebfa9c5328150493d0f2ca20e2280f50c75d997",
+                    "sig": "18b0d04418f01a0a5e678c0310f656f8571e12b8193cac33561ffe5b70014132d6f30d56b81d8dc891657346b624e9b48fa7463a07b30072308d802456a3a25b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "laptop"
+                        ],
+                        [
+                            "status",
+                            "declined"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "64985e9fce9c8e93afa8d3425ebfa9c5328150493d0f2ca20e2280f50c75d997",
+                "bb84098d811e7583c5003e27340d3a1ce11c59ec83528dad912201696463f0b4"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "64985e9fce9c8e93afa8d3425ebfa9c5328150493d0f2ca20e2280f50c75d997",
+                        "d_tag": "laptop",
+                        "status": "declined",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 2,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "tie, first order",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "d0a61a80d313ea67675a4bc89f30f2decb7b9ace60ee863eaa8961d80174c908",
+                    "sig": "07f5e8effee758138c2c9d0405bc3c470c7d3af044ac75a698454f431162673614abc90a8ccb44d5c2367a39e0d7e7d87f928ad5592022e7b27e1c785abd33cb",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "a"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "f8d09e1dd13ff6da85e6006ba0ef6d72bdd0f8bd8ab13cbcfb31a2e6112db4d6",
+                    "sig": "820694dffd732500e733147dc6b902c73c02710319f52214a666af5563108d9b3e80ce907bbed3326798f5716f3207778e12fbf968b841dd4b8e4e8ee65cfac9",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "b"
+                        ],
+                        [
+                            "status",
+                            "tentative"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "d0a61a80d313ea67675a4bc89f30f2decb7b9ace60ee863eaa8961d80174c908",
+                "f8d09e1dd13ff6da85e6006ba0ef6d72bdd0f8bd8ab13cbcfb31a2e6112db4d6"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "d0a61a80d313ea67675a4bc89f30f2decb7b9ace60ee863eaa8961d80174c908",
+                        "d_tag": "a",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 2,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "tie, second order",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "f8d09e1dd13ff6da85e6006ba0ef6d72bdd0f8bd8ab13cbcfb31a2e6112db4d6",
+                    "sig": "820694dffd732500e733147dc6b902c73c02710319f52214a666af5563108d9b3e80ce907bbed3326798f5716f3207778e12fbf968b841dd4b8e4e8ee65cfac9",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "b"
+                        ],
+                        [
+                            "status",
+                            "tentative"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "d0a61a80d313ea67675a4bc89f30f2decb7b9ace60ee863eaa8961d80174c908",
+                    "sig": "07f5e8effee758138c2c9d0405bc3c470c7d3af044ac75a698454f431162673614abc90a8ccb44d5c2367a39e0d7e7d87f928ad5592022e7b27e1c785abd33cb",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "a"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "f8d09e1dd13ff6da85e6006ba0ef6d72bdd0f8bd8ab13cbcfb31a2e6112db4d6",
+                "d0a61a80d313ea67675a4bc89f30f2decb7b9ace60ee863eaa8961d80174c908"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "d0a61a80d313ea67675a4bc89f30f2decb7b9ace60ee863eaa8961d80174c908",
+                        "d_tag": "a",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 2,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "newer than the stored row",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9",
+                    "sig": "400dea74c3ad329ba101b4850e06793f8f878da7b8e62c3c1b98c9a53022b1e38f11db780da1d23d00fc9acdfefac0133ad9e17703ef7c686ef398061752b931",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "declined"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699700
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9",
+                        "d_tag": "rsvp-1",
+                        "status": "declined",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "older than the stored row",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "2f1b9fd69b4e64109bb7eca335b4087c243e3bca2faa3076c9cd4054ac8935d9",
+                    "sig": "62d557c8d41cbe30ad7e5932dc0ba058f3b8dc1f54db6f1fc864c8168ce65ab9143bb2ead68358cf33f8eeb1f57fcb509f250661148a7edaf3774f60c4c88fcd",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699100,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "late-arrival"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699700
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "2f1b9fd69b4e64109bb7eca335b4087c243e3bca2faa3076c9cd4054ac8935d9"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "tie with the stored row, higher id",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "7e13b7857d7f8c5f66c9d873e3592ba04e5051624cb866e8424d179451856839",
+                    "sig": "30103f432a98f19b752fbb2c2c70f46a3e5b4694d3dfd12046ad41f7086d0de9fff0d404667bfd06cb54e8d65c65bb7414e7f49cc209d96b999b460d330f85a8",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "tie"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699700
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "7e13b7857d7f8c5f66c9d873e3592ba04e5051624cb866e8424d179451856839"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "tie with the stored row, lower id",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "7e13b7857d7f8c5f66c9d873e3592ba04e5051624cb866e8424d179451856839",
+                    "sig": "5283d81f171dbc2ba1109216cda961c63a07227f171bd13a69fd27a13d3831bae606ea20ead5989d7d0413b8ab322a1a9ad56942645fbba82d5df39d955299bb",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "tie"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699700
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "7e13b7857d7f8c5f66c9d873e3592ba04e5051624cb866e8424d179451856839"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "7e13b7857d7f8c5f66c9d873e3592ba04e5051624cb866e8424d179451856839",
+                        "d_tag": "tie",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699700
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "deleted by id",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "sig": "331aab00509fad29205281cc46666315bdd9c0281873b658ffe28ff1e0696e7d659d5a0e795a1d787222d35014e7f29771978b64d20c48bc2890a2599d3b8207",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699400,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 5,
+                    "id": "f5a305dbc0e884941d5bb2f3bf2016be54cd525a358de1e0fb715ea650a5dbec",
+                    "sig": "5c3cb0891cb428da4d5637de11f494faf71cf3c401e37fa30865582361e17ebe8c84061dcecca5437a05637a21e2055042b6cdfd80debadaea1f181b6def0cd2",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "e",
+                            "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "f5a305dbc0e884941d5bb2f3bf2016be54cd525a358de1e0fb715ea650a5dbec",
+                "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "deleted": 1
+                },
+                "verifications": 2,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "another key deleting",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "37b58797aa24337ca194a51a9cc4ee18ac0e3ecc77f142a49a21cb5532dfcd2c",
+                    "sig": "fde09d026f969bd2951688987ad0d7b1f16c6af49ad0c1b30437c0dbf45140b3d514312534f7584c40eefe090a2a7c3dd861edf8c23d42a9b0ee53cdf7421eb2",
+                    "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "e",
+                            "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb"
+                        ],
+                        [
+                            "a",
+                            "31925:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1:rsvp-1"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                },
+                "1:2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991": {
+                    "nostr_event_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "d_tag": "other",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "37b58797aa24337ca194a51a9cc4ee18ac0e3ecc77f142a49a21cb5532dfcd2c"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "own key deleting by address",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "a19f951c09a5281da4cfb499504b7fd9fb41b5980612eb245f9d411cd6f4ef50",
+                    "sig": "cb4f82b7b508623011381acf1cef994df2cf8df2adcb94e7fc4197d1605b36558b4a61ed02384b5d8087c7d4d0a834a33861e39b6ec225d514e620e931945c07",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31925:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1:rsvp-1"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                },
+                "1:2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991": {
+                    "nostr_event_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "d_tag": "other",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "a19f951c09a5281da4cfb499504b7fd9fb41b5980612eb245f9d411cd6f4ef50"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1"
+                    }
+                ],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "deletion of a key never stored",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "ed73c2f9637a4913afe9f1c3f1581fe1a3b0019e05294d115a438626edf3c116",
+                    "sig": "82a750299306f96795d046514c08ab1e53dc641973bd913bc571315c5ef909deb9b438828a7d0b81def6e4fc8c95e91a56d7e5b6e49e150cf314ff0eae4f5d7f",
+                    "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "e",
+                            "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "irrelevant_deletion": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "deletion that does not verify",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "a19f951c09a5281da4cfb499504b7fd9fb41b5980612eb245f9d411cd6f4ef50",
+                    "sig": "2c92fe2c06eb48e3229460f67788f100ae97d16c38bf2e7d34d6166812bc09aac7f4801feab5a655ab1ad9412787a52067667d2ec0651d7419452c4204598429",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699970,
+                    "tags": [
+                        [
+                            "a",
+                            "31925:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1:rsvp-1"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                },
+                "1:2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991": {
+                    "nostr_event_id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "d_tag": "other",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "a19f951c09a5281da4cfb499504b7fd9fb41b5980612eb245f9d411cd6f4ef50"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "invalid_signature": 1
+                },
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "cheap checks before signatures",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "272f0010e373d0e05d03f859e8a4261db094bd221eb200e95973191529fe001d",
+                    "sig": "646439dd86a5979759942e33af617031ce6356be91321c86f2c0c5bc504e025710fc75e50be6d2725ea44cc517745ee08eeb218ac488047d4276ea087aafd6fd",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699999,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "foreign-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "e3e523cffc5381db03ca761e3cfd3bcd58422fce8f3f3c6c6826220a77498850",
+                    "sig": "cc723d00456250343d4a76da0068b9b68e91aeba68a2bfe5f3fcd6d0c640afbe192ba6ce0a402b36f4fdcf97139951c20fb5d647be022e8781876ac2e681764d",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699999,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "d06e5ee273c472082c30eb0629d998cf64ab274ffa1abea3fca59aa25758390e",
+                    "sig": "5017115397d0816c8560ff72a7b7a7ba7e5872740ad6173f6251e5b6d65d042c44bd5189c31986efbe59c3e6adbe072c0504c63a7fb4fe68a2197d19f74d9215",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699999,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-1"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "13275b8e3b9800ba1af8b0ff163920fdb0cfd9a2149ee32cd00d8fa7d1bc1f41",
+                    "sig": "10f42e9d6e4d0ce659033eb2d64f3f8316fdcc79cc65f86355555006ee54fb5ac2de65b726202c6c50ecc0d1c70f21e38867606503090b38e54bfb2ba5e271e0",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699998,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-2"
+                        ],
+                        [
+                            "d",
+                            "foreign-2"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "fb8d8cbfdd14a2e743619cc4f22b9ea74e331a0757dc2a43a526ad23c9e4ff93",
+                    "sig": "f2b7c95b9d5e85b6b81f09c9b78d6f810d284f7cf12bcb16b82fd5c2a90f4a9f3692715ee3c08d17eb7038e86c48770c0e60fa5cd44b5ca7fd6681f2d5157899",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699998,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-2"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "f8ea730952a17b0b389bff1b6b77f205ca436dfa00e27049d310cfe18581c191",
+                    "sig": "13f812f0c87747531a284507ecd3aaf06a2d20709bf6607f6703108c5afbf4b9d7194e1c6e3a2c8f1f79cc80381f49c8ffb2dd3c0390ca1ff6412ba9a510ff71",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699998,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-2"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "b52af9849b2dd3f55c093901efaff680364db938d3b091199bf9c854231c0a86",
+                    "sig": "1c08e173cb56f2b507f33cb7dc75f8dd328f10b99a2015faee9f2085961c68ef13c87f672bdb76530bd71708b69fe6189c2e8badd0db621dd1705fc406db9e62",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699997,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-3"
+                        ],
+                        [
+                            "d",
+                            "foreign-3"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "02ee16fb6530b67a744370c903732adb69ad9c6eb5a75a445467c7a784d3174c",
+                    "sig": "397272d415c3892766efd63edb3a9c06408ff2cc6d8a2175cf5a5c5457c9d689d90e284860ba568c0812adc3052e428665fc55e3625ece7ea4d465706200478e",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699997,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-3"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "12c41ef2f8589cdfc3fef4c9a5cd01aa12a979c58029c0178c1c2f09762ce5b6",
+                    "sig": "7ba430c650ba0475f3fd88410e68b3a1b9034c01e44ae81b804f2acc99f0c3184499714fbad1aa7a09336eabcc0bcf5bd52f16617411b31f5d4ac86efcd05a16",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699997,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-3"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "aaa7ef6a68748b6c97401ccf2e7367cd9f37f772712dee6dedb4c702823c92a7",
+                    "sig": "8adcb22253b2d60d3ce06d2de58f8d4b3086a6043a3fa3dd5d9137b57b401dc616fa80dffdabee5201ef2ee30395d24f36b0ab3ff25b2e00eb0fee02d8c37d5d",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699996,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-4"
+                        ],
+                        [
+                            "d",
+                            "foreign-4"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "9ff34b4fe81547787b60255d3203d27a678dd657503163f7d48236e3c8ef2c2b",
+                    "sig": "d5f1fa34dbbc302d5971b3c080f1f5a44426600447d3102af880531fe73645e1e31abe2bc598895fc3c01f4c1d5bfacbf2f4d5cd24e75b0dfbef595afb72ea07",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699996,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-4"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "33b0418f12a8c1814834c31ffe210036ef48d6040a38895683f1dc5c1985c3e3",
+                    "sig": "81f9bb9ae837452172ae6ccf5f75533cf06826ad16d2ae3b61c762eac3b636ee57aec6a32ef47f3fd5931a2c12b3b2ac51a19e91f4b7358961ac13f1875a779d",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699996,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-4"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "505588925b73b5acde81cf6a1c8d429b431ce099e8205eb91337bc508afc3bac",
+                    "sig": "ac9ab68ba744064f7d37f0dc66e36ebfa40fc0755a15c20b11a69c604e00586da98f35957460399364b5158f17fcd07aec7ae7a72108e057f254b42747ba3ac1",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699995,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-5"
+                        ],
+                        [
+                            "d",
+                            "foreign-5"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "0788245d00152fee9cffaccf9ec4f83667a7572d49d16064bde8d2368c1a87e9",
+                    "sig": "6d1ca062ecfe9a8550d71666922800d22918f77116b147c5408e59565556d0210bc219b20f4e1f73da7bda0d6a1188c771e37b2e1eba4408b71fa5705c8affb6",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699995,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-5"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "ab01538c40fa0ec9e48ce387c1798a924a181f66566d43950847b7635b129d33",
+                    "sig": "0436a1ce680d1e1111397b444fac0266ae8f16e19dd0b4724e0087a6a0b579521bdf191b74c6e84c31710a3266363194b12319e07dd55c5b6f69e80b700966e4",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699995,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-5"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "da8b7977ddf754f015ac991a35b652d4416f1ccd6d32df0a3eed8bc85b871935",
+                    "sig": "6249c07a939a9b6ddb47767fb0098fa24f642f352fa1c60f39cf52792a8ccfa04d0ebdab1ea3a5d8dd62a9e2efd4b87c51d5fb8582522fac063cef8c35f29390",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699994,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-6"
+                        ],
+                        [
+                            "d",
+                            "foreign-6"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "cc63ce9e987eed782afd422b59a6fc088a6bb2a229b3da8d576a19b2003d5a3a",
+                    "sig": "84da186266dee5e6231002f711bf0c480196e7075b7849cdf6f8657abd8a872c59bd06e8cb7ae588deb062da069b51e7004927532d17a7623fde4660ae528978",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699994,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-6"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "f0a3a2d72a3dc07f9eb0ac1f0c66a33ec19496a3272ad0d6546763e657eaf1d6",
+                    "sig": "7f33bf3755dc311ce27c16ee33e4b8970216e26c5f9b1c4f467c09cf708d88ba1f97c447ff19cb2f2c23fa4b8f3b25cd15af527ca858686f16627a990bb061da",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699994,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-6"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "0c35cef80a26edc9e0bf09f6fe13c81abd4a18ceef5c744208802498dff9c8c8",
+                    "sig": "00a5e8e98738fac4479b1a4a34fd40ad89d16c2e09904e935bb0a65363c940e64982f7b101707c5688614ded7df9d47be9945d94e8f2d8e311730abaa9964ef5",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699993,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-7"
+                        ],
+                        [
+                            "d",
+                            "foreign-7"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "58c512e5f5efcd392d05ee9d6a8b6edaae2ffa8f83af149520e93144f4c206dd",
+                    "sig": "03ebb989024a174013b93c758304661ff682748a04a39cd0c94dbd6cce39e4b35e4deb5834dad7785fa0c2918937377fc5578a67d712d99d665ecb8f418abbf6",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699993,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-7"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "ef31a492472bfcb8a1ccab0328c38e34b71562ef5d5e964b31c489672ac5ea02",
+                    "sig": "efe86189e42532ca2f77cc2e253acfffde56ce92a1f3ba32cfb2fabe512c9ab98bc81f1476a849c7bc660dc851740c901e499a43d46672abb85eca2e1ec4f5f6",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699993,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-7"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "f376024a4c9fca7d3e1360786f5a63324d397f89e6240c3d4c218721ef73e642",
+                    "sig": "7b6229511ad2beaf530041c09db1f1818cee7cd90e03aa5920c9c253261616f8a2db031c9835a20149ca7b8c28cdaba760261b6e88e6c751f48e6ffa7047458f",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699992,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-8"
+                        ],
+                        [
+                            "d",
+                            "foreign-8"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "51d26b5afc2fe78941932a8989df767716c6f242fa35bb3666b6d11cb4648d15",
+                    "sig": "01c67f48d7bb6a06049ad8129563e134a0d25a29adf1a9bb4df2b3a02d2390a1c3ad49dacaac240c67a3be6ee75953a3dba1cb378269995a6c3b32406c82f7ae",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699992,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-8"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "4abd2ca34d95b228561ea160e26882dbf1b6cf0b39aecca4b20ca4a0c4962b18",
+                    "sig": "9164bf3c030ad5bc44e5965b09ddcd93235d5226b9b411ce0d65a4738fec05ecd3c7904ee5b33a85d2411d5f02cd0215efb60ad6894abadb047ca5067a2ddfa3",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699992,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-8"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "7bc7648797d5ecee67f3720ffcf88612dd91dc12f48a36ca42db360ed97f925f",
+                    "sig": "5d27d4aa3b2bf8044d65c3e2d3310148fc4c9bee8abc083ab54fcd032923586bf7971594b1d63e4c380516fbd161c7cf0e32a2a46f526e82488da6559db86f7b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699991,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-9"
+                        ],
+                        [
+                            "d",
+                            "foreign-9"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "0065af4bad7857b514d697899c7b697edab9bcdce781ce38c63259683174da6e",
+                    "sig": "81bed3d81a667f669c20afc5055d57b4be94ccdcf2977c23515a00005793f765cdf789805ba1dd9c3cb4b6477eb86bb46b36eac64c2369f25236f55b7a0a2009",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699991,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-9"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "6a5c4fa20664f2559e4f79f829402deb0def1fc7e7a08964f53916727e791816",
+                    "sig": "a5a8d11cb089c41056217baf6011749df23e142fd0e666450bcfacd92953179f3c47ab630d7b262cd10c05cea7205d94859a1d5b90b7cb3507d9a92fce851050",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699991,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-9"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "18c9b199594ba9d46383c9faa3ef57bf06c06eba1680effb1f0510f6ae33f8e6",
+                    "sig": "759bd00d4ce11f30ab8da082d45942c94b42a30dc93589691dadd5ba52df1dd842759f537aa4386ca326968dd2394357b4cd2c2d6b9945bf4136c26c6e8ad95a",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699990,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-10"
+                        ],
+                        [
+                            "d",
+                            "foreign-10"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "7ff2b283a4ba1dd5bbb46f8815537970d2d48d061d0a727113de163b9cea78eb",
+                    "sig": "113ae37fe559ca1403617b978838d243fe1e1e63baf23aa43075069c1d198e356aadb45efca1d39da73392603bdfc84b38c275ef833c1c2770b8fe3b01587f0a",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699990,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-999"
+                        ],
+                        [
+                            "d",
+                            "unknown-10"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "678995c16b0e377aabe1b517e32e24045acd8fc6a1f06ed451b1e4db09919dd1",
+                    "sig": "dc9d36855e1349ee9eb20c13306e5ed37d88687cbfe7d6e3a56cb9841f743d8237a86b143467ae9e7d1423151f775dc921aafcb7956f1c2a72af4f648f1902d6",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699990,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "status-10"
+                        ],
+                        [
+                            "status",
+                            "going"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "b5adde06753a4b50a3d37cda7a280f4e4be3898ea17f3fd90ef6a13e3a0ed6b2",
+                    "sig": "4a7c20f25e5c8186f8ba93d4f6cfa96eede6616b4d24049abbc6445940aec8ed36d17f25d376f769eba642ead0a1fb793430d5b13b19948f5cbed0fa01014c88",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "real"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "b5adde06753a4b50a3d37cda7a280f4e4be3898ea17f3fd90ef6a13e3a0ed6b2"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "b5adde06753a4b50a3d37cda7a280f4e4be3898ea17f3fd90ef6a13e3a0ed6b2",
+                        "d_tag": "real",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {
+                    "foreign_coordinate": 10,
+                    "invalid_status": 10,
+                    "unknown_event": 10
+                },
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "budget of two for five",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "1f581094da8fbbd3c93703cec2c7648f36b294a8350fffa0f10d74e577069265",
+                    "sig": "186b393c35663a9bba3d641d86430adf1f7d464d27ff4313cda43e3fdf2d0d03068cb9be5b23f58d499184c4d99fa50c61c95a00fff5db8286279f9b358b87b8",
+                    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+                    "content": "",
+                    "created_at": 1789699999,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "3ffb41f71549d8ad04665059dafa719a29de411e55db74a33e5bd8da8a4422be",
+                    "sig": "943546392d3d8998b2c33627df639b62a2b3aa327876d70ee3f88c78af9c4279f3f899a5f39f58ef865dbad4208b6009d54fe0a26b93ef12ec437ff3590681f4",
+                    "pubkey": "466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27",
+                    "content": "",
+                    "created_at": 1789699998,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-2"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "bc7d8de6420a0cb2bbcefaa75e5204f2c65c6a5f07a0a1f7735af4f78d425f9c",
+                    "sig": "2c58ac1783ff8d317a4b3472d48ba36f9eea47567a8ca2d7b12d4b8d5ff877ccffc2d553e2300cf8dd0423a21e1c339da1477e3e5988b321968e93f35a2bdf8b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699997,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-3"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "de75cfc720324d6b6a1869d038ecc919fce964d4645528a673a807be8e1f8d41",
+                    "sig": "56bc4fdadffa3d81283a7b79f2a000c3603e21fe3a413a441bfa3b202edf8caf958ef613fc3f0e2da7ea98bded73162dea44d84a7f07327d1721c8c006f34ca8",
+                    "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                    "content": "",
+                    "created_at": 1789699996,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-4"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "215abb9c5d43870dbb75585a1a02d0985cc65beb44dad141458054aa8b48b38f",
+                    "sig": "081c49d04db86b34e9f62e3502b9632bb5578872222af36aa425925916cd95af0f24e464f7e161f816f7c90b909aab639eb849c0d2221868d6c405537de00b76",
+                    "pubkey": "9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b",
+                    "content": "",
+                    "created_at": 1789699995,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-5"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 2,
+            "verified": [
+                "1f581094da8fbbd3c93703cec2c7648f36b294a8350fffa0f10d74e577069265",
+                "3ffb41f71549d8ad04665059dafa719a29de411e55db74a33e5bd8da8a4422be"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27",
+                        "nostr_event_id": "3ffb41f71549d8ad04665059dafa719a29de411e55db74a33e5bd8da8a4422be",
+                        "d_tag": "d-2",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699998
+                    },
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+                        "nostr_event_id": "1f581094da8fbbd3c93703cec2c7648f36b294a8350fffa0f10d74e577069265",
+                        "d_tag": "d-1",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699999
+                    }
+                ],
+                "deletions": [],
+                "dropped": {
+                    "verification_budget": 1
+                },
+                "verifications": 2,
+                "budget_exhausted": true
+            }
+        },
+        {
+            "name": "budget of five for five",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "1f581094da8fbbd3c93703cec2c7648f36b294a8350fffa0f10d74e577069265",
+                    "sig": "186b393c35663a9bba3d641d86430adf1f7d464d27ff4313cda43e3fdf2d0d03068cb9be5b23f58d499184c4d99fa50c61c95a00fff5db8286279f9b358b87b8",
+                    "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+                    "content": "",
+                    "created_at": 1789699999,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "3ffb41f71549d8ad04665059dafa719a29de411e55db74a33e5bd8da8a4422be",
+                    "sig": "943546392d3d8998b2c33627df639b62a2b3aa327876d70ee3f88c78af9c4279f3f899a5f39f58ef865dbad4208b6009d54fe0a26b93ef12ec437ff3590681f4",
+                    "pubkey": "466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27",
+                    "content": "",
+                    "created_at": 1789699998,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-2"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "bc7d8de6420a0cb2bbcefaa75e5204f2c65c6a5f07a0a1f7735af4f78d425f9c",
+                    "sig": "2c58ac1783ff8d317a4b3472d48ba36f9eea47567a8ca2d7b12d4b8d5ff877ccffc2d553e2300cf8dd0423a21e1c339da1477e3e5988b321968e93f35a2bdf8b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699997,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-3"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "de75cfc720324d6b6a1869d038ecc919fce964d4645528a673a807be8e1f8d41",
+                    "sig": "56bc4fdadffa3d81283a7b79f2a000c3603e21fe3a413a441bfa3b202edf8caf958ef613fc3f0e2da7ea98bded73162dea44d84a7f07327d1721c8c006f34ca8",
+                    "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                    "content": "",
+                    "created_at": 1789699996,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-4"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "215abb9c5d43870dbb75585a1a02d0985cc65beb44dad141458054aa8b48b38f",
+                    "sig": "081c49d04db86b34e9f62e3502b9632bb5578872222af36aa425925916cd95af0f24e464f7e161f816f7c90b909aab639eb849c0d2221868d6c405537de00b76",
+                    "pubkey": "9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b",
+                    "content": "",
+                    "created_at": 1789699995,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "d-5"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 5,
+            "verified": [
+                "1f581094da8fbbd3c93703cec2c7648f36b294a8350fffa0f10d74e577069265",
+                "3ffb41f71549d8ad04665059dafa719a29de411e55db74a33e5bd8da8a4422be",
+                "bc7d8de6420a0cb2bbcefaa75e5204f2c65c6a5f07a0a1f7735af4f78d425f9c",
+                "de75cfc720324d6b6a1869d038ecc919fce964d4645528a673a807be8e1f8d41",
+                "215abb9c5d43870dbb75585a1a02d0985cc65beb44dad141458054aa8b48b38f"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                        "nostr_event_id": "de75cfc720324d6b6a1869d038ecc919fce964d4645528a673a807be8e1f8d41",
+                        "d_tag": "d-4",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699996
+                    },
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "bc7d8de6420a0cb2bbcefaa75e5204f2c65c6a5f07a0a1f7735af4f78d425f9c",
+                        "d_tag": "d-3",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699997
+                    },
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27",
+                        "nostr_event_id": "3ffb41f71549d8ad04665059dafa719a29de411e55db74a33e5bd8da8a4422be",
+                        "d_tag": "d-2",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699998
+                    },
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+                        "nostr_event_id": "1f581094da8fbbd3c93703cec2c7648f36b294a8350fffa0f10d74e577069265",
+                        "d_tag": "d-1",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699999
+                    },
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b",
+                        "nostr_event_id": "215abb9c5d43870dbb75585a1a02d0985cc65beb44dad141458054aa8b48b38f",
+                        "d_tag": "d-5",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699995
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 5,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "deletions spend the budget first",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "5d96fe3d217a41e590f939748773e29cc34da3a82e875dc817ed2ff9c9371e2e",
+                    "sig": "1facec15b5e9a43041e143914e96aee6f652347eabf5ef48c1e2eb6776f47a898b996c8d84886eaa7b90605aa3f457412ee785d6b22386f1ee6aa8b471c126a1",
+                    "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                    "content": "",
+                    "created_at": 1789699970,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "other"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 5,
+                    "id": "a19f951c09a5281da4cfb499504b7fd9fb41b5980612eb245f9d411cd6f4ef50",
+                    "sig": "80700278ab5c9aabad50ea07556e585a697db0ec6dce083a96b78251e295e640d3330c7e37482fce525ac6b2a590baf1bc8dc16b2853c5f88d65967da409ea17",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31925:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1:rsvp-1"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1,
+            "verified": [
+                "a19f951c09a5281da4cfb499504b7fd9fb41b5980612eb245f9d411cd6f4ef50"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1"
+                    }
+                ],
+                "dropped": {
+                    "verification_budget": 1
+                },
+                "verifications": 1,
+                "budget_exhausted": true
+            }
+        },
+        {
+            "name": "forged variant of an id first",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "c246fb2ddd56647ed6b04424f81187320bde6c50411d25474115051bb6f1d9f7",
+                    "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "forged",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "shared"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "c246fb2ddd56647ed6b04424f81187320bde6c50411d25474115051bb6f1d9f7",
+                    "sig": "cca21b8ed311fc086906ebc424914218c2cd78667d46eb156acb9da0f3601387be19cd110b0070810d616b1ba7188926811cc1160d25b817e8b66e9364eef19c",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "shared"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "c246fb2ddd56647ed6b04424f81187320bde6c50411d25474115051bb6f1d9f7",
+                "c246fb2ddd56647ed6b04424f81187320bde6c50411d25474115051bb6f1d9f7"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "c246fb2ddd56647ed6b04424f81187320bde6c50411d25474115051bb6f1d9f7",
+                        "d_tag": "shared",
+                        "status": "accepted",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {
+                    "invalid_signature": 1
+                },
+                "verifications": 2,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "id that is not hex",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "nope",
+                    "sig": "8871c3dad63a16cf88e5b3d2dde05e856b5c948e78c917582d909bdcf3b0e591fe8b4dc9413e32273d351b04678340aac29217293a286e6dd646f183072d54d5",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "malformed": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "address deletion up to its own second",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "sig": "efdf577138eb6064ddae91c4a4ee03704fbd3fdad0d3c268ccb0560c53d173d91f9da46b80ce1394168ac9bbd4531159ec98c8e67abb8f31fad86efb3ffa7c5c",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699400,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "db46a5895737a6f2a24b868dc6b20ecad7a17a2cf4fbcee7ef1b9786229a6558",
+                    "sig": "b66149875167448b3175674d864ef5f38d7a0f1c0b681b3b56e3652ff034bbc1591c2a0adedc3679ce491feefbb4e25e7a33ba12dffae926a932e16379e73b61",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "tentative"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 5,
+                    "id": "7f2be22bd6712688fdc02bd4cf83fa8aea01e104955db76054a619553f4bc9e0",
+                    "sig": "42034574d70dc20fb99c5511468a591c71040c1772cfc2ecb470215fdd8b98c58cb35eb9ce58459c2c16a78ddde512af98f5d66f72aa8bdd3aff27dd5a8e270b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "a",
+                            "31925:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1:rsvp-1"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "7f2be22bd6712688fdc02bd4cf83fa8aea01e104955db76054a619553f4bc9e0",
+                "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                "db46a5895737a6f2a24b868dc6b20ecad7a17a2cf4fbcee7ef1b9786229a6558"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "deleted": 2
+                },
+                "verifications": 3,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "address deletion and a later version",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "sig": "efdf577138eb6064ddae91c4a4ee03704fbd3fdad0d3c268ccb0560c53d173d91f9da46b80ce1394168ac9bbd4531159ec98c8e67abb8f31fad86efb3ffa7c5c",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699400,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9",
+                    "sig": "ca9fb3c0f6313c61d4941959df1616427b1bc69d4bf1e761a4d6b813dd05ef9e04d826591150b63ce18be8797cc45454a05a11063d08d538e5daf6dd8240948f",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "declined"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 5,
+                    "id": "7f2be22bd6712688fdc02bd4cf83fa8aea01e104955db76054a619553f4bc9e0",
+                    "sig": "42034574d70dc20fb99c5511468a591c71040c1772cfc2ecb470215fdd8b98c58cb35eb9ce58459c2c16a78ddde512af98f5d66f72aa8bdd3aff27dd5a8e270b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "a",
+                            "31925:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1:rsvp-1"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [
+                "7f2be22bd6712688fdc02bd4cf83fa8aea01e104955db76054a619553f4bc9e0",
+                "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "bdf9dc1349d72311348a29a84ad54bee1f3b5d4db77fc84669029d37aebe13a9",
+                        "d_tag": "rsvp-1",
+                        "status": "declined",
+                        "rsvp_created_at": 1789699940
+                    }
+                ],
+                "deletions": [],
+                "dropped": {
+                    "deleted": 1
+                },
+                "verifications": 3,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "stored row deleted",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "ed603d8074f32e967356074ffe256ab5a8ea4bdeb46cd15d950c723086d736db",
+                    "sig": "db6645f158ac5dc8e005287c08367493c62b12a0a6825d355c1a5f0db1424cdf99340a260bf8aa9d7acc377217da3909dcd4d923019d8d90a39c35ef4a57a75d",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "e",
+                            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "ed603d8074f32e967356074ffe256ab5a8ea4bdeb46cd15d950c723086d736db"
+            ],
+            "result": {
+                "upserts": [],
+                "deletions": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1"
+                    }
+                ],
+                "dropped": {},
+                "verifications": 1,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "stored row deleted, older RSVP takes over",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "ed603d8074f32e967356074ffe256ab5a8ea4bdeb46cd15d950c723086d736db",
+                    "sig": "db6645f158ac5dc8e005287c08367493c62b12a0a6825d355c1a5f0db1424cdf99340a260bf8aa9d7acc377217da3909dcd4d923019d8d90a39c35ef4a57a75d",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699700,
+                    "tags": [
+                        [
+                            "e",
+                            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                },
+                {
+                    "kind": 31925,
+                    "id": "073a62f62ae19bfae4bf8c03aab97f6013b0a6710e09a9294d7686266aaa6857",
+                    "sig": "f202da1cde1dacc4cb3ad9ad91f503edbe19bb66381d630a2f99a4d7c632fc30b0782946e2c38a4aaf95199e977d25c64bc1ff6019af298f2c784bd6b438d6af",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699100,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "older-device"
+                        ],
+                        [
+                            "status",
+                            "tentative"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [
+                "ed603d8074f32e967356074ffe256ab5a8ea4bdeb46cd15d950c723086d736db",
+                "073a62f62ae19bfae4bf8c03aab97f6013b0a6710e09a9294d7686266aaa6857"
+            ],
+            "result": {
+                "upserts": [
+                    {
+                        "meetup_event_id": 1,
+                        "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                        "nostr_event_id": "073a62f62ae19bfae4bf8c03aab97f6013b0a6710e09a9294d7686266aaa6857",
+                        "d_tag": "older-device",
+                        "status": "tentative",
+                        "rsvp_created_at": 1789699100
+                    }
+                ],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 2,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "stored winner again, broken signature",
+            "events": [
+                {
+                    "kind": 31925,
+                    "id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789699400,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ],
+                        [
+                            "d",
+                            "rsvp-1"
+                        ],
+                        [
+                            "status",
+                            "accepted"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "ddcb6bdd232c605be90114613348e82bba4b738ccc03dc2cfa0d40552317dccb",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {},
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "kind 1 note",
+            "events": [
+                {
+                    "kind": 1,
+                    "id": "6a6127142cbaf19440086a009445c6f174b2152835183c5e6a181383264a0f11",
+                    "sig": "a8f57e4fb2086cbff37e99f29b04928ef1f5eec3824193c450a944ab2d468d0b0684eb0531f84b5deb0e586ab2b43a14cc2e616456865218348aa13e8d630cb4",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "hi",
+                    "created_at": 1789699940,
+                    "tags": [
+                        [
+                            "a",
+                            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {},
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "unexpected_kind": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        },
+        {
+            "name": "deletion from the future",
+            "events": [
+                {
+                    "kind": 5,
+                    "id": "31953d7083e1f0f840b1b1ddea6f5cd8f17a26aeee965516baf0324f67d3099b",
+                    "sig": "a11a4834ee2198b343c8141895e89a896580746c0f75561ff590001cc8e32461b09121e66188dbf88cc112bf7ed70147a401d417ffe45d74d716c70a5325401b",
+                    "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                    "content": "",
+                    "created_at": 1789700901,
+                    "tags": [
+                        [
+                            "e",
+                            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                        ],
+                        [
+                            "k",
+                            "31925"
+                        ]
+                    ]
+                }
+            ],
+            "targets": {
+                "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1": {
+                    "meetup_event_id": 1,
+                    "cancelled": false,
+                    "rsvp_enabled": true,
+                    "attendees_public": true,
+                    "in_window": true
+                }
+            },
+            "stored": {
+                "1:3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1": {
+                    "nostr_event_id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "d_tag": "rsvp-1",
+                    "rsvp_created_at": 1789699400
+                }
+            },
+            "max_verifications": 1000,
+            "verified": [],
+            "result": {
+                "upserts": [],
+                "deletions": [],
+                "dropped": {
+                    "future_created_at": 1
+                },
+                "verifications": 0,
+                "budget_exhausted": false
+            }
+        }
+    ],
+    "referenced_coordinates": {
+        "events": [
+            {
+                "kind": 31925,
+                "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                "sig": "b8c25c6b007251fa8d0a1e11b1302d2905a165cf2fefff860cb60fa31a99769c1b212c804244d15f9b3130c2790c6d924cb1363632ca81df427238065b5d0df3",
+                "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                "content": "",
+                "created_at": 1789699940,
+                "tags": [
+                    [
+                        "a",
+                        "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                    ],
+                    [
+                        "d",
+                        "rsvp-1"
+                    ],
+                    [
+                        "status",
+                        "accepted"
+                    ]
+                ]
+            },
+            {
+                "kind": 31925,
+                "id": "b15d9f5d4f7eb3c4833299e125dbf159d1ef199f3d81d5677c9275cdc704284c",
+                "sig": "be3a1b8d6927cd68b095bfed02659dd68d7b0e07bde1bdb5ca820413ff9c1fb32768ab6a3e4f0a0bc007933d523cfbe11191110722867e25a1b204e80abebdab",
+                "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                "content": "",
+                "created_at": 1789699940,
+                "tags": [
+                    [
+                        "a",
+                        "31923:9ac20335eb38768d2052be1dbbc3c8f6178407458e51e6b4ad22f1d91758895b:meetup-event-2"
+                    ],
+                    [
+                        "d",
+                        "rsvp-1"
+                    ],
+                    [
+                        "status",
+                        "accepted"
+                    ]
+                ]
+            },
+            {
+                "kind": 31925,
+                "id": "1c00bbc5481727e096fa5cbfcd5c1ee84614eeb0735b25808dd5c13ec6cb457b",
+                "sig": "d6f8a4b91f3dbb8a74690e88f3c619bad7c2e6012d5e79a0f283b0b381932385af850a6c995244917e91f53265be76534128ae3cd8c6b26d85999fea37c9d6a6",
+                "pubkey": "2c0b7cf95324a07d05398b240174dc0c2be444d96b159aa6c7f7b1e668680991",
+                "content": "",
+                "created_at": 1789699940,
+                "tags": [
+                    [
+                        "a",
+                        "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-3"
+                    ],
+                    [
+                        "d",
+                        "rsvp-1"
+                    ],
+                    [
+                        "status",
+                        "accepted"
+                    ]
+                ]
+            },
+            {
+                "kind": 31925,
+                "id": "86578f0d622eafa01a1a12b026eeb7abd63337a9b5f52059c00a2b56e7a0321e",
+                "sig": "b8c25c6b007251fa8d0a1e11b1302d2905a165cf2fefff860cb60fa31a99769c1b212c804244d15f9b3130c2790c6d924cb1363632ca81df427238065b5d0df3",
+                "pubkey": "3c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
+                "content": "",
+                "created_at": 1789699940,
+                "tags": [
+                    [
+                        "a",
+                        "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1"
+                    ],
+                    [
+                        "d",
+                        "rsvp-1"
+                    ],
+                    [
+                        "status",
+                        "accepted"
+                    ]
+                ]
+            }
+        ],
+        "coordinates": [
+            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-1",
+            "31923:466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27:meetup-event-3"
+        ]
+    }
+}

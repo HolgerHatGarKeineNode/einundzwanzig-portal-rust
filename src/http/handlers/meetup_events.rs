@@ -10,7 +10,7 @@ use crate::http::requests::input;
 use crate::http::requests::meetup_event::{self as requests, EventFields};
 use crate::http::requests::meetup_event_list::{self, EventFilters};
 use crate::http::resources::MeetupEventResource;
-use crate::models::{City, EventLink, Meetup, MeetupEvent, Tag, User, recurrence};
+use crate::models::{AttendanceCounts, City, EventLink, Meetup, MeetupEvent, Tag, User, recurrence};
 use crate::php;
 
 /// Sets each column the request has on a create or an update builder.
@@ -87,9 +87,10 @@ pub async fn events(
         .get()
         .await?;
 
+    let counts = AttendanceCounts::by_event(&events.iter().collect::<Vec<_>>()).await?;
     let mut items = Vec::with_capacity(events.len());
     for event in &events {
-        items.push(EventItem::new(event, locale).await?);
+        items.push(EventItem::new(event, counts.get(&event.id).copied().unwrap_or_default(), locale).await?);
     }
 
     Ok(items)
@@ -149,6 +150,8 @@ pub struct EventItem {
     tags: Vec<EventTag>,
     attendees: Option<usize>,
     might_attendees: Option<usize>,
+    nostr_attendees: Option<usize>,
+    nostr_might_attendees: Option<usize>,
     #[serde(rename = "meetup.name")]
     meetup_name: String,
     #[serde(rename = "meetup.portalLink")]
@@ -190,7 +193,7 @@ struct EventTag {
 }
 
 impl EventItem {
-    async fn new(event: &MeetupEvent, locale: &str) -> laravel::Result<Self> {
+    async fn new(event: &MeetupEvent, counts: AttendanceCounts, locale: &str) -> laravel::Result<Self> {
         let meetup = &*event.meetup;
         let city = &*meetup.city;
         let attendees_public = meetup.attendees_public;
@@ -221,8 +224,10 @@ impl EventItem {
                     locale: tag.display_locale(locale).map(str::to_owned),
                 })
                 .collect(),
-            attendees: attendees_public.then(|| MeetupEvent::count_of(event.attendees.as_ref())),
-            might_attendees: attendees_public.then(|| MeetupEvent::count_of(event.might_attendees.as_ref())),
+            attendees: attendees_public.then_some(counts.attendees),
+            might_attendees: attendees_public.then_some(counts.might_attendees),
+            nostr_attendees: attendees_public.then_some(counts.nostr_attendees),
+            nostr_might_attendees: attendees_public.then_some(counts.nostr_might_attendees),
             meetup_name: meetup.name.clone(),
             meetup_portal_link: crate::http::url::to(&format!("{}/meetup/{}", city.country.code, meetup.slug)),
             meetup_url: meetup.telegram_link.clone().or_else(|| meetup.webpage.clone()),

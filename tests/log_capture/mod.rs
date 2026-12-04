@@ -60,6 +60,17 @@ impl Logs {
             .collect()
     }
 
+    /// The entries of any level with this message.
+    pub fn logged(&self, message: &str) -> Vec<Entry> {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|entry| entry.message == message)
+            .cloned()
+            .collect()
+    }
+
     /// The warnings with this message.
     pub fn warned(&self, message: &str) -> Vec<Entry> {
         self.warnings()

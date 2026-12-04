@@ -6,6 +6,7 @@ pub mod calendar;
 pub mod event;
 pub mod geohash;
 pub mod relay;
+pub mod rsvp;
 pub mod timezone;
 pub mod topics;
 

@@ -8,6 +8,7 @@
 //! reverse relation together with the code that needs it.
 
 mod account;
+mod attendance;
 mod category;
 mod city;
 mod country;
@@ -18,6 +19,7 @@ mod library;
 mod media;
 mod meetup;
 mod meetup_event;
+mod nostr_rsvp;
 mod passport_client;
 mod passport_token;
 mod personal_access_token;
@@ -33,6 +35,7 @@ mod user;
 mod webhook;
 
 pub use account::{LoginKey, LoginKeyFactory, MergeAudit, TwitterAccount};
+pub use attendance::{Attendance, AttendanceCounts};
 pub use category::{Category, CategoryFactory};
 pub use city::{City, CityFactory, CityPolicy};
 pub use country::{Country, CountryFactory};
@@ -46,6 +49,7 @@ pub use meetup_event::{
     EventLink, MeetupEvent, MeetupEventFactory, MeetupEventPolicy, RecurrenceType, RsvpStatus, normalise_links,
     with_first_link,
 };
+pub use nostr_rsvp::{MeetupEventNostrRsvp, MeetupEventNostrRsvpFactory, MeetupEventRsvpTime, NostrRsvpStatus};
 pub use passport_client::{PassportClient, PassportClientFactory};
 pub use passport_token::{
     PassportAuthCode, PassportDeviceCode, PassportRefreshToken, PassportToken, PassportTokenFactory,

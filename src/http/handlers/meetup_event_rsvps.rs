@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use super::meetup_events::{EventOptions, find_event, recalculate_meetup, requested_locale};
 use crate::changes::Action;
 use crate::http::requests::input;
-use crate::models::{Meetup, MeetupEvent, MeetupPolicy, RsvpStatus, User};
+use crate::models::{Attendance, Meetup, MeetupEvent, MeetupEventRsvpTime, MeetupPolicy, RsvpStatus, User};
 use crate::php::validate::{Rule, Validator};
 
 /// `MeetupEventController::rsvpStatus`: the user's answer and, when they may see them, the counts.
@@ -55,6 +55,7 @@ pub async fn store(
     if event.updated_at != before {
         crate::changes::meetup_event(&event, Action::Updated, Some(user.id), locale.as_deref()).await?;
     }
+    MeetupEventRsvpTime::record(event.id, user.id).await?;
     recalculate_meetup(event.meetup_id, Some(user.id)).await?;
 
     let event = find_event(&event.id.to_string()).await?;
@@ -78,22 +79,28 @@ pub struct RsvpPayload {
     attendees: Option<usize>,
     might_attendees: Option<usize>,
     attendee_names: Option<Vec<String>>,
+    nostr_attendees: Option<usize>,
+    nostr_might_attendees: Option<usize>,
 }
 
 impl RsvpPayload {
-    /// `rsvpPayload`: the counts and names follow `Meetup::attendeesVisibleTo`.
+    /// `rsvpPayload`: the counts and names follow `Meetup::attendeesVisibleTo`; linked Nostr
+    /// answers are merged in, unlinked ones only counted.
     async fn new(event: &MeetupEvent, user: &User) -> laravel::Result<Self> {
         let meetup = event.meetup().first().await?;
         let visible = match &meetup {
             Some(meetup) => attendees_visible_to(meetup, user).await?,
             None => false,
         };
+        let attendance = Attendance::of(event).await?;
 
         Ok(Self {
-            status: event.rsvp_status_for(user),
-            attendees: visible.then(|| MeetupEvent::count_of(event.attendees.as_ref())),
-            might_attendees: visible.then(|| MeetupEvent::count_of(event.might_attendees.as_ref())),
-            attendee_names: visible.then(|| event.attendee_names()),
+            status: attendance.status_for(user.id),
+            attendees: visible.then(|| attendance.attendees_count()),
+            might_attendees: visible.then(|| attendance.might_attendees_count()),
+            attendee_names: visible.then(|| attendance.attendee_names()),
+            nostr_attendees: visible.then(|| attendance.nostr_attendees()),
+            nostr_might_attendees: visible.then(|| attendance.nostr_might_attendees()),
         })
     }
 }

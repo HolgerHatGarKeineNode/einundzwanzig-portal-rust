@@ -247,9 +247,20 @@ function MeetupEventCard({
             ) : null}
             {description ? <Text className="text-ink-muted">{limit(description, 100)}</Text> : null}
             {event.attendees !== null && event.might_attendees !== null ? (
-                <p className="mt-auto text-sm text-ink-muted tabular-nums">
-                    {tChoice(':count Zusage|:count Zusagen', event.attendees)} ·{' '}
-                    {tChoice(':count Vielleicht|:count Vielleicht', event.might_attendees)}
+                <p className="mt-auto flex flex-wrap items-center gap-x-2 text-sm text-ink-muted tabular-nums">
+                    <span>{tChoice(':count Zusage|:count Zusagen', event.attendees)}</span>
+                    {event.nostr_attendees ? (
+                        <span data-testid="nostr-attendees">
+                            {t('+:count via Nostr', { count: event.nostr_attendees })}
+                        </span>
+                    ) : null}
+                    <span aria-hidden>·</span>
+                    <span>{tChoice(':count Vielleicht|:count Vielleicht', event.might_attendees)}</span>
+                    {event.nostr_might_attendees ? (
+                        <span data-testid="nostr-might-attendees">
+                            {t('+:count via Nostr', { count: event.nostr_might_attendees })}
+                        </span>
+                    ) : null}
                 </p>
             ) : null}
         </EventCard>
