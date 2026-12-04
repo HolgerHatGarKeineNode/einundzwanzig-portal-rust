@@ -77,8 +77,9 @@ pub async fn reject_slashed_country(request: Request, next: Next) -> laravel::Re
 }
 
 /// The PHP app's `country` route binder: a segment that no country's code matches, in any case, is
-/// not found. `SubstituteBindings` sorts after `auth` and `throttle`, so it is listed after them
-/// wherever it is attached; middleware runs in the order given, a group's before the route's own.
+/// not found. Middleware runs in the order given, a group's before the route's own, so it is listed
+/// after `redirect_guests` and the throttles where the PHP route has `auth` or `throttle`, which
+/// `SubstituteBindings` sorts after; a route without them in the PHP app lists it first.
 #[middleware]
 pub async fn known_country(request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(country) = request.route("country")

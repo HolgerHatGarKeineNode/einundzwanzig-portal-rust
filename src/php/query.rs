@@ -15,10 +15,10 @@ pub fn parse(query: &str) -> Map<String, Value> {
     for pair in query.split('&') {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
         let key = decode(key);
-        let Some((name, segments)) = key_segments(&key) else {
+        let Some((name, segments, levels)) = key_segments(&key) else {
             continue;
         };
-        if segments.len() > MAX_NESTING {
+        if levels > MAX_NESTING {
             input.remove(&name);
             continue;
         }
@@ -28,9 +28,10 @@ pub fn parse(query: &str) -> Map<String, Value> {
     input
 }
 
-/// PHP's `php_register_variable_ex`: the base name up to the first `[` that is closed, and the
-/// bracketed segments after it.
-fn key_segments(key: &str) -> Option<(String, Vec<String>)> {
+/// PHP's `php_register_variable_ex`: the base name up to the first `[` that is closed, the
+/// bracketed segments after it, and the nesting level it counts, one for every `[` it opens, so
+/// also for a trailing one that is never closed.
+fn key_segments(key: &str) -> Option<(String, Vec<String>, usize)> {
     let key = key.trim_start_matches(' ');
     let (base, mut rest) = match key.find('[') {
         Some(open) if key[open..].contains(']') => (&key[..open], &key[open..]),
@@ -56,8 +57,9 @@ fn key_segments(key: &str) -> Option<(String, Vec<String>)> {
         segments.push(stripped[..close].to_owned());
         rest = &stripped[close + 1..];
     }
+    let levels = segments.len() + usize::from(rest.starts_with('['));
 
-    Some((name, segments))
+    Some((name, segments, levels))
 }
 
 fn insert(input: &mut Map<String, Value>, name: String, segments: &[String], value: Value) {
@@ -182,6 +184,11 @@ mod tests {
         assert!(!parse(&format!("a[]=1&{}", nested(65))).contains_key("a"));
         assert_eq!(parse(&format!("{}&a=1", nested(65)))["a"], "1");
         assert!(!parse(&nested(100_000)).contains_key("a"));
+        // A trailing `[` that is never closed still opens a level.
+        let open = |levels: usize, tail: &str| format!("a{}[{tail}=1", "[]".repeat(levels));
+        assert!(!parse(&open(64, "")).contains_key("a"));
+        assert!(!parse(&open(64, "x")).contains_key("a"));
+        assert_eq!(depth(&parse(&open(63, ""))["a"]), 63);
     }
 
     #[test]

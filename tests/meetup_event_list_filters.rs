@@ -526,8 +526,11 @@ async fn a_parameter_nested_past_64_levels_is_dropped(app: Application) -> larav
         filtered(&app, &format!("?meetup_id={}&{}", world.berlin.id, nested(65))).await,
         vec![prague, berlin]
     );
-    for levels in [63, 64] {
-        app.get(format!("/api/meetup-events?{}", nested(levels)))
+    // A trailing `[` that is never closed opens one more level.
+    let open = |levels: usize| format!("meetup_id{}[=x", "[]".repeat(levels));
+    assert_eq!(filtered(&app, &format!("?{}", open(64))).await, vec![prague, berlin]);
+    for query in [nested(63), nested(64), open(63)] {
+        app.get(format!("/api/meetup-events?{query}"))
             .await
             .assert_status(422)
             .assert_exact_json(json!({
