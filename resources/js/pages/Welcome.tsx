@@ -105,7 +105,7 @@ export default function Welcome({
 
                 <section
                     aria-label={t('Verbinde dich mit Bitcoinern in deiner Nähe')}
-                    className="order-first flex flex-col justify-center gap-12 bg-zinc-950 px-6 pt-8 pb-12 sm:px-10 sm:pt-10 lg:order-none lg:m-4 lg:flex-1 lg:rounded-card lg:p-16 dark:ring-1 dark:ring-line dark:ring-inset"
+                    className="order-first flex flex-col justify-center gap-12 bg-zinc-950 px-6 pt-8 pb-12 sm:px-10 sm:pt-10 lg:order-none lg:m-4 lg:flex-1 lg:rounded-card lg:p-16 max-lg:dark:border-b max-lg:dark:border-line dark:ring-line dark:ring-inset lg:dark:ring-1"
                 >
                     <div className="flex max-w-2xl flex-col gap-4 sm:gap-6">
                         <p className="font-display text-3xl font-bold tracking-display text-white sm:text-4xl xl:text-5xl">
