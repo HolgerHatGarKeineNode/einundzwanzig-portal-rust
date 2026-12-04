@@ -41,12 +41,15 @@ struct State {
     answer: Answer,
     refusal: Mutex<String>,
     refused_d_tags: Mutex<Vec<String>>,
-    /// The frame type whose answers wait for `release`, while held.
-    held: Mutex<Option<String>>,
+    /// Which frames' answers wait for `release`, while held.
+    held: Mutex<Option<FrameTest>>,
     released: Condvar,
     /// Woken by every frame received, for `received`.
     arrival: Mutex<Option<Waker>>,
 }
+
+/// Whether a received frame is one a test cares about.
+type FrameTest = Box<dyn Fn(&Value) -> bool + Send>;
 
 impl FakeRelay {
     /// A relay serving `events` to every subscription and accepting what is published.
@@ -109,7 +112,13 @@ impl FakeRelay {
     /// Answer no frame of this type (`"EVENT"`, `"REQ"`) until `release`, so a test can act at the
     /// moment the client waits for that answer instead of guessing it with a sleep.
     pub fn hold_answers_to(&self, frame_type: &str) {
-        *self.state.held.lock().unwrap() = Some(frame_type.to_owned());
+        let frame_type = frame_type.to_owned();
+        self.hold_answers_where(move |frame| frame[0] == frame_type.as_str());
+    }
+
+    /// Answer no frame for which `held` is true until `release`.
+    pub fn hold_answers_where(&self, held: impl Fn(&Value) -> bool + Send + 'static) {
+        *self.state.held.lock().unwrap() = Some(Box::new(held));
     }
 
     /// Let the held answers go, and answer at once from now on.
@@ -120,9 +129,14 @@ impl FakeRelay {
 
     /// Resolves once a frame of this type has been received.
     pub async fn received(&self, frame_type: &str) {
+        self.received_where(|frame| frame[0] == frame_type).await;
+    }
+
+    /// Resolves once a frame for which `wanted` is true has been received.
+    pub async fn received_where(&self, wanted: impl Fn(&Value) -> bool) {
         std::future::poll_fn(|context| {
             let mut arrival = self.state.arrival.lock().unwrap();
-            if self.frames().iter().any(|frame| frame[0] == frame_type) {
+            if self.frames().iter().any(&wanted) {
                 return Poll::Ready(());
             }
             *arrival = Some(context.waker().clone());
@@ -179,7 +193,7 @@ fn serve(stream: TcpStream, state: &State) {
             waker.wake();
         }
         let mut held = state.held.lock().unwrap();
-        while held.as_deref().is_some_and(|frame_type| frame[0] == frame_type) {
+        while held.as_ref().is_some_and(|held| held(&frame)) {
             held = state.released.wait(held).unwrap();
         }
         drop(held);

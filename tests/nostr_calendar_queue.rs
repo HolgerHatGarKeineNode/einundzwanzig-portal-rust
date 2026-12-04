@@ -7,6 +7,7 @@
 mod fake_relay;
 mod log_capture;
 
+use std::future::IntoFuture;
 use std::sync::LazyLock;
 
 use app::models::{City, Country, Meetup, MeetupEvent};
@@ -1051,6 +1052,40 @@ async fn rebroadcast_does_not_send_a_calendar_whose_only_near_date_was_moved_bey
     result.assert_successful();
     assert!(MOVED_CALENDAR.asked(0).contains(&meetup_d(&loses)));
     assert_eq!(MOVED_CALENDAR.sent(0, 31924), [meetup_d(&keeps)]);
+
+    Ok(())
+}
+
+rig!(OVERLAP, overlap_app, [ACCEPT]);
+
+/// A rebroadcast's read of the relays: a `REQ` for calendar events or calendars.
+fn is_calendar_read(frame: &Value) -> bool {
+    frame[0] == "REQ"
+        && frame[2]["kinds"]
+            .as_array()
+            .is_some_and(|kinds| kinds.iter().any(|kind| kind == 31923 || kind == 31924))
+}
+
+/// The PHP schedule's `withoutOverlapping()` on the rebroadcast, through `schedule:run` itself.
+#[laravel::test(app = overlap_app)]
+async fn a_scheduled_rebroadcast_does_not_start_while_a_run_holds_its_lock(app: Application) -> laravel::Result<()> {
+    app.travel_to(Timestamp::from_second(1_796_904_600)?); // 2026-12-10 12:10:00 UTC, a rebroadcast minute
+    let meetup = published_meetup(&OVERLAP, &city().await?).await?;
+    published_date(&OVERLAP, &meetup, in_days(7)).await?;
+    let relay = OVERLAP.relay(0);
+    relay.hold_answers_where(is_calendar_read);
+    let calendar_reads = || relay.frames().iter().filter(|frame| is_calendar_read(frame)).count();
+
+    let (_, during_first) = tokio::join!(app.command("schedule:run").into_future(), async {
+        relay.received_where(is_calendar_read).await;
+        // Without the lock this run's read would be held as well, until the reader's timeout.
+        app.command("schedule:run").await;
+        let reads = calendar_reads();
+        relay.release();
+        reads
+    });
+
+    assert_eq!(during_first, 1, "a second run in the same minute read the relays");
 
     Ok(())
 }
