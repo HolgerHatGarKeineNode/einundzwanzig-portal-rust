@@ -45,8 +45,9 @@ CLASS_START = re.compile(r"\bclass\b[^;{]*\{")
 TRAIT_USE = re.compile(r"^\s*use\s+([A-Z]\w*(?:\s*,\s*[A-Z]\w*)*)\s*;", re.M)
 # Measured 2026-12-02 against OLD (einundzwanzig-portal): 52 write routes in route:list (APP_ENV=production),
 # 235 public Livewire methods in 55 components, 141 of them no lifecycle hook or computed accessor.
+# Remeasured 2026-12-04 against OLD prod master 593480a: 52 write routes, 146 actions.
 WRITE_ROUTE_FLOOR = 52
-LIVEWIRE_ACTION_FLOOR = 141
+LIVEWIRE_ACTION_FLOOR = 146
 
 
 # Livewire 4 registers its endpoints under a hashed prefix (`livewire-7e6ffd6c/update`); the hash is not

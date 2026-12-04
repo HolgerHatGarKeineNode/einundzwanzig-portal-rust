@@ -67,9 +67,9 @@
         "GET|HEAD img-public/{path}",
         "GET|HEAD error/{code}",
         "GET|HEAD {fallbackPlaceholder}",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings",
         "GET|HEAD {country:code}/meetup/overview",
         "GET|HEAD {country:code}/meetup/world",
         "GET|HEAD {country:code}/meetup/meetup-events",
@@ -97,9 +97,9 @@
         "GET|HEAD img-public/{path}",
         "GET|HEAD error/{code}",
         "GET|HEAD {fallbackPlaceholder}",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings",
         "GET|HEAD {country:code}/meetup/overview",
         "GET|HEAD {country:code}/meetup/world",
         "GET|HEAD {country:code}/meetup/meetup-events",
@@ -123,9 +123,9 @@
         "GET|HEAD img-public/{path}",
         "GET|HEAD error/{code}",
         "GET|HEAD {fallbackPlaceholder}",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings",
         "GET|HEAD {country:code}/meetup/overview",
         "GET|HEAD {country:code}/meetup/world",
         "GET|HEAD {country:code}/meetup/meetup-events",
@@ -149,9 +149,9 @@
         "GET|HEAD img-public/{path}",
         "GET|HEAD error/{code}",
         "GET|HEAD {fallbackPlaceholder}",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
-        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
+        "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings",
         "GET|HEAD {country:code}/meetup/overview",
         "GET|HEAD {country:code}/meetup/world",
         "GET|HEAD {country:code}/meetup/meetup-events",
@@ -334,18 +334,6 @@
     },
     {
       "scenario": "mcp-oauth:oauth-authorization-errors",
-      "step": "guest",
-      "where": "header:x-frame-options",
-      "path": "",
-      "left": null,
-      "right": [
-        "SAMEORIGIN"
-      ],
-      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
-      "approved": "2026-12-03"
-    },
-    {
-      "scenario": "mcp-oauth:oauth-authorization-errors",
       "step": "guest-browser",
       "where": "header:set-cookie",
       "path": "",
@@ -380,18 +368,6 @@
       "left": null,
       "right": [
         "nosniff"
-      ],
-      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
-      "approved": "2026-12-03"
-    },
-    {
-      "scenario": "mcp-oauth:oauth-authorization-errors",
-      "step": "guest-browser",
-      "where": "header:x-frame-options",
-      "path": "",
-      "left": null,
-      "right": [
-        "SAMEORIGIN"
       ],
       "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
       "approved": "2026-12-03"
