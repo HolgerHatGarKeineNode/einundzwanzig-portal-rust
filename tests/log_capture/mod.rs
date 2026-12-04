@@ -1,16 +1,25 @@
 //! The warnings a command logs, caught on the test's own thread: the scheduler drops a command's
 //! console output, so a log line is the only trace an operator gets of a failed run.
+//!
+//! One global subscriber hands every event to the capture of the thread it happens on. A
+//! thread-local subscriber per test is not enough: tracing caches a callsite's interest for the
+//! whole process, and a parallel test without a capture could leave the capturing one deaf to it
+//! (18 of 40 runs of `nostr_notes` lost the warning; none did alone or on one test thread).
 
 #![allow(dead_code)]
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Once};
 
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
-use tracing::subscriber::DefaultGuard;
 use tracing::{Event, Level, Metadata, Subscriber};
+
+thread_local! {
+    static CAPTURE: RefCell<Option<Logs>> = const { RefCell::new(None) };
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
@@ -30,11 +39,15 @@ pub struct Logs(Arc<Mutex<Vec<Entry>>>);
 
 impl Logs {
     /// Record every event on this thread until the guard is dropped.
-    pub fn capture() -> (Self, DefaultGuard) {
+    pub fn capture() -> (Self, Capturing) {
+        static ROUTER: Once = Once::new();
+        ROUTER.call_once(|| {
+            tracing::subscriber::set_global_default(Router).expect("no other global subscriber in a test binary");
+        });
         let logs = Self::default();
-        let guard = tracing::subscriber::set_default(logs.clone());
+        CAPTURE.with(|capture| *capture.borrow_mut() = Some(logs.clone()));
 
-        (logs, guard)
+        (logs, Capturing(()))
     }
 
     pub fn warnings(&self) -> Vec<Entry> {
@@ -56,7 +69,19 @@ impl Logs {
     }
 }
 
-impl Subscriber for Logs {
+/// Ends the capture of its thread when dropped.
+pub struct Capturing(());
+
+impl Drop for Capturing {
+    fn drop(&mut self) {
+        CAPTURE.with(|capture| capture.borrow_mut().take());
+    }
+}
+
+/// The global subscriber: interested in everything, recording only on a capturing thread.
+struct Router;
+
+impl Subscriber for Router {
     fn enabled(&self, _: &Metadata<'_>) -> bool {
         true
     }
@@ -70,10 +95,13 @@ impl Subscriber for Logs {
     fn record_follows_from(&self, _: &Id, _: &Id) {}
 
     fn event(&self, event: &Event<'_>) {
+        let Some(logs) = CAPTURE.with(|capture| capture.borrow().clone()) else {
+            return;
+        };
         let mut fields = Fields::default();
         event.record(&mut fields);
         let message = fields.0.remove("message").unwrap_or_default();
-        self.0.lock().unwrap().push(Entry {
+        logs.0.lock().unwrap().push(Entry {
             level: *event.metadata().level(),
             message,
             fields: fields.0,

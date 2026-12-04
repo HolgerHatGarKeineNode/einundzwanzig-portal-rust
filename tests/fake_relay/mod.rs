@@ -6,9 +6,9 @@
 
 use std::collections::VecDeque;
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
+use std::task::{Poll, Waker};
 use std::thread;
-use std::time::Duration;
 
 use k256::schnorr::{Signature, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -41,7 +41,11 @@ struct State {
     answer: Answer,
     refusal: Mutex<String>,
     refused_d_tags: Mutex<Vec<String>>,
-    delay: Mutex<Duration>,
+    /// The frame type whose answers wait for `release`, while held.
+    held: Mutex<Option<String>>,
+    released: Condvar,
+    /// Woken by every frame received, for `received`.
+    arrival: Mutex<Option<Waker>>,
 }
 
 impl FakeRelay {
@@ -65,7 +69,9 @@ impl FakeRelay {
             answer,
             refusal: Mutex::new("blocked: not on the allow list".to_owned()),
             refused_d_tags: Mutex::new(Vec::new()),
-            delay: Mutex::new(Duration::ZERO),
+            held: Mutex::new(None),
+            released: Condvar::new(),
+            arrival: Mutex::new(None),
         });
         let shared = Arc::clone(&state);
         thread::spawn(move || {
@@ -100,9 +106,29 @@ impl FakeRelay {
         *self.state.events.lock().unwrap() = events;
     }
 
-    /// Wait this long before every answer, as a slow relay does.
-    pub fn delay(&self, delay: Duration) {
-        *self.state.delay.lock().unwrap() = delay;
+    /// Answer no frame of this type (`"EVENT"`, `"REQ"`) until `release`, so a test can act at the
+    /// moment the client waits for that answer instead of guessing it with a sleep.
+    pub fn hold_answers_to(&self, frame_type: &str) {
+        *self.state.held.lock().unwrap() = Some(frame_type.to_owned());
+    }
+
+    /// Let the held answers go, and answer at once from now on.
+    pub fn release(&self) {
+        *self.state.held.lock().unwrap() = None;
+        self.state.released.notify_all();
+    }
+
+    /// Resolves once a frame of this type has been received.
+    pub async fn received(&self, frame_type: &str) {
+        std::future::poll_fn(|context| {
+            let mut arrival = self.state.arrival.lock().unwrap();
+            if self.frames().iter().any(|frame| frame[0] == frame_type) {
+                return Poll::Ready(());
+            }
+            *arrival = Some(context.waker().clone());
+            Poll::Pending
+        })
+        .await;
     }
 
     /// Every frame received, in order.
@@ -149,7 +175,14 @@ fn serve(stream: TcpStream, state: &State) {
             continue;
         };
         state.frames.lock().unwrap().push(frame.clone());
-        thread::sleep(*state.delay.lock().unwrap());
+        if let Some(waker) = state.arrival.lock().unwrap().take() {
+            waker.wake();
+        }
+        let mut held = state.held.lock().unwrap();
+        while held.as_deref().is_some_and(|frame_type| frame[0] == frame_type) {
+            held = state.released.wait(held).unwrap();
+        }
+        drop(held);
         let reply = |socket: &mut tokio_tungstenite::tungstenite::WebSocket<TcpStream>, frame: Value| {
             socket.send(Message::text(frame.to_string()))
         };

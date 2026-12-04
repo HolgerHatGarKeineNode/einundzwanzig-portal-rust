@@ -28,11 +28,12 @@ impl Rig {
         }
     }
 
-    fn app(&self) -> Application {
+    fn app(&self, env: &[(&str, &str)]) -> Application {
         app::testing::configure()
             .with_env("APP_URL", "http://portal.test")
             .with_env("NOSTR_NOTE_NSEC", hex::encode(self.key.to_bytes()))
             .with_env("NOSTR_NOTE_RELAYS", self.relay.url.clone())
+            .with_envs(env.iter().copied())
             .create()
     }
 
@@ -48,17 +49,23 @@ impl Rig {
 static LOCALES: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
 static REFUSED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Refuse));
 static TITLED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
+static UNTRANSLATED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
 
 fn locales_app() -> Application {
-    LOCALES.app()
+    LOCALES.app(&[])
 }
 
 fn refused_app() -> Application {
-    REFUSED.app()
+    REFUSED.app(&[])
 }
 
 fn titled_app() -> Application {
-    TITLED.app()
+    TITLED.app(&[])
+}
+
+/// A fallback language without a translation file, so a country without its own one has no text.
+fn untranslated_app() -> Application {
+    UNTRANSLATED.app(&[("APP_FALLBACK_LOCALE", "xx")])
 }
 
 async fn meetup_in(code: &str) -> laravel::Result<Meetup> {
@@ -140,6 +147,34 @@ async fn a_titled_event_names_its_title_before_the_date(app: Application) -> lar
         "{}",
         notes[1]
     );
+
+    Ok(())
+}
+
+/// Without a translation the PHP `getText` returns no text, and so nothing is published.
+#[laravel::test(app = untranslated_app)]
+async fn a_locale_without_a_translation_gets_no_text_and_publishes_nothing(app: Application) -> laravel::Result<()> {
+    let untranslated = create!(MeetupEvent::factory() {
+        meetup: &meetup_in("FR").await?,
+        start: laravel::now().plus(1.day()),
+    })
+    .await?;
+
+    let result = app.command("nostr:publish --model=MeetupEvent").await;
+
+    assert_eq!(result.exit_code(), 1, "{result:?}");
+    result.assert_error_output_contains("No text generated for MeetupEvent");
+    assert!(UNTRANSLATED.notes().is_empty());
+    assert_eq!(MeetupEvent::find(untranslated.id).await?.unwrap().nostr_status, None);
+
+    // A country with its own translation file publishes as before.
+    create!(MeetupEvent::factory() { meetup: &meetup_in("de").await?, start: laravel::now().plus(1.day()) }).await?;
+    app.command("nostr:publish --model=MeetupEvent")
+        .await
+        .assert_successful();
+    let notes = UNTRANSLATED.notes();
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].contains("hat einen neuen Termin eingestellt:"), "{}", notes[0]);
 
     Ok(())
 }

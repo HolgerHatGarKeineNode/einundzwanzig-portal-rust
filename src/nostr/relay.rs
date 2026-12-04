@@ -115,6 +115,8 @@ async fn await_ok(
                 );
                 match (event_id == event.id, status) {
                     (true, true) if !gated => return Ok(Ok(message.into_owned())),
+                    // Divergence, kept on purpose: swentel stops at the first `OK` whatever its id,
+                    // so the PHP app refuses here; this waits on for the `OK` naming our event.
                     (false, true) => (format!("OK for another event id: {event_id}"), false),
                     (ours, _) if message.is_empty() => ("OK false without a message".to_owned(), ours),
                     (ours, _) => (message.into_owned(), ours),
