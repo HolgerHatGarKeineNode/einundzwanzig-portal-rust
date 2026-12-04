@@ -8,7 +8,7 @@ mod pkce;
 mod verein_gate;
 
 use laravel::http::middleware::Throttle;
-use laravel::http::{Next, middleware};
+use laravel::http::{HeaderValue, Next, middleware};
 use laravel::prelude::*;
 
 pub use body::{RawBody, raw_body};
@@ -19,6 +19,33 @@ pub use locale::{localize, set_api_locale, set_timezone};
 pub use mcp::mcp_transport;
 pub use pkce::enforce_pkce_s256;
 pub use verein_gate::verein_gate_token;
+
+/// The paths of `passport.authorizations.*`, `passport.device` and
+/// `passport.device.authorizations.*`; `passport.token.refresh` is not one of them.
+const CONSENT_PATHS: [&str; 3] = ["/oauth/authorize", "/oauth/device", "/oauth/device/authorize"];
+
+/// laravel/mcp's `AddAuthorizationFramingHeaders` (v1.2.1): the OAuth consent pages may not be
+/// framed, or another site could trick a user into approving a client. The PHP app pushes it as
+/// global middleware matched by route name, so it wraps every answer of those routes, a 419 from
+/// the CSRF check too; hence the outermost web middleware, matched by the routes' paths. The
+/// framing header replaces `SecurityHeaders`' `SAMEORIGIN`; the policy is appended.
+#[middleware]
+pub async fn deny_framing(request: Request, next: Next) -> Response {
+    let path = request.uri().path().trim_end_matches('/');
+    let consent = CONSENT_PATHS.contains(&path);
+    let mut response = next.run(request).await;
+    if !consent {
+        return response;
+    }
+    let headers = response.headers_mut();
+    headers.insert("x-frame-options", HeaderValue::from_static("DENY"));
+    headers.append(
+        "content-security-policy",
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
+
+    response
+}
 
 /// Symfony's default for responses without a `Cache-Control` header, which every response of the
 /// PHP API carries. `CacheHeaders` writes `private, no-cache` and only on successful `GET`s.

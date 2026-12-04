@@ -514,3 +514,60 @@ async fn an_expired_refresh_token_is_refused(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+/// The `X-Frame-Options` and every `Content-Security-Policy` a response carries.
+fn framing(response: &TestResponse) -> (Option<&str>, Vec<&str>) {
+    let policies = response
+        .headers()
+        .get_all("content-security-policy")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .collect();
+
+    (response.header("x-frame-options"), policies)
+}
+
+/// laravel/mcp's `AddAuthorizationFramingHeaders`: every answer of the consent routes refuses
+/// framing, the guest redirect and the CSRF refusal too; the token refresh and other pages keep
+/// `SAMEORIGIN` without a policy.
+#[laravel::test(app = app_with_keys)]
+async fn the_consent_pages_refuse_to_be_framed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let client_id = register(&app).await;
+    let denied = (Some("DENY"), vec!["frame-ancestors 'none'"]);
+
+    let consent = app.get(authorize_path(&client_id, "S256")).acting_as(&user).await;
+    consent.assert_ok();
+    assert_eq!(framing(&consent), denied, "the consent page");
+    for (method, path) in [
+        ("GET", authorize_path(&client_id, "S256")),
+        ("GET", "/oauth/device".to_owned()),
+        ("GET", "/oauth/device/authorize".to_owned()),
+        ("POST", "/oauth/device/authorize".to_owned()),
+        ("DELETE", "/oauth/device/authorize".to_owned()),
+        ("POST", "/oauth/authorize".to_owned()),
+        ("DELETE", "/oauth/authorize".to_owned()),
+    ] {
+        let guest = match method {
+            "GET" => app.get(&path).await,
+            "POST" => app.post(&path).await,
+            _ => app.delete(&path).await,
+        };
+        assert_eq!(framing(&guest), denied, "{method} {path} as a guest");
+    }
+    let forged = app
+        .post("/oauth/authorize")
+        .acting_as(&user)
+        .header("sec-fetch-site", "cross-site")
+        .await;
+    forged.assert_status(419);
+    assert_eq!(framing(&forged), denied, "the CSRF refusal");
+
+    let same_origin = (Some("SAMEORIGIN"), Vec::<&str>::new());
+    let refresh = app.post("/oauth/token/refresh").acting_as(&user).await;
+    assert_eq!(framing(&refresh), same_origin, "the token refresh");
+    let welcome = app.get("/welcome").await;
+    assert_eq!(framing(&welcome), same_origin, "another page");
+
+    Ok(())
+}

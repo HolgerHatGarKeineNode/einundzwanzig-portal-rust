@@ -3,8 +3,8 @@ use laravel::http::middleware::SecurityHeaders;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
-    HandleInertiaRequests, default_cache_control, localize, php_back_fallback, reject_slashed_country, set_api_locale,
-    set_timezone,
+    HandleInertiaRequests, default_cache_control, deny_framing, localize, php_back_fallback, reject_slashed_country,
+    set_api_locale, set_timezone,
 };
 use crate::models::User;
 use crate::routes;
@@ -44,6 +44,7 @@ pub fn configure() -> ApplicationBuilder {
                     // from the CSRF check) carry Symfony's default too.
                     web.prepend(SecurityHeaders)
                         .prepend(default_cache_control)
+                        .prepend(deny_framing)
                         .append(localize)
                         .append(set_timezone)
                         .append(inertia::middleware(HandleInertiaRequests))
