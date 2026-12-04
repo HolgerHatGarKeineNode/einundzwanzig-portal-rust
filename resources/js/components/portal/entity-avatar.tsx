@@ -16,6 +16,15 @@ type Props = {
  * under a real image, so a slow or broken one shows the symbol, never a white box or a broken glyph. The icon scales
  * with the tile (40 % of its width, 20px at least: the 1.5px outline glyph inks about two thirds of its box). Decorative, as the name always follows.
  */
+/**
+ * A logo with transparency needs a white ground, but painted before the image arrives that ground would hide the icon
+ * as a white box. So it is set once the image has decoded: on load, or at mount when it came from the cache before
+ * hydration (React may miss that load event).
+ */
+function markLoaded(img: HTMLImageElement | null) {
+    if (img?.complete && img.naturalWidth > 0) img.dataset.loaded = '';
+}
+
 export function EntityAvatar({ src: given, domain, muted = false, className }: Props) {
     const src = ownPhoto(given);
     const Icon = domainIcons[domain];
@@ -35,8 +44,10 @@ export function EntityAvatar({ src: given, domain, muted = false, className }: P
                     src={src}
                     alt=""
                     loading="lazy"
+                    ref={markLoaded}
+                    onLoad={(event) => markLoaded(event.currentTarget)}
                     onError={(event) => event.currentTarget.remove()}
-                    className="absolute inset-0 size-full bg-white object-cover"
+                    className="absolute inset-0 size-full object-cover data-loaded:bg-white"
                 />
             ) : null}
         </div>

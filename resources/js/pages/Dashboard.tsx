@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/portal/status-badge';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime, fromNow } from '@/lib/format';
 import { useShared } from '@/lib/shared';
+import { cx } from '@/lib/cx';
 import { useTranslator } from '@/lib/translation';
 import type { Activity, DashboardProps, MyMeetup } from '@/types/pages/dashboard';
 import type { LocalMoment } from '@/types/pages/shared';
@@ -132,7 +133,7 @@ export default function Dashboard({
                         </ul>
                     )}
                 </Panel>
-                <Panel title={t('Top Länder')}>
+                <Panel title={t('Top Länder')} className="@container">
                     <p className="text-sm text-ink-muted" data-testid="dashboard-top-countries-subtitle">
                         {t('Länder mit den meisten Usern')}
                     </p>
@@ -144,7 +145,7 @@ export default function Dashboard({
                         <ol className={rankList}>
                             {topCountries.map((country) => (
                                 <li key={country.code} className={rankRow}>
-                                    <span className="flex min-w-0 items-center gap-2">
+                                    <span className={cx(rankLead, 'gap-2')}>
                                         <Flag src={country.flag} code={country.code} />
                                         <Link href={country.url} className={rankName}>
                                             {country.name}
@@ -163,7 +164,7 @@ export default function Dashboard({
                         </ol>
                     )}
                 </Panel>
-                <Panel title={t('Top Meetups')}>
+                <Panel title={t('Top Meetups')} className="@container">
                     <p className="text-sm text-ink-muted">{t('Meetups mit den meisten Usern')}</p>
                     {topMeetups.length === 0 ? (
                         <EmptyState compact data-testid="dashboard-no-top-meetups">
@@ -178,7 +179,7 @@ export default function Dashboard({
                                     data-testid="dashboard-top-meetup"
                                     data-active={meetup.is_active ? 'true' : 'false'}
                                 >
-                                    <span className="flex min-w-0 items-center gap-3">
+                                    <span className={cx(rankLead, 'gap-3')}>
                                         <EntityAvatar
                                             src={meetup.logo}
                                             domain="meetups"
@@ -230,25 +231,34 @@ export default function Dashboard({
 
 /*
  * A ranking list: name, the old portal's 12-point growth trend in a fixed 72px slot, and the count right-aligned in
- * tabular figures on one line; under them a 4px bar across the full row on one scale for the whole list (the first
- * row is the longest, as the list is ranked). The bar repeats the number, so it is decorative; the trend is data and
- * carries "Growth of :name". Both are drawn in muted ink, as orange marks only what can be clicked. A row without a
- * trend keeps the empty slot. The rows are subgrids of the list, so trend and count line up across all rows.
+ * tabular figures; under them a 4px bar across the full row on one scale for the whole list (the first row is the
+ * longest, as the list is ranked). The bar repeats the number, so it is decorative; the trend is data and carries
+ * "Growth of :name". Both are drawn in muted ink, as orange marks only what can be clicked. A row without a trend
+ * keeps the empty slot. The rows are subgrids of the list, so trend and count line up across all rows.
+ * Below a 26rem panel (container query: the panels sit two abreast from lg) the name takes the whole first line and
+ * trend and count share the second, so a name never has to break inside a word to make room for the trend.
  */
-const rankList = 'grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 divide-y divide-line';
-const rankRow = 'col-span-3 grid grid-cols-subgrid items-center gap-y-2 py-3';
-const rankName = 'font-medium text-ink wrap-anywhere';
-const rankCount = 'text-end text-sm whitespace-nowrap text-ink-muted tabular-nums';
+const rankList =
+    'grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 divide-y divide-line @min-[26rem]:grid-cols-[minmax(0,1fr)_auto_auto]';
+const rankRow = 'col-span-full grid grid-cols-subgrid items-center gap-y-2 py-3';
+const rankLead = 'col-span-full row-start-1 flex min-w-0 items-center @min-[26rem]:col-span-1';
+const rankName = 'font-medium text-ink wrap-break-word';
+const rankTrend = 'col-start-1 row-start-2 @min-[26rem]:col-start-2 @min-[26rem]:row-start-1';
+const rankCount =
+    'col-start-2 row-start-2 text-end text-sm whitespace-nowrap text-ink-muted tabular-nums @min-[26rem]:col-start-3 @min-[26rem]:row-start-1';
 
 function RankTrend({ points, label }: { points: number[]; label: string }) {
-    if (points.length < 2) return <span aria-hidden className="w-18" />;
-    return <Sparkline points={points} label={label} className="h-6 w-18 shrink-0 text-ink-muted" />;
+    if (points.length < 2) return <span aria-hidden className={cx(rankTrend, 'w-18')} />;
+    return <Sparkline points={points} label={label} className={cx(rankTrend, 'h-6 w-18 shrink-0 text-ink-muted')} />;
 }
 
 function RankBar({ value, max }: { value: number; max: number }) {
     const share = max > 0 ? Math.max(value / max, 0.01) : 0;
     return (
-        <span aria-hidden className="col-span-3 h-1 overflow-hidden rounded-full bg-surface-sunken">
+        <span
+            aria-hidden
+            className="col-span-full row-start-3 h-1 overflow-hidden rounded-full bg-surface-sunken @min-[26rem]:row-start-2"
+        >
             <span className="block h-full rounded-full bg-ink-muted" style={{ width: `${share * 100}%` }} />
         </span>
     );

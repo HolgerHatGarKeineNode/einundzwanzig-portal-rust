@@ -146,7 +146,7 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **`IdentityBand`** — avatar + title + subtitle for detail pages (meetup, course), actions in the title row; no card.
 - **`EntityAvatar`** — the entity's image on the sunken surface; underneath it, and alone when there is no image, the
   domain's icon in `ink-muted` (40 % of the tile, 20 px minimum box, so the outline glyph inks about 13 px). A broken image removes itself and shows the icon,
-  never a white box or a broken glyph.
+  never a white box or a broken glyph: the white ground a transparent logo needs is set only once the image has loaded.
 - **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the time and the Series tag (the h3; the full date
   is in it as `sr-only` text, since the leaf shows it to the eye, year included), body, footer actions, all on the
   raised surface. `eventGrid` is `repeat(auto-fill, minmax(min(100%,17rem),1fr))`: a lone card keeps a card's width
@@ -176,8 +176,10 @@ All in `resources/js/components/`. Prefer these over new markup.
   `ink-muted` on `surface-sunken`, one scale per list. The bar is decorative (`aria-hidden`); the number is the data.
 - **`Sparkline`** (`portal/sparkline.tsx`) — OLD's 12-point growth trend per ranking row: one line, no axes, in
   `currentColor` (`ink-muted` on the dashboard), in a fixed 72 × 24 px slot beside the count, never stretched across
-  the row. `role="img"` with "Growth of :name". A row with fewer than two points keeps the empty slot, so the counts
-  stay in one column.
+  the row. `role="img"` with "Growth of :name". A row with fewer than two points keeps the empty slot. The rows are
+  subgrids of the list, so trend and count line up. Below a 26rem panel (container query; the panels sit two abreast
+  from `lg`) the name takes the first line alone and trend and count share the second: a name wraps only at spaces,
+  never inside a word to make room for the trend.
 - **`Wordmark`** (`wordmark.tsx`) — OLD's EIN/UND/ZWAN/ZIG asset (`public/img/einundzwanzig-square.svg`) inlined,
   letters in `currentColor`. Welcome at 96-112 px; the sidebar and mobile header at 40/36 px, as OLD's shell header
   shows it (OLD: 20 px on a dark tile for de-DE). The 21 tile remains only on the auth shell, docs and KI-Assistent.
