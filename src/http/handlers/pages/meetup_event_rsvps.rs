@@ -9,7 +9,7 @@ use crate::changes::Action;
 use crate::http::handlers::meetup_events::recalculate_meetup;
 use crate::http::pages::Visit;
 use crate::http::requests::input;
-use crate::models::{Meetup, MeetupEvent};
+use crate::models::{Meetup, MeetupEvent, MeetupEventRsvpTime};
 use crate::php::validate::{Rule, Validator};
 
 /// The three buttons post one `answer`: `yes`, `maybe` or `no`. Livewire re-rendered the page in
@@ -58,11 +58,16 @@ pub async fn store(meetup_event: MeetupEvent, request: Request) -> laravel::Resu
     Ok(Redirect::back())
 }
 
-/// `removeFromLists()`: the visitor's entries leave both lists.
+/// `removeFromLists()`: the visitor's entries leave both lists. A signed-in visitor's answer is
+/// stamped, so it can outrank an older Nostr RSVP of the same person.
 async fn remove_answer(event: &mut MeetupEvent, prefix: &str, actor: Option<i64>) -> laravel::Result<()> {
     let (attendees, might_attendees) = event.lists_without(prefix);
+    save_lists(event, attendees, might_attendees, actor).await?;
+    if let Some(user_id) = actor {
+        MeetupEventRsvpTime::record(event.id, user_id).await?;
+    }
 
-    save_lists(event, attendees, might_attendees, actor).await
+    Ok(())
 }
 
 /// `$this->event->update([...])` with the lists that changed. As in the PHP app, every save

@@ -68,6 +68,8 @@
                 "recurrence_group": "g1",
                 "attendees": 4,
                 "might_attendees": 1,
+                "nostr_attendees": 2,
+                "nostr_might_attendees": 0,
                 "edit_url": "/de/meetup/1/events/200/edit",
                 "delete_url": "/de/meetup-event/200"
             },
@@ -87,6 +89,8 @@
                 "recurrence_group": "g1",
                 "attendees": 4,
                 "might_attendees": 1,
+                "nostr_attendees": 0,
+                "nostr_might_attendees": 0,
                 "edit_url": "/de/meetup/1/events/201/edit",
                 "delete_url": "/de/meetup-event/201"
             },
@@ -106,6 +110,8 @@
                 "recurrence_group": null,
                 "attendees": null,
                 "might_attendees": null,
+                "nostr_attendees": null,
+                "nostr_might_attendees": null,
                 "edit_url": null,
                 "delete_url": null
             }

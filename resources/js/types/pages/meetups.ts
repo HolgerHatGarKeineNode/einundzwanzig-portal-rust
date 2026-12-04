@@ -103,9 +103,12 @@ export type UpcomingEvent = OsmPlace & {
     description: string | null;
     /** Non-null when the date belongs to a series: shows the "Serie" badge. */
     recurrence_group: string | null;
-    /** Counts are null when the viewer may not see attendees. */
+    /** Counts are null when the viewer may not see attendees; they include linked Nostr RSVPs. */
     attendees: number | null;
     might_attendees: number | null;
+    /** Nostr RSVPs of keys linked to no account, shown as "+N via Nostr". */
+    nostr_attendees: number | null;
+    nostr_might_attendees: number | null;
     /** Leader actions; null for everyone else. */
     edit_url: string | null;
     delete_url: string | null;
@@ -176,8 +179,12 @@ export type MeetupsEventProps = PageProps<{
     perhapsShowUp: boolean;
     /** Prefilled name: the account's, or what a guest typed before. */
     name: string;
+    /** The portal lists with the Nostr RSVPs of linked accounts merged in. */
     attendees: Attendee[];
     mightAttendees: Attendee[];
+    /** Nostr RSVPs of keys linked to no account, only counted; 0 when the viewer may not see attendees. */
+    nostrAttendees: number;
+    nostrMightAttendees: number;
     /** POST target of the three RSVP buttons; the body is `{ name, answer: 'yes' | 'maybe' | 'no' }`. */
     rsvpUrl: string;
     calendar: CalendarStream;

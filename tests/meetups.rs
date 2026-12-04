@@ -93,6 +93,8 @@ async fn the_map_lists_visible_meetups_in_the_php_shape(app: Application) -> lar
                 "link": null,
                 "attendees": 2,
                 "might_attendees": 1,
+                "nostr_attendees": 0,
+                "nostr_might_attendees": 0,
                 "nostr_note": "abc123",
             },
             "intro": null,

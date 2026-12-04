@@ -375,7 +375,7 @@ impl Run {
             .author(author)
             .identifiers(d_tags.iter().cloned())
             .limit(d_tags.len());
-        let read = relay::read(relay, &filter, READ_TIMEOUT).await;
+        let read = relay::read(relay, std::slice::from_ref(&filter), READ_TIMEOUT).await;
         if let Some(failure) = read.failure {
             stats.note = Some(format!("not read: {failure}"));
             return None;

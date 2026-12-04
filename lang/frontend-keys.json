@@ -1,5 +1,6 @@
 {
     "keys": [
+        "+:count via Nostr",
         ":count meetups, zoom in",
         ":described von :count mit Beschreibung",
         ":from - :to Uhr",

@@ -14,9 +14,6 @@ use serde_json::{Value, json};
 static PHP_SCHEDULE: LazyLock<Vec<Value>> =
     LazyLock::new(|| serde_json::from_str(include_str!("fixtures/schedule_old.json")).unwrap());
 
-/// The PHP entries the Rust app does not run yet: the NIP-52 RSVP ingest is a package of its own.
-const NOT_PORTED: [&str; 1] = ["nostr:ingest-rsvps"];
-
 const NOW: &str = "2026-12-10T12:00:00Z";
 
 fn at(text: &str) -> Timestamp {
@@ -31,19 +28,16 @@ fn lines(output: &str) -> Vec<&str> {
 async fn the_schedule_is_the_php_apps(app: Application) {
     let result = app.command("schedule:list --json").await;
     result.assert_successful();
-    let php_entries: Vec<&Value> = PHP_SCHEDULE
-        .iter()
-        .filter(|event| !NOT_PORTED.contains(&event["command"].as_str().unwrap()))
-        .collect();
+    let php_entries: Vec<&Value> = PHP_SCHEDULE.iter().collect();
     // The listing has no field for an overlap guard. This warning stands in for it: it is printed
     // only when a task takes a lock while the cache keeps locks in one process, as it does in
-    // tests, and the rebroadcast is the one PHP entry with `withoutOverlapping`.
+    // tests, and the rebroadcast and the RSVP ingest are the PHP entries with `withoutOverlapping`.
     let guarded: Vec<&str> = php_entries
         .iter()
         .filter(|event| event["without_overlapping"] == true)
         .map(|event| event["command"].as_str().unwrap())
         .collect();
-    assert_eq!(guarded, ["nostr:rebroadcast-calendar --force"]);
+    assert_eq!(guarded, ["nostr:rebroadcast-calendar --force", "nostr:ingest-rsvps"]);
     result.assert_error_output_contains("keeps its locks in one process");
 
     let listed: Vec<Value> = serde_json::from_str(result.output().trim()).unwrap();

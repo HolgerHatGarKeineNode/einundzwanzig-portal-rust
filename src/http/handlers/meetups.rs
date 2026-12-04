@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
@@ -9,7 +9,7 @@ use crate::changes::Action;
 use crate::http::requests::meetup::{self as requests, MeetupFields, Rules, set_meetup_fields};
 use crate::http::requests::{input, unauthorized};
 use crate::http::resources::MeetupResource;
-use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy, User};
+use crate::models::{AttendanceCounts, City, Meetup, MeetupEvent, MeetupPolicy, User};
 use crate::php;
 use crate::verein;
 
@@ -44,6 +44,11 @@ pub async fn index(Query(options): Query<MapOptions>) -> laravel::Result<Json<Ve
         .get()
         .await?;
 
+    let next_events: Vec<&MeetupEvent> = meetups
+        .iter()
+        .filter_map(|meetup| meetup.meetup_events.first())
+        .collect();
+    let counts = AttendanceCounts::by_event(&next_events).await?;
     let mut map = Vec::with_capacity(meetups.len());
 
     for meetup in meetups {
@@ -57,7 +62,7 @@ pub async fn index(Query(options): Query<MapOptions>) -> laravel::Result<Json<Ve
         };
 
         let has_room = gated.contains(&meetup.id);
-        map.push(MapMeetup::new(meetup, has_room, with_intro, logo));
+        map.push(MapMeetup::new(meetup, has_room, with_intro, logo, &counts));
     }
 
     Ok(Json(map))
@@ -105,11 +110,19 @@ pub struct NextEvent {
     link: Option<String>,
     attendees: Option<usize>,
     might_attendees: Option<usize>,
+    nostr_attendees: Option<usize>,
+    nostr_might_attendees: Option<usize>,
     nostr_note: String,
 }
 
 impl MapMeetup {
-    fn new(meetup: Meetup, has_room: bool, with_intro: bool, logo: Option<String>) -> Self {
+    fn new(
+        meetup: Meetup,
+        has_room: bool,
+        with_intro: bool,
+        logo: Option<String>,
+        counts: &HashMap<i64, AttendanceCounts>,
+    ) -> Self {
         let city = &*meetup.city;
         let country = &*city.country;
         let portal_link = crate::http::url::to(&format!("{}/meetup/{}", country.code, meetup.slug));
@@ -120,10 +133,10 @@ impl MapMeetup {
                 .and_then(|data| data.get(key))
                 .map_or(Value::Null, php::json::round_trip)
         };
-        let next_event = meetup
-            .meetup_events
-            .first()
-            .map(|event| NextEvent::new(event, &portal_link, meetup.attendees_public));
+        let next_event = meetup.meetup_events.first().map(|event| {
+            let counts = counts.get(&event.id).copied().unwrap_or_default();
+            NextEvent::new(event, &portal_link, meetup.attendees_public.then_some(counts))
+        });
 
         Self {
             id: meetup.id,
@@ -153,9 +166,8 @@ impl MapMeetup {
 }
 
 impl NextEvent {
-    fn new(event: &MeetupEvent, meetup_link: &str, attendees_public: bool) -> Self {
-        let count = |entries: &Option<Value>| attendees_public.then(|| MeetupEvent::count_of(entries.as_ref()));
-
+    /// `counts` is none when the meetup keeps its attendees private.
+    fn new(event: &MeetupEvent, meetup_link: &str, counts: Option<AttendanceCounts>) -> Self {
         Self {
             id: event.id,
             // Carbon's JSON form; `start` is a timestamp(0) column, so the microseconds are always zero.
@@ -168,8 +180,10 @@ impl NextEvent {
             osm_address: event.osm_address.clone(),
             description: event.description.clone(),
             link: event.link.clone(),
-            attendees: count(&event.attendees),
-            might_attendees: count(&event.might_attendees),
+            attendees: counts.map(|counts| counts.attendees),
+            might_attendees: counts.map(|counts| counts.might_attendees),
+            nostr_attendees: counts.map(|counts| counts.nostr_attendees),
+            nostr_might_attendees: counts.map(|counts| counts.nostr_might_attendees),
             nostr_note: event.nostr_note().to_owned(),
         }
     }

@@ -5,8 +5,9 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
+use tracing::Dispatch;
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::subscriber::DefaultGuard;
@@ -28,9 +29,16 @@ impl Entry {
 #[derive(Clone, Default)]
 pub struct Logs(Arc<Mutex<Vec<Entry>>>);
 
+static KEEP_INTEREST_SHARED: LazyLock<[Dispatch; 2]> =
+    LazyLock::new(|| [Dispatch::new(Logs::default()), Dispatch::new(Logs::default())]);
+
 impl Logs {
     /// Record every event on this thread until the guard is dropped.
     pub fn capture() -> (Self, DefaultGuard) {
+        // While only one dispatcher is alive, tracing-core decides a log line's interest from the
+        // subscriber of whichever test thread reaches it first, which switched INFO lines off for
+        // good under parallel tests; two idle dispatchers that never drop keep it asking all.
+        LazyLock::force(&KEEP_INTEREST_SHARED);
         let logs = Self::default();
         let guard = tracing::subscriber::set_default(logs.clone());
 
@@ -43,6 +51,17 @@ impl Logs {
             .unwrap()
             .iter()
             .filter(|entry| entry.level == Level::WARN)
+            .cloned()
+            .collect()
+    }
+
+    /// The entries of any level with this message.
+    pub fn logged(&self, message: &str) -> Vec<Entry> {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|entry| entry.message == message)
             .cloned()
             .collect()
     }

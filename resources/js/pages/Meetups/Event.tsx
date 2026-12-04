@@ -48,6 +48,8 @@ export default function MeetupsEvent({
     name,
     attendees,
     mightAttendees,
+    nostrAttendees,
+    nostrMightAttendees,
     rsvpUrl,
     calendar,
 }: MeetupsEventProps) {
@@ -59,7 +61,9 @@ export default function MeetupsEvent({
         event.nostrAddress !== null ||
         (canSeeAttendees && !attendeesPublic) ||
         attendees.length > 0 ||
-        mightAttendees.length > 0;
+        mightAttendees.length > 0 ||
+        nostrAttendees > 0 ||
+        nostrMightAttendees > 0;
 
     return (
         <PublicPage seo={seo}>
@@ -239,8 +243,19 @@ export default function MeetupsEvent({
                             </Callout>
                         ) : null}
 
-                        <AttendeeList title={t('Zusagen')} people={attendees} />
-                        <AttendeeList title={t('Vielleicht')} people={mightAttendees} outline />
+                        <AttendeeList
+                            title={t('Zusagen')}
+                            people={attendees}
+                            nostr={nostrAttendees}
+                            testId="nostr-attendees"
+                        />
+                        <AttendeeList
+                            title={t('Vielleicht')}
+                            people={mightAttendees}
+                            nostr={nostrMightAttendees}
+                            testId="nostr-might-attendees"
+                            outline
+                        />
                     </div>
                 ) : null}
 
@@ -335,13 +350,32 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
     );
 }
 
-function AttendeeList({ title, people, outline = false }: { title: string; people: Attendee[]; outline?: boolean }) {
-    if (people.length === 0) return null;
+/** `nostr` counts the RSVPs of keys linked to no account: never named, only "+N via Nostr" after the heading. */
+function AttendeeList({
+    title,
+    people,
+    nostr,
+    testId,
+    outline = false,
+}: {
+    title: string;
+    people: Attendee[];
+    nostr: number;
+    testId: string;
+    outline?: boolean;
+}) {
+    const { t } = useTranslator();
+    if (people.length === 0 && nostr === 0) return null;
 
     return (
         <section className="flex flex-col gap-2 border-t border-line pt-6">
             <Heading level={2} size="lg" className="text-lg font-semibold">
                 {`${title} (${people.length})`}
+                {nostr > 0 ? (
+                    <span className="ms-2 text-sm font-normal text-ink-muted" data-testid={testId}>
+                        {t('+:count via Nostr', { count: nostr })}
+                    </span>
+                ) : null}
             </Heading>
             <ul className="flex flex-wrap gap-2">
                 {people.map((person) => (

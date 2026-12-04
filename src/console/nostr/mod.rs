@@ -1,6 +1,7 @@
 mod nip52;
 mod notes;
 mod rebroadcast;
+mod rsvps;
 mod whoami;
 
 use std::collections::HashMap;
