@@ -106,7 +106,7 @@ pub fn meetup_payload(meetup: &Meetup, event_coordinates: &[String]) -> Payload 
         payload.tag(&["a", coordinate]);
     }
 
-    payload
+    without_line_separators(payload)
 }
 
 /// The kind 31923 event of a meetup event, pointing at the calendar published under `pubkey_hex`.
@@ -159,7 +159,7 @@ pub fn meetup_event_payload(event: &MeetupEvent, meetup: &Meetup, pubkey_hex: &s
         &format!("{KIND_CALENDAR}:{pubkey_hex}:{}", calendar_d_tag(meetup.id)),
     ]);
 
-    payload
+    without_line_separators(payload)
 }
 
 /// The URLs of `MeetupEvent::linkList()`: the `links` column, or the legacy `link` when it is NULL.
@@ -188,11 +188,25 @@ pub fn link_urls(links: Option<&Value>, link: Option<&str>) -> Result<Vec<String
     Ok(urls)
 }
 
-fn calendar_d_tag(meetup_id: i64) -> String {
+/// The last stop before signing: no U+2028 or U+2029 in the content or any tag, whatever a legacy
+/// row still holds, because swentel signed them with an id the relays refuse.
+fn without_line_separators(payload: Payload) -> Payload {
+    Payload {
+        kind: payload.kind,
+        tags: payload
+            .tags
+            .iter()
+            .map(|tag| tag.iter().map(|value| php::without_line_separators(value)).collect())
+            .collect(),
+        content: php::without_line_separators(&payload.content),
+    }
+}
+
+pub fn calendar_d_tag(meetup_id: i64) -> String {
     format!("meetup-{meetup_id}")
 }
 
-fn event_d_tag(event_id: i64) -> String {
+pub fn event_d_tag(event_id: i64) -> String {
     format!("meetup-event-{event_id}")
 }
 

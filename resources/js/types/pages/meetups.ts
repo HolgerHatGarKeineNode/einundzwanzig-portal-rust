@@ -134,6 +134,8 @@ export type MeetupsLandingpageProps = PageProps<{
     leadByMe: boolean;
     editUrl: string | null;
     createEventUrl: string | null;
+    /** The dates go out on Nostr and the viewer may switch that off in the settings behind `editUrl`. */
+    nostrPublishingNotice: boolean;
     calendar: CalendarStream;
 }>;
 

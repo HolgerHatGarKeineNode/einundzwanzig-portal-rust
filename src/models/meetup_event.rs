@@ -92,8 +92,8 @@ impl Hooks for MeetupEvent {
             }
         }
         if let Some(Some(text)) = event.get(MeetupEvent::description) {
-            let clean = crate::php::trim(text).to_owned();
-            event.set(MeetupEvent::description, (!clean.is_empty()).then_some(clean));
+            let clean = crate::php::prose(Some(text.clone()));
+            event.set(MeetupEvent::description, clean);
         }
 
         let links = match (event.get(MeetupEvent::links), event.get(MeetupEvent::link)) {
@@ -114,11 +114,7 @@ impl Hooks for MeetupEvent {
     async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
         self.title = normalised_label(self.title.take());
         self.location = normalised_label(self.location.take());
-        self.description = self
-            .description
-            .take()
-            .map(|text| crate::php::trim(&text).to_owned())
-            .filter(|text| !text.is_empty());
+        self.description = crate::php::prose(self.description.take());
 
         let mut links_changed = changes.has(MeetupEvent::links);
         if links_changed && self.links.is_none() {

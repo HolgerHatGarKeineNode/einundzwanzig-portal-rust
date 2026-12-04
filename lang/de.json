@@ -999,5 +999,8 @@
     "Profil, Links und Zahlungswege des Dozenten.": "",
     "Wann und wo der Kurs stattfindet.": "",
     "Wann und wo sich das Meetup trifft.": "",
-    "Was der Service ist und wie man ihn erreicht.": ""
+    "Was der Service ist und wie man ihn erreicht.": "",
+    "Termine dieses Meetups erscheinen jetzt auf Nostr": "",
+    "Sie werden öffentlich als Nostr-Kalendereinträge veröffentlicht, damit Teilnehmer auch mit Nostr zusagen können. Du kannst das in den Meetup-Einstellungen abschalten.": "",
+    "Zu den Meetup-Einstellungen": ""
 }

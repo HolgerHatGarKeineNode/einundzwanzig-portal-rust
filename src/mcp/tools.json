@@ -132,7 +132,7 @@
           "type": "boolean"
         },
         "nostr_publishing_enabled": {
-          "description": "Meetup und Termine automatisch als NIP-52-Kalender-Events (kind 31924/31923) auf Nostr veröffentlichen. Standard: aus.",
+          "description": "Meetup und Termine automatisch als NIP-52-Kalender-Events (kind 31924/31923) auf Nostr veröffentlichen. Standard: an (seit 2026-09-17).",
           "type": "boolean"
         }
       },

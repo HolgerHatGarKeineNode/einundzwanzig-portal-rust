@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use k256::schnorr::{Signature, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -29,8 +30,18 @@ pub enum Answer {
 
 pub struct FakeRelay {
     pub url: String,
-    frames: Arc<Mutex<Vec<Value>>>,
-    script: Arc<Mutex<VecDeque<bool>>>,
+    state: Arc<State>,
+}
+
+/// What the relay holds and how it answers, shared with the connections it serves.
+struct State {
+    events: Mutex<Vec<Value>>,
+    frames: Mutex<Vec<Value>>,
+    script: Mutex<VecDeque<bool>>,
+    answer: Answer,
+    refusal: Mutex<String>,
+    refused_d_tags: Mutex<Vec<String>>,
+    delay: Mutex<Duration>,
 }
 
 impl FakeRelay {
@@ -47,29 +58,56 @@ impl FakeRelay {
     fn start(events: Vec<Value>, answer: Answer) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a free local port");
         let url = format!("ws://{}", listener.local_addr().unwrap());
-        let frames = Arc::new(Mutex::new(Vec::new()));
-        let script = Arc::new(Mutex::new(VecDeque::new()));
-        let (log, answers) = (Arc::clone(&frames), Arc::clone(&script));
-        let events = Arc::new(events);
+        let state = Arc::new(State {
+            events: Mutex::new(events),
+            frames: Mutex::new(Vec::new()),
+            script: Mutex::new(VecDeque::new()),
+            answer,
+            refusal: Mutex::new("blocked: not on the allow list".to_owned()),
+            refused_d_tags: Mutex::new(Vec::new()),
+            delay: Mutex::new(Duration::ZERO),
+        });
+        let shared = Arc::clone(&state);
         thread::spawn(move || {
             for stream in listener.incoming().flatten() {
-                let (events, log, answers) = (Arc::clone(&events), Arc::clone(&log), Arc::clone(&answers));
-                thread::spawn(move || serve(stream, &events, &log, &answers, answer));
+                let state = Arc::clone(&shared);
+                thread::spawn(move || serve(stream, &state));
             }
         });
 
-        Self { url, frames, script }
+        Self { url, state }
     }
 
     /// Answer the next published events with these, accepting or refusing each in turn; after
     /// them the relay answers as it was started to.
     pub fn answer_next(&self, accepted: &[bool]) {
-        *self.script.lock().unwrap() = accepted.iter().copied().collect();
+        *self.state.script.lock().unwrap() = accepted.iter().copied().collect();
+    }
+
+    /// The text of every `OK false` from now on.
+    pub fn refuse_with(&self, message: &str) {
+        *self.state.refusal.lock().unwrap() = message.to_owned();
+    }
+
+    /// Refuse every published event whose `d` tag is one of these, whatever else the relay does;
+    /// an empty list lifts it.
+    pub fn refuse_d_tags(&self, d_tags: &[String]) {
+        *self.state.refused_d_tags.lock().unwrap() = d_tags.to_vec();
+    }
+
+    /// Serve these events to every subscription from now on.
+    pub fn hold(&self, events: Vec<Value>) {
+        *self.state.events.lock().unwrap() = events;
+    }
+
+    /// Wait this long before every answer, as a slow relay does.
+    pub fn delay(&self, delay: Duration) {
+        *self.state.delay.lock().unwrap() = delay;
     }
 
     /// Every frame received, in order.
     pub fn frames(&self) -> Vec<Value> {
-        self.frames.lock().unwrap().clone()
+        self.state.frames.lock().unwrap().clone()
     }
 
     /// The events published to this relay.
@@ -99,7 +137,7 @@ pub fn dead_relay() -> String {
     url
 }
 
-fn serve(stream: TcpStream, events: &[Value], log: &Mutex<Vec<Value>>, script: &Mutex<VecDeque<bool>>, answer: Answer) {
+fn serve(stream: TcpStream, state: &State) {
     let Ok(mut socket) = accept(stream) else {
         return;
     };
@@ -110,14 +148,16 @@ fn serve(stream: TcpStream, events: &[Value], log: &Mutex<Vec<Value>>, script: &
         let Ok(frame) = serde_json::from_str::<Value>(text.as_str()) else {
             continue;
         };
-        log.lock().unwrap().push(frame.clone());
+        state.frames.lock().unwrap().push(frame.clone());
+        thread::sleep(*state.delay.lock().unwrap());
         let reply = |socket: &mut tokio_tungstenite::tungstenite::WebSocket<TcpStream>, frame: Value| {
             socket.send(Message::text(frame.to_string()))
         };
         match frame[0].as_str() {
             Some("REQ") => {
                 let subscription = &frame[1];
-                for event in events {
+                let events = state.events.lock().unwrap().clone();
+                for event in &events {
                     if reply(&mut socket, json!(["EVENT", subscription, event])).is_err() {
                         return;
                     }
@@ -128,14 +168,16 @@ fn serve(stream: TcpStream, events: &[Value], log: &Mutex<Vec<Value>>, script: &
             }
             Some("EVENT") => {
                 let id = &frame[1]["id"];
-                let answer = match script.lock().unwrap().pop_front() {
+                let scripted = state.script.lock().unwrap().pop_front();
+                let answer = match scripted {
+                    _ if refused_d_tag(state, &frame[1]) => Answer::Refuse,
                     Some(true) => Answer::Accept,
                     Some(false) => Answer::Refuse,
-                    None => answer,
+                    None => state.answer,
                 };
                 let ok = match answer {
                     Answer::Accept => json!(["OK", id, true, ""]),
-                    Answer::Refuse => json!(["OK", id, false, "blocked: not on the allow list"]),
+                    Answer::Refuse => json!(["OK", id, false, *state.refusal.lock().unwrap()]),
                     Answer::AuthRequired => json!(["OK", id, true, "auth-required: sign in first"]),
                     Answer::Silent => continue,
                 };
@@ -146,6 +188,15 @@ fn serve(stream: TcpStream, events: &[Value], log: &Mutex<Vec<Value>>, script: &
             _ => {}
         }
     }
+}
+
+fn refused_d_tag(state: &State, event: &Value) -> bool {
+    let refused = state.refused_d_tags.lock().unwrap();
+    event["tags"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|tag| tag[0] == "d" && tag[1].as_str().is_some_and(|d_tag| refused.iter().any(|r| r == d_tag)))
 }
 
 /// A fresh throwaway key for one test.
@@ -165,8 +216,13 @@ pub fn npub(key: &SigningKey) -> String {
 
 /// An event signed by `key`, built by hand so the tests don't lean on the code under test.
 pub fn signed(key: &SigningKey, kind: u32, created_at: i64, content: &str) -> Value {
+    signed_with_tags(key, kind, created_at, &[], content)
+}
+
+/// `signed` with tags.
+pub fn signed_with_tags(key: &SigningKey, kind: u32, created_at: i64, tags: &[Vec<String>], content: &str) -> Value {
     let pubkey = pubkey(key);
-    let id = Sha256::digest(serde_json::to_string(&json!([0, pubkey, created_at, kind, [], content])).unwrap());
+    let id = event_id(&pubkey, created_at, kind, tags, content);
     let sig = key.sign_raw(&id, &[0; 32]).unwrap();
 
     json!({
@@ -174,7 +230,7 @@ pub fn signed(key: &SigningKey, kind: u32, created_at: i64, content: &str) -> Va
         "pubkey": pubkey,
         "created_at": created_at,
         "kind": kind,
-        "tags": [],
+        "tags": tags,
         "content": content,
         "sig": hex::encode(sig.to_bytes()),
     })

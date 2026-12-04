@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates tests/fixtures/nostr_publish_vectors.json from the PHP portal (see step.php).
-# Needs the parity Postgres (127.0.0.1:5433) with parity_base, and the PHP checkout in
-# PARITY_OLD_ROOT (default ../einundzwanzig-portal). The signing key is generated here, kept in
+# Needs the parity Postgres (127.0.0.1:5433) with parity_base (or the database named in
+# ORACLE_TEMPLATE), and the PHP checkout in PARITY_OLD_ROOT (default ../einundzwanzig-portal). The signing key is generated here, kept in
 # this process's environment only, and discarded; the fixture keeps its public key alone.
 set -euo pipefail
 
@@ -12,10 +12,11 @@ old=$(cd "$old" && pwd)
 scenario="$root/tests/fixtures/nostr_publish_scenario.json"
 out="$root/tests/fixtures/nostr_publish_vectors.json"
 db="nostr_oracle_$$"
+template=${ORACLE_TEMPLATE:-parity_base}
 work=$(mktemp -d)
 trap 'rm -rf "$work"; PGPASSWORD=parity psql -h 127.0.0.1 -p 5433 -U parity -d postgres -qc "DROP DATABASE IF EXISTS $db" >/dev/null' EXIT
 
-PGPASSWORD=parity psql -h 127.0.0.1 -p 5433 -U parity -d postgres -qc "CREATE DATABASE $db TEMPLATE parity_base" >/dev/null
+PGPASSWORD=parity psql -h 127.0.0.1 -p 5433 -U parity -d postgres -qc "CREATE DATABASE $db TEMPLATE $template" >/dev/null
 mkdir "$work/env"
 
 export ORACLE_DB=$db

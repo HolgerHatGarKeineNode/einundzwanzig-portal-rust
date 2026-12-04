@@ -1,5 +1,5 @@
 {
- "old_commit": "3a32c2e687b8a38a124366c6c0811c1ff31635fa",
+ "old_commit": "593480a3e0c3b0f4a0de8f3dc5688204efdf829b",
  "scenarios": {
   "calendar": [
    {
@@ -11,14 +11,18 @@
     "lines": [
      {
       "style": "info",
-      "text": "Published calendar event for Meetup #9001"
+      "text": "Published calendar event for Meetup #9001: 2/2 accepted"
+     },
+     {
+      "style": "info",
+      "text": "Published calendar event for Meetup #9002: 2/2 accepted"
      }
     ],
     "transmitted": [
      {
       "event": {
-       "id": "c39d3f406472270ed964df565b1c209a1c36f40f3a489a096b33256c56c55f18",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "7e947d7139177a16b352141e06a50e103d1e4a90a7b30700424e6d767d5d1201",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -80,134 +84,22 @@
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102"
         ]
        ],
        "content": "Wir treffen uns monatlich.\nBring Fragen mit / keine Shitcoins.",
-       "sig": "b1ebb40a6dc6dfcb9f7972911efbd108cda575697a302ac1777f99eb601a10522e348e2b30748585bc7621c8ce1e5312c6001af91e80ceadfec3753ecb5f9a97"
+       "sig": "009570b997001368a3f992b6e09e90bb2fb3005625d0751eef986f8a787a472ffacafd434273f398eb1cba1f3bf338adff10da0d412d6cb1fe278b775b7a6bde"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
-     }
-    ],
-    "noscl": [],
-    "state": {
-     "meetups": [
-      {
-       "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-02-01 10:00:00"
-      },
-      {
-       "id": 9003,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-03-01 10:00:00"
-      }
-     ],
-     "meetup_events": [
-      {
-       "id": 9101,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-01 10:00:00"
-      },
-      {
-       "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "stale",
-       "nostr_status": null,
-       "updated_at": "2026-10-01 10:00:00"
-      },
-      {
-       "id": 9103,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-05 10:00:00"
-      },
-      {
-       "id": 9104,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-06 10:00:00"
-      },
-      {
-       "id": 9105,
-       "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-10-02 10:00:00"
-      }
-     ],
-     "courses": [
-      {
-       "id": 9001,
-       "nostr_status": null,
-       "updated_at": "2026-10-01 10:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_status": null,
-       "updated_at": "2026-10-02 10:00:00"
-      }
-     ],
-     "course_events": [
-      {
-       "id": 9001,
-       "nostr_status": null,
-       "updated_at": "2026-11-10 10:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_status": null,
-       "updated_at": "2026-11-11 10:00:00"
-      }
-     ],
-     "api_changes": [
-      {
-       "resource": "meetup",
-       "resource_id": 9001,
-       "action": "updated"
-      }
-     ]
-    }
-   },
-   {
-    "args": [
-     "nostr:publish-calendar",
-     "--model=Meetup"
-    ],
-    "exit": 0,
-    "lines": [
-     {
-      "style": "info",
-      "text": "Published calendar event for Meetup #9002"
-     }
-    ],
-    "transmitted": [
+      "accepted": 2
+     },
      {
       "event": {
-       "id": "1c9f6e354d830af7d6d2fb645eb9cc4fff5f8cc786daf4e75edf48e252832298",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "b6409f5427feaed8b2f8afb311d63ee7547026db4eb5331881412d6418d28fb4",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -249,13 +141,13 @@
         ]
        ],
        "content": "",
-       "sig": "e33cfb72569f95a9f93bb8d03872d4475560972538eb2a339d97108a919b3725cc38f6e4cd03dc82ee18ba8f60bf308a03915d811b671325af6955f36e822e94"
+       "sig": "5e76c6ffcc79936cb7ff6d2af86d984cc37358981c8c4ee2c42fd91171ff3726d41c89a04cb61adb48f39895a9f384fe8732e1ffb2f6e89cc3ad9f3a0373ab05"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -263,15 +155,15 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "ed442f81a85b0051219f4543a84b5a7c8d671a684c812c84bf16c271086c208a",
        "nostr_status": null,
        "is_active": false,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
        "nostr_payload_hash": "29781c4bdf9039d2bad03eeaee6e59b4f0b08003f809782768ac27264521e5c4",
        "nostr_status": null,
        "is_active": false,
@@ -296,7 +188,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -379,15 +271,15 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "ed442f81a85b0051219f4543a84b5a7c8d671a684c812c84bf16c271086c208a",
        "nostr_status": null,
        "is_active": false,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
        "nostr_payload_hash": "29781c4bdf9039d2bad03eeaee6e59b4f0b08003f809782768ac27264521e5c4",
        "nostr_status": null,
        "is_active": false,
@@ -412,7 +304,123 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "stale",
+       "nostr_status": null,
+       "updated_at": "2026-10-01 10:00:00"
+      },
+      {
+       "id": 9103,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-11-05 10:00:00"
+      },
+      {
+       "id": 9104,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-11-06 10:00:00"
+      },
+      {
+       "id": 9105,
+       "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-10-02 10:00:00"
+      }
+     ],
+     "courses": [
+      {
+       "id": 9001,
+       "nostr_status": null,
+       "updated_at": "2026-10-01 10:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_status": null,
+       "updated_at": "2026-10-02 10:00:00"
+      }
+     ],
+     "course_events": [
+      {
+       "id": 9001,
+       "nostr_status": null,
+       "updated_at": "2026-11-10 10:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_status": null,
+       "updated_at": "2026-11-11 10:00:00"
+      }
+     ],
+     "api_changes": [
+      {
+       "resource": "meetup",
+       "resource_id": 9001,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
+      }
+     ]
+    }
+   },
+   {
+    "args": [
+     "nostr:publish-calendar",
+     "--model=Meetup"
+    ],
+    "exit": 0,
+    "lines": [
+     {
+      "style": "info",
+      "text": "No unpublished items for model: Meetup"
+     }
+    ],
+    "transmitted": [],
+    "noscl": [],
+    "state": {
+     "meetups": [
+      {
+       "id": 9001,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "ed442f81a85b0051219f4543a84b5a7c8d671a684c812c84bf16c271086c208a",
+       "nostr_status": null,
+       "is_active": false,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "29781c4bdf9039d2bad03eeaee6e59b4f0b08003f809782768ac27264521e5c4",
+       "nostr_status": null,
+       "is_active": false,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9003,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "is_active": false,
+       "updated_at": "2026-03-01 10:00:00"
+      }
+     ],
+     "meetup_events": [
+      {
+       "id": 9101,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-11-01 10:00:00"
+      },
+      {
+       "id": 9102,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -486,18 +494,26 @@
     "lines": [
      {
       "style": "info",
-      "text": "Published calendar event for MeetupEvent #9103"
+      "text": "Published calendar event for MeetupEvent #9103: 2/2 accepted"
+     },
+     {
+      "style": "info",
+      "text": "Published calendar event for MeetupEvent #9101: 2/2 accepted"
      },
      {
       "style": "info",
       "text": "Refreshed calendar for Meetup #9002"
+     },
+     {
+      "style": "info",
+      "text": "Refreshed calendar for Meetup #9001"
      }
     ],
     "transmitted": [
      {
       "event": {
-       "id": "7690fa5ae4a35ef91b1d1a8c3f1f475163a4d5b4866a4201f10d9660cdc0de06",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "37ff1c2825973611f599c2b2104f6cd53b5a4f493124c8121f17dd740bdde30f",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -547,210 +563,22 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002"
         ]
        ],
        "content": "",
-       "sig": "66cdc9189e1ecd9815ecca97a7d2318189c806c3865f6f0ed056d164669a64822f4e22fa25423740fdbdcf3a013b514f90bd33dc684dd954e7475e340c24dde1"
+       "sig": "6146fc22f5bea8e383c78218fbd717a8ad027528359a59e51ee985e6d66203567d9cb7fe193ce041eecfd9ff90f4ee75b70a9c53691de815097ca6b58e1e89ea"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      },
      {
       "event": {
-       "id": "3e728e2bcd2547b981b6f706d132d7698a83029a2ef65eb48e83fddc5b377e1a",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
-       "created_at": 1796904000,
-       "kind": 31924,
-       "tags": [
-        [
-         "d",
-         "meetup-9002"
-        ],
-        [
-         "title",
-         "Bitcoin Meetup Amsterdam"
-        ],
-        [
-         "location",
-         "Amsterdam, Netherlands"
-        ],
-        [
-         "g",
-         "u173z"
-        ],
-        [
-         "t",
-         "bitcoin"
-        ],
-        [
-         "t",
-         "meetup"
-        ],
-        [
-         "t",
-         "amsterdam"
-        ],
-        [
-         "t",
-         "nl"
-        ],
-        [
-         "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103"
-        ],
-        [
-         "a",
-         "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105"
-        ]
-       ],
-       "content": "",
-       "sig": "291a1d92022460c9f2917e0255449c15f333df218c91b4422063c4c7ee9322d7387739c5cc48c65143a607758f91f3805fcd1f17efe8fa7283f5b2a5f3c19363"
-      },
-      "relays": [
-       "ws://relay-a.oracle.invalid",
-       "ws://relay-b.oracle.invalid"
-      ],
-      "accepted": true
-     }
-    ],
-    "noscl": [],
-    "state": {
-     "meetups": [
-      {
-       "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
-       "nostr_status": null,
-       "is_active": true,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9003,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-03-01 10:00:00"
-      }
-     ],
-     "meetup_events": [
-      {
-       "id": 9101,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-01 10:00:00"
-      },
-      {
-       "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "stale",
-       "nostr_status": null,
-       "updated_at": "2026-10-01 10:00:00"
-      },
-      {
-       "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
-       "nostr_status": null,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9104,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-06 10:00:00"
-      },
-      {
-       "id": 9105,
-       "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-10-02 10:00:00"
-      }
-     ],
-     "courses": [
-      {
-       "id": 9001,
-       "nostr_status": null,
-       "updated_at": "2026-10-01 10:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_status": null,
-       "updated_at": "2026-10-02 10:00:00"
-      }
-     ],
-     "course_events": [
-      {
-       "id": 9001,
-       "nostr_status": null,
-       "updated_at": "2026-11-10 10:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_status": null,
-       "updated_at": "2026-11-11 10:00:00"
-      }
-     ],
-     "api_changes": [
-      {
-       "resource": "meetup",
-       "resource_id": 9001,
-       "action": "updated"
-      },
-      {
-       "resource": "meetup",
-       "resource_id": 9002,
-       "action": "updated"
-      },
-      {
-       "resource": "meetup-event",
-       "resource_id": 9103,
-       "action": "updated"
-      },
-      {
-       "resource": "meetup",
-       "resource_id": 9002,
-       "action": "updated"
-      }
-     ]
-    }
-   },
-   {
-    "args": [
-     "nostr:publish-calendar",
-     "--model=MeetupEvent"
-    ],
-    "exit": 0,
-    "lines": [
-     {
-      "style": "info",
-      "text": "Published calendar event for MeetupEvent #9101"
-     },
-     {
-      "style": "info",
-      "text": "Refreshed calendar for Meetup #9001"
-     }
-    ],
-    "transmitted": [
-     {
-      "event": {
-       "id": "abea7e0ec8c2f14474bcb301765f3206db9b1b113034e4478f7458521564ee51",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "20f44a397aff2dc5d473e6e98e847fefbd91d7db67d58aa023de2df1579ee78e",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -816,22 +644,79 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
-       "content": "Agenda:\n- Lightning - Self-Custody & \"Schlüssel\"",
-       "sig": "d3e7c11c3990664ab2d3c629a011ba2db320c1a687fa0ef55ccc94670f4f48686379fa74cbccaf3159f111a982d25b4f4a8a741ab4d8bd0a40d610a7d8ef89dc"
+       "content": "Agenda:\n- Lightning\n- Self-Custody & \"Schlüssel\"",
+       "sig": "857bab4d53e4e9bbadb112adbdf0f92fa1fa8b169da816a02dead8ccfc23d437a525943e35f6a656f95a1cb11917ee6f2275ec41db625ee3e5c06e2c219e9485"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      },
      {
       "event": {
-       "id": "e71867c2beea7b26308db7a02fa762a4d15e34276ae4c6ea6ab9506486580e5a",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "6afc784137f1f3f34e55ce33e7a554bd693a84f1f7d4cd0fee14b340988905aa",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
+       "created_at": 1796904000,
+       "kind": 31924,
+       "tags": [
+        [
+         "d",
+         "meetup-9002"
+        ],
+        [
+         "title",
+         "Bitcoin Meetup Amsterdam"
+        ],
+        [
+         "location",
+         "Amsterdam, Netherlands"
+        ],
+        [
+         "g",
+         "u173z"
+        ],
+        [
+         "t",
+         "bitcoin"
+        ],
+        [
+         "t",
+         "meetup"
+        ],
+        [
+         "t",
+         "amsterdam"
+        ],
+        [
+         "t",
+         "nl"
+        ],
+        [
+         "a",
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103"
+        ],
+        [
+         "a",
+         "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105"
+        ]
+       ],
+       "content": "",
+       "sig": "5640ea86e36b18634f162f2ee1653f8da090043c6fd685090f95ef3cd53e1f72e00145b24d33c8824d5264bd79c524574a80ee9301776a184b11aca2659a8d61"
+      },
+      "relays": [
+       "ws://relay-a.oracle.invalid",
+       "ws://relay-b.oracle.invalid"
+      ],
+      "accepted": 2
+     },
+     {
+      "event": {
+       "id": "20a044dd055b1703b1d769c33db54b98e9de2d1c150d4a2776709817d61e7df2",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -893,21 +778,21 @@
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101"
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102"
         ]
        ],
        "content": "Wir treffen uns monatlich.\nBring Fragen mit / keine Shitcoins.",
-       "sig": "9383112c418514ad5a5c6b9d0d9327264df65aadd949d34c33f9364bc3fa326d4a0a88a6cffb951a9e78d95f1b49097a8ecb1d98af815b64b289963da9ae741e"
+       "sig": "4ff8b5e6da5523787f5023f5d1c134d2ea5a31a02387601938fc9ee007c68a152b9c38ef75f917d51609f10ce26e6a0dd5b168ca8c1c63e1cd1f017364adef2b"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -915,16 +800,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -941,22 +826,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -1051,16 +936,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -1077,22 +962,158 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
+       "nostr_status": null,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9104,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-11-06 10:00:00"
+      },
+      {
+       "id": 9105,
+       "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-10-02 10:00:00"
+      }
+     ],
+     "courses": [
+      {
+       "id": 9001,
+       "nostr_status": null,
+       "updated_at": "2026-10-01 10:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_status": null,
+       "updated_at": "2026-10-02 10:00:00"
+      }
+     ],
+     "course_events": [
+      {
+       "id": 9001,
+       "nostr_status": null,
+       "updated_at": "2026-11-10 10:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_status": null,
+       "updated_at": "2026-11-11 10:00:00"
+      }
+     ],
+     "api_changes": [
+      {
+       "resource": "meetup",
+       "resource_id": 9001,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup-event",
+       "resource_id": 9103,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup-event",
+       "resource_id": 9101,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9001,
+       "action": "updated"
+      }
+     ]
+    }
+   },
+   {
+    "args": [
+     "nostr:publish-calendar",
+     "--model=MeetupEvent"
+    ],
+    "exit": 0,
+    "lines": [
+     {
+      "style": "info",
+      "text": "No unpublished items for model: MeetupEvent"
+     }
+    ],
+    "transmitted": [],
+    "noscl": [],
+    "state": {
+     "meetups": [
+      {
+       "id": 9001,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
+       "nostr_status": null,
+       "is_active": true,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
+       "nostr_status": null,
+       "is_active": true,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9003,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "is_active": false,
+       "updated_at": "2026-03-01 10:00:00"
+      }
+     ],
+     "meetup_events": [
+      {
+       "id": 9101,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
+       "nostr_status": null,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9102,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "stale",
+       "nostr_status": null,
+       "updated_at": "2026-10-01 10:00:00"
+      },
+      {
+       "id": 9103,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -1186,7 +1207,7 @@
      },
      {
       "style": "plain",
-      "text": "  {\"kind\":31923,\"id\":\"\",\"sig\":\"\",\"content\":\"\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-event-9103\"],[\"title\",\"Bitcoin Meetup Amsterdam\"],[\"start\",\"1797102000\"],[\"D\",\"20799\"],[\"start_tzid\",\"Europe/Amsterdam\"],[\"location\",\"De Waag\"],[\"g\",\"u173z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"amsterdam\"],[\"t\",\"nl\"],[\"a\",\"31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002\"]]}"
+      "text": "  {\"kind\":31923,\"id\":\"\",\"sig\":\"\",\"content\":\"\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-event-9103\"],[\"title\",\"Bitcoin Meetup Amsterdam\"],[\"start\",\"1797102000\"],[\"D\",\"20799\"],[\"start_tzid\",\"Europe/Amsterdam\"],[\"location\",\"De Waag\"],[\"g\",\"u173z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"amsterdam\"],[\"t\",\"nl\"],[\"a\",\"31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002\"]]}"
      },
      {
       "style": "plain",
@@ -1194,7 +1215,7 @@
      },
      {
       "style": "plain",
-      "text": "  {\"kind\":31923,\"id\":\"\",\"sig\":\"\",\"content\":\"Agenda:\\n- Lightning\\u2028- Self-Custody & \\\"Schlüssel\\\"\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-event-9101\"],[\"title\",\"Dezember-Stammtisch\"],[\"start\",\"1797273000\"],[\"D\",\"20801\"],[\"end\",\"1797282000\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Café Ünter den Linden\"],[\"g\",\"u33dc\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"berlin\"],[\"t\",\"be-de\"],[\"t\",\"be\"],[\"t\",\"de\"],[\"r\",\"https://example.com/e/9101\"],[\"a\",\"31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001\"]]}"
+      "text": "  {\"kind\":31923,\"id\":\"\",\"sig\":\"\",\"content\":\"Agenda:\\n- Lightning\\n- Self-Custody & \\\"Schlüssel\\\"\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-event-9101\"],[\"title\",\"Dezember-Stammtisch\"],[\"start\",\"1797273000\"],[\"D\",\"20801\"],[\"end\",\"1797282000\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Café Ünter den Linden\"],[\"g\",\"u33dc\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"berlin\"],[\"t\",\"be-de\"],[\"t\",\"be\"],[\"t\",\"de\"],[\"r\",\"https://example.com/e/9101\"],[\"a\",\"31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001\"]]}"
      },
      {
       "style": "plain",
@@ -1202,11 +1223,11 @@
      },
      {
       "style": "plain",
-      "text": "  {\"kind\":31923,\"id\":\"\",\"sig\":\"\",\"content\":\"CANCELLED: this event is not taking place.\\n\\nFällt leider aus.\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-event-9102\"],[\"title\",\"CANCELLED: Einundzwanzig Berlin\"],[\"status\",\"canceled\"],[\"L\",\"status\"],[\"l\",\"canceled\",\"status\"],[\"start\",\"1797789600\"],[\"D\",\"20807\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Online\"],[\"g\",\"u33dc\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"berlin\"],[\"t\",\"be-de\"],[\"t\",\"be\"],[\"t\",\"de\"],[\"a\",\"31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001\"]]}"
+      "text": "  {\"kind\":31923,\"id\":\"\",\"sig\":\"\",\"content\":\"CANCELLED: this event is not taking place.\\n\\nFällt leider aus.\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-event-9102\"],[\"title\",\"CANCELLED: Einundzwanzig Berlin\"],[\"status\",\"canceled\"],[\"L\",\"status\"],[\"l\",\"canceled\",\"status\"],[\"start\",\"1797789600\"],[\"D\",\"20807\"],[\"start_tzid\",\"Europe/Berlin\"],[\"location\",\"Online\"],[\"g\",\"u33dc\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"berlin\"],[\"t\",\"be-de\"],[\"t\",\"be\"],[\"t\",\"de\"],[\"a\",\"31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001\"]]}"
      },
      {
       "style": "warn",
-      "text": "Skipped MeetupEvent #9105: stored as 31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105 but the configured key would publish it as 31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9105."
+      "text": "Skipped MeetupEvent #9105: stored as 31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105 but the configured key would publish it as 31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9105."
      },
      {
       "style": "plain",
@@ -1214,7 +1235,7 @@
      },
      {
       "style": "plain",
-      "text": "  {\"kind\":31924,\"id\":\"\",\"sig\":\"\",\"content\":\"Wir treffen uns monatlich.\\nBring Fragen mit / keine Shitcoins.\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-9001\"],[\"title\",\"Einundzwanzig Berlin\"],[\"location\",\"Berlin, Germany\"],[\"g\",\"u33dc\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"berlin\"],[\"t\",\"be-de\"],[\"t\",\"be\"],[\"t\",\"de\"],[\"r\",\"https://example.com/berlin\"],[\"r\",\"https://t.me/einundzwanzig_berlin\"],[\"r\",\"https://twitter.com/BerlinBTC\"],[\"r\",\"nostr:npub1berlinmeetup\"],[\"a\",\"31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101\"],[\"a\",\"31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102\"]]}"
+      "text": "  {\"kind\":31924,\"id\":\"\",\"sig\":\"\",\"content\":\"Wir treffen uns monatlich.\\nBring Fragen mit / keine Shitcoins.\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-9001\"],[\"title\",\"Einundzwanzig Berlin\"],[\"location\",\"Berlin, Germany\"],[\"g\",\"u33dc\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"berlin\"],[\"t\",\"be-de\"],[\"t\",\"be\"],[\"t\",\"de\"],[\"r\",\"https://example.com/berlin\"],[\"r\",\"https://t.me/einundzwanzig_berlin\"],[\"r\",\"https://twitter.com/BerlinBTC\"],[\"r\",\"nostr:npub1berlinmeetup\"],[\"a\",\"31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101\"],[\"a\",\"31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102\"]]}"
      },
      {
       "style": "plain",
@@ -1222,7 +1243,7 @@
      },
      {
       "style": "plain",
-      "text": "  {\"kind\":31924,\"id\":\"\",\"sig\":\"\",\"content\":\"\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-9002\"],[\"title\",\"Bitcoin Meetup Amsterdam\"],[\"location\",\"Amsterdam, Netherlands\"],[\"g\",\"u173z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"amsterdam\"],[\"t\",\"nl\"],[\"a\",\"31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103\"],[\"a\",\"31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105\"]]}"
+      "text": "  {\"kind\":31924,\"id\":\"\",\"sig\":\"\",\"content\":\"\",\"created_at\":1796904000,\"tags\":[[\"d\",\"meetup-9002\"],[\"title\",\"Bitcoin Meetup Amsterdam\"],[\"location\",\"Amsterdam, Netherlands\"],[\"g\",\"u173z\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"amsterdam\"],[\"t\",\"nl\"],[\"a\",\"31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103\"],[\"a\",\"31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105\"]]}"
      },
      {
       "style": "plain",
@@ -1239,16 +1260,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -1265,22 +1286,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -1369,7 +1390,7 @@
     "lines": [
      {
       "style": "warn",
-      "text": "Skipped MeetupEvent #9105: stored as 31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105 but the configured key would publish it as 31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9105."
+      "text": "Skipped MeetupEvent #9105: stored as 31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105 but the configured key would publish it as 31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9105."
      },
      {
       "style": "plain",
@@ -1395,8 +1416,8 @@
     "transmitted": [
      {
       "event": {
-       "id": "71c20aabf2d502f392eabd2fd5771220f1c7c8f21486551a3f7a7ac18bd179b8",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "1204d8566188f7b1ba95a3151d7e1662457464b03a73d35057433c594d0833fd",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -1467,17 +1488,17 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
        "content": "CANCELLED: this event is not taking place.\n\nFällt leider aus.",
-       "sig": "3f952ba92ffbe36506c91a0ffa50bb03976419523b3bab199acc3669dae5a4798be50508f708c5e84b9baba595a4004802ff5885d44d588d7c51e5e8e3e9420b"
+       "sig": "875d2916bc2f63f05c33c12fdf7b4fd64c5be2aaddf7a2c35fd26c46c544e9a7cd0ec6a07b0355e56c4d07d92583d3d753f0d23bf8a04b690fa16f3a86eed6e1"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -1485,16 +1506,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -1511,22 +1532,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -1637,8 +1658,8 @@
     "transmitted": [
      {
       "event": {
-       "id": "abea7e0ec8c2f14474bcb301765f3206db9b1b113034e4478f7458521564ee51",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "20f44a397aff2dc5d473e6e98e847fefbd91d7db67d58aa023de2df1579ee78e",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -1704,22 +1725,22 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
-       "content": "Agenda:\n- Lightning - Self-Custody & \"Schlüssel\"",
-       "sig": "8b9c98be1f728f31386ae5407c3f50736527134a3b4162693cb0027a2e2bbcd7a920cdfb18a939d3bc8f8e0dd16bb807997451cf7faf7695c0aa14ac941512e2"
+       "content": "Agenda:\n- Lightning\n- Self-Custody & \"Schlüssel\"",
+       "sig": "52293f319c30328b5dd7781bc19f4abf4b834c21bdbc17da6428c54afe30894a003ab854113a235a464af3a11b61a0ef53feffefe18de466860e89a75377e552"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      },
      {
       "event": {
-       "id": "71c20aabf2d502f392eabd2fd5771220f1c7c8f21486551a3f7a7ac18bd179b8",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "1204d8566188f7b1ba95a3151d7e1662457464b03a73d35057433c594d0833fd",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -1790,17 +1811,17 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
        "content": "CANCELLED: this event is not taking place.\n\nFällt leider aus.",
-       "sig": "37fd0d11bde2d35dcd95e7ce92360f9eefd4f557524fe6f6e2993bd729b160a1e6f8d6dc4d0d4e0d82c1865524530785f57a4b68ee3e94bedd5120d008810793"
+       "sig": "0774bd2ce32930e1abb37a45ba2cc1005b563070db23471c547a7019a54e8f5653143226b034b08b6d81da1c187a539de3c7bc82618b894118aa5756a32033dd"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -1808,16 +1829,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -1834,22 +1855,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -1957,8 +1978,8 @@
     "transmitted": [
      {
       "event": {
-       "id": "3e728e2bcd2547b981b6f706d132d7698a83029a2ef65eb48e83fddc5b377e1a",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "6afc784137f1f3f34e55ce33e7a554bd693a84f1f7d4cd0fee14b340988905aa",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -1996,7 +2017,7 @@
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103"
         ],
         [
          "a",
@@ -2004,13 +2025,13 @@
         ]
        ],
        "content": "",
-       "sig": "fe51a60e98abce108ba3b94a833273e5b2c9abf7904d531134109571fcc23f450ff751bdd69e180e5d5990379539c241fe6d77932ff7fac07bd796aac4044ba4"
+       "sig": "b6470680e0d94a1b46c84f08a0535a25ff9115fc477fd28a88c89e8f8e5a31191e32895eea5f6dcc0027a63deaae583a01e61b5bf484edfcd91d33977ff4e7de"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -2018,16 +2039,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -2044,22 +2065,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -2154,16 +2175,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -2180,22 +2201,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -2290,16 +2311,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -2316,22 +2337,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -2429,11 +2450,11 @@
      },
      {
       "style": "plain",
-      "text": "    \"npub\": \"npub12h7a9hy4cxrkzj7008vecxttx462wsuh3hl5sh4k244myc2nhqsqf7tf79\","
+      "text": "    \"npub\": \"npub1vxg6736nnveszksp7hdlywtg55mt27lnd75w4qn6scqn52lkvnvqvpj6kr\","
      },
      {
       "style": "plain",
-      "text": "    \"pubkey_hex\": \"55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820\","
+      "text": "    \"pubkey_hex\": \"6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8\","
      },
      {
       "style": "plain",
@@ -2486,16 +2507,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "b1828659c360ceec48c73ed6bf012c23c083b5445ac6ad8655955e95327259ee",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002",
-       "nostr_payload_hash": "7c7c931f792a71efc4ffa3f628a8aee161c6185bc1bff1aa37b161a488a03bad",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -2512,22 +2533,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -2615,14 +2636,14 @@
     "lines": [
      {
       "style": "error",
-      "text": "Failed to publish calendar event for Meetup #9001"
+      "text": "Failed to publish calendar event for Meetup #9001 (attempt 1 with this payload): 0/2 accepted; ws://relay-a.oracle.invalid: blocked: not on the allow list; ws://relay-b.oracle.invalid: blocked: not on the allow list"
      }
     ],
     "transmitted": [
      {
       "event": {
-       "id": "c39d3f406472270ed964df565b1c209a1c36f40f3a489a096b33256c56c55f18",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "7e947d7139177a16b352141e06a50e103d1e4a90a7b30700424e6d767d5d1201",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -2684,17 +2705,17 @@
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102"
         ]
        ],
        "content": "Wir treffen uns monatlich.\nBring Fragen mit / keine Shitcoins.",
-       "sig": "1b74d4737e0db640f307d724eff5f91cdc97425046992075f79892aeb5426d7acc519617e768a96868c93082ed837f729b9a26140abf38898b19ab0fd79c1124"
+       "sig": "cc92db17ee6a968c241ed48af030f2a6a8cb18b1444d7b1c7d44a8a4c6faeccb664a95775ad072b91d3ac9626e785f70cb59030ec69639f0c6d5ecede98f4b55"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": false
+      "accepted": 0
      }
     ],
     "noscl": [],
@@ -2735,7 +2756,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -2798,14 +2819,18 @@
     "lines": [
      {
       "style": "info",
-      "text": "Published calendar event for Meetup #9001"
+      "text": "Published calendar event for Meetup #9001: 2/2 accepted"
+     },
+     {
+      "style": "info",
+      "text": "Published calendar event for Meetup #9002: 2/2 accepted"
      }
     ],
     "transmitted": [
      {
       "event": {
-       "id": "c39d3f406472270ed964df565b1c209a1c36f40f3a489a096b33256c56c55f18",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "7e947d7139177a16b352141e06a50e103d1e4a90a7b30700424e6d767d5d1201",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -2867,17 +2892,70 @@
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102"
         ]
        ],
        "content": "Wir treffen uns monatlich.\nBring Fragen mit / keine Shitcoins.",
-       "sig": "b4c74ab0ed3759a68f5672464324d742633ee77ed9232547a3e472bec62b9bbc9bb47759e14621e623885207b887493a64f0401e0efce7335bab7edeb0e06bf8"
+       "sig": "a05544090a9840f7f5540a7483626ee3ec25531a97d213a01e94a81503d2721d9466d33482b433264ebd2b3575a6fff5beac2f534fb9626c63eb07b445704a85"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
+     },
+     {
+      "event": {
+       "id": "b6409f5427feaed8b2f8afb311d63ee7547026db4eb5331881412d6418d28fb4",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
+       "created_at": 1796904000,
+       "kind": 31924,
+       "tags": [
+        [
+         "d",
+         "meetup-9002"
+        ],
+        [
+         "title",
+         "Bitcoin Meetup Amsterdam"
+        ],
+        [
+         "location",
+         "Amsterdam, Netherlands"
+        ],
+        [
+         "g",
+         "u173z"
+        ],
+        [
+         "t",
+         "bitcoin"
+        ],
+        [
+         "t",
+         "meetup"
+        ],
+        [
+         "t",
+         "amsterdam"
+        ],
+        [
+         "t",
+         "nl"
+        ],
+        [
+         "a",
+         "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105"
+        ]
+       ],
+       "content": "",
+       "sig": "6a1c85facb5f5d2bd8d5eb6a0f770acc4ff2d06f8af972bbd38acb57c37d2a57f8d0b9447ebd2f0e481a30c44875279e7f91ddd41b921570b77a555905f0b4a6"
+      },
+      "relays": [
+       "ws://relay-a.oracle.invalid",
+       "ws://relay-b.oracle.invalid"
+      ],
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -2885,19 +2963,19 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "ed442f81a85b0051219f4543a84b5a7c8d671a684c812c84bf16c271086c208a",
        "nostr_status": null,
        "is_active": false,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "29781c4bdf9039d2bad03eeaee6e59b4f0b08003f809782768ac27264521e5c4",
        "nostr_status": null,
        "is_active": false,
-       "updated_at": "2026-02-01 10:00:00"
+       "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9003,
@@ -2918,7 +2996,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -2974,6 +3052,11 @@
        "resource": "meetup",
        "resource_id": 9001,
        "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
       }
      ]
     }
@@ -2987,18 +3070,26 @@
     "lines": [
      {
       "style": "info",
-      "text": "Published calendar event for MeetupEvent #9103"
+      "text": "Published calendar event for MeetupEvent #9103: 2/2 accepted"
      },
      {
       "style": "info",
-      "text": "Calendar for Meetup #9002 is not published yet — it will include this event when it is."
+      "text": "Published calendar event for MeetupEvent #9101: 2/2 accepted"
+     },
+     {
+      "style": "info",
+      "text": "Refreshed calendar for Meetup #9002"
+     },
+     {
+      "style": "info",
+      "text": "Refreshed calendar for Meetup #9001"
      }
     ],
     "transmitted": [
      {
       "event": {
-       "id": "7690fa5ae4a35ef91b1d1a8c3f1f475163a4d5b4866a4201f10d9660cdc0de06",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "37ff1c2825973611f599c2b2104f6cd53b5a4f493124c8121f17dd740bdde30f",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -3048,148 +3139,22 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002"
         ]
        ],
        "content": "",
-       "sig": "cbf30b1d5490447f53eca66b57e9cc9dade1b023fce85e42292c630f5f8325ad610ab4a982521678310523416c6d993173dfff22375fd14b64fcd67561af2f58"
+       "sig": "63adf3faf5066f6d5060d96fe84115ee6ce60fbdca38db3a10d2fa23ceb72ed1c8b1ec51be9ecc54d540eafe62b3c65525fc99ff6faa8a87dad007e6285b6dc2"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
-     }
-    ],
-    "noscl": [],
-    "state": {
-     "meetups": [
-      {
-       "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "is_active": true,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9003,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "is_active": false,
-       "updated_at": "2026-03-01 10:00:00"
-      }
-     ],
-     "meetup_events": [
-      {
-       "id": 9101,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-01 10:00:00"
-      },
-      {
-       "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "stale",
-       "nostr_status": null,
-       "updated_at": "2026-10-01 10:00:00"
-      },
-      {
-       "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
-       "nostr_status": null,
-       "updated_at": "2026-12-10 12:00:00"
-      },
-      {
-       "id": 9104,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-11-06 10:00:00"
-      },
-      {
-       "id": 9105,
-       "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
-       "nostr_payload_hash": null,
-       "nostr_status": null,
-       "updated_at": "2026-10-02 10:00:00"
-      }
-     ],
-     "courses": [
-      {
-       "id": 9001,
-       "nostr_status": null,
-       "updated_at": "2026-10-01 10:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_status": null,
-       "updated_at": "2026-10-02 10:00:00"
-      }
-     ],
-     "course_events": [
-      {
-       "id": 9001,
-       "nostr_status": null,
-       "updated_at": "2026-11-10 10:00:00"
-      },
-      {
-       "id": 9002,
-       "nostr_status": null,
-       "updated_at": "2026-11-11 10:00:00"
-      }
-     ],
-     "api_changes": [
-      {
-       "resource": "meetup",
-       "resource_id": 9001,
-       "action": "updated"
-      },
-      {
-       "resource": "meetup-event",
-       "resource_id": 9103,
-       "action": "updated"
-      },
-      {
-       "resource": "meetup",
-       "resource_id": 9002,
-       "action": "updated"
-      }
-     ]
-    }
-   },
-   {
-    "args": [
-     "nostr:publish-calendar",
-     "--model=MeetupEvent"
-    ],
-    "exit": 0,
-    "lines": [
-     {
-      "style": "info",
-      "text": "Published calendar event for MeetupEvent #9101"
+      "accepted": 2
      },
      {
-      "style": "warn",
-      "text": "Published the event but could not refresh the calendar for Meetup #9001; it will be retried."
-     }
-    ],
-    "transmitted": [
-     {
       "event": {
-       "id": "abea7e0ec8c2f14474bcb301765f3206db9b1b113034e4478f7458521564ee51",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "20f44a397aff2dc5d473e6e98e847fefbd91d7db67d58aa023de2df1579ee78e",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -3255,22 +3220,79 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
-       "content": "Agenda:\n- Lightning - Self-Custody & \"Schlüssel\"",
-       "sig": "a9faeb235b9ec71f5dcc5b7d5e9e14a9404130d4f2482524d1bcf974dbaeeba4028b87e73ce6d76d204d3eb7b17d59034261b04821a02ff48d18f84bc10ad865"
+       "content": "Agenda:\n- Lightning\n- Self-Custody & \"Schlüssel\"",
+       "sig": "6411591766d965747519720ba20b1437f8ebe295ac8a348cd12e436c5ee8b1f4e37cb43ee2ee6d071475a49a4254c7451a795c9a23a3cf5c6af633bfb238f25a"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      },
      {
       "event": {
-       "id": "e71867c2beea7b26308db7a02fa762a4d15e34276ae4c6ea6ab9506486580e5a",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "6afc784137f1f3f34e55ce33e7a554bd693a84f1f7d4cd0fee14b340988905aa",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
+       "created_at": 1796904000,
+       "kind": 31924,
+       "tags": [
+        [
+         "d",
+         "meetup-9002"
+        ],
+        [
+         "title",
+         "Bitcoin Meetup Amsterdam"
+        ],
+        [
+         "location",
+         "Amsterdam, Netherlands"
+        ],
+        [
+         "g",
+         "u173z"
+        ],
+        [
+         "t",
+         "bitcoin"
+        ],
+        [
+         "t",
+         "meetup"
+        ],
+        [
+         "t",
+         "amsterdam"
+        ],
+        [
+         "t",
+         "nl"
+        ],
+        [
+         "a",
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103"
+        ],
+        [
+         "a",
+         "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105"
+        ]
+       ],
+       "content": "",
+       "sig": "73a5dc91ff5d416d11db2d370f27c011b5b44cf1a7bcecf4cf4848371582e8e18233009e2b41d669f457a630615e9a154b299afaff2c5071a686d78f21174f44"
+      },
+      "relays": [
+       "ws://relay-a.oracle.invalid",
+       "ws://relay-b.oracle.invalid"
+      ],
+      "accepted": 2
+     },
+     {
+      "event": {
+       "id": "20a044dd055b1703b1d769c33db54b98e9de2d1c150d4a2776709817d61e7df2",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31924,
        "tags": [
@@ -3332,21 +3354,21 @@
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101"
         ],
         [
          "a",
-         "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102"
+         "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102"
         ]
        ],
        "content": "Wir treffen uns monatlich.\nBring Fragen mit / keine Shitcoins.",
-       "sig": "0a3b6fa8ca910faae7f99927fcb318d40aabcfbf64661602b9095ccf84edd5178476753719abae72a6715459feda512f336d50204d004150281b3a6bfa897dc8"
+       "sig": "41cac6d9c4ab987deb0c0d52d32365fde762789cf08c9c53efadbec07eba873b68dcbd35c0b8e18b1f48ac569e207ffeda568f7fd2ccc603faeefcab16e9dbfa"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": false
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -3354,16 +3376,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -3380,22 +3402,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -3445,6 +3467,147 @@
        "action": "updated"
       },
       {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup-event",
+       "resource_id": 9103,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup-event",
+       "resource_id": 9101,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9001,
+       "action": "updated"
+      }
+     ]
+    }
+   },
+   {
+    "args": [
+     "nostr:publish-calendar",
+     "--model=MeetupEvent"
+    ],
+    "exit": 0,
+    "lines": [
+     {
+      "style": "info",
+      "text": "No unpublished items for model: MeetupEvent"
+     }
+    ],
+    "transmitted": [],
+    "noscl": [],
+    "state": {
+     "meetups": [
+      {
+       "id": 9001,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
+       "nostr_status": null,
+       "is_active": true,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
+       "nostr_status": null,
+       "is_active": true,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9003,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "is_active": false,
+       "updated_at": "2026-03-01 10:00:00"
+      }
+     ],
+     "meetup_events": [
+      {
+       "id": 9101,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
+       "nostr_status": null,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9102,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "stale",
+       "nostr_status": null,
+       "updated_at": "2026-10-01 10:00:00"
+      },
+      {
+       "id": 9103,
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
+       "nostr_status": null,
+       "updated_at": "2026-12-10 12:00:00"
+      },
+      {
+       "id": 9104,
+       "nostr_coordinate": null,
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-11-06 10:00:00"
+      },
+      {
+       "id": 9105,
+       "nostr_coordinate": "31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105",
+       "nostr_payload_hash": null,
+       "nostr_status": null,
+       "updated_at": "2026-10-02 10:00:00"
+      }
+     ],
+     "courses": [
+      {
+       "id": 9001,
+       "nostr_status": null,
+       "updated_at": "2026-10-01 10:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_status": null,
+       "updated_at": "2026-10-02 10:00:00"
+      }
+     ],
+     "course_events": [
+      {
+       "id": 9001,
+       "nostr_status": null,
+       "updated_at": "2026-11-10 10:00:00"
+      },
+      {
+       "id": 9002,
+       "nostr_status": null,
+       "updated_at": "2026-11-11 10:00:00"
+      }
+     ],
+     "api_changes": [
+      {
+       "resource": "meetup",
+       "resource_id": 9001,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
+       "action": "updated"
+      },
+      {
        "resource": "meetup-event",
        "resource_id": 9103,
        "action": "updated"
@@ -3486,7 +3649,7 @@
      },
      {
       "style": "error",
-      "text": "Failed to republish MeetupEvent #9103 (31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103)"
+      "text": "Failed to republish MeetupEvent #9103 (31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103): 0/2 accepted; ws://relay-a.oracle.invalid: blocked: not on the allow list; ws://relay-b.oracle.invalid: blocked: not on the allow list"
      },
      {
       "style": "plain",
@@ -3498,7 +3661,7 @@
      },
      {
       "style": "warn",
-      "text": "Skipped MeetupEvent #9105: stored as 31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105 but the configured key would publish it as 31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9105."
+      "text": "Skipped MeetupEvent #9105: stored as 31923:f00df00df00df00df00df00df00df00df00df00df00df00df00df00df00df00d:meetup-event-9105 but the configured key would publish it as 31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9105."
      },
      {
       "style": "plain",
@@ -3512,8 +3675,8 @@
     "transmitted": [
      {
       "event": {
-       "id": "7690fa5ae4a35ef91b1d1a8c3f1f475163a4d5b4866a4201f10d9660cdc0de06",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "37ff1c2825973611f599c2b2104f6cd53b5a4f493124c8121f17dd740bdde30f",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -3563,22 +3726,22 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9002"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002"
         ]
        ],
        "content": "",
-       "sig": "804cc44de6ecf6674c69e2d9668d21f75f4c71cbf5907d4fd6961135f3794232d08400639e9076f2aa41d6537775f879345c75a602c0f34c2dfaab2285adbe6a"
+       "sig": "71057637bcfe3b6b72bddb37de858c9ac415bba27d4bfb291f17ead3950024e645094041591175baf3c91ea83881883c798ae5f3006c6defda6139dd5d8f2f8e"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": false
+      "accepted": 0
      },
      {
       "event": {
-       "id": "abea7e0ec8c2f14474bcb301765f3206db9b1b113034e4478f7458521564ee51",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "20f44a397aff2dc5d473e6e98e847fefbd91d7db67d58aa023de2df1579ee78e",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -3644,22 +3807,22 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
-       "content": "Agenda:\n- Lightning - Self-Custody & \"Schlüssel\"",
-       "sig": "905b15ccdde8c1f6f4cbbf9b5526d3277339cf570cf610304222af8ca835d9125c367ad85b3183eba58e8fa6503c2cdc684a1409cac447f228942fc85ba33c00"
+       "content": "Agenda:\n- Lightning\n- Self-Custody & \"Schlüssel\"",
+       "sig": "a4d39e36ef29c9443bcfcc7af1f8df95db1e2e63a4832ea26b0a17ae2f983fc820c54c10452564845a2e55a8c2a98d874edf6353c937fc76270e2ecd71c31783"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      },
      {
       "event": {
-       "id": "71c20aabf2d502f392eabd2fd5771220f1c7c8f21486551a3f7a7ac18bd179b8",
-       "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
+       "id": "1204d8566188f7b1ba95a3151d7e1662457464b03a73d35057433c594d0833fd",
+       "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
        "created_at": 1796904000,
        "kind": 31923,
        "tags": [
@@ -3730,17 +3893,17 @@
         ],
         [
          "a",
-         "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001"
+         "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001"
         ]
        ],
        "content": "CANCELLED: this event is not taking place.\n\nFällt leider aus.",
-       "sig": "426308a7210a76f7f0122fd55998ffe7639c7db2288f54adfbe51a1fdab59d85dea882cbf75586b94688f73d723de4739757282f7d9f18ab6cedcb10bd81b527"
+       "sig": "7be9c95b17c735458decc128eab77dad24e7548bfbbc4fecc396a12f905709a375b718faf30d71667f1739112c9254ae8c036e5a04e4ed32c8c152625a226556"
       },
       "relays": [
        "ws://relay-a.oracle.invalid",
        "ws://relay-b.oracle.invalid"
       ],
-      "accepted": true
+      "accepted": 2
      }
     ],
     "noscl": [],
@@ -3748,16 +3911,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -3774,22 +3937,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -3836,6 +3999,11 @@
       {
        "resource": "meetup",
        "resource_id": 9001,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
        "action": "updated"
       },
       {
@@ -3879,16 +4047,16 @@
      "meetups": [
       {
        "id": 9001,
-       "nostr_coordinate": "31924:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-9001",
-       "nostr_payload_hash": "ada702ab3635cf6152caac1bf1835f8705177c9cbea712a10e5619e345c41386",
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9001",
+       "nostr_payload_hash": "3da44cd649b411ee522f0c931d9aef31752b82a308357eb2a6d4448d09b3babc",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9002,
-       "nostr_coordinate": null,
-       "nostr_payload_hash": null,
+       "nostr_coordinate": "31924:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-9002",
+       "nostr_payload_hash": "061ddd9fa693b2666f1c8476c33a0502de9111cc4fa95f0041099c195e2cdcd5",
        "nostr_status": null,
        "is_active": true,
        "updated_at": "2026-12-10 12:00:00"
@@ -3905,22 +4073,22 @@
      "meetup_events": [
       {
        "id": 9101,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9101",
-       "nostr_payload_hash": "00903097786bbebc6f3b83d271256f9795eeb4465ae4bb7eec1723dc9e421958",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9101",
+       "nostr_payload_hash": "1e7b677192d94433b0130689ad15c624d99e1f38b1ec861352cd0de6d3ba830d",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
-       "nostr_payload_hash": "b95861a80956439974042d5621a54957f4ef08f3030ef1635d5526e82aad957f",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
+       "nostr_payload_hash": "4cc7e24e04e45b142d31c181b041ba23b2981e99c55cff4dcca23687e3d81bb3",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
       },
       {
        "id": 9103,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9103",
-       "nostr_payload_hash": "a80249eca288700a136168dca3b4f4419452b5ae4273fa1a129b0695931d95af",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9103",
+       "nostr_payload_hash": "f6ba9fa4da00b96a40372ebea863703bc42fb15a95ca8ee5c410684fc2a17c6f",
        "nostr_status": null,
        "updated_at": "2026-12-10 12:00:00"
       },
@@ -3967,6 +4135,11 @@
       {
        "resource": "meetup",
        "resource_id": 9001,
+       "action": "updated"
+      },
+      {
+       "resource": "meetup",
+       "resource_id": 9002,
        "action": "updated"
       },
       {
@@ -4045,7 +4218,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4150,7 +4323,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4254,7 +4427,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4419,7 +4592,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4584,7 +4757,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4749,7 +4922,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4831,11 +5004,11 @@
      },
      {
       "style": "plain",
-      "text": "| npub                      | npub12h7a9hy4cxrkzj7008vecxttx462wsuh3hl5sh4k244myc2nhqsqf7tf79  |"
+      "text": "| npub                      | npub1vxg6736nnveszksp7hdlywtg55mt27lnd75w4qn6scqn52lkvnvqvpj6kr  |"
      },
      {
       "style": "plain",
-      "text": "| Public key (hex)          | 55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820 |"
+      "text": "| Public key (hex)          | 6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8 |"
      },
      {
       "style": "plain",
@@ -4905,7 +5078,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -4978,7 +5151,7 @@
      [
       "noscl",
       "publish",
-      "nostr.meetup_event_text"
+      "Paris Bitcoin @npub1paris has scheduled a new event:\n2026-12-16 20:00 (CET)\n\nhttp://portal.einundzwanzig.space/fr/meetup/paris-bitcoin/event/9104"
      ]
     ],
     "state": {
@@ -5018,7 +5191,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -5140,7 +5313,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -5232,7 +5405,7 @@
      [
       "noscl",
       "publish",
-      "Einundzwanzig Berlin @npub1berlinmeetup hat einen neuen Termin eingestellt:\n2026-12-14 19:30 (CET)\nCafé Ünter den Linden\nhttp://portal.einundzwanzig.space/de/meetup/einundzwanzig-berlin/event/9101\n\n#Bitcoin #Meetup #Einundzwanzig"
+      "Einundzwanzig Berlin @npub1berlinmeetup hat einen neuen Termin eingestellt:\nDezember-Stammtisch — 2026-12-14 19:30 (CET)\nCafé Ünter den Linden\nhttp://portal.einundzwanzig.space/de/meetup/einundzwanzig-berlin/event/9101\n\n#Bitcoin #Meetup #Einundzwanzig"
      ]
     ],
     "state": {
@@ -5272,7 +5445,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -5408,7 +5581,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -5510,7 +5683,7 @@
      [
       "noscl",
       "publish",
-      "nostr.meetup_text"
+      "A new Meetup group has been added:\nParis Bitcoin @npub1paris\nhttp://portal.einundzwanzig.space/fr/meetup/paris-bitcoin"
      ]
     ],
     "state": {
@@ -5550,7 +5723,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -5697,7 +5870,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -5849,7 +6022,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6000,7 +6173,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6157,7 +6330,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6319,7 +6492,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6480,7 +6653,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6647,7 +6820,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6813,7 +6986,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -6979,7 +7152,7 @@
       },
       {
        "id": 9102,
-       "nostr_coordinate": "31923:55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820:meetup-event-9102",
+       "nostr_coordinate": "31923:6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8:meetup-event-9102",
        "nostr_payload_hash": "stale",
        "nostr_status": null,
        "updated_at": "2026-10-01 10:00:00"
@@ -7096,6 +7269,6 @@
    }
   ]
  },
- "pubkey": "55fdd2dc95c187614bcf79d99c196b3574a743978dff485eb6556bb26153b820",
- "npub": "npub12h7a9hy4cxrkzj7008vecxttx462wsuh3hl5sh4k244myc2nhqsqf7tf79"
+ "pubkey": "6191af47539b33015a01f5dbf23968a536b57bf36fa8ea827a86013a2bf664d8",
+ "npub": "npub1vxg6736nnveszksp7hdlywtg55mt27lnd75w4qn6scqn52lkvnvqvpj6kr"
 }

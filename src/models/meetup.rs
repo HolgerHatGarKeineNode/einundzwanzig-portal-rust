@@ -75,8 +75,8 @@ impl Hooks for Meetup {
             meetup.set(Meetup::name, name);
         }
         if let Some(Some(intro)) = meetup.get(Meetup::intro) {
-            let intro = crate::php::trim(intro).to_owned();
-            meetup.set(Meetup::intro, (!intro.is_empty()).then_some(intro));
+            let intro = crate::php::prose(Some(intro.clone()));
+            meetup.set(Meetup::intro, intro);
         }
         if meetup.get(Meetup::slug).is_none() {
             let name = meetup.get(Meetup::name).cloned().unwrap_or_default();
@@ -92,11 +92,7 @@ impl Hooks for Meetup {
 
     async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
         self.name = crate::php::label(&self.name);
-        self.intro = self
-            .intro
-            .take()
-            .map(|intro| crate::php::trim(&intro).to_owned())
-            .filter(|intro| !intro.is_empty());
+        self.intro = crate::php::prose(self.intro.take());
 
         Ok(())
     }

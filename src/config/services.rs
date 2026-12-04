@@ -57,6 +57,12 @@ pub struct NostrConfig {
     /// The calendar's signing key, `nsec1…` or hex. Never printed; `nostr:whoami` shows its npub.
     #[env("NOSTR_PUBLISHER_NSEC")]
     pub publisher_key: Option<String>,
+    /// How many relays must accept a calendar event before it counts as published.
+    #[env("NOSTR_PUBLISH_QUORUM")]
+    pub publish_quorum: Option<String>,
+    /// How many days ahead the calendar reaches: later dates are neither published nor listed.
+    #[env("NOSTR_CALENDAR_HORIZON_DAYS")]
+    pub calendar_horizon_days: Option<String>,
     /// The relays the link-identity wizard reads a kind-0 profile from.
     #[env("NOSTR_PROFILE_RELAYS", separator = ",")]
     pub profile_relays: Option<Vec<String>>,
@@ -75,7 +81,39 @@ pub struct NostrConfig {
 impl NostrConfig {
     /// The PHP config's `array_filter(array_map('trim', explode(',', ..)))` over its default.
     pub fn relays(&self) -> Vec<String> {
-        relay_list(&self.relays, &["wss://nos.lol", "wss://relay.damus.io"])
+        relay_list(
+            &self.relays,
+            &[
+                "wss://nostr.einundzwanzig.space",
+                "wss://nos.lol",
+                "wss://relay.primal.net",
+                "wss://relay.damus.io",
+                "wss://nostr.mom",
+                "wss://relay.nostr.net",
+                "wss://offchain.pub",
+            ],
+        )
+    }
+
+    /// `NostrRelays::all`: the relays the calendar goes to, each URL in one spelling and once.
+    pub fn publish_relays(&self) -> Vec<String> {
+        crate::nostr::relay::normalise_list(&self.relays())
+    }
+
+    /// `NostrRelays::quorum`: the configured quorum, at least one and at most every relay.
+    pub fn quorum(&self) -> usize {
+        let configured = self.publish_quorum.as_deref().map_or(2, crate::php::int_cast);
+        let relays = i64::try_from(self.publish_relays().len()).unwrap_or(i64::MAX);
+
+        usize::try_from(configured.min(relays).max(1)).unwrap_or(1)
+    }
+
+    /// `NostrCalendarHorizon::days`: a year unless configured, and never less than a day.
+    pub fn horizon_days(&self) -> i64 {
+        self.calendar_horizon_days
+            .as_deref()
+            .map_or(365, crate::php::int_cast)
+            .max(1)
     }
 
     /// The three relays `fetchNostrProfileMetadata` asked.

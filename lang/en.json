@@ -999,5 +999,8 @@
     "Profil, Links und Zahlungswege des Dozenten.": "The lecturer's profile, links and payment details.",
     "Wann und wo der Kurs stattfindet.": "When and where the course takes place.",
     "Wann und wo sich das Meetup trifft.": "When and where the meetup gathers.",
-    "Was der Service ist und wie man ihn erreicht.": "What the service is and how to reach it."
+    "Was der Service ist und wie man ihn erreicht.": "What the service is and how to reach it.",
+    "Termine dieses Meetups erscheinen jetzt auf Nostr": "Dates of this meetup now appear on Nostr",
+    "Sie werden öffentlich als Nostr-Kalendereinträge veröffentlicht, damit Teilnehmer auch mit Nostr zusagen können. Du kannst das in den Meetup-Einstellungen abschalten.": "They are published publicly as Nostr calendar entries so people can also RSVP with Nostr. You can switch this off in the meetup settings.",
+    "Zu den Meetup-Einstellungen": "Go to meetup settings"
 }

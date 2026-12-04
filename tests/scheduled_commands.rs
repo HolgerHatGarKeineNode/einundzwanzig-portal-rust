@@ -14,6 +14,9 @@ use serde_json::{Value, json};
 static PHP_SCHEDULE: LazyLock<Vec<Value>> =
     LazyLock::new(|| serde_json::from_str(include_str!("fixtures/schedule_old.json")).unwrap());
 
+/// The PHP entries the Rust app does not run yet: the NIP-52 RSVP ingest is a package of its own.
+const NOT_PORTED: [&str; 1] = ["nostr:ingest-rsvps"];
+
 const NOW: &str = "2026-12-10T12:00:00Z";
 
 fn at(text: &str) -> Timestamp {
@@ -28,9 +31,20 @@ fn lines(output: &str) -> Vec<&str> {
 async fn the_schedule_is_the_php_apps(app: Application) {
     let result = app.command("schedule:list --json").await;
     result.assert_successful();
-    // Listed only when a task takes a lock while the cache keeps locks in one process, as it does
-    // in tests: no task here overlaps-guards or pins itself to one server, like the PHP entries.
-    result.assert_error_output_missing("keeps its locks in one process");
+    let php_entries: Vec<&Value> = PHP_SCHEDULE
+        .iter()
+        .filter(|event| !NOT_PORTED.contains(&event["command"].as_str().unwrap()))
+        .collect();
+    // The listing has no field for an overlap guard. This warning stands in for it: it is printed
+    // only when a task takes a lock while the cache keeps locks in one process, as it does in
+    // tests, and the rebroadcast is the one PHP entry with `withoutOverlapping`.
+    let guarded: Vec<&str> = php_entries
+        .iter()
+        .filter(|event| event["without_overlapping"] == true)
+        .map(|event| event["command"].as_str().unwrap())
+        .collect();
+    assert_eq!(guarded, ["nostr:rebroadcast-calendar --force"]);
+    result.assert_error_output_contains("keeps its locks in one process");
 
     let listed: Vec<Value> = serde_json::from_str(result.output().trim()).unwrap();
     let new: Vec<Value> = listed
@@ -45,10 +59,9 @@ async fn the_schedule_is_the_php_apps(app: Application) {
             })
         })
         .collect();
-    let php: Vec<Value> = PHP_SCHEDULE
+    let php: Vec<Value> = php_entries
         .iter()
         .map(|event| {
-            assert_eq!(event["without_overlapping"], false);
             assert_eq!(event["run_in_background"], false);
             json!({
                 "expression": event["expression"],

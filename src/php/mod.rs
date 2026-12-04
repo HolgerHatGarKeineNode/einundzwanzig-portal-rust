@@ -16,11 +16,11 @@ pub fn trim(value: &str) -> &str {
 }
 
 /// The PHP app's `TextNormalizer::label`: `trim(preg_replace('/[^\S\r\n]+/u', ' ', $value))`, each
-/// run of whitespace other than line breaks as one space.
+/// run of whitespace other than line breaks as one space, after `without_line_separators`.
 pub fn label(value: &str) -> String {
     let mut collapsed = String::with_capacity(value.len());
     let mut in_run = false;
-    for c in value.chars() {
+    for c in without_line_separators(value).chars() {
         if c.is_whitespace() && c != '\r' && c != '\n' {
             if !in_run {
                 collapsed.push(' ');
@@ -35,9 +35,17 @@ pub fn label(value: &str) -> String {
     trim(&collapsed).to_owned()
 }
 
-/// The PHP app's `TextNormalizer::prose` of a nullable field: trimmed, and nothing left is `null`.
+/// The PHP app's `TextNormalizer::prose` of a nullable field: line separators as newlines, trimmed,
+/// and nothing left is `null`.
 pub fn prose(text: Option<String>) -> Option<String> {
-    text.map(|text| trim(&text).to_owned()).filter(|text| !text.is_empty())
+    text.map(|text| trim(&without_line_separators(&text)).to_owned())
+        .filter(|text| !text.is_empty())
+}
+
+/// `TextNormalizer::withoutLineSeparators`: U+2028 and U+2029 as a plain newline. swentel signs
+/// an event holding either with an id that is not NIP-01's, and relays refuse it.
+pub fn without_line_separators(value: &str) -> String {
+    value.replace(['\u{2028}', '\u{2029}'], "\n")
 }
 
 /// `(string) $request->query(..)`: a missing value reads empty, an array `Array`.

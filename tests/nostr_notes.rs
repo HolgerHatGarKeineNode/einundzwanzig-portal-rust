@@ -1,0 +1,145 @@
+//! `nostr:publish`'s note language and its failure report, modelled on the PHP tests
+//! NostrPublishUntranslatedLocaleTest and NostrPublishFailureIsLoggedTest. The note relay runs on
+//! 127.0.0.1.
+
+mod fake_relay;
+mod log_capture;
+
+use std::sync::LazyLock;
+
+use app::models::{City, Country, Meetup, MeetupEvent};
+use fake_relay::{Answer, FakeRelay, test_key};
+use k256::schnorr::SigningKey;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+use laravel::time::{Timestamp, ToSpan};
+use log_capture::Logs;
+
+struct Rig {
+    key: SigningKey,
+    relay: FakeRelay,
+}
+
+impl Rig {
+    fn new(answer: Answer) -> Self {
+        Self {
+            key: test_key(),
+            relay: FakeRelay::answering(answer),
+        }
+    }
+
+    fn app(&self) -> Application {
+        app::testing::configure()
+            .with_env("APP_URL", "http://portal.test")
+            .with_env("NOSTR_NOTE_NSEC", hex::encode(self.key.to_bytes()))
+            .with_env("NOSTR_NOTE_RELAYS", self.relay.url.clone())
+            .create()
+    }
+
+    fn notes(&self) -> Vec<String> {
+        self.relay
+            .published()
+            .iter()
+            .map(|event| event["content"].as_str().unwrap().to_owned())
+            .collect()
+    }
+}
+
+static LOCALES: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
+static REFUSED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Refuse));
+static TITLED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
+
+fn locales_app() -> Application {
+    LOCALES.app()
+}
+
+fn refused_app() -> Application {
+    REFUSED.app()
+}
+
+fn titled_app() -> Application {
+    TITLED.app()
+}
+
+async fn meetup_in(code: &str) -> laravel::Result<Meetup> {
+    let country = create!(Country::factory() { code }).await?;
+    let city = create!(City::factory() { country: &country }).await?;
+
+    create!(Meetup::factory() { city: &city }).await
+}
+
+/// Countries without a language file of their own used to publish the bare translation key.
+#[laravel::test(app = locales_app)]
+async fn a_country_without_its_own_language_file_gets_a_translated_note(app: Application) -> laravel::Result<()> {
+    for (code, opening) in [
+        ("FR", "has scheduled a new event:"),
+        ("us", "has scheduled a new event:"),
+        ("CZ", "vypisuje nový termín:"),
+        ("AT", "hat einen neuen Termin eingestellt:"),
+    ] {
+        let meetup = meetup_in(code).await?;
+        create!(MeetupEvent::factory() { meetup: &meetup, start: laravel::now().plus(1.day()) }).await?;
+
+        app.command("nostr:publish --model=MeetupEvent")
+            .await
+            .assert_successful();
+
+        let note = LOCALES.notes().pop().unwrap();
+        assert!(!note.contains("nostr."), "{code}: {note}");
+        assert!(note.starts_with(&meetup.name), "{code}: {note}");
+        assert!(note.contains(opening), "{code}: {note}");
+    }
+
+    Ok(())
+}
+
+/// The scheduler keeps only the exit code; the reason has to reach the log.
+#[laravel::test(app = refused_app)]
+async fn a_failed_publish_logs_its_reason(app: Application) -> laravel::Result<()> {
+    let (logs, _guard) = Logs::capture();
+    let meetup = meetup_in("de").await?;
+    let event = create!(MeetupEvent::factory() { meetup: &meetup, start: laravel::now().plus(1.day()) }).await?;
+
+    let result = app.command("nostr:publish --model=MeetupEvent").await;
+
+    assert_eq!(result.exit_code(), 1, "{result:?}");
+    let message = "Failed to publish for MeetupEvent: no relay accepted the note.";
+    result.assert_error_output_contains(message);
+    let warnings = logs.warned(message);
+    assert_eq!(warnings.len(), 1, "{:?}", logs.warnings());
+    assert_eq!(warnings[0].field("command"), Some("nostr:publish"));
+    assert_eq!(warnings[0].field("model"), Some("App\\Models\\MeetupEvent"));
+    assert_eq!(warnings[0].field("id"), Some(event.id.to_string().as_str()));
+
+    Ok(())
+}
+
+/// The event's own title leads the date line; an untitled event's note is unchanged.
+#[laravel::test(app = titled_app)]
+async fn a_titled_event_names_its_title_before_the_date(app: Application) -> laravel::Result<()> {
+    app.travel_to("2027-03-01T12:00:00Z".parse::<Timestamp>()?);
+    let meetup = meetup_in("de").await?;
+    let start = "2027-03-04T18:30:00Z".parse::<Timestamp>()?;
+    create!(MeetupEvent::factory() { meetup: &meetup, start, title: "Bitcoin-Stammtisch" }).await?;
+    app.command("nostr:publish --model=MeetupEvent")
+        .await
+        .assert_successful();
+    create!(MeetupEvent::factory() { meetup: &meetup, start }).await?;
+    app.command("nostr:publish --model=MeetupEvent")
+        .await
+        .assert_successful();
+
+    let notes = TITLED.notes();
+    assert!(
+        notes[0].contains("eingestellt:\nBitcoin-Stammtisch — 2027-03-04 19:30 (CET)\n"),
+        "{}",
+        notes[0]
+    );
+    assert!(
+        notes[1].contains("eingestellt:\n2027-03-04 19:30 (CET)\n"),
+        "{}",
+        notes[1]
+    );
+
+    Ok(())
+}
