@@ -18,6 +18,8 @@ async fn the_public_files_of_the_php_app_are_served(app: Application) {
         "/img/social.jpg",
         "/img/social/en.png",
         "/img/domains/de-DE.jpg",
+        "/bitfest/",
+        "/bitfest/index.html",
     ] {
         app.get(path).await.assert_ok();
     }
