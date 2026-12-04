@@ -1,23 +1,13 @@
-import {
-    Badge,
-    Button,
-    Callout,
-    Checkbox,
-    Field,
-    Heading,
-    Input,
-    Modal,
-    Select,
-    Switch,
-    Text,
-    Textarea,
-} from '@fluxui-dev/react';
+import { Button, Checkbox, Field, Heading, Input, Modal, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { InformationCircleIcon, PlusIcon, StarIcon, UserMinusIcon, UserPlusIcon } from '@fluxui-dev/react/icons';
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import { PlateHeader } from '@/components/plate';
+import { StatusBadge } from '@/components/portal/status-badge';
+import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { Fieldset, formGrid, FormPanel, Legend } from '@/components/flux-gaps/fieldset';
 import { FileUpload } from '@/components/flux-gaps/file-upload';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address';
@@ -26,6 +16,7 @@ import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { FormLeader, MeetupFormProps, MeetupFormValues } from '@/types/pages/meetup-form';
+import { requiredMark } from '@/components/portal/required-mark';
 
 type SavedValues = MeetupFormValues & { logo: File | null; rateLimit?: never };
 
@@ -65,9 +56,12 @@ export default function MeetupForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {meetup ? `${t('Meetup bearbeiten')}: ${meetup.name}` : t('Neues Meetup erstellen')}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Name, Stadt und Kanäle deines Meetups.')}
+                    domain="meetups"
+                    title={meetup ? `${t('Meetup bearbeiten')}: ${meetup.name}` : t('Neues Meetup erstellen')}
+                />
 
                 <form
                     className="flex flex-col gap-10"
@@ -76,9 +70,9 @@ export default function MeetupForm({
                         save();
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Grundlegende Informationen')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Grundlegende Informationen')}</Legend>
+                        <div className={formGrid}>
                             <div className="flex flex-col gap-3">
                                 {meetup?.logo ? (
                                     <img
@@ -95,56 +89,57 @@ export default function MeetupForm({
                                 />
                                 {errors.logo ? <Field.Error message={errors.logo} /> : null}
                             </div>
-                            {meetup ? (
+                            {/* ID, name and the map switch fill the column beside the tall logo drop zone. */}
+                            <div className="flex flex-col gap-6">
+                                {meetup ? (
+                                    <Input
+                                        label={t('ID')}
+                                        descriptionTrailing={t('System-generierte ID (nur lesbar)')}
+                                        value={String(meetup.id)}
+                                        disabled
+                                    />
+                                ) : null}
                                 <Input
-                                    label={t('ID')}
-                                    descriptionTrailing={t('System-generierte ID (nur lesbar)')}
-                                    value={String(meetup.id)}
-                                    disabled
+                                    label={t('Name')}
+                                    badge={requiredMark}
+                                    required
+                                    descriptionTrailing={t('Der Anzeigename für dieses Meetup')}
+                                    value={data.name}
+                                    onChange={(change) => setData('name', change.target.value)}
+                                    error={errors.name}
                                 />
-                            ) : null}
-                            <Input
-                                label={t('Name')}
-                                badge="*"
-                                required
-                                descriptionTrailing={t('Der Anzeigename für dieses Meetup')}
-                                value={data.name}
-                                onChange={(change) => setData('name', change.target.value)}
-                                error={errors.name}
-                            />
-                            <div className="flex flex-col gap-2">
-                                <div className="flex items-center justify-end">
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant="ghost"
-                                        icon={PlusIcon}
-                                        onClick={() => setCityDialog(true)}
-                                    >
+                                <Switch
+                                    align="start"
+                                    label={t('Auf Karte sichtbar')}
+                                    description={t('Soll dieses Meetup auf der Karte angezeigt werden?')}
+                                    checked={data.visible_on_map}
+                                    onCheckedChange={(checked) => setData('visible_on_map', checked)}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-2 lg:col-span-2">
+                                <div className="flex flex-wrap items-end gap-2">
+                                    <div className="min-w-0 flex-1 basis-64">
+                                        <Combobox
+                                            label={meetup ? t('Stadt') : `${t('Stadt')} *`}
+                                            description={t('Die nächstgrößte Stadt oder Ort')}
+                                            placeholder={t('Stadt auswählen')}
+                                            value={data.city_id}
+                                            onValueChange={(id) => setData('city_id', id)}
+                                        >
+                                            {cities.map((city) => (
+                                                <Combobox.Option key={city.id} value={String(city.id)}>
+                                                    {city.label}
+                                                </Combobox.Option>
+                                            ))}
+                                        </Combobox>
+                                    </div>
+                                    {/* Beside the field it fills (OLD put it beside the label, above the select). */}
+                                    <Button type="button" icon={PlusIcon} onClick={() => setCityDialog(true)}>
                                         {t('Stadt hinzufügen')}
                                     </Button>
                                 </div>
-                                <Combobox
-                                    label={meetup ? t('Stadt') : `${t('Stadt')} *`}
-                                    description={t('Die nächstgrößte Stadt oder Ort')}
-                                    placeholder={t('Stadt auswählen')}
-                                    value={data.city_id}
-                                    onValueChange={(id) => setData('city_id', id)}
-                                >
-                                    {cities.map((city) => (
-                                        <Combobox.Option key={city.id} value={String(city.id)}>
-                                            {city.label}
-                                        </Combobox.Option>
-                                    ))}
-                                </Combobox>
                                 {errors.city_id ? <Field.Error message={errors.city_id} /> : null}
                             </div>
-                            <Switch
-                                label={t('Auf Karte sichtbar')}
-                                description={t('Soll dieses Meetup auf der Karte angezeigt werden?')}
-                                checked={data.visible_on_map}
-                                onCheckedChange={(checked) => setData('visible_on_map', checked)}
-                            />
                         </div>
                         <Textarea
                             label={t('Einführung')}
@@ -156,9 +151,9 @@ export default function MeetupForm({
                         />
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Links & Soziale Medien')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Links & Soziale Medien')}</Legend>
+                        <div className={formGrid}>
                             <TextField
                                 form={form}
                                 name="webpage"
@@ -196,8 +191,6 @@ export default function MeetupForm({
                                 placeholder="npub..."
                                 description={t('Nostr öffentlicher Schlüssel oder Bezeichner')}
                             />
-                        </div>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <TextField
                                 form={form}
                                 name="simplex"
@@ -213,9 +206,9 @@ export default function MeetupForm({
                         </div>
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Zusätzliche Informationen')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Zusätzliche Informationen')}</Legend>
+                        <div className={formGrid}>
                             <Select
                                 label={t('Gemeinschaft')}
                                 descriptionTrailing={t('Gemeinschafts- oder Organisationsname')}
@@ -232,8 +225,8 @@ export default function MeetupForm({
 
                     {meetup ? (
                         <>
-                            <Fieldset disabled={processing} className="flex flex-col gap-6">
-                                <Legend>{t('Anmeldung & Sichtbarkeit')}</Legend>
+                            <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                                <Legend level={2}>{t('Anmeldung & Sichtbarkeit')}</Legend>
                                 <div className="flex flex-col gap-5 rounded-xl border border-line p-4">
                                     <Switch
                                         label={t('Anmeldung (RSVP) aktivieren')}
@@ -267,8 +260,8 @@ export default function MeetupForm({
                                 </div>
                             </Fieldset>
 
-                            <Fieldset disabled={processing} className="flex flex-col gap-6">
-                                <Legend>{t('Nostr-Veröffentlichung')}</Legend>
+                            <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                                <Legend level={2}>{t('Nostr-Veröffentlichung')}</Legend>
                                 <div className="flex flex-col gap-4 rounded-xl border border-line p-4">
                                     <Switch
                                         label={t('Meetup und Termine auf Nostr veröffentlichen')}
@@ -284,8 +277,7 @@ export default function MeetupForm({
                                 </div>
                             </Fieldset>
 
-                            <Fieldset className="flex flex-col gap-6">
-                                <Legend>{t('Systeminformationen')}</Legend>
+                            <FormPanel title={t('Systeminformationen')}>
                                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                                     <Input
                                         label={t('Erstellt von')}
@@ -306,7 +298,7 @@ export default function MeetupForm({
                                         disabled
                                     />
                                 </div>
-                            </Fieldset>
+                            </FormPanel>
                         </>
                     ) : null}
 
@@ -315,8 +307,8 @@ export default function MeetupForm({
                             {t('Abbrechen')}
                         </Button>
                         <div className="flex flex-wrap items-center gap-4">
-                            {status ? <Text className="font-medium text-success-content">{status}</Text> : null}
-                            {rateLimit ? <Text className="font-medium text-danger-content">{rateLimit}</Text> : null}
+                            {status ? <Text className="font-medium text-success">{status}</Text> : null}
+                            {rateLimit ? <Text className="font-medium text-danger">{rateLimit}</Text> : null}
                             {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             <Button variant="primary" type="submit">
                                 {meetup ? t('Meetup aktualisieren') : t('Meetup erstellen')}
@@ -364,9 +356,9 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
     const form = useForm({ leaderNpub: '' });
 
     return (
-        <Fieldset className="mt-2 flex flex-col gap-6 border-t border-line pt-10">
-            <Legend>{t('Leader verwalten')}</Legend>
-            <Callout icon={InformationCircleIcon} color="amber" heading={t('Was ist ein Leader?')}>
+        <Fieldset panel className="flex flex-col gap-6">
+            <Legend level={2}>{t('Leader verwalten')}</Legend>
+            <Callout icon={InformationCircleIcon} variant="secondary" heading={t('Was ist ein Leader?')}>
                 <Callout.Text>
                     {t(
                         'Leader dürfen dieses Meetup bearbeiten und selbst weitere Leader einsetzen. Setze nur Personen ein, denen du vertraust.',
@@ -401,7 +393,7 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
                     {t('Als Leader einsetzen')}
                 </Button>
             </form>
-            {status ? <Text className="font-medium text-success-content">{status}</Text> : null}
+            {status ? <Text className="font-medium text-success">{status}</Text> : null}
             <div className="flex flex-col gap-2">
                 <Text className="font-medium">{t('Aktuelle Leader')}</Text>
                 {leaders.map((leader) => (
@@ -414,9 +406,9 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
                             ) : null}
                         </div>
                         {leader.isCreator ? (
-                            <Badge color="amber" icon={StarIcon}>
+                            <StatusBadge tone="accent" icon={StarIcon}>
                                 {t('Ersteller')}
-                            </Badge>
+                            </StatusBadge>
                         ) : (
                             <Button
                                 type="button"
@@ -489,7 +481,7 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                 <div className="flex flex-col gap-3">
                     <Input
                         label={t('Stadtname')}
-                        badge="*"
+                        badge={requiredMark}
                         required
                         placeholder={t('z.B. Berlin')}
                         value={data.newCityName}
@@ -524,7 +516,7 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                         type="number"
                         step="0.000001"
                         label={t('Breitengrad')}
-                        badge="*"
+                        badge={requiredMark}
                         required
                         placeholder="52.520008"
                         value={data.newCityLatitude}
@@ -535,7 +527,7 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                         type="number"
                         step="0.000001"
                         label={t('Längengrad')}
-                        badge="*"
+                        badge={requiredMark}
                         required
                         placeholder="13.404954"
                         value={data.newCityLongitude}

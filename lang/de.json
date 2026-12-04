@@ -979,6 +979,8 @@
     "The portal is under maintenance. Try again in a moment.": "Das Portal wird gerade gewartet. Versuche es gleich noch einmal.",
     "This page does not exist at this address. Check the link or start over on the home page.": "Diese Seite gibt es unter dieser Adresse nicht. Prüfe den Link oder starte auf der Startseite neu.",
     "Wait a moment and then try again.": "Warte einen Moment und versuche es dann noch einmal.",
+    "Your account has no password.": "Ihr Konto hat kein Passwort.",
+    "You sign in with Nostr or Lightning, so there is no password to change here. Your sign-in methods are under “Link accounts”.": "Sie melden sich mit Nostr oder Lightning an, deshalb gibt es hier kein Passwort zu ändern. Ihre Anmeldewege finden Sie unter „Konten verbinden“.",
     "You lack the rights for this page.": "Für diese Seite fehlen dir die Rechte.",
     "Your session has expired. Reload the page and try again.": "Deine Sitzung ist abgelaufen. Lade die Seite neu und versuche es noch einmal.",
     "Zoom and pan with two fingers": "Mit zwei Fingern zoomen und verschieben",
@@ -988,5 +990,14 @@
     "lecturer|lecturers": "Dozent|Dozenten",
     "meetup on the map|meetups on the map": "Meetup auf der Karte|Meetups auf der Karte",
     "meetup|meetups": "Meetup|Meetups",
-    "service|services": "Service|Services"
+    "service|services": "Service|Services",
+    "Hinweise lesen": "",
+    "Meetups finden": "",
+    "Name, Lage und Einwohnerzahl der Stadt.": "",
+    "Name, Logo und Beschreibung des Kurses.": "",
+    "Name, Stadt und Kanäle deines Meetups.": "",
+    "Profil, Links und Zahlungswege des Dozenten.": "",
+    "Wann und wo der Kurs stattfindet.": "",
+    "Wann und wo sich das Meetup trifft.": "",
+    "Was der Service ist und wie man ihn erreicht.": ""
 }

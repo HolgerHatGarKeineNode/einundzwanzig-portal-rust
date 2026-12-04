@@ -1,5 +1,6 @@
 import { Plate } from '@/components/plate';
 import type { Domain } from '@/design/plates';
+import { ownPhoto } from '@/lib/avatar';
 import { cx } from '@/lib/cx';
 
 type Props = {
@@ -16,7 +17,8 @@ type Props = {
  * a slow or broken one shows the domain's colour, never a white box. The mark scales with the tile (20 % of its
  * width, 14px at least), so a 96px portrait slot does not hold a 14px chip. Decorative, as the name always follows.
  */
-export function EntityAvatar({ src, domain, muted = false, className }: Props) {
+export function EntityAvatar({ src: given, domain, muted = false, className }: Props) {
+    const src = ownPhoto(given);
     const box = cx('shrink-0 overflow-hidden rounded-xl', muted && 'grayscale', className);
 
     return (

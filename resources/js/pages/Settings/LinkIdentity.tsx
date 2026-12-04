@@ -1,7 +1,9 @@
-import { Avatar, Badge, Button, Callout, Checkbox, Heading, Link, Radio, Text } from '@fluxui-dev/react';
+import { Avatar, Button, Checkbox, Heading, Link, Radio, Text } from '@fluxui-dev/react';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { StatusBadge } from '@/components/portal/status-badge';
+import { Callout } from '@/components/portal/callout';
 import { SettingsPage } from '@/layouts/settings-page';
 import { asDateTime, limit } from '@/lib/format';
 import { type Translate, useTranslator } from '@/lib/translation';
@@ -326,9 +328,9 @@ function AccountCard({ title, account, absorbed }: { title: string; account: Mer
 
     return (
         <section className="flex flex-col gap-3 rounded-lg border border-line p-4 text-sm" data-testid="merge-account">
-            <Badge size="sm" color={absorbed ? 'amber' : 'green'} className="self-start">
+            <StatusBadge size="sm" tone={absorbed ? 'warn' : 'success'} className="self-start">
                 {title}
-            </Badge>
+            </StatusBadge>
             <div className="flex items-center gap-3">
                 <Avatar src={account.photo} name={account.name} />
                 <div className="flex min-w-0 flex-col">
@@ -339,16 +341,16 @@ function AccountCard({ title, account, absorbed }: { title: string; account: Mer
                 </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-                <Badge size="sm" color={account.hasLightning ? 'amber' : 'zinc'}>
+                <StatusBadge size="sm" tone={account.hasLightning ? 'accent' : 'neutral'}>
                     {account.hasLightning ? t('Lightning') : t('kein Lightning')}
-                </Badge>
-                <Badge size="sm" color={account.hasNostr ? 'purple' : 'zinc'}>
+                </StatusBadge>
+                <StatusBadge size="sm" tone={account.hasNostr ? 'accent' : 'neutral'}>
                     {account.hasNostr ? t('Nostr') : t('kein Nostr')}
-                </Badge>
+                </StatusBadge>
                 {account.roles.map((role) => (
-                    <Badge key={role} size="sm" color="red">
+                    <StatusBadge key={role} size="sm" tone="warn">
                         {role}
-                    </Badge>
+                    </StatusBadge>
                 ))}
             </div>
             {absorbed && !empty ? (

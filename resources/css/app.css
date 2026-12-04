@@ -1,3 +1,12 @@
+/*
+ * Inconsolata, self-hosted through the build (OLD self-hosts via spatie @googlefonts): no visitor IP goes to a font
+ * CDN. Each weight file declares latin, latin-ext and vietnamese faces with unicode-range, so a page only downloads
+ * the subsets its text uses.
+ */
+@import '@fontsource/inconsolata/400.css';
+@import '@fontsource/inconsolata/500.css';
+@import '@fontsource/inconsolata/600.css';
+@import '@fontsource/inconsolata/700.css';
 @import 'tailwindcss';
 @import '@fluxui-dev/react/flux.css';
 @import './theme.css';

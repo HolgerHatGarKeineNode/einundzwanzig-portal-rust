@@ -1,13 +1,15 @@
-import { Button, Field, Heading, Input, Switch, Text, Textarea } from '@fluxui-dev/react';
+import { Button, Field, Input, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { useForm } from '@inertiajs/react';
 
-import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { PlateHeader } from '@/components/plate';
+import { Fieldset, formGrid, FormPanel, Legend } from '@/components/flux-gaps/fieldset';
 import { FileUpload } from '@/components/flux-gaps/file-upload';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { LecturerFormProps, LecturerFormValues } from '@/types/pages/lecturer-form';
+import { requiredMark } from '@/components/portal/required-mark';
 
 type SavedValues = LecturerFormValues & { avatar: File | null };
 type TextField = Exclude<keyof LecturerFormValues, 'active'>;
@@ -36,9 +38,12 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {lecturer ? `${t('Dozent bearbeiten')}: ${lecturer.name}` : t('Neuen Dozenten erstellen')}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Profil, Links und Zahlungswege des Dozenten.')}
+                    domain="lecturers"
+                    title={lecturer ? `${t('Dozent bearbeiten')}: ${lecturer.name}` : t('Neuen Dozenten erstellen')}
+                />
 
                 <form
                     className="flex flex-col gap-10"
@@ -47,9 +52,9 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                         save();
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Grundlegende Informationen')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Grundlegende Informationen')}</Legend>
+                        <div className={formGrid}>
                             <div className="flex flex-col gap-3">
                                 {lecturer?.avatar ? (
                                     <img
@@ -76,7 +81,7 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                             ) : null}
                             <Input
                                 label={t('Name')}
-                                badge="*"
+                                badge={requiredMark}
                                 required
                                 descriptionTrailing={t('Vollständiger Name des Dozenten')}
                                 value={data.name}
@@ -84,12 +89,16 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                                 error={errors.name}
                             />
                             {text('subtitle', t('Untertitel'), t('Kurze Berufsbezeichnung oder Rolle'))}
-                            <Switch
-                                label={t('Status')}
-                                description={t('Ist dieser Dozent aktiv?')}
-                                checked={data.active}
-                                onCheckedChange={(checked) => setData('active', checked)}
-                            />
+                            {/* A wrapper keeps the grid row from stretching the field, so the switch stays beside its label. */}
+                            <div className="self-start">
+                                <Switch
+                                    align="start"
+                                    label={t('Status')}
+                                    description={t('Ist dieser Dozent aktiv?')}
+                                    checked={data.active}
+                                    onCheckedChange={(checked) => setData('active', checked)}
+                                />
+                            </div>
                         </div>
                         <Textarea
                             label={t('Einführung')}
@@ -109,9 +118,9 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                         />
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Links & Soziale Medien')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Links & Soziale Medien')}</Legend>
+                        <div className={formGrid}>
                             {text(
                                 'website',
                                 t('Webseite'),
@@ -129,9 +138,9 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                         </div>
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Zahlungsinformationen')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Zahlungsinformationen')}</Legend>
+                        <div className={formGrid}>
                             {text(
                                 'lightning_address',
                                 t('Lightning Adresse'),
@@ -145,8 +154,7 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                     </Fieldset>
 
                     {lecturer ? (
-                        <Fieldset className="flex flex-col gap-6">
-                            <Legend>{t('Systeminformationen')}</Legend>
+                        <FormPanel title={t('Systeminformationen')}>
                             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                                 <Input
                                     label={t('Erstellt von')}
@@ -167,7 +175,7 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                                     disabled
                                 />
                             </div>
-                        </Fieldset>
+                        </FormPanel>
                     ) : null}
 
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
@@ -175,9 +183,7 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
                             {t('Abbrechen')}
                         </Button>
                         <div className="flex flex-wrap items-center gap-4">
-                            {lecturer && status ? (
-                                <Text className="font-medium text-success-content">{status}</Text>
-                            ) : null}
+                            {lecturer && status ? <Text className="font-medium text-success">{status}</Text> : null}
                             {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             <Button variant="primary" type="submit">
                                 {lecturer ? t('Dozent aktualisieren') : t('Dozenten erstellen')}

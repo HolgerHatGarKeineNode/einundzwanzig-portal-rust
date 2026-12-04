@@ -29,6 +29,8 @@ export type SettingsAppearanceProps = SettingsPage<Record<never, never>>;
 export type SettingsPasswordProps = SettingsPage<{
     /** `PUT { current_password, password, password_confirmation }`. */
     updateUrl: string;
+    /** False for a Nostr- or Lightning-only account, which has no password to change. */
+    hasPassword: boolean;
 }>;
 
 export type ApiToken = {

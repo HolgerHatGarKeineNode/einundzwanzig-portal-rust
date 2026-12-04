@@ -28,7 +28,11 @@ export default function MobileLogin({
             <Head title={t('EINUNDZWANZIG')} />
             {userName !== null ? (
                 <>
-                    <Heading level={1} size="xl" className="text-center">
+                    <Heading
+                        level={1}
+                        size="xl"
+                        className="text-center font-display text-2xl font-bold tracking-display"
+                    >
                         {t('Mit der App verbinden')}
                     </Heading>
                     <div className="flex flex-col items-center gap-4 rounded-plate border border-line p-6">
@@ -48,7 +52,11 @@ export default function MobileLogin({
                 </>
             ) : (
                 <>
-                    <Heading level={1} size="xl" className="text-center">
+                    <Heading
+                        level={1}
+                        size="xl"
+                        className="text-center font-display text-2xl font-bold tracking-display"
+                    >
                         {t('Login mit Lightning ⚡')}
                     </Heading>
                     <Text className="text-center">

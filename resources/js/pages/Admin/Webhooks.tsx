@@ -1,7 +1,9 @@
-import { Badge, Button, Callout, Heading, Text } from '@fluxui-dev/react';
+import { Button, Heading, Text } from '@fluxui-dev/react';
 import { router } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
+import { StatusBadge } from '@/components/portal/status-badge';
+import { Callout } from '@/components/portal/callout';
 import { PlateHeader } from '@/components/plate';
 import { EmptyState } from '@/components/portal/empty-state';
 import { PublicPage } from '@/layouts/public-page';
@@ -117,9 +119,12 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
                                                 className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1"
                                                 data-testid={`admin-webhooks-blocked-${subscription.id}`}
                                             >
-                                                <Badge size="sm" color={subscription.blocked.color}>
+                                                <StatusBadge
+                                                    size="sm"
+                                                    tone={subscription.blocked.color === 'red' ? 'danger' : 'neutral'}
+                                                >
                                                     {subscription.blocked.label}
-                                                </Badge>
+                                                </StatusBadge>
                                                 <Text className="min-w-0 text-ink-muted">
                                                     {subscription.blocked.explanation}
                                                 </Text>

@@ -1,7 +1,8 @@
-import { Button, Callout, Field, Heading, Input, Text, Tooltip } from '@fluxui-dev/react';
+import { Button, Field, Heading, Input, Text, Tooltip } from '@fluxui-dev/react';
 import { TrashIcon } from '@fluxui-dev/react/icons';
 import { router, useForm, usePage } from '@inertiajs/react';
 
+import { Callout } from '@/components/portal/callout';
 import { CopyCode } from '@/components/portal/copy-code';
 import { EmptyState } from '@/components/portal/empty-state';
 import { SettingsPage } from '@/layouts/settings-page';

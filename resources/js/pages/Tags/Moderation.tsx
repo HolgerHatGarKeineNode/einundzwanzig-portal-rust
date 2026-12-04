@@ -1,11 +1,16 @@
-import { Badge, Button, Callout, Heading, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
+import { Button, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { ChevronDownIcon, ChevronUpIcon, ExclamationTriangleIcon, MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
 import { router, useForm } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
+import { PlateHeader } from '@/components/plate';
+import { StatusBadge } from '@/components/portal/status-badge';
+import { Callout } from '@/components/portal/callout';
 import { Tab, Tabs } from '@/components/flux-gaps/tabs';
+import { Section } from '@/components/portal/section';
 import { TagIcon } from '@/components/portal/tag-icon';
 import { PublicPage } from '@/layouts/public-page';
+import { cx } from '@/lib/cx';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
 import type { ModerationPendingRow, ModerationVocabularyRow, TagsModerationProps } from '@/types/pages/tags';
@@ -58,17 +63,14 @@ export default function TagsModeration({
 
     return (
         <PublicPage seo={seo}>
-            <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-                <div>
-                    <Heading level={1} size="xl">
-                        {t('Tags verwalten')}
-                    </Heading>
-                    <Text className="mt-2 max-w-prose">
-                        {t(
-                            'Vorschläge freigeben, Symbole und Beschreibungen pflegen und festlegen, was der Picker im Ruhezustand anbietet.',
-                        )}
-                    </Text>
-                </div>
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+                <PlateHeader
+                    domain="editorial"
+                    title={t('Tags verwalten')}
+                    description={t(
+                        'Vorschläge freigeben, Symbole und Beschreibungen pflegen und festlegen, was der Picker im Ruhezustand anbietet.',
+                    )}
+                />
                 {status ? <Callout variant="success">{status}</Callout> : null}
 
                 <Tab.Group value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
@@ -93,7 +95,7 @@ export default function TagsModeration({
                             <div className="flex flex-col gap-3" data-testid="moderation-list">
                                 {pending.map((tag) => (
                                     <Row key={tag.id} tag={tag} icons={icons} editor={editorFor(tag)}>
-                                        <Text className="text-xs">
+                                        <Text className="text-sm">
                                             {tag.type ?? '—'} · {tag.creator ?? t('unbekannt')} · {tag.createdAt ?? ''}
                                         </Text>
                                         <Actions>
@@ -138,22 +140,29 @@ export default function TagsModeration({
                                 )}
                             </Callout>
                         ) : null}
-                        <Input
-                            icon={MagnifyingGlassIcon}
-                            label={t('Vokabular durchsuchen')}
-                            placeholder={t('Name oder Symbolname')}
-                            data-testid="vocabulary-filter"
-                            value={filter}
-                            onChange={(change) => setFilter(change.target.value)}
-                        />
-                        <div aria-live="polite" className="min-h-5 text-xs text-ink-muted" data-testid="reorder-status">
-                            {reorderStatus}
+                        {/* The status line stays reserved (min-h-5): appearing text must not shift the move buttons. */}
+                        <div className="flex flex-col gap-1">
+                            <Input
+                                icon={MagnifyingGlassIcon}
+                                label={t('Vokabular durchsuchen')}
+                                placeholder={t('Name oder Symbolname')}
+                                data-testid="vocabulary-filter"
+                                value={filter}
+                                onChange={(change) => setFilter(change.target.value)}
+                            />
+                            <div
+                                aria-live="polite"
+                                className="min-h-5 text-sm text-ink-muted"
+                                data-testid="reorder-status"
+                            >
+                                {reorderStatus}
+                            </div>
                         </div>
 
                         {groups.length === 0 ? (
                             <Callout data-testid="vocabulary-empty">{t('Keine Treffer.')}</Callout>
                         ) : null}
-                        {groups.map(({ type, tags }) => {
+                        {groups.map(({ type, tags }, index) => {
                             const featured = tags
                                 .filter((tag) => tag.featured)
                                 .sort((a, b) => (a.orderColumn ?? 0) - (b.orderColumn ?? 0));
@@ -164,14 +173,17 @@ export default function TagsModeration({
                             const described = tags.filter((tag) => Object.keys(tag.descriptions).length > 0).length;
 
                             return (
-                                <section key={key} className="mt-6 flex flex-col gap-2">
-                                    <Heading size="lg">{typeLabel(type, t)}</Heading>
-                                    <Text className="text-xs" data-testid={`described-count-${key}`}>
+                                <Section
+                                    key={key}
+                                    title={typeLabel(type, t)}
+                                    className={index > 0 ? 'mt-6' : undefined}
+                                >
+                                    <Text className="-mt-2 text-sm" data-testid={`described-count-${key}`}>
                                         {t(':described von :count mit Beschreibung', { described, count: tags.length })}
                                     </Text>
                                     {featured.length > 0 ? (
                                         <>
-                                            <Text className="text-xs">
+                                            <Text className="text-sm font-medium text-ink">
                                                 {t('Empfohlen — in dieser Reihenfolge im Ruhezustand des Pickers.')}
                                             </Text>
                                             <div className="flex flex-col gap-2" data-testid={`featured-list-${key}`}>
@@ -193,8 +205,12 @@ export default function TagsModeration({
                                     ) : null}
                                     {rest.length > 0 ? (
                                         <>
-                                            <Text className="mt-2 text-xs">{t('Weitere')}</Text>
-                                            <div className="flex flex-col gap-2" data-testid={`rest-list-${key}`}>
+                                            <Text className="mt-2 text-sm font-medium text-ink">{t('Weitere')}</Text>
+                                            {/* A grid, not a 1000-row column: ~60 short tags fill the list width. */}
+                                            <div
+                                                className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2"
+                                                data-testid={`rest-list-${key}`}
+                                            >
                                                 {rest.map((tag) => (
                                                     <VocabularyRow
                                                         key={tag.id}
@@ -211,7 +227,7 @@ export default function TagsModeration({
                                             </div>
                                         </>
                                     ) : null}
-                                </section>
+                                </Section>
                             );
                         })}
                     </Tab.Panel>
@@ -238,22 +254,25 @@ function Row({
     return (
         <div
             data-testid={`tag-row-${tag.id}`}
-            className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-lg border border-line px-3 py-2"
+            className={cx(
+                'flex flex-wrap items-center gap-x-3 gap-y-3 rounded-lg border border-line bg-surface-raised px-3 py-2',
+                editor ? 'col-span-full' : null,
+            )}
         >
             {lead}
             <TagIcon name={tag.icon} className="size-5 shrink-0 text-ink-muted" />
             <div className="min-w-0 flex-1 basis-48">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-medium text-ink">{tag.name}</span>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0 font-medium wrap-anywhere text-ink">{tag.name}</span>
                     {tag.icon && !icons.includes(tag.icon) ? (
-                        <Badge
+                        <StatusBadge
                             size="sm"
-                            color="red"
+                            tone="danger"
                             icon={ExclamationTriangleIcon}
                             data-testid={`icon-unresolvable-${tag.id}`}
                         >
                             {t(':icon — nicht auflösbar', { icon: tag.icon ?? '' })}
-                        </Badge>
+                        </StatusBadge>
                     ) : null}
                 </div>
                 {children}
@@ -312,11 +331,11 @@ function VocabularyRow({
         <Row tag={tag} icons={icons} lead={lead} editor={editor}>
             {described.length > 0 ? (
                 <>
-                    <Text className="line-clamp-1 text-xs">
+                    <Text className="line-clamp-2 text-sm">
                         {tag.descriptions[editLocale] ?? tag.descriptions[described[0]]}
                     </Text>
                     {described.includes(editLocale) ? null : (
-                        <Text className="flex items-center gap-1 text-xs">
+                        <Text className="flex items-center gap-1 text-sm">
                             <span aria-hidden="true">└</span>
                             <span>{t('nur auf :lang vorhanden', { lang: described.join(', ').toUpperCase() })}</span>
                         </Text>
@@ -403,9 +422,9 @@ function TagEditor({
                     )}
                 </Callout>
             ) : null}
-            <Text className="text-xs">{t('Leer lassen heißt: in dieser Sprache nicht vorhanden.')}</Text>
+            <Text className="text-sm">{t('Leer lassen heißt: in dieser Sprache nicht vorhanden.')}</Text>
             {missing.length > 0 ? (
-                <Text className="text-xs" data-testid="missing-name-locales">
+                <Text className="text-sm" data-testid="missing-name-locales">
                     {t('Fehlt in: :langs', { langs: missing.join(', ').toUpperCase() })}
                 </Text>
             ) : null}
@@ -421,7 +440,7 @@ function TagEditor({
                     />
                 ))}
             </div>
-            {fieldError('names') ? <Text className="text-sm text-red-700">{fieldError('names')}</Text> : null}
+            {fieldError('names') ? <Text className="text-sm text-danger">{fieldError('names')}</Text> : null}
             <Select
                 label={t('Symbol')}
                 placeholder={t('Symbol wählen')}

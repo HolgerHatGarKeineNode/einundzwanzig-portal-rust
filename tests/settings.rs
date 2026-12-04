@@ -1,4 +1,5 @@
 use app::models::{PersonalAccessToken, User};
+use laravel::hash::PasswordHash;
 use laravel::testing::prelude::*;
 
 fn url(path: &str) -> String {
@@ -194,6 +195,30 @@ async fn api_tokens_are_shown_once_listed_and_revoked_by_their_owner(app: Applic
         .await
         .assert_status(302);
     assert_eq!(PersonalAccessToken::of(&user).count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_password_page_says_when_an_account_has_no_password(app: Application) -> laravel::Result<()> {
+    let with_password = User::factory().create().await?;
+    let nostr_only = User::factory()
+        .state(|user, _| user.password(None::<PasswordHash>))
+        .create()
+        .await?;
+
+    app.get("/de/settings/password")
+        .acting_as(&with_password)
+        .await
+        .assert_inertia()
+        .component("Settings/Password")
+        .equals("hasPassword", true);
+    app.get("/de/settings/password")
+        .acting_as(&nostr_only)
+        .await
+        .assert_inertia()
+        .component("Settings/Password")
+        .equals("hasPassword", false);
 
     Ok(())
 }

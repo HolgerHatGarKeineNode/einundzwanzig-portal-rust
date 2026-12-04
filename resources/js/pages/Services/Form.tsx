@@ -1,12 +1,14 @@
-import { Button, Heading, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
+import { Button, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { Link, useForm } from '@inertiajs/react';
 
-import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { PlateHeader } from '@/components/plate';
+import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
 import { PublicPage } from '@/layouts/public-page';
 import { serviceTypes } from '@/lib/service-types';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
 import type { ServiceFormValues, ServicesFormProps, ServiceType } from '@/types/pages/services';
+import { requiredMark } from '@/components/portal/required-mark';
 
 type TextField = 'url_clearnet' | 'url_onion' | 'url_i2p' | 'url_pkdns' | 'ip';
 
@@ -41,9 +43,12 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {service ? `${t('Service bearbeiten')}: ${service.name}` : t('Service anlegen')}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Was der Service ist und wie man ihn erreicht.')}
+                    domain="services"
+                    title={service ? `${t('Service bearbeiten')}: ${service.name}` : t('Service anlegen')}
+                />
 
                 <form
                     className="flex flex-col gap-10"
@@ -53,10 +58,10 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                         else form.post(urls.submit);
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Grundlegende Informationen')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Grundlegende Informationen')}</Legend>
 
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <div className={formGrid}>
                             {service ? (
                                 <Input
                                     label={t('ID')}
@@ -67,7 +72,7 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                             ) : null}
                             <Input
                                 label={t('Name')}
-                                badge="*"
+                                badge={requiredMark}
                                 required
                                 descriptionTrailing={t('Der Name des Services')}
                                 placeholder={service ? undefined : t('Name')}
@@ -77,7 +82,7 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                             />
                             <Select
                                 label={t('Typ')}
-                                badge="*"
+                                badge={requiredMark}
                                 required
                                 descriptionTrailing={t('Art des Services')}
                                 value={data.type ?? ''}
@@ -92,6 +97,7 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                                 ))}
                             </Select>
                             <Switch
+                                align="start"
                                 label={service ? t('Anonym') : t('Anonym einstellen')}
                                 description={
                                     service
@@ -113,10 +119,10 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                         />
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('URLs & Erreichbarkeit')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('URLs & Erreichbarkeit')}</Legend>
 
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <div className={formGrid}>
                             {addresses(t).map(({ field, label, placeholder, description, type }) => (
                                 <Input
                                     key={field}

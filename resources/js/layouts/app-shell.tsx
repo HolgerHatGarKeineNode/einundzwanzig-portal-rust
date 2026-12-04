@@ -1,4 +1,4 @@
-import { Button, Callout, Dropdown, Header, Main, Sidebar, Spacer } from '@fluxui-dev/react';
+import { Button, Dropdown, Header, Main, Sidebar, Spacer } from '@fluxui-dev/react';
 import {
     ArrowRightStartOnRectangleIcon,
     Bars2Icon,
@@ -11,6 +11,7 @@ import {
 import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { Callout } from '@/components/portal/callout';
 import { AppMark } from '@/components/app-mark';
 import { AppearanceSwitch } from '@/components/appearance-switch';
 import { Plate } from '@/components/plate';
@@ -39,7 +40,9 @@ const sections = (t: Translate): [segment: string, name: string][] => [
     ['courses', t('Kurse')],
     ['course', t('Kurse')],
     ['lecturers', t('Dozenten')],
+    ['lecturer', t('Dozenten')],
     ['cities', t('Städte/Gebiete')],
+    ['city', t('Städte/Gebiete')],
     ['dashboard', t('Dashboard')],
     ['settings', t('Settings')],
     ['ki-assistent', t('KI-Assistent')],
@@ -49,9 +52,15 @@ const sections = (t: Translate): [segment: string, name: string][] => [
     ['admin', t('Webhook-Freigaben')],
 ];
 
-/** The mobile header names the section the page belongs to, the same label its sidebar link carries. */
+/**
+ * The mobile header names the section the page belongs to, the same label its sidebar link carries. Form routes are
+ * `meetup-create`, `city-edit/…`: the suffix is dropped, so a form names its section instead of the brand.
+ */
 function sectionName(url: string, t: Translate) {
-    const segments = url.split(/[?#]/)[0].split('/');
+    const segments = url
+        .split(/[?#]/)[0]
+        .split('/')
+        .map((segment) => segment.replace(/-(create|edit)$/, ''));
     return sections(t).find(([segment]) => segments.includes(segment))?.[1] ?? t('EINUNDZWANZIG');
 }
 

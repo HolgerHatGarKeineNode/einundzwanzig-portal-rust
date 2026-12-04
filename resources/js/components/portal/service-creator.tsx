@@ -3,6 +3,7 @@ import { MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
 
 import { shortName } from '@/lib/format';
 import { useTranslator } from '@/lib/translation';
+import { ownPhoto } from '@/lib/avatar';
 import type { ServiceCreator as Creator } from '@/types/pages/services';
 
 /** Who listed a service, or "Anonym"; with the njump link that lets a visitor check the npub. */
@@ -13,7 +14,7 @@ export function ServiceCreator({ creator, short = false }: { creator: Creator; s
     return (
         <div className="flex flex-col items-start gap-1">
             <span className="flex items-center gap-2">
-                <Avatar size="xs" circle name={creator.name} src={creator.profile_photo_url ?? undefined} alt="" />
+                <Avatar size="xs" circle name={creator.name} src={ownPhoto(creator.profile_photo_url)} alt="" />
                 <span className="font-medium" title={creator.name}>
                     {short ? shortName(creator.name) : creator.name}
                 </span>

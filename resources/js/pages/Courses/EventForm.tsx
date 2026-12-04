@@ -1,16 +1,19 @@
-import { Button, Callout, Field, Heading, Input, Modal, Text } from '@fluxui-dev/react';
+import { Button, Field, Heading, Input, Modal, Text } from '@fluxui-dev/react';
 import { MagnifyingGlassIcon, MapPinIcon } from '@fluxui-dev/react/icons';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import { PlateHeader } from '@/components/plate';
+import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
 import { Pillbox } from '@/components/flux-gaps/pillbox';
 import { OsmPlacePicker } from '@/components/portal/osm-place-picker';
 import { PublicPage } from '@/layouts/public-page';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { CourseEventFormProps, CourseEventFormValues } from '@/types/pages/course-event-form';
+import { requiredMark } from '@/components/portal/required-mark';
 
 /** `courses.create-edit-events`: one date of a course, with its city, map place, link and tags. */
 export default function CourseEventForm({
@@ -46,9 +49,12 @@ export default function CourseEventForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {event ? t('Event bearbeiten') : t('Neues Event erstellen')}: {course.name}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Wann und wo der Kurs stattfindet.')}
+                    domain="courseEvents"
+                    title={`${event ? t('Event bearbeiten') : t('Neues Event erstellen')}: ${course.name}`}
+                />
 
                 <form
                     className="flex flex-col gap-10"
@@ -57,15 +63,15 @@ export default function CourseEventForm({
                         save();
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Event Details')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Event Details')}</Legend>
 
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <div className={formGrid}>
                             <Input
                                 type="date"
                                 required
                                 label={t('Startdatum')}
-                                badge="*"
+                                badge={requiredMark}
                                 descriptionTrailing={t('An welchem Tag beginnt das Event?')}
                                 value={data.fromDate}
                                 onChange={(change) => setData('fromDate', change.target.value)}
@@ -75,19 +81,19 @@ export default function CourseEventForm({
                                 type="time"
                                 required
                                 label={t('Startzeit')}
-                                badge="*"
+                                badge={requiredMark}
                                 descriptionTrailing={`${t('Um wie viel Uhr beginnt das Event?')} (${timezone})`}
                                 value={data.fromTime}
                                 onChange={(change) => setData('fromTime', change.target.value)}
                                 error={errors.fromTime}
                             />
                         </div>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <div className={formGrid}>
                             <Input
                                 type="date"
                                 required
                                 label={t('Enddatum')}
-                                badge="*"
+                                badge={requiredMark}
                                 descriptionTrailing={t('An welchem Tag endet das Event?')}
                                 value={data.toDate}
                                 onChange={(change) => setData('toDate', change.target.value)}
@@ -97,7 +103,7 @@ export default function CourseEventForm({
                                 type="time"
                                 required
                                 label={t('Endzeit')}
-                                badge="*"
+                                badge={requiredMark}
                                 descriptionTrailing={`${t('Um wie viel Uhr endet das Event?')} (${timezone})`}
                                 value={data.toTime}
                                 onChange={(change) => setData('toTime', change.target.value)}
@@ -160,7 +166,7 @@ export default function CourseEventForm({
 
                         <Input
                             label={t('Ort als Text')}
-                            badge="*"
+                            badge={requiredMark}
                             descriptionTrailing={t(
                                 'Freitext für Besucher. Auch Details, die ein Kartenpunkt nicht zeigt.',
                             )}
@@ -173,7 +179,7 @@ export default function CourseEventForm({
                             type="url"
                             required
                             label={t('Link')}
-                            badge="*"
+                            badge={requiredMark}
                             descriptionTrailing={t('Link zu weiteren Informationen oder zur Anmeldung')}
                             placeholder="https://example.com"
                             value={data.link ?? ''}

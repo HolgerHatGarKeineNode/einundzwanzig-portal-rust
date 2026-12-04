@@ -30,7 +30,6 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
 
     return (
         <PublicPage seo={seo}>
-            <ServiceDisclaimer />
             <PlateHeader
                 domain="services"
                 title={t('Self Hosted Services')}
@@ -51,6 +50,7 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
                     ) : null
                 }
             />
+            <ServiceDisclaimer />
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <SearchField
                     value={search}

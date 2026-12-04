@@ -1,4 +1,4 @@
-import { Button, Callout, Heading, Select } from '@fluxui-dev/react';
+import { Button, Heading, Select } from '@fluxui-dev/react';
 import {
     ArrowLeftIcon,
     ArrowUpRightIcon,
@@ -18,6 +18,7 @@ import {
 import { Link, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
+import { Callout } from '@/components/portal/callout';
 import step1 from '@/../images/ki-assistent/step-1.png';
 import step2 from '@/../images/ki-assistent/step-2.png';
 import step3 from '@/../images/ki-assistent/step-3.png';
@@ -232,14 +233,27 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                                 className="group relative block w-full cursor-zoom-in overflow-hidden rounded-plate border border-line bg-surface-raised shadow-plate transition-[border-color] duration-(--duration-quick) hover:border-line-strong"
                                             >
                                                 <Plate domain="assistant" across className="h-1.5" />
-                                                <img
-                                                    src={step.image}
-                                                    alt={step.title}
-                                                    loading="lazy"
-                                                    width={step.width}
-                                                    height={step.height}
-                                                    className="h-auto w-full"
-                                                />
+                                                {/*
+                                                 * The plate fills the slot until the lazy screenshot paints over it
+                                                 * (DESIGN.md §7). A failed image is dropped, as EntityAvatar does, so
+                                                 * no broken glyph or alt text sits on the plate; the aspect ratio keeps
+                                                 * the slot's size either way.
+                                                 */}
+                                                <div
+                                                    className="relative"
+                                                    style={{ aspectRatio: `${step.width} / ${step.height}` }}
+                                                >
+                                                    <Plate domain="assistant" className="absolute inset-0" />
+                                                    <img
+                                                        src={step.image}
+                                                        alt={step.title}
+                                                        loading="lazy"
+                                                        width={step.width}
+                                                        height={step.height}
+                                                        className="relative h-auto w-full"
+                                                        onError={(event) => event.currentTarget.remove()}
+                                                    />
+                                                </div>
                                                 <span className="absolute end-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-plate transition-colors duration-(--duration-quick) group-hover:bg-surface-sunken group-focus-visible:bg-surface-sunken">
                                                     <MagnifyingGlassPlusIcon className="size-5" aria-hidden />
                                                 </span>

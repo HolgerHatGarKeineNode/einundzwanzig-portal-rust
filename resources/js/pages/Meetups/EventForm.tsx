@@ -1,28 +1,19 @@
-import {
-    Badge,
-    Button,
-    Callout,
-    Card,
-    Field,
-    Heading,
-    Input,
-    Modal,
-    Select,
-    Switch,
-    Text,
-    Textarea,
-} from '@fluxui-dev/react';
+import { Badge, Button, Card, Field, Heading, Input, Modal, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { ArrowPathIcon, MapPinIcon, PlusIcon, TrashIcon } from '@fluxui-dev/react/icons';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 
-import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { PlateHeader } from '@/components/plate';
+import { StatusBadge } from '@/components/portal/status-badge';
+import { Callout } from '@/components/portal/callout';
+import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
 import { OsmPlacePicker } from '@/components/portal/osm-place-picker';
 import { TagPicker } from '@/components/portal/tag-picker';
 import { PublicPage } from '@/layouts/public-page';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { EventFormValues, MeetupEventFormProps } from '@/types/pages/meetup-event-form';
+import { requiredMark } from '@/components/portal/required-mark';
 
 /**
  * `meetups.create-edit-events`: one date of a meetup, or in create mode a whole series of them. A series cannot be
@@ -85,9 +76,12 @@ export default function MeetupEventForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {event ? t('Event bearbeiten') : t('Neues Event erstellen')}: {meetup.name}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Wann und wo sich das Meetup trifft.')}
+                    domain="meetupEvents"
+                    title={`${event ? t('Event bearbeiten') : t('Neues Event erstellen')}: ${meetup.name}`}
+                />
 
                 <form
                     className="flex flex-col gap-10"
@@ -96,15 +90,15 @@ export default function MeetupEventForm({
                         if (!series) save();
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Event Details')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Event Details')}</Legend>
 
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                             <Input
                                 type="date"
                                 required
                                 label={series ? t('Startdatum') : t('Datum')}
-                                badge="*"
+                                badge={requiredMark}
                                 descriptionTrailing={
                                     series ? t('Datum des ersten Termins') : t('An welchem Tag findet das Event statt?')
                                 }
@@ -116,7 +110,7 @@ export default function MeetupEventForm({
                                 type="time"
                                 required
                                 label={t('Startzeit')}
-                                badge="*"
+                                badge={requiredMark}
                                 descriptionTrailing={`${t('Um wie viel Uhr startet das Event?')} (${timezone})`}
                                 value={data.startTime}
                                 onChange={(change) => setData('startTime', change.target.value)}
@@ -169,12 +163,12 @@ export default function MeetupEventForm({
 
                         {series ? (
                             <>
-                                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                <div className={formGrid}>
                                     <Input
                                         type="date"
                                         required
                                         label={t('Enddatum')}
-                                        badge="*"
+                                        badge={requiredMark}
                                         descriptionTrailing={t('Datum des letzten Termins')}
                                         value={data.endDate ?? ''}
                                         onChange={(change) => setData('endDate', change.target.value || null)}
@@ -183,7 +177,7 @@ export default function MeetupEventForm({
                                     <Select
                                         required
                                         label={t('Wiederholungstyp')}
-                                        badge="*"
+                                        badge={requiredMark}
                                         descriptionTrailing={t('Wie oft soll das Event wiederholt werden?')}
                                         value={data.recurrenceType ?? ''}
                                         onValueChange={(value) =>
@@ -201,7 +195,7 @@ export default function MeetupEventForm({
                                         ))}
                                     </Select>
                                 </div>
-                                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                <div className={formGrid}>
                                     <Select
                                         label={t('Wochentag')}
                                         descriptionTrailing={t('An welchem Wochentag soll das Event stattfinden?')}
@@ -393,7 +387,7 @@ export default function MeetupEventForm({
                             {event && urls.cancellation ? (
                                 event.cancelled ? (
                                     <>
-                                        <Badge color="amber">{t('Abgesagt')}</Badge>
+                                        <StatusBadge tone="warn">{t('Abgesagt')}</StatusBadge>
                                         <Button
                                             type="button"
                                             onClick={() => {

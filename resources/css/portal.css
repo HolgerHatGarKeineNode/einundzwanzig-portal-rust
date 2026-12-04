@@ -279,9 +279,68 @@
 [data-flux-callout].callout-warn {
     --callout-border: var(--color-warn);
     --callout-background: var(--color-warn-soft);
-    --callout-heading: var(--color-warn);
+    --callout-heading: var(--color-warn-ink);
     --callout-text: var(--color-ink);
     --callout-icon: var(--color-warn);
+}
+
+/*
+ * The same move for success and danger: Flux paints them green-600 on green-50 and red-700 on red-50, colours outside
+ * the system. `components/portal/callout.tsx` adds the class from the variant, so every status callout is on the
+ * status roles. Body text is ink, the heading, edge and icon carry the status colour (pairs in check-contrast.mjs).
+ */
+[data-flux-callout].callout-success {
+    --callout-border: var(--color-success);
+    --callout-background: var(--color-success-soft);
+    --callout-heading: var(--color-success-ink);
+    --callout-text: var(--color-ink);
+    --callout-icon: var(--color-success);
+}
+
+[data-flux-callout].callout-danger {
+    --callout-border: var(--color-danger);
+    --callout-background: var(--color-danger-soft);
+    --callout-heading: var(--color-danger-ink);
+    --callout-text: var(--color-ink);
+    --callout-icon: var(--color-danger);
+}
+
+/*
+ * Status badges (`components/portal/status-badge.tsx`): the status roles instead of Flux's green/blue/red/amber
+ * Tailwind hues. Unlayered, so they beat the badge's own utility classes in both modes. Text uses the `-ink` roles,
+ * which reach AAA (7:1) on their fills; check-contrast.mjs holds them to it.
+ */
+/*
+ * Flux's neutral outline button has a zinc-200 border (about 1.4:1 against a card). The control line reaches 3:1
+ * in both modes (1.4.11). Flux puts `border-zinc-200` on that variant only, so the class is the hook.
+ */
+[data-flux-button].border-zinc-200 {
+    border-color: var(--color-line-control);
+}
+
+[data-flux-badge].badge-success {
+    background-color: var(--color-success-soft);
+    color: var(--color-success-ink);
+}
+
+[data-flux-badge].badge-warn {
+    background-color: var(--color-warn-soft);
+    color: var(--color-warn-ink);
+}
+
+[data-flux-badge].badge-danger {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger-ink);
+}
+
+[data-flux-badge].badge-neutral {
+    background-color: var(--color-surface-sunken);
+    color: var(--color-neutral-ink);
+}
+
+[data-flux-badge].badge-accent {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-ink);
 }
 
 /*
@@ -326,4 +385,14 @@
 .leaflet-container .map-cluster:focus-visible {
     outline: 2px solid var(--color-accent-content);
     outline-offset: 4px;
+}
+
+/*
+ * Spinners stop under reduced motion, Flux's LoadingIcon included (it carries `animate-spin` too). Every one of them
+ * sits beside a busy label, so a still icon loses nothing (2.3.3). Unlayered, so it beats the utility.
+ */
+@media (prefers-reduced-motion: reduce) {
+    .animate-spin {
+        animation: none;
+    }
 }

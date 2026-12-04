@@ -4,6 +4,7 @@ import { SeoHead } from '@/components/portal/seo-head';
 import { AppShell } from '@/layouts/app-shell';
 import { cx } from '@/lib/cx';
 import { useShared } from '@/lib/shared';
+import { ownPhoto } from '@/lib/avatar';
 import type { SeoProps } from '@/types/pages/shared';
 
 type Props = {
@@ -16,7 +17,7 @@ type Props = {
 /** Every public page inside the app frame: the SEO head, the shell, one content column. */
 export function PublicPage({ seo, children, width = 'list' }: Props) {
     const { country, auth } = useShared();
-    const user = auth.user ? { name: auth.user.name, avatar: auth.user.profile_photo_url } : null;
+    const user = auth.user ? { name: auth.user.name, avatar: ownPhoto(auth.user.profile_photo_url) ?? null } : null;
 
     return (
         <>

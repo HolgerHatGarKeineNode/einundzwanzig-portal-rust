@@ -19,8 +19,6 @@ export default function ServicesLandingpage({ seo, service, editUrl, deleteUrl, 
     const { t } = useTranslator();
     return (
         <PublicPage seo={seo}>
-            <ServiceDisclaimer />
-
             <header className={bandFrame}>
                 <ColourPanel domain="services" />
                 <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-8 lg:px-10">
@@ -46,6 +44,8 @@ export default function ServicesLandingpage({ seo, service, editUrl, deleteUrl, 
                     ) : null}
                 </div>
             </header>
+
+            <ServiceDisclaimer />
 
             <div className={detailGrid}>
                 <div className="flex min-w-0 flex-col gap-6">

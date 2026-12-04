@@ -1,8 +1,10 @@
-import { Button, Callout, Checkbox, Field, Heading, Input, Select, Text } from '@fluxui-dev/react';
+import { Button, Checkbox, Field, Input, Select, Text } from '@fluxui-dev/react';
 import { ArrowUpIcon, LockClosedIcon, MapIcon } from '@fluxui-dev/react/icons';
 import { useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { PlateHeader } from '@/components/plate';
+import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
 import { OsmPlacePicker, type OsmPickerPlace } from '@/components/portal/osm-place-picker';
@@ -53,9 +55,12 @@ export default function CityForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {city ? `${t('Edit City')}: ${city.name}` : t('Create City')}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Name, Lage und Einwohnerzahl der Stadt.')}
+                    domain="cities"
+                    title={city ? `${t('Edit City')}: ${city.name}` : t('Create City')}
+                />
 
                 <form
                     className="flex flex-col gap-8"
@@ -65,8 +70,8 @@ export default function CityForm({
                         else form.post(urls.submit, { preserveScroll: true });
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Basic Information')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Basic Information')}</Legend>
                         {city && locked ? (
                             <Callout
                                 id="identity-lock"
@@ -101,7 +106,7 @@ export default function CityForm({
                                 error={errors.name}
                             />
                             {!city && duplicateCandidates.length > 0 ? (
-                                <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+                                <div className="flex flex-col gap-2 rounded-lg border border-warn bg-warn-soft p-4 text-sm text-ink">
                                     <Text className="font-semibold">
                                         {tChoice(
                                             'Es gibt in diesem Land bereits :count Ort dieses Namens.|Es gibt in diesem Land bereits :count Orte dieses Namens.',
@@ -251,8 +256,8 @@ export default function CityForm({
                         />
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Coordinates')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Coordinates')}</Legend>
                         <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
                             <Input
                                 label={t('Breitengrad')}
@@ -283,8 +288,8 @@ export default function CityForm({
                         </a>
                     </Fieldset>
 
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Demographics')}</Legend>
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Demographics')}</Legend>
                         {city ? (
                             <Text className="max-w-prose text-sm">
                                 {t(
@@ -316,12 +321,13 @@ export default function CityForm({
                         </div>
                     </Fieldset>
 
-                    <div className="flex items-center gap-4">
-                        <Button type="submit" variant="primary" disabled={processing}>
-                            {city ? t('Update City') : t('Create City')}
-                        </Button>
+                    {/* One action bar on every form: cancel left, the primary action right. */}
+                    <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                         <Button href={urls.index} variant="ghost">
                             {t('Cancel')}
+                        </Button>
+                        <Button type="submit" variant="primary" disabled={processing}>
+                            {city ? t('Update City') : t('Create City')}
                         </Button>
                     </div>
                 </form>

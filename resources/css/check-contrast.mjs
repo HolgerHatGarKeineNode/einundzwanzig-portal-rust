@@ -108,11 +108,23 @@ const shared = [
     ['--color-warn', '--color-surface-raised', 'ui', 'docs box: warn edge'],
     ['--color-line-control', '--color-surface', 'ui', 'connector address field border'],
     ['--color-ink', '--color-warn-soft', 'text', 'warning callout text (.callout-warn)'],
+    ['--color-ink', '--color-success-soft', 'text', 'success callout text (.callout-success)'],
+    ['--color-ink', '--color-danger-soft', 'text', 'danger callout text (.callout-danger)'],
+    ['--color-success', '--color-success-soft', 'ui', 'success callout edge and icon on its fill'],
+    ['--color-danger', '--color-danger-soft', 'ui', 'danger callout edge and icon on its fill'],
+    ['--color-warn', '--color-warn-soft', 'ui', 'warning callout edge and icon on its fill'],
     ['--color-white', '#0a1633', 'text', 'welcome claim on the held first stop of .hero-dusk'],
     ['--color-zinc-300', '#0a1633', 'text', 'welcome subline on the held first stop of .hero-dusk'],
     ['--color-ink', '--color-sidebar', 'text', 'sidebar nav label'],
     ['--color-ink-muted', '--color-sidebar', 'text', 'sidebar group label'],
     ['--color-ink-muted', '--color-surface-sunken', 'text', 'date chip on its sunken fill'],
+    ['--color-success-ink', '--color-success-soft', 'aaa', 'success badge text and callout heading'],
+    ['--color-warn-ink', '--color-warn-soft', 'aaa', 'warn badge text and callout heading'],
+    ['--color-danger-ink', '--color-danger-soft', 'aaa', 'danger badge text and callout heading'],
+    ['--color-accent-ink', '--color-accent-soft', 'aaa', 'accent badge text'],
+    ['--color-neutral-ink', '--color-surface-sunken', 'aaa', 'neutral badge text'],
+    ['--color-line-control', '--color-surface-raised', 'ui', 'outline button border on a card'],
+    ['--color-line-control', '--color-surface', 'ui', 'outline button border on the page'],
 ];
 
 /*
@@ -163,7 +175,7 @@ const fluxDefaults = {
     ],
 };
 
-const minimum = { text: 4.5, ui: 3 };
+const minimum = { text: 4.5, ui: 3, aaa: 7 };
 let failures = 0;
 
 for (const [mode, tokens] of Object.entries({ light, dark })) {

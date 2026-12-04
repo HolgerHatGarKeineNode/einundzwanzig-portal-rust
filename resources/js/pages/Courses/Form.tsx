@@ -1,14 +1,16 @@
-import { Button, Field, Heading, Input, Text, Textarea } from '@fluxui-dev/react';
+import { Button, Field, Input, Text, Textarea } from '@fluxui-dev/react';
 import { useForm } from '@inertiajs/react';
 
+import { PlateHeader } from '@/components/plate';
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
+import { Fieldset, formGrid, FormPanel, Legend } from '@/components/flux-gaps/fieldset';
 import { FileUpload } from '@/components/flux-gaps/file-upload';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { CourseFormProps, CourseFormValues } from '@/types/pages/course-form';
+import { requiredMark } from '@/components/portal/required-mark';
 
 type SavedValues = CourseFormValues & { logo: File | null };
 
@@ -25,9 +27,12 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <Heading level={1} size="xl">
-                    {course ? `${t('Kurs bearbeiten')}: ${course.name}` : t('Neuen Kurs erstellen')}
-                </Heading>
+                <PlateHeader
+                    form
+                    description={t('Name, Logo und Beschreibung des Kurses.')}
+                    domain="courses"
+                    title={course ? `${t('Kurs bearbeiten')}: ${course.name}` : t('Neuen Kurs erstellen')}
+                />
 
                 <form
                     className="flex flex-col gap-10"
@@ -36,9 +41,9 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                         save();
                     }}
                 >
-                    <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>{t('Grundlegende Informationen')}</Legend>
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
+                        <Legend level={2}>{t('Grundlegende Informationen')}</Legend>
+                        <div className={formGrid}>
                             <div className="flex flex-col gap-3">
                                 {course?.logo ? (
                                     <img
@@ -65,7 +70,7 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                             ) : null}
                             <Input
                                 label={t('Name')}
-                                badge="*"
+                                badge={requiredMark}
                                 required
                                 descriptionTrailing={t('Der Anzeigename für diesen Kurs')}
                                 value={data.name}
@@ -101,8 +106,7 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                     </Fieldset>
 
                     {course ? (
-                        <Fieldset className="flex flex-col gap-6">
-                            <Legend>{t('Systeminformationen')}</Legend>
+                        <FormPanel title={t('Systeminformationen')}>
                             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                                 <Input
                                     label={t('Erstellt von')}
@@ -123,7 +127,7 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                                     disabled
                                 />
                             </div>
-                        </Fieldset>
+                        </FormPanel>
                     ) : null}
 
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
@@ -131,9 +135,7 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                             {t('Abbrechen')}
                         </Button>
                         <div className="flex flex-wrap items-center gap-4">
-                            {course && status ? (
-                                <Text className="font-medium text-success-content">{status}</Text>
-                            ) : null}
+                            {course && status ? <Text className="font-medium text-success">{status}</Text> : null}
                             {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             <Button variant="primary" type="submit">
                                 {course ? t('Kurs aktualisieren') : t('Kurs erstellen')}

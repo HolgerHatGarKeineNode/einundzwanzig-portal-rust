@@ -1,7 +1,8 @@
-import { Button, Callout, Field, Input } from '@fluxui-dev/react';
+import { Button, Field, Input } from '@fluxui-dev/react';
 import { MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
 import { useState } from 'react';
 
+import { Callout } from '@/components/portal/callout';
 import { useTranslator } from '@/lib/translation';
 
 /** The columns a chosen place carries onwards, as the old picker's `$place`. Empty when nothing is chosen. */

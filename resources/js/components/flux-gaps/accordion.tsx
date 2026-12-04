@@ -24,18 +24,21 @@ function AccordionRoot({
     );
 }
 
+/** `level` sets the header's element: Base UI's default is h3, wrong right under a page's h1. */
 function AccordionItem({
     heading,
+    level = 3,
     disabled,
     children,
 }: {
     heading: ReactNode;
+    level?: 2 | 3;
     disabled?: boolean;
     children: ReactNode;
 }) {
     return (
         <BaseAccordion.Item disabled={disabled} className="border-b border-line last:border-b-0">
-            <BaseAccordion.Header className="m-0">
+            <BaseAccordion.Header className="m-0" render={level === 2 ? <h2 /> : undefined}>
                 <BaseAccordion.Trigger className="group flex min-h-11 w-full items-center justify-between gap-4 py-2 text-start text-sm font-medium text-ink data-disabled:opacity-50">
                     {heading}
                     <ChevronDownIcon

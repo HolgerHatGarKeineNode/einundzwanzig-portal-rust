@@ -39,6 +39,8 @@ type PlateHeaderProps = {
     title: ReactNode;
     description?: ReactNode;
     actions?: ReactNode;
+    /** A create/edit form: the title steps down to 36px, as a form is a task inside a section, not a section. */
+    form?: boolean;
 };
 
 /**
@@ -46,7 +48,7 @@ type PlateHeaderProps = {
  * it (on top below 768px) that fades into the surface instead of framing the text. No text ever touches the
  * gradient, so its contrast is the surface's, checked in both modes by check-contrast.mjs.
  */
-export function PlateHeader({ domain, title, description, actions }: PlateHeaderProps) {
+export function PlateHeader({ domain, title, description, actions, form = false }: PlateHeaderProps) {
     return (
         <header className={bandFrame}>
             <ColourPanel domain={domain} />
@@ -55,7 +57,10 @@ export function PlateHeader({ domain, title, description, actions }: PlateHeader
                     <Heading
                         level={1}
                         size="xl"
-                        className="font-display text-3xl leading-display font-bold tracking-display wrap-anywhere sm:text-4xl lg:text-5xl"
+                        className={cx(
+                            'font-display text-3xl leading-display font-bold tracking-display wrap-anywhere sm:text-4xl',
+                            !form && 'lg:text-5xl',
+                        )}
                     >
                         {title}
                     </Heading>

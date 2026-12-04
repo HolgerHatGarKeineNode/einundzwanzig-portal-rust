@@ -35,7 +35,7 @@ export default function MobileNostrLaunch({ k1, callbackUrl }: MobileNostrLaunch
     return (
         <AuthShell>
             <Head title={`${t('Anmeldung mit Nostr')} — EINUNDZWANZIG`} />
-            <Heading level={1} size="xl" className="text-center">
+            <Heading level={1} size="xl" className="text-center font-display text-2xl font-bold tracking-display">
                 {t('Anmeldung mit Nostr')}
             </Heading>
             <Text className="text-center">

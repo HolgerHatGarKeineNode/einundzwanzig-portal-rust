@@ -14,6 +14,9 @@ struct PasswordPage {
     seo: Seo,
     nav: SettingsNav,
     update_url: String,
+    /// False for an account that signs in with Nostr or Lightning only: there is no current
+    /// password to confirm, so the page explains that instead of showing a form that cannot pass.
+    has_password: bool,
 }
 
 /// `settings.password`: routed in the PHP app, though its navigation item is commented out.
@@ -26,6 +29,7 @@ pub async fn show(request: Request) -> laravel::Result<Page> {
             seo: Seo::new(&visit, seo::SETTINGS_PASSWORD).await?,
             nav: SettingsNav::of(&visit),
             update_url: settings_url(&visit, "password"),
+            has_password: visit.user.as_ref().is_some_and(|user| user.password.is_some()),
         },
     ))
 }

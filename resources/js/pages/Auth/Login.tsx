@@ -1,8 +1,9 @@
-import { Button, Callout, Heading, toast } from '@fluxui-dev/react';
+import { Button, Heading, toast } from '@fluxui-dev/react';
 import { ArrowPathIcon, BoltIcon, ClipboardIcon, CursorArrowRippleIcon } from '@fluxui-dev/react/icons';
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import { Callout } from '@/components/portal/callout';
 import { Accordion } from '@/components/flux-gaps/accordion';
 import { LanguageSelect } from '@/components/portal/language-select';
 import { SeoHead } from '@/components/portal/seo-head';
@@ -137,7 +138,7 @@ export default function Login({
         <>
             <SeoHead seo={seo} />
             <AuthShell>
-                <Heading level={1} size="xl" className="text-center">
+                <Heading level={1} size="xl" className="text-center font-display text-2xl font-bold tracking-display">
                     {t('Willkommen zurück')}
                 </Heading>
                 <div className="flex flex-col gap-6">
@@ -151,7 +152,7 @@ export default function Login({
                     >
                         {signing ? t('Signiere…') : t('Log in mit Nostr')}
                     </Button>
-                    <Callout variant="warning" className="callout-warn" icon={BoltIcon}>
+                    <Callout variant="warning" icon={BoltIcon}>
                         <Callout.Heading>{t('Lightning-Login wird abgelöst')}</Callout.Heading>
                         <Callout.Text>
                             {t(
@@ -160,19 +161,31 @@ export default function Login({
                         </Callout.Text>
                     </Callout>
                     <Accordion>
-                        <Accordion.Item heading={t('Lightning-Login anzeigen')}>
+                        <Accordion.Item heading={t('Lightning-Login anzeigen')} level={2}>
                             <div className="flex flex-col gap-4 pt-2">
-                                <a href={`lightning:${lnurl}`} className="mx-auto block bg-white p-4">
+                                {/*
+                                 * On a phone the wallet link is the one thing here that works (the QR needs a second
+                                 * device), so it comes first and is the strongest control of this region: an outline
+                                 * button on the control line (portal.css). Nostr above stays the one filled primary.
+                                 */}
+                                <Button icon={BoltIcon} href={`lightning:${lnurl}`} className="w-full font-semibold">
+                                    {t('Click to connect')}
+                                </Button>
+                                {/*
+                                 * OLD's markup (the QR wrapped in the same lightning: link), but out of the tab order
+                                 * and the accessibility tree: "Click to connect" above is the same link with a name.
+                                 */}
+                                <a
+                                    href={`lightning:${lnurl}`}
+                                    tabIndex={-1}
+                                    aria-hidden="true"
+                                    className="mx-auto block bg-white p-4"
+                                >
                                     <img src={qrCode} alt="qrcode" width={240} height={240} data-testid="login-qr" />
                                 </a>
-                                <div className="flex flex-col gap-2">
-                                    <Button icon={ClipboardIcon} onClick={() => copyToClipboard(lnurl, t)}>
-                                        {t('Copy')}
-                                    </Button>
-                                    <Button variant="primary" href={`lightning:${lnurl}`}>
-                                        {t('Click to connect')}
-                                    </Button>
-                                </div>
+                                <Button variant="ghost" icon={ClipboardIcon} onClick={() => copyToClipboard(lnurl, t)}>
+                                    {t('Copy')}
+                                </Button>
                                 {completing ? (
                                     <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
                                         <ArrowPathIcon className="size-4 animate-spin" aria-hidden="true" />

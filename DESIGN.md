@@ -50,9 +50,21 @@ A community directory for Bitcoin meetups, courses and self-hosted services: cal
 | `accent` | `#f7931a` | `#f7931a` | primary button fill, selection |
 | `accent-content` | `#a14a00` | `#f7931a` | accent as text/link/focus ring |
 | `accent-foreground` | zinc-950 | zinc-950 | text on `accent` |
+| `accent-soft` | `#fdf0de` | `#33220d` | emphasis badge fill (`accent-content` text, 5.35 / 6.65:1) |
 | `success` / `-soft` | `#1e7a3c` / `#e3f4e8` | `#5ccb85` / `#12301e` | status only |
 | `warn` / `-soft` | `#8f5b00` / `#fbf0d9` | `#f2c14e` / `#33270a` | status only |
 | `danger` / `-soft` | `#c0281c` / `#fce7e4` | `#ff8a7a` / `#3a1512` | status only |
+| `success-ink` · `warn-ink` · `danger-ink` | `#16592c` · `#6e4600` · `#931f16` | = base colour | badge text, callout heading (≥7:1 on `-soft`) |
+| `accent-ink` · `neutral-ink` | `#823c00` · zinc-700 | `#f9a03c` · `ink-muted` | accent / neutral badge text (≥7:1) |
+
+**Badge text and callout headings are AAA.** They use the `--color-*-ink` tokens, checked by `npm run contrast` with a
+7:1 target (`aaa` rows in `check-contrast.mjs`); the base status colours stay for edges and icons (≥3:1). Outline
+button borders use `line-control` (≥4.7:1 light, ≥7.7:1 dark), never Flux's zinc-200.
+
+**Status colours come only from these roles.** Never a Flux `color="green|blue|red|amber…"` badge, a callout
+`color=`, or a Tailwind hue (`text-red-700`, `bg-amber-500/10`) in a page: use `StatusBadge` and the portal `Callout`
+(§4). The Flux danger *button* stays on its themed `red-500`/`red-600` fill (white 4.65 / 4.77:1), the one Tailwind
+hue the theme redefines for Flux.
 
 Light and dark ship together; every screen is checked in both (`.dark` on `<html>`, Flux appearance switch).
 
@@ -95,7 +107,9 @@ stands beside its label and never alone (1.4.1).
 
 ## 3. Typography Rules
 
-**One family: Inconsolata** (Bunny Fonts, weights 400/500/600/700), stack
+**One family: Inconsolata**, self-hosted through the Vite build (`@fontsource/inconsolata`, weights 400/500/600/700,
+imported at the top of `app.css`; served from `/build/assets`). No font CDN: no visitor IP goes to a third party, as
+OLD self-hosts its fonts too. Stack
 `'Inconsolata', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace` for `--font-sans`, `--font-mono` and
 `--font-display` alike. Never load a second family. `font-mono` and `font-display` exist only as aliases.
 
@@ -126,7 +140,8 @@ proportional face.
 
 All in `resources/js/components/`. Prefer these over new markup.
 
-- **`PlateHeader`** (`plate.tsx`) — page title band for list pages. Props `domain, title, description, actions`.
+- **`PlateHeader`** (`plate.tsx`) — page title band for list pages, forms (create/edit: the entity's domain, e.g.
+  `meetupEvents` on a meetup date form) and the tag moderation (`editorial`). Props `domain, title, description, actions`.
   Solid `surface-raised` card (`bandFrame`) with the `ColourPanel` on the right from `md` (on top below `md`); h1
   `text-3xl sm:text-4xl lg:text-5xl font-bold tracking-display`. List pages pass a `BandLead` as the description:
   the paginator total (it follows the search) plus one line on what the list is — the band never holds a bare h1.
@@ -144,7 +159,20 @@ All in `resources/js/components/`. Prefer these over new markup.
   always also in text.
 - **`DateChip`** — `surface-sunken` chip, mono semibold, with a 24 px plate swatch; hover shifts the fill to `line`.
 - **`EmptyState`** — centred solid card, 112px moon-haze tile with a whole centred disc (a cropped one read as a
-  broken avatar), message, and the next step (`ResetSearch` on an empty search). See §8.
+  broken avatar), message, and the next step (`ResetSearch` on an empty search). Inside a `Panel` use `compact`: a
+  sunken row with a 40px tile, the line and a next-step link — never a card in a card. See §8.
+- **Form panels** (`flux-gaps/fieldset.tsx`) — a form is a `PlateHeader form` (h1 `text-3xl sm:text-4xl`, plus a
+  one-line description through `t()`) followed by raised panels: `<Fieldset panel>` with `<Legend level={2}>` (the
+  24px section h2). Fields sit in `formGrid` (two columns from `lg`; a lone last field spans the row). A group with no
+  editable control ("Systeminformationen") is a `FormPanel` (`section` + h2), not a fieldset. Switches in a field grid
+  use `align="start"` so the switch sits before its label. One required marker: a plain `*` (`requiredMark`). One
+  action bar: hairline on top, "Abbrechen" left, the primary action right.
+- **`StatusBadge`** (`status-badge.tsx`) — a Flux badge on the roles: `tone` success / warn / danger for states,
+  neutral for a plain tag, accent for the one emphasis a list may carry (the meetup's creator). A *category* (new
+  meetup, new date on the dashboard) is a neutral badge with the domain's `PlateSwatch` as its icon.
+- **`Callout`** (`portal/callout.tsx`) — import this, not Flux's: `variant` success / warning / danger map to
+  `.callout-success` / `.callout-warn` / `.callout-danger` (portal.css): ink body text on the `-soft` fill, heading,
+  edge and icon in the status colour. `secondary` and the default stay on the themed zinc ramp.
 - **`PlateSwatch`** (`plate.tsx`) — a 16px plate chip before a heading. It replaces every coloured left border: note
   boxes in the docs, the connector box on KI-Assistent, the Nostr blocks (identity).
 - **`detailGrid` + `detailAside`** (`section.tsx`) — the detail-page split and its side column, sticky from `lg`
@@ -170,6 +198,12 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **App shell:** 18rem sidebar painted full height by `.app-canvas` (the sidebar colour does not end at the viewport).
   Content width from `PublicPage`: `width="list"` (default) caps at `max-w-7xl` (1280 px), `width="wide"` runs the
   full width of Main (map).
+- **Event page:** the source order is the reading order — band (h1 = meetup name, the date as its lead line, said
+  once), when and where (the card adds the zone's UTC offset, not the start time again), then the side column
+  (Teilnahme/RSVP, meetup panel, map), then description, Nostr block and attendees. Below `lg` that is one stack; from
+  `lg` the side column is placed with grid placement (`lg:col-start-2 lg:row-start-1 lg:row-span-4`, sticky), never
+  `order` or `display: contents`, so Tab order follows the screen. Side cards use the main cards' padding
+  (`p-6 sm:p-8`) while stacked and `p-6` in the narrow column from `lg`.
 - **Detail pages:** upcoming dates first, as a full-width row (`eventGrid`). Below, `detailGrid`
   (`lg:grid-cols-[minmax(0,1fr)_20rem]`, `2xl:` 22rem, `items-start`): prose at 72ch and the location in the main column,
   a sticky `detailAside` beside it with the real facts — next date, contact and links, lecturer, Teilnahme on an event.
@@ -217,7 +251,11 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **Section with no data on a detail page:** keep the section and its heading, show an `EmptyState` inside (e.g.
   "Keine bevorstehenden Termine").
 - **Empty table cell:** a muted phrase ("Kein Termin geplant"), not a blank.
+- **Compact empty state:** inside a panel (dashboard), `EmptyState compact` with a next-step link through `t()`
+  ("Meetups finden").
 - **Missing image:** `EntityAvatar` / portrait renders the domain plate underneath; `onError` removes the broken `img`.
+- **Image slots** (KI-Assistent screenshots): the domain plate fills the slot while the lazy image loads; the slot
+  keeps its aspect ratio, and a failed image removes itself, so no broken glyph or alt text sits on the plate.
 - **Map before tiles load:** the map frame is the harbor-dawn plate.
 - **Error pages:** a message that only repeats the title gives way to a line on what to do next (404, 419, 429, 5xx).
 

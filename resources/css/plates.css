@@ -317,3 +317,12 @@
 @utility plate-red-horizon {
     --plate-stops: var(--plate-red-horizon);
 }
+
+/*
+ * Persimmon haze opens on a pale blue-grey (#c4ccd3). In dark mode a feathered band fades that stop into zinc-800
+ * and it reads as a grey smear, not as colour. Feathered bands in dark start at the haze's warm half instead: the
+ * same stops, cut at 50 %. Unlayered, so it beats the plate utility.
+ */
+.dark .plate-feather.plate-persimmon-haze {
+    --plate-stops: #e0a68f 0%, #e28058 50%, #d45530 100%;
+}

@@ -1,5 +1,5 @@
 import { Button, Heading, Text } from '@fluxui-dev/react';
-import { ShieldCheckIcon, XMarkIcon } from '@fluxui-dev/react/icons';
+import { LoadingIcon, ShieldCheckIcon, XMarkIcon } from '@fluxui-dev/react/icons';
 import { Head } from '@inertiajs/react';
 import { type FormEvent, useRef, useState } from 'react';
 
@@ -62,8 +62,8 @@ export default function OAuthAuthorize({
     return (
         <AuthShell>
             <Head title="Authorize Application — EINUNDZWANZIG" />
-            <ShieldCheckIcon className="mx-auto size-12 text-accent" aria-hidden="true" />
-            <Heading level={1} size="xl" className="text-center">
+            <ShieldCheckIcon className="mx-auto size-12 text-accent-content" aria-hidden="true" />
+            <Heading level={1} size="xl" className="text-center font-display text-2xl font-bold tracking-display">
                 Authorize {client.name}
             </Heading>
             <Text className="text-center">
@@ -99,15 +99,27 @@ export default function OAuthAuthorize({
                 </form>
                 <form method="post" action={action} className="flex-1" onSubmit={authorize}>
                     {hidden}
+                    {/*
+                     * Not Flux's `loading`: it fades the label out behind the spinner, so "Authorizing..." was never
+                     * seen. The old page shows the spinner beside the label; `loading={false}` keeps Flux from
+                     * following a form's processing state on its own. `aria-disabled`, not `disabled`: a disabled button
+                     * drops keyboard focus to the body mid-submit; the ref in `authorize` keeps it to one POST. The
+                     * status region exists from the start, so the busy label is announced when it appears.
+                     */}
                     <Button
                         type="submit"
                         variant="primary"
-                        className="w-full"
-                        loading={authorizing}
-                        disabled={authorizing}
+                        icon={authorizing ? LoadingIcon : undefined}
+                        loading={false}
+                        aria-disabled={authorizing || undefined}
+                        aria-busy={authorizing || undefined}
+                        className="w-full aria-disabled:cursor-wait"
                     >
                         {authorizing ? 'Authorizing...' : 'Authorize'}
                     </Button>
+                    <span role="status" className="sr-only">
+                        {authorizing ? 'Authorizing...' : ''}
+                    </span>
                 </form>
             </div>
         </AuthShell>

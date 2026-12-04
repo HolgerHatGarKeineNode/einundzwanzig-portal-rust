@@ -1,6 +1,7 @@
 import { Badge, Button, Table } from '@fluxui-dev/react';
 import { PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 
+import { StatusBadge } from '@/components/portal/status-badge';
 import { PlateHeader } from '@/components/plate';
 import { BandLead } from '@/components/portal/band-lead';
 import { DateChip } from '@/components/portal/date-chip';
@@ -95,13 +96,13 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
                     <div className="flex min-w-0 flex-col items-start gap-1">
                         <span className="font-semibold wrap-anywhere">{lecturer.name}</span>
                         {lecturer.active ? (
-                            <Badge size="sm" color="green">
+                            <StatusBadge size="sm" tone="success">
                                 {t('Aktiv')}
-                            </Badge>
+                            </StatusBadge>
                         ) : (
-                            <Badge size="sm" color="zinc">
+                            <StatusBadge size="sm" tone="neutral">
                                 {t('Inaktiv')}
-                            </Badge>
+                            </StatusBadge>
                         )}
                     </div>
                 </div>

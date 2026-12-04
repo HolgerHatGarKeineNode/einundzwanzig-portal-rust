@@ -979,6 +979,8 @@
     "The portal is under maintenance. Try again in a moment.": "The portal is under maintenance. Try again in a moment.",
     "This page does not exist at this address. Check the link or start over on the home page.": "This page does not exist at this address. Check the link or start over on the home page.",
     "Wait a moment and then try again.": "Wait a moment and then try again.",
+    "Your account has no password.": "Your account has no password.",
+    "You sign in with Nostr or Lightning, so there is no password to change here. Your sign-in methods are under “Link accounts”.": "You sign in with Nostr or Lightning, so there is no password to change here. Your sign-in methods are under “Link accounts”.",
     "You lack the rights for this page.": "You lack the rights for this page.",
     "Your session has expired. Reload the page and try again.": "Your session has expired. Reload the page and try again.",
     "Zoom and pan with two fingers": "Zoom and pan with two fingers",
@@ -988,5 +990,14 @@
     "lecturer|lecturers": "lecturer|lecturers",
     "meetup on the map|meetups on the map": "meetup on the map|meetups on the map",
     "meetup|meetups": "meetup|meetups",
-    "service|services": "service|services"
+    "service|services": "service|services",
+    "Hinweise lesen": "Read the notes",
+    "Meetups finden": "Find meetups",
+    "Name, Lage und Einwohnerzahl der Stadt.": "The city's name, location and population.",
+    "Name, Logo und Beschreibung des Kurses.": "The course's name, logo and description.",
+    "Name, Stadt und Kanäle deines Meetups.": "Your meetup's name, city and channels.",
+    "Profil, Links und Zahlungswege des Dozenten.": "The lecturer's profile, links and payment details.",
+    "Wann und wo der Kurs stattfindet.": "When and where the course takes place.",
+    "Wann und wo sich das Meetup trifft.": "When and where the meetup gathers.",
+    "Was der Service ist und wie man ihn erreicht.": "What the service is and how to reach it."
 }

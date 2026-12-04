@@ -51,15 +51,17 @@ type ErrorShellProps = { status: number; message: string };
 /**
  * The error frame, after the old `components/layouts/error.blade.php` (title and message on a dark panel over a
  * full-bleed picture). The picture is now the client- or server-error gradient as a full-page fill; the panel is
- * a solid raised card on it. A message of its own (a 403's reason) stands under the title as in the old views; one
- * that only repeats the title ("Nicht gefunden" twice on a 404) gives way to a line on what to do next.
+ * a solid raised card on it. A message of its own (a 403's reason) stands under the title as in the old views; an
+ * empty one, or one that only repeats the title ("Nicht gefunden" twice on a 404), gives way to a line on what to do.
  */
 export function ErrorShell({ status, message }: ErrorShellProps) {
     const { t } = useTranslator();
     const translated = phrases(t);
     const said = translated[message] ?? message;
     const title = translated[statusPhrases[status]] ?? said;
-    const detail = said === title ? help(status, t) : said;
+    // The message stands only when it says something the title does not: an empty one (a bare `abort(403)`) or one
+    // that repeats the title ("Nicht gefunden" twice in the old views) gives way to the line on what to do next.
+    const detail = said !== '' && said !== title ? said : help(status, t);
 
     return (
         <Plate
@@ -70,7 +72,7 @@ export function ErrorShell({ status, message }: ErrorShellProps) {
                 <p className="font-display text-6xl leading-none font-bold tracking-display text-accent-content">
                     {status}
                 </p>
-                <Heading level={1} size="xl" className="font-display">
+                <Heading level={1} size="xl" className="font-display text-2xl font-bold tracking-display">
                     {title}
                 </Heading>
                 {detail ? (

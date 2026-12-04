@@ -1,8 +1,10 @@
-import { Badge, Button, Callout, Checkbox, Heading, Input, Link, Switch, Text, Tooltip } from '@fluxui-dev/react';
+import { Button, Checkbox, Heading, Input, Link, Switch, Text, Tooltip } from '@fluxui-dev/react';
 import { PauseIcon, PencilIcon, PlayIcon, PlusIcon, TrashIcon } from '@fluxui-dev/react/icons';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { StatusBadge, type StatusTone } from '@/components/portal/status-badge';
+import { Callout } from '@/components/portal/callout';
 import { CopyCode } from '@/components/portal/copy-code';
 import { EmptyState } from '@/components/portal/empty-state';
 import { SettingsPage } from '@/layouts/settings-page';
@@ -13,14 +15,12 @@ const resourceLabel = (resource: string, t: Translate) =>
     ({ meetup: t('Meetup'), 'meetup-event': t('Meetup-Termin') })[resource] ?? resource;
 
 // Blue for "waiting" keeps it apart from lime "active" under red-green deficiency (measured in the PHP app).
-const statusBadge = (
-    t: Translate,
-): Record<WebhookStatus, { label: string; color: 'lime' | 'zinc' | 'red' | 'blue' }> => ({
-    active: { label: t('Aktiv'), color: 'lime' },
-    paused: { label: t('Pausiert'), color: 'zinc' },
-    disabled: { label: t('Deaktiviert'), color: 'red' },
-    rejected: { label: t('Abgelehnt'), color: 'red' },
-    pending: { label: t('Wartet auf Freigabe'), color: 'blue' },
+const statusBadge = (t: Translate): Record<WebhookStatus, { label: string; tone: StatusTone }> => ({
+    active: { label: t('Aktiv'), tone: 'success' },
+    paused: { label: t('Pausiert'), tone: 'neutral' },
+    disabled: { label: t('Deaktiviert'), tone: 'danger' },
+    rejected: { label: t('Abgelehnt'), tone: 'danger' },
+    pending: { label: t('Wartet auf Freigabe'), tone: 'warn' },
 });
 
 /** `settings.webhooks`: the user's own outbound webhooks; a new secret is shown once unless kept readable. */
@@ -199,14 +199,14 @@ function SubscriptionRow({ subscription, onEdit }: { subscription: WebhookSubscr
                         {subscription.resources.map((resource) => resourceLabel(resource, t)).join(', ')}
                     </p>
                 </div>
-                <Badge
+                <StatusBadge
                     size="sm"
-                    color={badge.color}
+                    tone={badge.tone}
                     data-testid="webhook-status-badge"
                     data-status={subscription.status}
                 >
                     {badge.label}
-                </Badge>
+                </StatusBadge>
             </div>
             {subscription.secret !== null ? <CopyCode value={subscription.secret} /> : null}
             <div className="flex items-center gap-2">

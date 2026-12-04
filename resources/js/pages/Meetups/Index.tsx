@@ -1,7 +1,8 @@
-import { Badge, Button, Table, Text } from '@fluxui-dev/react';
+import { Button, Table, Text } from '@fluxui-dev/react';
 import { CalendarIcon, PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 import { Link } from '@inertiajs/react';
 
+import { StatusBadge } from '@/components/portal/status-badge';
 import { PlateHeader } from '@/components/plate';
 import { BandLead } from '@/components/portal/band-lead';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
@@ -138,13 +139,13 @@ function Row({ meetup }: { meetup: MeetupRow }) {
             <Table.Cell>
                 <div className="flex flex-col items-start gap-1">
                     {meetup.is_active ? (
-                        <Badge color="green" size="sm">
+                        <StatusBadge tone="success" size="sm">
                             {t('Aktiv')}
-                        </Badge>
+                        </StatusBadge>
                     ) : (
-                        <Badge color="zinc" size="sm">
+                        <StatusBadge tone="neutral" size="sm">
                             {t('Inaktiv')}
-                        </Badge>
+                        </StatusBadge>
                     )}
                     <span className="text-sm text-ink-muted">
                         {meetup.last_event_at ? (

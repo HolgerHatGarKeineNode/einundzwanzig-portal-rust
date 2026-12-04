@@ -1,6 +1,7 @@
-import { Badge, Button, Heading, Separator } from '@fluxui-dev/react';
+import { Button, Heading, Separator } from '@fluxui-dev/react';
 import { CalendarIcon, ClockIcon, MapPinIcon } from '@fluxui-dev/react/icons';
 
+import { StatusBadge } from '@/components/portal/status-badge';
 import { asDate, asTime, limit } from '@/lib/format';
 import { useTranslator } from '@/lib/translation';
 import type { MapMeetup } from '@/types/pages/meetups';
@@ -20,13 +21,13 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
                     {meetup.name}
                 </Heading>
                 {meetup.is_active ? (
-                    <Badge color="green" size="sm">
+                    <StatusBadge tone="success" size="sm">
                         {t('Aktiv')}
-                    </Badge>
+                    </StatusBadge>
                 ) : (
-                    <Badge color="zinc" size="sm">
+                    <StatusBadge tone="neutral" size="sm">
                         {t('Inaktiv')}
-                    </Badge>
+                    </StatusBadge>
                 )}
             </div>
             {meetup.last_event_at ? (

@@ -1,15 +1,17 @@
-import { Badge, Button, Heading, Modal, Text } from '@fluxui-dev/react';
+import { Button, Heading, Modal, Text } from '@fluxui-dev/react';
 import { CalendarDaysIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@fluxui-dev/react/icons';
 import { Link, router } from '@inertiajs/react';
 
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { PlateHeader } from '@/components/plate';
+import { PlateHeader, PlateSwatch } from '@/components/plate';
 import { EmptyState } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { Panel } from '@/components/portal/section';
 import { Sparkline } from '@/components/portal/sparkline';
+import { StatusBadge } from '@/components/portal/status-badge';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime, fromNow } from '@/lib/format';
+import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { Activity, DashboardProps, MyMeetup } from '@/types/pages/dashboard';
 import type { LocalMoment } from '@/types/pages/shared';
@@ -34,19 +36,34 @@ export default function Dashboard({
     now,
 }: DashboardProps) {
     const { t, tChoice } = useTranslator();
+    const { country } = useShared();
+    const meetupsList = `/${country}/meetups`;
     return (
         <PublicPage seo={seo}>
             <PlateHeader domain="dashboard" title={t('Dashboard')} />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <Panel title={t('Meine nächsten Meetup Termine')}>
                     {upcomingEvents.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-events">{t('Keine bevorstehenden Termine')}</EmptyState>
+                        <EmptyState
+                            compact
+                            data-testid="dashboard-no-events"
+                            action={
+                                <Link
+                                    href={meetupsList}
+                                    className="text-sm font-medium text-accent-content underline underline-offset-4"
+                                >
+                                    {t('Meetups finden')}
+                                </Link>
+                            }
+                        >
+                            {t('Keine bevorstehenden Termine')}
+                        </EmptyState>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line">
                             {upcomingEvents.map((event) => (
                                 <li key={event.id}>
                                     <Link href={event.url} className="flex items-center gap-3 py-3">
-                                        <EntityAvatar src={event.logo} domain="meetups" />
+                                        <EntityAvatar src={event.logo} domain="meetups" className="size-10" />
                                         <span className="flex min-w-0 flex-col">
                                             <span className="truncate font-medium text-ink">{event.meetup_name}</span>
                                             <span
@@ -93,7 +110,20 @@ export default function Dashboard({
                         ))}
                     </Combobox>
                     {myMeetups.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-meetups">{t('Keine Meetups zugeordnet')}</EmptyState>
+                        <EmptyState
+                            compact
+                            data-testid="dashboard-no-meetups"
+                            action={
+                                <Link
+                                    href={meetupsList}
+                                    className="text-sm font-medium text-accent-content underline underline-offset-4"
+                                >
+                                    {t('Meetups finden')}
+                                </Link>
+                            }
+                        >
+                            {t('Keine Meetups zugeordnet')}
+                        </EmptyState>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line">
                             {myMeetups.map((meetup) => (
@@ -102,30 +132,30 @@ export default function Dashboard({
                         </ul>
                     )}
                 </Panel>
-                <Panel title={t('Top Länder')}>
+                <Panel title={t('Top Länder')} className="@container">
                     <p className="text-sm text-ink-muted" data-testid="dashboard-top-countries-subtitle">
                         {t('Länder mit den meisten Usern')}
                     </p>
                     {topCountries.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-top-countries">{t('Keine Daten verfügbar')}</EmptyState>
+                        <EmptyState compact data-testid="dashboard-no-top-countries">
+                            {t('Keine Daten verfügbar')}
+                        </EmptyState>
                     ) : (
-                        <ol className="flex flex-col divide-y divide-line">
+                        <ol className={rankList}>
                             {topCountries.map((country) => (
-                                <li key={country.code} className="flex items-center gap-3 py-2">
+                                <li key={country.code} className={rankRow}>
                                     <Flag src={country.flag} code={country.code} />
-                                    <Link href={country.url} className="min-w-0 flex-1 truncate font-medium text-ink">
+                                    <Link href={country.url} className={rankName}>
                                         {country.name}
                                     </Link>
                                     {country.sparkline.length > 1 ? (
                                         <Sparkline
                                             points={country.sparkline}
                                             label={t('Growth of :name', { name: country.name })}
+                                            className={rankSpark}
                                         />
                                     ) : null}
-                                    <span
-                                        className="text-sm text-ink-muted"
-                                        data-testid="dashboard-top-country-members"
-                                    >
+                                    <span className={rankCount} data-testid="dashboard-top-country-members">
                                         {tChoice(':count Nutzer|:count Nutzer', country.user_count)}
                                     </span>
                                 </li>
@@ -133,28 +163,36 @@ export default function Dashboard({
                         </ol>
                     )}
                 </Panel>
-                <Panel title={t('Top Meetups')}>
+                <Panel title={t('Top Meetups')} className="@container">
                     <p className="text-sm text-ink-muted">{t('Meetups mit den meisten Usern')}</p>
                     {topMeetups.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-top-meetups">{t('Keine Daten verfügbar')}</EmptyState>
+                        <EmptyState compact data-testid="dashboard-no-top-meetups">
+                            {t('Keine Daten verfügbar')}
+                        </EmptyState>
                     ) : (
-                        <ol className="flex flex-col divide-y divide-line">
+                        <ol className={rankList}>
                             {topMeetups.map((meetup) => (
                                 <li
                                     key={meetup.id}
-                                    className="flex items-center gap-3 py-2"
+                                    className={rankRow}
                                     data-testid="dashboard-top-meetup"
                                     data-active={meetup.is_active ? 'true' : 'false'}
                                 >
-                                    <EntityAvatar src={meetup.logo} domain="meetups" muted={!meetup.is_active} />
-                                    <Link href={meetup.url} className="min-w-0 flex-1 truncate font-medium text-ink">
+                                    <EntityAvatar
+                                        src={meetup.logo}
+                                        domain="meetups"
+                                        muted={!meetup.is_active}
+                                        className="size-8 rounded-lg"
+                                    />
+                                    <Link href={meetup.url} className={rankName}>
                                         {meetup.name}
                                     </Link>
                                     <Sparkline
                                         points={meetup.sparkline}
                                         label={t('Growth of :name', { name: meetup.name })}
+                                        className={rankSpark}
                                     />
-                                    <span className="text-sm text-ink-muted">
+                                    <span className={rankCount}>
                                         {tChoice(':count Nutzer|:count Nutzer', meetup.users_count)}
                                     </span>
                                 </li>
@@ -165,7 +203,9 @@ export default function Dashboard({
                 <Panel title={t('Aktivitäten')} className="lg:col-span-2">
                     <p className="text-sm text-ink-muted">{t('Neue Meetups und Termine')}</p>
                     {activities.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-activities">{t('Keine Aktivitäten')}</EmptyState>
+                        <EmptyState compact data-testid="dashboard-no-activities">
+                            {t('Keine Aktivitäten')}
+                        </EmptyState>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line">
                             {activities.map((activity) => (
@@ -179,6 +219,20 @@ export default function Dashboard({
     );
 }
 
+/*
+ * A ranking list: the rows share one column grid (subgrid), so counts and sparklines line up whatever the locale's
+ * count length (Hungarian "598 felhasználó" is 15 characters). The name keeps its full width and wraps. Below a
+ * 34rem panel (container query, not the viewport: the panels sit two abreast) the sparkline drops under the name.
+ */
+const rankList =
+    'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 divide-y divide-line @min-[34rem]:grid-cols-[auto_minmax(0,1fr)_auto_auto]';
+const rankRow = 'col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2';
+const rankName = 'font-medium text-ink wrap-anywhere';
+const rankSpark =
+    'col-start-2 row-start-2 h-6 w-full max-w-48 @min-[34rem]:col-start-3 @min-[34rem]:row-start-1 @min-[34rem]:h-8 @min-[34rem]:w-24';
+const rankCount =
+    'col-start-3 row-start-1 text-end text-sm whitespace-nowrap text-ink-muted tabular-nums @min-[34rem]:col-start-4';
+
 function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: string }) {
     const { t } = useTranslator();
     const modal = `remove-meetup-${meetup.id}`;
@@ -189,7 +243,7 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
             data-testid="dashboard-my-meetup"
             data-active={meetup.is_active ? 'true' : 'false'}
         >
-            <EntityAvatar src={meetup.logo} domain="meetups" muted={!meetup.is_active} />
+            <EntityAvatar src={meetup.logo} domain="meetups" muted={!meetup.is_active} className="size-10" />
             <span className="flex min-w-0 flex-1 flex-col">
                 <Link href={meetup.url} className="truncate font-medium text-ink">
                     {meetup.name}
@@ -198,9 +252,9 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
                     <Flag src={meetup.flag} code={meetup.country_code} />
                     {meetup.city}
                     {meetup.is_active ? null : (
-                        <Badge size="sm" color="zinc">
+                        <StatusBadge size="sm" tone="neutral">
                             {t('Inaktiv')}
-                        </Badge>
+                        </StatusBadge>
                     )}
                 </span>
             </span>
@@ -256,23 +310,38 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
     );
 }
 
+/** Badge over name below 40rem, always, so a short name never sits beside the badge and a long one under it. */
+const activityHead = 'flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2';
+
+/**
+ * One activity: avatar, a category badge with its domain's swatch, the name and a meta line, and the age. Below 40rem
+ * the age moves under the text instead of claiming a column the name needs; the name wraps instead of truncating.
+ */
 function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }) {
     const { t, locale } = useTranslator();
     const when = activity.created_at !== null ? fromNow(activity.created_at, now, locale) : null;
 
     return (
-        <li className="flex items-center gap-3 py-3">
-            <EntityAvatar src={activity.logo} domain="meetups" />
-            <span className="flex min-w-0 flex-1 flex-col">
+        <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <EntityAvatar
+                src={activity.logo}
+                domain="meetups"
+                className="row-span-2 size-10 self-start sm:row-span-1 sm:self-center"
+            />
+            <span className="flex min-w-0 flex-col gap-1">
                 {activity.type === 'meetup' ? (
                     <>
-                        <span className="flex items-center gap-2">
-                            <Badge size="sm" color="green">
+                        <span className={activityHead}>
+                            <StatusBadge
+                                size="sm"
+                                tone="neutral"
+                                icon={<PlateSwatch domain="meetups" className="size-3" />}
+                            >
                                 {t('Neues Meetup')}
-                            </Badge>
+                            </StatusBadge>
                             <Link
                                 href={activity.url}
-                                className="truncate font-medium text-ink"
+                                className="min-w-0 font-medium text-ink wrap-anywhere"
                                 data-testid="dashboard-activity-meetup"
                             >
                                 {activity.name}
@@ -285,21 +354,30 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                     </>
                 ) : (
                     <>
-                        <span className="flex items-center gap-2">
-                            <Badge size="sm" color="blue">
+                        <span className={activityHead}>
+                            <StatusBadge
+                                size="sm"
+                                tone="neutral"
+                                icon={<PlateSwatch domain="meetupEvents" className="size-3" />}
+                            >
                                 {t('Neuer Termin')}
-                            </Badge>
-                            <Link href={activity.url} className="truncate font-medium text-ink">
+                            </StatusBadge>
+                            <Link href={activity.url} className="min-w-0 font-medium text-ink wrap-anywhere">
                                 {activity.meetup_name}
                             </Link>
                         </span>
-                        <span className="text-sm text-ink-muted" data-testid="dashboard-activity-event-start">
+                        <span
+                            className="text-sm text-ink-muted tabular-nums"
+                            data-testid="dashboard-activity-event-start"
+                        >
                             {asDateTime(activity.start)}
                         </span>
                     </>
                 )}
             </span>
-            {when !== null ? <span className="shrink-0 text-sm text-ink-muted">{when}</span> : null}
+            {when !== null ? (
+                <span className="col-start-2 text-sm whitespace-nowrap text-ink-muted sm:col-start-auto">{when}</span>
+            ) : null}
         </li>
     );
 }

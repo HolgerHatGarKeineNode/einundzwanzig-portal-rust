@@ -1,4 +1,4 @@
-import { Avatar, Badge, Button, Callout, Field, Heading, Input, Text } from '@fluxui-dev/react';
+import { Avatar, Badge, Button, Field, Heading, Input, Text } from '@fluxui-dev/react';
 import {
     ArrowLeftIcon,
     ArrowPathIcon,
@@ -13,6 +13,7 @@ import {
 } from '@fluxui-dev/react/icons';
 import { Link, useForm } from '@inertiajs/react';
 
+import { Callout } from '@/components/portal/callout';
 import { bandFrame, ColourPanel } from '@/components/plate';
 import { CalendarLeaf } from '@/components/portal/calendar-leaf';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
@@ -21,16 +22,19 @@ import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { LeafletMap } from '@/components/portal/leaflet-map';
 import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address';
 import { OsmPlace } from '@/components/portal/osm-place';
-import { detailAside, detailGrid, Panel } from '@/components/portal/section';
+import { Panel } from '@/components/portal/section';
 import { PublicPage } from '@/layouts/public-page';
-import { asDate, asDateTime, asTime } from '@/lib/format';
+import { cx } from '@/lib/cx';
+import { asDate, asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
+import { ownPhoto } from '@/lib/avatar';
 import type { Attendee, MeetupsEventProps } from '@/types/pages/meetups';
+import type { LocalMoment } from '@/types/pages/shared';
 
 /**
- * `meetups.landingpage-event`: one date of a meetup, with the RSVP a guest can use without an account. The date is
- * the page's title; the meetup it belongs to is the way back.
+ * `meetups.landingpage-event`: one date of a meetup, with the RSVP a guest can use without an account. The meetup
+ * is the page's title and the date its lead line.
  */
 export default function MeetupsEvent({
     seo,
@@ -50,6 +54,12 @@ export default function MeetupsEvent({
     const { t } = useTranslator();
     const place = [meetup.city, meetup.country].filter(Boolean).join(', ');
     const hasVenue = event.osm_lat !== null && event.osm_lon !== null;
+    const hasMore =
+        Boolean(event.description) ||
+        event.nostrAddress !== null ||
+        (canSeeAttendees && !attendeesPublic) ||
+        attendees.length > 0 ||
+        mightAttendees.length > 0;
 
     return (
         <PublicPage seo={seo}>
@@ -70,109 +80,84 @@ export default function MeetupsEvent({
                 </ol>
             </nav>
 
-            <div className={detailGrid}>
-                <article className="flex min-w-0 flex-col gap-6">
-                    <header className={bandFrame}>
-                        <ColourPanel domain="meetupEvents" />
-                        <div className="flex min-w-0 items-center gap-6 p-6 sm:p-8">
-                            <CalendarLeaf moment={event.start} domain="meetupEvents" className="w-20" />
-                            <div className="flex min-w-0 flex-col gap-2">
-                                <Heading
-                                    level={1}
-                                    size="xl"
-                                    className="font-mono text-2xl font-bold tracking-display tabular-nums sm:text-3xl"
-                                >
-                                    {asDateTime(event.start)}
-                                </Heading>
-                                {event.recurrence_group !== null ? (
-                                    <p
-                                        data-testid="series-note"
-                                        className="flex items-start gap-2 text-sm text-ink-muted"
-                                    >
-                                        <ArrowPathIcon variant="micro" className="mt-1 size-4 shrink-0" aria-hidden />
-                                        <span>{t('Dieser Termin gehört zu einer wiederkehrenden Serie.')}</span>
-                                    </p>
-                                ) : null}
-                            </div>
-                        </div>
-                    </header>
-
-                    <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8">
-                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                            <div className="flex items-start gap-3">
-                                <ClockIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
-                                <div>
-                                    <p className="text-lg font-semibold tabular-nums">
-                                        {t(':time Uhr', { time: asTime(event.start) })}
-                                    </p>
-                                    <p className="text-sm text-ink-muted tabular-nums">{asDate(event.start)}</p>
-                                </div>
-                            </div>
-                            {event.osm_name || event.location ? (
-                                <div className="flex min-w-0 items-start gap-3">
-                                    <MapPinIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
-                                    <div className="min-w-0">
-                                        <p className="font-semibold">{t('Ort')}</p>
-                                        <OsmPlace place={event} showAddress />
-                                    </div>
-                                </div>
+            {/*
+             * Source order is reading order at every width: band, when and where, the RSVP column, then the rest. On a
+             * phone that puts the RSVP right under the facts; from lg the side column is placed in column 2 across
+             * all rows (grid placement, not `order`, so focus and screen readers follow what is seen) and sticks.
+             */}
+            <div className={eventGrid}>
+                <header className={cx(bandFrame, 'lg:col-start-1')}>
+                    <ColourPanel domain="meetupEvents" />
+                    {/*
+                     * The leaf sits beside the name only where the band is wide and has no colour panel beside it
+                     * (sm to md); elsewhere it stands above, so "Einundzwanzig" (13 characters at 30px) never splits.
+                     */}
+                    <div className="flex min-w-0 flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-8 md:flex-col md:items-start md:gap-4">
+                        <CalendarLeaf moment={event.start} domain="meetupEvents" className="w-20" />
+                        <div className="flex min-w-0 flex-col gap-2">
+                            {/* The page's subject is the meetup; the date is its lead, said once (2.4.6). */}
+                            <Heading
+                                level={1}
+                                size="xl"
+                                className="font-display text-2xl leading-display font-bold tracking-display wrap-break-word sm:text-3xl"
+                            >
+                                {meetup.name}
+                            </Heading>
+                            <p className="font-mono text-lg font-medium text-ink tabular-nums" data-testid="event-lead">
+                                {asDateTime(event.start)}
+                            </p>
+                            {event.recurrence_group !== null ? (
+                                <p data-testid="series-note" className="flex items-start gap-2 text-sm text-ink-muted">
+                                    <ArrowPathIcon variant="micro" className="mt-1 size-4 shrink-0" aria-hidden />
+                                    <span>{t('Dieser Termin gehört zu einer wiederkehrenden Serie.')}</span>
+                                </p>
                             ) : null}
                         </div>
+                    </div>
+                </header>
 
-                        {event.description ? (
-                            <div className="flex flex-col gap-2 border-t border-line pt-6">
-                                <Heading level={2} size="lg" className="text-lg font-semibold">
-                                    {t('Beschreibung')}
-                                </Heading>
-                                <Text className="max-w-prose whitespace-pre-wrap wrap-anywhere text-ink">
-                                    {event.description}
-                                </Text>
-                            </div>
-                        ) : null}
-
-                        {event.link ? (
+                <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8 lg:col-start-1">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                        {/* The lead line already says date and time; the card adds the zone's UTC offset instead. */}
+                        <div className="flex items-start gap-3">
+                            <ClockIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
                             <div>
-                                <Button
-                                    href={event.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    icon={ArrowTopRightOnSquareIcon}
-                                >
-                                    {t('Mehr Informationen')}
-                                </Button>
+                                <p className="font-semibold">{t('Zeitzone')}</p>
+                                <p className="tabular-nums" data-testid="event-zone">
+                                    {zoneWithOffset(event.start)}
+                                </p>
+                            </div>
+                        </div>
+                        {event.osm_name || event.location ? (
+                            <div className="flex min-w-0 items-start gap-3">
+                                <MapPinIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
+                                <div className="min-w-0">
+                                    <p className="font-semibold">{t('Ort')}</p>
+                                    <OsmPlace place={event} showAddress />
+                                </div>
                             </div>
                         ) : null}
-
-                        <div className="grid grid-cols-1">
-                            <NostrCalendarAddress address={event.nostrAddress} />
+                    </div>
+                    {event.link ? (
+                        <div>
+                            <Button
+                                href={event.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                icon={ArrowTopRightOnSquareIcon}
+                            >
+                                {t('Mehr Informationen')}
+                            </Button>
                         </div>
+                    ) : null}
+                </div>
 
-                        {canSeeAttendees && !attendeesPublic ? (
-                            <Callout variant="secondary" icon={EyeSlashIcon} inline>
-                                <Callout.Heading>{t('Teilnehmerliste ist öffentlich verborgen')}</Callout.Heading>
-                                <Callout.Text>
-                                    {t('Nur du und weitere Leader sehen, wer sich angemeldet hat.')}
-                                </Callout.Text>
-                            </Callout>
-                        ) : null}
-
-                        <AttendeeList title={t('Zusagen')} people={attendees} />
-                        <AttendeeList title={t('Vielleicht')} people={mightAttendees} outline />
-                    </div>
-
-                    <div>
-                        <Button href={meetup.url} variant="ghost" icon={ArrowLeftIcon}>
-                            {t('Zurück zum Meetup')}
-                        </Button>
-                    </div>
-                </article>
-
-                <aside className={detailAside}>
+                <aside className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:gap-4 lg:self-start">
                     {rsvpEnabled ? (
                         <Rsvp rsvpUrl={rsvpUrl} name={name} willShowUp={willShowUp} perhapsShowUp={perhapsShowUp} />
                     ) : null}
 
-                    <Panel title={meetup.name}>
+                    <Panel title={meetup.name} className="sm:p-8 lg:p-6">
                         <div className="flex items-center gap-4">
                             <EntityAvatar src={meetup.logo} domain="meetups" className="size-20" />
                             <div className="flex min-w-0 flex-col gap-2">
@@ -225,10 +210,53 @@ export default function MeetupsEvent({
                         </section>
                     ) : null}
                 </aside>
+
+                {hasMore ? (
+                    <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8 lg:col-start-1 [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
+                        {event.description ? (
+                            <div className="flex flex-col gap-2 border-t border-line pt-6">
+                                <Heading level={2} size="lg" className="text-lg font-semibold">
+                                    {t('Beschreibung')}
+                                </Heading>
+                                <Text className="max-w-prose whitespace-pre-wrap wrap-anywhere text-ink">
+                                    {event.description}
+                                </Text>
+                            </div>
+                        ) : null}
+
+                        {event.nostrAddress !== null ? (
+                            <div className="grid grid-cols-1">
+                                <NostrCalendarAddress address={event.nostrAddress} />
+                            </div>
+                        ) : null}
+
+                        {canSeeAttendees && !attendeesPublic ? (
+                            <Callout variant="secondary" icon={EyeSlashIcon} inline>
+                                <Callout.Heading>{t('Teilnehmerliste ist öffentlich verborgen')}</Callout.Heading>
+                                <Callout.Text>
+                                    {t('Nur du und weitere Leader sehen, wer sich angemeldet hat.')}
+                                </Callout.Text>
+                            </Callout>
+                        ) : null}
+
+                        <AttendeeList title={t('Zusagen')} people={attendees} />
+                        <AttendeeList title={t('Vielleicht')} people={mightAttendees} outline />
+                    </div>
+                ) : null}
+
+                <div className="lg:col-start-1">
+                    <Button href={meetup.url} variant="ghost" icon={ArrowLeftIcon}>
+                        {t('Zurück zum Meetup')}
+                    </Button>
+                </div>
             </div>
         </PublicPage>
     );
 }
+
+/** `detailGrid`'s columns. Column-1 items are placed one row each; the side column spans those rows, so it can stick. */
+const eventGrid =
+    'grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_22rem]';
 
 type RsvpProps = Pick<MeetupsEventProps, 'rsvpUrl' | 'name' | 'willShowUp' | 'perhapsShowUp'>;
 
@@ -245,7 +273,7 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
 
     return (
         <section
-            className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6"
+            className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6 sm:p-8 lg:p-6"
             aria-labelledby="rsvp-heading"
         >
             <Heading level={2} size="lg" id="rsvp-heading" className="text-lg font-semibold">
@@ -254,7 +282,7 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
             {auth.user === null ? (
                 <Callout
                     variant="warning"
-                    className="callout-warn"
+
                     icon={ExclamationTriangleIcon}
                     inline
                     actions={<Button href={loginUrl}>{t('Log in')}</Button>}
@@ -324,7 +352,7 @@ function AttendeeList({ title, people, outline = false }: { title: string; peopl
                                     size="xs"
                                     circle
                                     name={person.name}
-                                    src={person.user.profile_photo_url ?? undefined}
+                                    src={ownPhoto(person.user.profile_photo_url)}
                                     alt=""
                                 />
                                 <span className="truncate text-sm">{person.name}</span>
@@ -343,4 +371,10 @@ function AttendeeList({ title, people, outline = false }: { title: string; peopl
             </ul>
         </section>
     );
+}
+
+/** `CET +01:00`: the zone the lead line names, with its UTC offset read from the moment's ISO string. */
+function zoneWithOffset(moment: LocalMoment): string {
+    const offset = /([+-]\d{2}:\d{2})$/.exec(moment.iso)?.[1];
+    return offset ? `${moment.zone} ${offset}` : moment.zone;
 }

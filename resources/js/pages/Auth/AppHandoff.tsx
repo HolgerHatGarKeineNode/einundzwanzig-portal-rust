@@ -16,7 +16,7 @@ export default function AppHandoff({ deepLink }: AppHandoffProps) {
         <AuthShell>
             <Head title={`${t('Login bestätigt')} — EINUNDZWANZIG`} />
             <CheckCircleIcon className="mx-auto size-12 text-success" aria-hidden="true" />
-            <Heading level={1} size="xl" className="text-center">
+            <Heading level={1} size="xl" className="text-center font-display text-2xl font-bold tracking-display">
                 {t('Login bestätigt')}
             </Heading>
             <Text className="text-center">
