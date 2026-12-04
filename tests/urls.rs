@@ -73,6 +73,7 @@ async fn back_still_follows_the_referer_or_the_previous_page(app: Application) {
 /// Validation's redirect back is built on the same `Redirect::back`.
 #[laravel::test]
 async fn a_failed_form_without_a_referer_falls_back_to_the_site_root(app: Application) -> laravel::Result<()> {
+    app::testing::portal_country().await?;
     let user = laravel::model::create!(app::models::User::factory() {}).await?;
 
     let response = app

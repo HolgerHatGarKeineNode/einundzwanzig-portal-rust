@@ -5,8 +5,10 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::changes::Action;
+use crate::http::pages::country_is;
 use crate::http::requests::input;
 use crate::http::requests::meetup_event::{self as requests, EventFields};
+use crate::http::requests::meetup_event_list::{self, EventFilters};
 use crate::http::resources::MeetupEventResource;
 use crate::models::{City, EventLink, Meetup, MeetupEvent, Tag, User, recurrence};
 use crate::php;
@@ -34,17 +36,29 @@ pub struct EventOptions {
     pub(super) locale: Option<Value>,
 }
 
-/// Every meetup event, shaped exactly as the PHP app's `MeetupEventController::index`.
-pub async fn index(Query(options): Query<EventOptions>, request: Request) -> laravel::Result<Json<Vec<EventItem>>> {
-    let locale = requested_locale(options.locale.as_ref(), request.header("accept-language"));
+/// The meetup events the query filters select, by default those of the past seven days onwards,
+/// shaped exactly as the PHP app's `MeetupEventController::index`.
+pub async fn index(request: Request) -> laravel::Result<Response> {
+    let filters = match meetup_event_list::validate(&request).await? {
+        Ok(filters) => filters,
+        Err(refusal) => return Ok(refusal),
+    };
+    let locale = requested_locale(filters.locale.as_ref(), request.header("accept-language"));
 
-    Ok(Json(events(None, locale.as_deref()).await?))
+    Ok(Json(events(None, &filters, locale.as_deref()).await?).into_response())
 }
 
-/// The events starting within `range`, or all of them, with tag names in `locale`.
-pub async fn events(range: Option<(Timestamp, Timestamp)>, locale: Option<&str>) -> laravel::Result<Vec<EventItem>> {
+/// The events starting within `range`, or all of them, narrowed by `filters` and with tag names
+/// in `locale`. The default window of the filters applies only without a range.
+pub async fn events(
+    range: Option<(Timestamp, Timestamp)>,
+    filters: &EventFilters,
+    locale: Option<&str>,
+) -> laravel::Result<Vec<EventItem>> {
     let app_locale = crate::localization::locale();
     let locale = locale.unwrap_or(&app_locale);
+    let from = filters.from(range.is_none())?;
+    let to = filters.to()?;
 
     // No ORDER BY, as in PHP.
     let events = MeetupEvent::query()
@@ -55,6 +69,21 @@ pub async fn events(range: Option<(Timestamp, Timestamp)>, locale: Option<&str>)
         .when_some(range, |query, (from, to)| {
             query.filter(MeetupEvent::start.ge(from) & MeetupEvent::start.le(to))
         })
+        .when(!filters.meetup_ids.is_empty(), |query| {
+            query.filter(MeetupEvent::meetup_id.is_in(filters.meetup_ids.iter().copied()))
+        })
+        .when_some(filters.country.as_deref(), |query, country| {
+            query.filter(
+                MeetupEvent::meetup
+                    .exists_where(Meetup::city.exists_where(City::country.exists_where(country_is(country)))),
+            )
+        })
+        // An event still running on `from` belongs to it: compared by its end, or by its start
+        // when it has none.
+        .when_some(from, |query, from| {
+            query.filter(MeetupEvent::end.ge(from) | (MeetupEvent::end.is_null() & MeetupEvent::start.ge(from)))
+        })
+        .when_some(to, |query, to| query.filter(MeetupEvent::start.le(to)))
         .get()
         .await?;
 
@@ -148,6 +177,10 @@ pub struct EventItem {
     meetup_logo: String,
     #[serde(rename = "meetup.rsvp_enabled")]
     meetup_rsvp_enabled: bool,
+    nostr_address: Option<String>,
+    meetup_id: i64,
+    #[serde(rename = "meetup.id")]
+    meetup_id_dotted: i64,
 }
 
 #[derive(Serialize)]
@@ -204,6 +237,9 @@ impl EventItem {
             meetup_nostr: meetup.nostr.clone(),
             meetup_logo: meetup.logo_url().await?,
             meetup_rsvp_enabled: meetup.rsvp_enabled,
+            nostr_address: crate::nostr::address::time_based_event_coordinate(event.nostr_coordinate.as_deref()),
+            meetup_id: event.meetup_id,
+            meetup_id_dotted: event.meetup_id,
         })
     }
 }
@@ -316,13 +352,19 @@ pub(crate) async fn create_series(
     );
     let duration = fields.end.flatten().map(|end| end.as_second() - start.as_second());
 
+    // The deprecated `link` is no column of its own here: a request with only `link` gets it as
+    // the one entry of `links`, and `links`, an empty list included, wins as the model's mirror
+    // lets it win.
+    let links = match fields.links.clone().flatten() {
+        Some(links) => Some(links),
+        None => fields.link.clone().flatten().map(|link| json!([link])),
+    };
     // Every copied column is written, `null` when the request left it out.
     let shared = EventFields {
         title: Some(fields.title.clone().flatten()),
         location: Some(fields.location.clone().flatten()),
         description: Some(fields.description.clone().flatten()),
-        link: Some(fields.link.clone().flatten()),
-        links: Some(fields.links.clone().flatten()),
+        links: Some(links),
         osm_type: Some(fields.osm_type.clone().flatten()),
         osm_id: Some(fields.osm_id.flatten()),
         osm_name: Some(fields.osm_name.clone().flatten()),

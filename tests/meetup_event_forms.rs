@@ -307,3 +307,48 @@ async fn a_stranger_neither_adds_changes_nor_deletes_dates(app: Application) -> 
 
     Ok(())
 }
+
+/// A URL of exactly `length` characters.
+fn url_of_length(length: usize) -> String {
+    let prefix = "https://example.com/";
+    format!("{prefix}{}", "a".repeat(length - prefix.len()))
+}
+
+/// The PHP app's event form (fd926e8): a link URL takes the 2048 of the widened columns.
+#[laravel::test]
+async fn a_link_takes_2048_characters_when_created_or_edited(app: Application) -> laravel::Result<()> {
+    let (leader, meetup) = led_meetup("de").await?;
+    let event = create!(MeetupEvent::factory() { meetup: &meetup }).await?;
+    let store = format!("/de/meetup/{}/events", meetup.id);
+    let update = format!("/de/meetup/{}/events/{}", meetup.id, event.id);
+    let with_link = |length: usize| {
+        let mut body = single_event();
+        body["links"] = json!([{ "url": url_of_length(length), "label": "Lang" }]);
+        body
+    };
+
+    for request in [app.post(&store), app.put(&update)] {
+        inertia(request, with_link(2049))
+            .acting_as(&leader)
+            .await
+            .assert_invalid(&["links.0.url"]);
+    }
+    inertia(app.post(&store), with_link(2048))
+        .acting_as(&leader)
+        .await
+        .assert_session_has("status", "Event erfolgreich erstellt!");
+    inertia(app.put(&update), with_link(2048))
+        .acting_as(&leader)
+        .await
+        .assert_session_has("status", "Event erfolgreich aktualisiert!");
+    let saved = MeetupEvent::query().get().await?;
+    assert_eq!(saved.len(), 2);
+    for event in saved {
+        assert_eq!(
+            event.links,
+            Some(json!([{ "url": url_of_length(2048), "label": "Lang" }]))
+        );
+    }
+
+    Ok(())
+}

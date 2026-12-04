@@ -248,11 +248,11 @@ async fn validate(input: &Map<String, Value>) -> laravel::Result<Option<Saved>> 
     validator.check("type", &[Rule::Required]).await?;
     validator.check("intro", &[Rule::Nullable, Rule::String]).await?;
     validator
-        .check("url_clearnet", &[Rule::Nullable, Rule::Url, Rule::Max(255)])
+        .check("url_clearnet", &[Rule::Nullable, Rule::Url, Rule::Max(2048)])
         .await?;
     for field in ["url_onion", "url_i2p", "url_pkdns"] {
         validator
-            .check(field, &[Rule::Nullable, Rule::String, Rule::Max(255)])
+            .check(field, &[Rule::Nullable, Rule::String, Rule::Max(2048)])
             .await?;
     }
     validator

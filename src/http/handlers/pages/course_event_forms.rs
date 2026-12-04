@@ -360,7 +360,7 @@ async fn validate(input: &Map<String, Value>, user: &User, course: &Course) -> l
             &[Nullable, String, Max(255), RequiredWithout("osmPlace.osm_id")],
         )
         .await?;
-    validator.check("link", &[Required, Url, Max(255)]).await?;
+    validator.check("link", &[Required, Url, Max(2048)]).await?;
     let tags_required = city
         .as_ref()
         .is_some_and(|city| TAGS_REQUIRED_COUNTRIES.contains(&city.country.code.to_lowercase().as_str()));

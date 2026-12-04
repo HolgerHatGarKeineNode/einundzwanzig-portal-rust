@@ -116,7 +116,7 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
         .check("osm_lon", &rules(&[Nullable, Numeric, Between(-180, 180)]))
         .await?;
     validator.check("description", &rules(&[Nullable, String])).await?;
-    validator.check("link", &rules(&[Nullable, Url, Max(255)])).await?;
+    validator.check("link", &rules(&[Nullable, Url, Max(2048)])).await?;
     validator
         .check("links", &rules(&[Nullable, Array, Max(MeetupEvent::MAX_LINKS)]))
         .await?;
@@ -124,7 +124,7 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
     let entries = link_entries(input.get("links"));
     for entry in &entries {
         validator
-            .check(&format!("links.{entry}.url"), &[Required, Url, Max(255)])
+            .check(&format!("links.{entry}.url"), &[Required, Url, Max(2048)])
             .await?;
     }
     for entry in &entries {

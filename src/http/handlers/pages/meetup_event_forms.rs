@@ -516,7 +516,7 @@ async fn validate(input: &Map<String, Value>, meetup: &Meetup, series: bool) -> 
         validator
             .check(
                 &format!("links.{index}.url"),
-                &[Rule::Nullable, Rule::Url, Rule::Max(255)],
+                &[Rule::Nullable, Rule::Url, Rule::Max(2048)],
             )
             .await?;
     }

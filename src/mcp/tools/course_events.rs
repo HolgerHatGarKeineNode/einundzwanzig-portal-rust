@@ -1,5 +1,6 @@
 //! `CreateCourseEventTool`, `ListMyCourseEventsTool` and `UpdateCourseEventTool`.
 
+use serde::Serialize;
 use serde_json::Value;
 
 use super::resolve::{self, Scope};
@@ -7,7 +8,6 @@ use super::{Args, Outcome, ToolError, error, present};
 use crate::http::handlers::course_events;
 use crate::http::requests::course_event as requests;
 use crate::http::resources::CourseEventResource;
-use crate::mcp::records;
 use crate::models::{Course, CourseEvent, CourseEventPolicy, User};
 
 pub async fn create(mut args: Args, user: &User) -> Result<Outcome, ToolError> {
@@ -46,22 +46,37 @@ pub async fn list_mine(args: Args, user: &User) -> Result<Outcome, ToolError> {
         return error("Nicht authentifiziert.");
     }
     // `$request->filled('course_id')`, then `$request->integer('course_id')`.
-    let mut condition = format!("created_by = {}", user.id);
-    if filled(args.get("course_id")) {
-        let course_id = args.get("course_id").map_or(0, super::super::protocol::php_int);
-        condition.push_str(&format!(" AND course_id = {course_id}"));
-    }
-    let events = records::select("course-event", &condition, &[], Some("\"from\" DESC"), None).await?;
-    let mut data = Vec::with_capacity(events.len());
-    for mut event in events {
-        let course = records::partial("courses", &["id", "name"], event.get("course_id")).await?;
-        let city = records::partial("cities", &["id", "name"], event.get("city_id")).await?;
-        event.insert("course".to_owned(), course);
-        event.insert("city".to_owned(), city);
-        data.push(Value::Object(event));
-    }
+    let course_id =
+        filled(args.get("course_id")).then(|| args.get("course_id").map_or(0, super::super::protocol::php_int));
+    let events = CourseEvent::query()
+        .filter(CourseEvent::created_by.eq(user.id))
+        .when_some(course_id, |query, course_id| {
+            query.filter(CourseEvent::course_id.eq(course_id))
+        })
+        .with((CourseEvent::course, CourseEvent::city))
+        .order_by(CourseEvent::from.desc())
+        .get()
+        .await?;
 
-    super::json(data)
+    super::json(events.iter().map(ListedCourseEvent::new).collect::<Vec<_>>())
+}
+
+/// A row of the list: the resource the write tools answer with, and the `nostr_status` the raw
+/// model list used to carry.
+#[derive(Serialize)]
+struct ListedCourseEvent {
+    #[serde(flatten)]
+    resource: CourseEventResource,
+    nostr_status: Option<String>,
+}
+
+impl ListedCourseEvent {
+    fn new(event: &CourseEvent) -> Self {
+        Self {
+            resource: CourseEventResource::with_neighbours(event),
+            nostr_status: event.nostr_status.clone(),
+        }
+    }
 }
 
 pub async fn update(mut args: Args, user: &User) -> Result<Outcome, ToolError> {

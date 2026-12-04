@@ -365,3 +365,55 @@ async fn an_edit_saves_with_and_without_a_new_logo(app: Application) -> laravel:
 
     Ok(())
 }
+
+/// A URL of exactly `length` characters.
+fn url_of_length(length: usize) -> String {
+    let prefix = "https://example.com/";
+    format!("{prefix}{}", "a".repeat(length - prefix.len()))
+}
+
+/// The PHP app's create and edit forms (fd926e8): the URLs take the 2048 of their widened
+/// columns, the signal link its 510, and the SimpleX link any length.
+#[laravel::test]
+async fn both_forms_take_the_limits_of_the_widened_columns(app: Application) -> laravel::Result<()> {
+    let (_, creator, meetup) = german_meetup().await?;
+    let edit = format!("/de/meetups/{}", meetup.id);
+    let mut too_long = fields(meetup.city_id);
+    too_long["telegram_link"] = json!(url_of_length(2049));
+    too_long["webpage"] = json!(url_of_length(2049));
+    too_long["signal"] = json!("s".repeat(511));
+    too_long["simplex"] = json!("x".repeat(5000));
+    let mut longest = fields(meetup.city_id);
+    longest["telegram_link"] = json!(url_of_length(2048));
+    longest["webpage"] = json!(url_of_length(2048));
+    longest["signal"] = json!("s".repeat(510));
+    longest["simplex"] = json!("x".repeat(5000));
+
+    for request in [app.post("/de/meetups"), app.put(&edit)] {
+        inertia(request, too_long.clone())
+            .acting_as(&creator)
+            .await
+            .assert_invalid(&["telegram_link", "webpage", "signal"])
+            .assert_valid(&["simplex"]);
+    }
+
+    inertia(app.post("/de/meetups"), longest.clone())
+        .acting_as(&creator)
+        .await
+        .assert_session_has("status", "Meetup erfolgreich erstellt!");
+    longest["name"] = json!("Einundzwanzig Ansbach-Land");
+    inertia(app.put(&edit), longest)
+        .acting_as(&creator)
+        .await
+        .assert_session_has("status", "Meetup erfolgreich aktualisiert!");
+    let saved = Meetup::query().get().await?;
+    assert_eq!(saved.len(), 2);
+    for meetup in saved {
+        assert_eq!(meetup.telegram_link.as_deref().map(str::len), Some(2048));
+        assert_eq!(meetup.webpage.as_deref().map(str::len), Some(2048));
+        assert_eq!(meetup.signal.as_deref().map(str::len), Some(510));
+        assert_eq!(meetup.simplex.as_deref().map(str::len), Some(5000));
+    }
+
+    Ok(())
+}

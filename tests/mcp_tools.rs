@@ -735,3 +735,54 @@ async fn a_course_event_moves_only_into_a_course_the_caller_owns(app: Applicatio
 
     Ok(())
 }
+
+/// The PHP app's `CourseEventMcpToolTest` (issue #146): an agent lists its course events, then
+/// updates one, and both answers carry the keys of `CourseEventResource`. The list adds the one key
+/// only the raw model list carried, `nostr_status`, and keeps every raw key with its value.
+#[laravel::test]
+async fn my_course_events_are_listed_as_the_resource_plus_nostr_status(app: Application) -> laravel::Result<()> {
+    use app::http::resources::CourseEventResource;
+    use app::mcp::records;
+
+    let user = User::factory().create().await?;
+    let id = create!(CourseEvent::factory() { created_by: user.id }).await?.id;
+    let event = CourseEvent::query()
+        .filter(CourseEvent::id.eq(id))
+        .with((CourseEvent::course, CourseEvent::city))
+        .first()
+        .await?
+        .expect("the event");
+
+    let (text, failed) = call(&app, &user, "list-my-course-events-tool", json!({})).await?;
+    assert!(!failed, "{text}");
+    let rows: Vec<Value> = serde_json::from_str(&text)?;
+    assert_eq!(rows.len(), 1);
+    let row = rows[0].as_object().expect("a row");
+
+    let resource = serde_json::to_value(CourseEventResource::with_neighbours(&event))?;
+    let mut expected: Vec<&str> = resource
+        .as_object()
+        .expect("an object")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    expected.push("nostr_status");
+    let mut keys: Vec<&str> = row.keys().map(String::as_str).collect();
+    expected.sort_unstable();
+    keys.sort_unstable();
+    assert_eq!(keys, expected);
+
+    // What the list answered before: the raw `toArray()` with the course and city as `id, name`.
+    let mut legacy = records::select("course-event", &format!("id = {id}"), &[], None, None).await?;
+    let mut legacy = legacy.pop().expect("the raw row");
+    let course = records::partial("courses", &["id", "name"], legacy.get("course_id")).await?;
+    let city = records::partial("cities", &["id", "name"], legacy.get("city_id")).await?;
+    legacy.insert("course".to_owned(), course);
+    legacy.insert("city".to_owned(), city);
+    for (key, value) in &legacy {
+        assert_eq!(row.get(key), Some(value), "the legacy key [{key}] changed its value");
+    }
+    assert_eq!(row["from_iso"], app::php::date::iso8601(&event.from));
+
+    Ok(())
+}

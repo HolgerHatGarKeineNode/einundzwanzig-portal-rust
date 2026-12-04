@@ -1,5 +1,6 @@
 use app::http::handlers::settings::link_identity::MERGE_INTENT;
 use app::models::{Meetup, PersonalAccessToken, User};
+use app::testing::portal_country;
 use k256::schnorr::SigningKey;
 use laravel::Application;
 use laravel::model::create;
@@ -59,6 +60,7 @@ async fn lightning_user(key_prefix: &str) -> laravel::Result<User> {
 
 /// The wizard page, and the challenge it put in the session.
 async fn wizard(app: &Application, user: &User) -> (TestResponse, String) {
+    portal_country().await.expect("the portal country");
     let page = app.get("/de/settings/link-identity").acting_as(user).await;
     let challenge = page
         .assert_inertia()
@@ -337,6 +339,7 @@ async fn an_unknown_source_keeps_the_current_value(app: Application) -> laravel:
 
 #[laravel::test(app = app)]
 async fn the_mode_follows_the_identities_on_the_account(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let nostr_only = create!(User::factory() { nostr: Some(format!("npub1abc{}", "0".repeat(20))) }).await?;
     let both = User::create_for_login("both@example.com", Some(&"1".repeat(64)), Some("npub1both")).await?;
 
