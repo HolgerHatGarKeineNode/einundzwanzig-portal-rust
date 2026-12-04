@@ -473,3 +473,98 @@ async fn the_locale_is_accepted_next_to_the_filters(app: Application) -> laravel
 
     Ok(())
 }
+
+/// `TrimStrings` trims with `Str::trim`, which strips Unicode spaces and invisible characters too;
+/// the comma-separated ids are split after it and trimmed with plain `trim` only.
+#[laravel::test]
+async fn filters_are_trimmed_as_the_php_app_trims_them(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let prague = event_at(&world.prague, "2026-11-01 18:00:00", None).await?;
+    let brno = event_at(&world.brno, "2026-11-02 18:00:00", None).await?;
+    event_at(&world.berlin, "2026-11-03 18:00:00", None).await?;
+    let yesterday = event_at(&world.prague, "2026-10-17 18:00:00", None).await?;
+
+    assert_eq!(filtered(&app, "?country=%C2%A0cz").await, vec![prague, brno, yesterday]);
+    assert_eq!(
+        filtered(&app, "?country=cz%E2%80%A8").await,
+        vec![prague, brno, yesterday]
+    );
+    assert_eq!(
+        filtered(&app, &format!("?meetup_id=%E2%80%8B{}", world.brno.id)).await,
+        vec![brno]
+    );
+    assert_eq!(filtered(&app, "?from=today%C2%A0&country=cz").await, vec![prague, brno]);
+    app.get(format!(
+        "/api/meetup-events?meetup_id={},%E2%80%8B{}",
+        world.prague.id, world.brno.id
+    ))
+    .await
+    .assert_status(422)
+    .assert_exact_json(json!({
+        "message": "The meetup_id.1 field must be an integer.",
+        "errors": { "meetup_id.1": ["The meetup_id.1 field must be an integer."] },
+    }));
+
+    Ok(())
+}
+
+/// PHP's `max_input_nesting_level` of 64: a deeper key removes its whole parameter, so the list
+/// answers as if it had not been sent, while 64 levels still reach the validation.
+#[laravel::test]
+async fn a_parameter_nested_past_64_levels_is_dropped(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let prague = event_at(&world.prague, "2026-11-01 18:00:00", None).await?;
+    let berlin = event_at(&world.berlin, "2026-11-03 18:00:00", None).await?;
+    let nested = |levels: usize| format!("meetup_id{}=x", "[]".repeat(levels));
+
+    assert_eq!(filtered(&app, &format!("?{}", nested(70))).await, vec![prague, berlin]);
+    assert_eq!(
+        filtered(&app, &format!("?{}&country=cz", nested(8000))).await,
+        vec![prague]
+    );
+    assert_eq!(
+        filtered(&app, &format!("?meetup_id={}&{}", world.berlin.id, nested(65))).await,
+        vec![prague, berlin]
+    );
+    for levels in [63, 64] {
+        app.get(format!("/api/meetup-events?{}", nested(levels)))
+            .await
+            .assert_status(422)
+            .assert_exact_json(json!({
+                "message": "The meetup_id.0 field must be an integer.",
+                "errors": { "meetup_id.0": ["The meetup_id.0 field must be an integer."] },
+            }));
+    }
+
+    Ok(())
+}
+
+/// The year 9999 passes `date_format:Y-m-d` and the PHP app queries it like any other day.
+#[laravel::test]
+async fn days_at_the_end_of_the_year_9999_are_answered(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    let old = event_at(&world.prague, "2022-01-10 18:00:00", None).await?;
+    let future = event_at(&world.berlin, "2034-01-10 18:00:00", None).await?;
+
+    for query in ["?to=9999-12-30", "?to=9999-12-31"] {
+        assert_eq!(filtered(&app, query).await, vec![old, future], "{query}");
+    }
+    for query in ["?from=9999-12-31", "?from=9999-12-30&to=9999-12-31"] {
+        assert_eq!(filtered(&app, query).await, Vec::<i64>::new(), "{query}");
+    }
+    assert_eq!(listed(&app, "/api/meetup-events/9999-12-31").await, Vec::<i64>::new());
+
+    Ok(())
+}
+
+/// The PHP app reads the date `0` as no date and lists the whole table, which the filters of issue
+/// #163 were meant to stop; it is refused here, pending the owner's decision on that deviation.
+#[laravel::test]
+async fn the_date_zero_is_refused(app: Application) -> laravel::Result<()> {
+    let world = world(&app).await?;
+    event_at(&world.prague, "2022-01-10 18:00:00", None).await?;
+
+    app.get("/api/meetup-events/0").await.assert_status(400);
+
+    Ok(())
+}

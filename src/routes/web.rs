@@ -34,7 +34,7 @@ pub fn routes(route: &mut Router) {
         .get("/{country}/meetup/stream-calendar", meetup_calendars::show)
         .middleware((throttle_calendar, known_country));
 
-    // A `{country}` segment that no country carries is not found, after any route middleware.
+    // A `{country}` segment that no country carries is not found.
     route.middleware(known_country).group(|route| {
         route.get("/{country}/meetups", meetups::index);
         route.get("/{country}/all-meetups", meetups::index_all);
@@ -186,7 +186,9 @@ pub fn routes(route: &mut Router) {
         route.delete("/{country}/service/{self_hosted_service:slug}", service_forms::destroy);
     });
 
-    route.middleware((redirect_guests, known_country)).group(|route| {
+    // The PHP app's moderation page sits in the optional-country group without `auth`, so its
+    // binder answers before the sign-in check does.
+    route.middleware((known_country, redirect_guests)).group(|route| {
         use crate::http::handlers::pages::tag_moderation::{self, approval, featured, position};
 
         route.post("/tags", crate::http::handlers::tags::store);

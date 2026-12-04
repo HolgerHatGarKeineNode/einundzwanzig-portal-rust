@@ -620,8 +620,7 @@ fn url_pattern(schemes: &str) -> Regex {
 pub fn clean(value: &mut Value) {
     match value {
         Value::String(text) => {
-            let trimmed =
-                text.trim_matches(|c: char| c.is_whitespace() || matches!(c, '\u{FEFF}' | '\u{200B}' | '\u{200E}'));
+            let trimmed = super::str_trim(text);
             if trimmed.is_empty() {
                 *value = Value::Null;
             } else if trimmed.len() != text.len() {

@@ -20,8 +20,8 @@ pub async fn show(Params(date): Params<String>, request: Request) -> laravel::Re
     };
 
     // Carbon's `endOfMonth()` is the month's last microsecond.
-    let start = TimeZone::UTC.to_timestamp(from)?;
-    let end = TimeZone::UTC.to_timestamp(from.date().last_of_month().at(23, 59, 59, 999_999_000))?;
+    let start = meetup_event_list::utc(from);
+    let end = meetup_event_list::utc(from.date().last_of_month().at(23, 59, 59, 999_999_000));
 
     Ok(Json(events(Some((start, end)), &filters, locale.as_deref()).await?).into_response())
 }

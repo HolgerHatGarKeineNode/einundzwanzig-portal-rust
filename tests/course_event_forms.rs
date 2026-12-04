@@ -109,3 +109,48 @@ async fn the_course_owner_plans_moves_and_deletes_a_date(app: Application) -> la
 
     Ok(())
 }
+
+/// A URL of exactly `length` characters.
+fn url_of_length(length: usize) -> String {
+    let prefix = "https://example.com/";
+    format!("{prefix}{}", "a".repeat(length - prefix.len()))
+}
+
+/// The PHP app's course event form (fd926e8): the link takes the 2048 of its widened column.
+#[laravel::test]
+async fn the_link_takes_2048_characters_when_created_or_edited(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let germany = create!(Country::factory() { code: "de" }).await?;
+    let city = create!(City::factory() { country: &germany }).await?;
+    let course = create!(Course::factory() { created_by: owner.id }).await?;
+    let event = create!(CourseEvent::factory() { course: &course, city: &city, created_by: owner.id }).await?;
+    let store = format!("/de/course/{}/events", course.id);
+    let update = format!("/de/course/{}/events/{}", course.id, event.id);
+    let body = |length: usize| {
+        json!({
+            "fromDate": "2030-05-06", "fromTime": "18:00", "toDate": "2030-05-06", "toTime": "21:00",
+            "city_id": city.id.to_string(), "location": "VHS", "link": url_of_length(length),
+            "tagIds": [], "osmPlace": {},
+        })
+    };
+
+    for request in [app.post(&store), app.put(&update)] {
+        inertia(request, body(2049))
+            .acting_as(&owner)
+            .await
+            .assert_invalid(&["link"]);
+    }
+    inertia(app.post(&store), body(2048))
+        .acting_as(&owner)
+        .await
+        .assert_session_has("status", "Event erfolgreich erstellt!");
+    inertia(app.put(&update), body(2048))
+        .acting_as(&owner)
+        .await
+        .assert_session_has("status", "Event erfolgreich aktualisiert!");
+    let saved = CourseEvent::query().get().await?;
+    assert_eq!(saved.len(), 2);
+    assert!(saved.iter().all(|event| event.link.len() == 2048));
+
+    Ok(())
+}

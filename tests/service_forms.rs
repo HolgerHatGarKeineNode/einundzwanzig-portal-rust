@@ -240,3 +240,55 @@ async fn the_creator_deletes_a_service_with_its_tags_and_logo(app: Application) 
 
     Ok(())
 }
+
+/// A URL of exactly `length` characters.
+fn url_of_length(length: usize) -> String {
+    let prefix = "https://example.com/";
+    format!("{prefix}{}", "a".repeat(length - prefix.len()))
+}
+
+/// The PHP app's `ServiceForm` (fd926e8): every address takes the 2048 of its widened column.
+#[laravel::test]
+async fn every_address_takes_2048_characters_when_created_or_edited(app: Application) -> laravel::Result<()> {
+    create!(Country::factory() { code: "de" }).await?;
+    let owner = User::factory().create().await?;
+    let service = owned_service(&owner).await?;
+    let edit = format!("/de/service-edit/{}", service.id);
+    let addresses = ["url_clearnet", "url_onion", "url_i2p", "url_pkdns"];
+    let body = |length: usize| {
+        let mut body = relay();
+        for field in addresses {
+            body[field] = json!(url_of_length(length));
+        }
+        body
+    };
+
+    for request in [app.post("/de/services"), app.put(&edit)] {
+        inertia(request, body(2049))
+            .acting_as(&owner)
+            .await
+            .assert_invalid(&addresses);
+    }
+    inertia(app.post("/de/services"), body(2048))
+        .acting_as(&owner)
+        .await
+        .assert_session_has("status", "Service erfolgreich erstellt!");
+    inertia(app.put(&edit), body(2048))
+        .acting_as(&owner)
+        .await
+        .assert_session_has("status", "Service erfolgreich aktualisiert!");
+    let saved = SelfHostedService::query().get().await?;
+    assert_eq!(saved.len(), 2);
+    for service in saved {
+        for address in [
+            &service.url_clearnet,
+            &service.url_onion,
+            &service.url_i2p,
+            &service.url_pkdns,
+        ] {
+            assert_eq!(address.as_deref().map(str::len), Some(2048), "{}", service.name);
+        }
+    }
+
+    Ok(())
+}

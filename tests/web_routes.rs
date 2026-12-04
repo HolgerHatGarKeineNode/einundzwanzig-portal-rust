@@ -245,3 +245,24 @@ async fn a_country_segment_that_no_country_carries_is_not_found(app: Application
 
     Ok(())
 }
+
+/// The binder runs where `SubstituteBindings` sorts in the PHP app, after `auth` and `throttle`:
+/// a guest is sent to sign in and a throttled feed is refused before an unknown country is not
+/// found. The tag moderation page sits in a group without `auth` there, so its 404 comes first.
+#[laravel::test]
+async fn an_unknown_country_is_not_found_after_sign_in_and_throttling(app: Application) {
+    for path in ["/en/settings/profile", "/en/settings/webhooks", "/en/meetup-create"] {
+        app.get(path)
+            .await
+            .assert_status(302)
+            .assert_header("location", &app_url("login"));
+    }
+    app.get("/en/tags/moderation").await.assert_not_found();
+
+    // The limiter refills as time passes, and 60 error pages take longer than a second to render.
+    app.freeze_time();
+    for _ in 0..60 {
+        app.get("/en/meetup/stream-calendar").await.assert_not_found();
+    }
+    app.get("/en/meetup/stream-calendar").await.assert_status(429);
+}

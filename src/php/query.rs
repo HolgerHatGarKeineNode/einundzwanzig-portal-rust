@@ -3,9 +3,13 @@
 
 use serde_json::{Map, Value};
 
+/// PHP's default `max_input_nesting_level`.
+const MAX_NESTING: usize = 64;
+
 /// Every parameter of the query string, keyed as PHP registers it: `+` and `%XX` decoded, leading
 /// spaces dropped, a space or `.` in the name turned into `_`, `name[]` appended to a list and
-/// `name[key]` set in a map. A later plain `name` replaces an earlier one.
+/// `name[key]` set in a map. A later plain `name` replaces an earlier one, and a key nested more
+/// than 64 levels deep removes its whole variable.
 pub fn parse(query: &str) -> Map<String, Value> {
     let mut input = Map::new();
     for pair in query.split('&') {
@@ -14,6 +18,10 @@ pub fn parse(query: &str) -> Map<String, Value> {
         let Some((name, segments)) = key_segments(&key) else {
             continue;
         };
+        if segments.len() > MAX_NESTING {
+            input.remove(&name);
+            continue;
+        }
         insert(&mut input, name, &segments, clean(&decode(value)));
     }
 
@@ -116,9 +124,9 @@ fn decode(text: &str) -> String {
     String::from_utf8_lossy(&decoded).into_owned()
 }
 
-/// `TrimStrings` with PHP's `trim` characters, then `ConvertEmptyStringsToNull`.
+/// `TrimStrings` with `Str::trim`, then `ConvertEmptyStringsToNull`.
 fn clean(value: &str) -> Value {
-    let trimmed = super::trim(value);
+    let trimmed = super::str_trim(value);
     if trimmed.is_empty() {
         Value::Null
     } else {
@@ -148,6 +156,41 @@ mod tests {
                 "map": { "k": "v" },
                 "same": "2",
             })
+        );
+    }
+
+    fn depth(mut value: &Value) -> usize {
+        let mut depth = 0;
+        while let Some(first) = value.as_array().and_then(|items| items.first()) {
+            depth += 1;
+            value = first;
+        }
+        depth
+    }
+
+    /// `parse_str` at PHP's default `max_input_nesting_level` of 64, printed by PHP 8.5.
+    #[test]
+    fn a_key_nested_past_64_levels_removes_its_variable() {
+        let nested = |levels: usize| format!("a{}=1", "[]".repeat(levels));
+
+        assert_eq!(depth(&parse(&nested(64))["a"]), 64);
+        assert!(!parse(&nested(65)).contains_key("a"));
+        assert_eq!(
+            Value::Object(parse(&format!("a=1&{}&b=2", nested(65)))),
+            json!({ "b": "2" })
+        );
+        assert!(!parse(&format!("a[]=1&{}", nested(65))).contains_key("a"));
+        assert_eq!(parse(&format!("{}&a=1", nested(65)))["a"], "1");
+        assert!(!parse(&nested(100_000)).contains_key("a"));
+    }
+
+    #[test]
+    fn values_are_trimmed_as_trim_strings_trims_them() {
+        let input = parse("country=%C2%A0cz&id=%E2%80%8B5&from=today%C2%A0&inner=a%C2%A0b");
+
+        assert_eq!(
+            Value::Object(input),
+            json!({ "country": "cz", "id": "5", "from": "today", "inner": "a\u{A0}b" })
         );
     }
 }

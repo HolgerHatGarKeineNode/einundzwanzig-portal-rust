@@ -40,21 +40,27 @@ impl EventFilters {
             None
         };
 
-        day.map(|day| Ok(TimeZone::UTC.to_timestamp(day.at(0, 0, 0, 0))?))
-            .transpose()
+        Ok(day.map(|day| utc(day.at(0, 0, 0, 0))))
     }
 
     /// The end of the range: the last microsecond of the `to` day in UTC.
     pub fn to(&self) -> laravel::Result<Option<Timestamp>> {
         self.to
             .as_deref()
-            .map(|to| Ok(TimeZone::UTC.to_timestamp(day(to)?.at(23, 59, 59, 999_999_000))?))
+            .map(|to| Ok(utc(day(to)?.at(23, 59, 59, 999_999_000))))
             .transpose()
     }
 }
 
 fn today() -> laravel::time::civil::Date {
     TimeZone::UTC.to_datetime(laravel::now().timestamp()).date()
+}
+
+/// The instant of a UTC wall-clock time. The last hours of the year 9999, which `date_format`
+/// accepts and Carbon still holds, lie past the latest timestamp and become that timestamp, as no
+/// event is that late.
+pub fn utc(time: laravel::time::civil::DateTime) -> Timestamp {
+    TimeZone::UTC.to_timestamp(time).unwrap_or(Timestamp::MAX)
 }
 
 /// A validated `Y-m-d`.
