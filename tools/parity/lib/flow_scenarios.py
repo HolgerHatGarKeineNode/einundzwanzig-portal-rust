@@ -25,6 +25,7 @@ K1_CHECK = "e5" * 32
 K1_RETIRED_FIRST = "f6" * 32
 K1_RETIRED_SECOND = "a7" * 32
 # A test password for the account deletion, bcrypt cost 10 ($2y$ as PHP writes it); not a credential of anyone.
+# OLD 593480a no longer asks it (confirmation word); NEW's form and write-new-mapping.json still send it.
 DELETE_PASSWORD = "parity-delete-password"
 DELETE_PASSWORD_HASH = "$2y$10$9I5wWLKz3V1g7ytmLLy8B.EgCgf3f0z5cRzWTdtdWBQww5jUUVKWa"
 MOBILE_PAGE = "/auth/mobile?device_name=Parity%20Phone"
@@ -205,10 +206,12 @@ def settings_scenarios(ctx):
         {"id": "settings:livewire-delete-user", "domain": "settings", "covers": ["livewire:settings.delete-user-form::deleteUser"],
          "steps": [ws._semantic("password", "sql",
                                 sql=f"update users set password = '{DELETE_PASSWORD_HASH}' where id = {ctx['candidate']}"),
-                   _lw("wrong-password", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
-                       {"password": "wrong"}, status=422),
+                   # OLD 593480a (issue #150): every account confirms by typing the confirmation word (DELETE or its
+                   # translation, trimmed, any case), no password. NEW's mapping still sends the password (P7b).
+                   _lw("wrong-word", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
+                       {"confirmation": "DELET"}, status=422),
                    _lw("delete", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
-                       {"password": DELETE_PASSWORD}),
+                       {"confirmation": " delete "}),
                    ws._visit("after-delete", "candidate", "/de/dashboard")],
          # Deleting the candidate clears created_by of what it created (ON DELETE SET NULL). Its Nostr login
          # queued FetchNostrProfileJob, which the drain runs after the account is gone: OLD's SerializesModels
@@ -334,6 +337,7 @@ def meetup_scenarios(ctx):
     m, slug = ctx["meetup"], ctx["meetup_slug"]
     edit = "/de/meetup-edit/{step:store:data.id}"
     community = {"community": "einundzwanzig"}
+    first_slug = "parity-slug-meetup"  # what OLD derives from the name "Parity Slug Meetup"
     event_form = {"startDate": "2030-05-06", "startTime": "19:00", "endTime": "21:30", "title": "Parity Livewire Termin",
                   "location": "Parity Hall", "description": "Created by the parity harness (Livewire).", "seriesMode": False,
                   "tagIds": [ctx["event_tag"]] if ctx.get("event_tag") else []}
@@ -371,6 +375,28 @@ def meetup_scenarios(ctx):
                    _lw("remove", "stranger", edit, "meetups.edit", [["removeLeader", [ctx["candidate"]]]])],
          "tables": ["meetups", "meetup_user"],
          "expect": {"inserted": {"meetups": 1}, "broadcasts": "min:2", "webhooks": "min:0"}},
+        # OLD 593480a (issue #167): the slug is editable in the edit form. updatedSlug slugifies what is typed,
+        # UniqueMeetupSlug refuses the reserved word and another meetup's slug, and the slug given up keeps
+        # redirecting (meetup_slug_redirects, written by the Meetup::updating hook). Taking it back makes it live
+        # again and retires the other one.
+        {"id": "meetups:livewire-edit-slug", "domain": "meetups",
+         "covers": ["livewire:meetups.edit::updateMeetup", "route:POST api/my-meetups/{meetup:slug}"],
+         "steps": [ws._step("store", "POST", "/api/meetup", {"name": "Parity Slug Meetup", "city_id": ctx["city"]},
+                            auth="stranger", status=201),
+                   _lw("slug-reserved", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": "meetup-events", **community}, status=422),
+                   _lw("slug-taken", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": slug, **community}, status=422),
+                   _lw("rename", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": "Parity Neue Adresse!", **community}),
+                   ws._visit("old-slug", "stranger", f"/de/meetup/{first_slug}", status=301),
+                   ws._visit("old-slug-query", "stranger", f"/de/meetup/{first_slug}?ref=parity", status=301),
+                   ws._step("add-by-old-slug", "POST", f"/api/my-meetups/{first_slug}", auth="revoker", status=201),
+                   _lw("take-back", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
+                       {"slug": first_slug, **community}),
+                   ws._visit("new-slug-retired", "stranger", "/de/meetup/parity-neue-adresse", status=301)],
+         "tables": ["meetups", "meetup_user", "meetup_slug_redirects"],
+         "expect": {"inserted": {"meetups": 1, "meetup_slug_redirects": 1}, "broadcasts": "min:2", "webhooks": "min:0"}},
         {"id": "meetup-events:livewire-save", "domain": "meetup-events", "covers": ["livewire:meetups.create-edit-events::save"],
          "steps": [_ctx_step(ctx, m, slug, ctx["event"]),
                    _lw("create-forbidden", "stranger", create, comp, [["save", []]], event_form, status=403),

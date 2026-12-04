@@ -2,7 +2,8 @@
 
 OLD: Laravel's documented override LARAVEL_STORAGE_PATH (Illuminate\\Foundation\\Application::storagePath reads
 $_ENV, then $_SERVER) points at an empty per-side tree with the directories the framework expects. OLD's
-Passport keys are linked in read-only (Passport reads them from storage_path()).
+Passport keys are linked in read-only (Passport reads them from storage_path()); an OLD checkout without keys gets
+a pair generated per run (passport_key_dir).
 
 NEW: laravel-rust resolves every disk root and storage_path() against APP_BASE_PATH (laravel-rust-core 0.1.3
 src/config/app.rs `#[env("APP_BASE_PATH", default = ".")]`; laravel-rust-http 0.1.3 src/storage.rs
@@ -39,17 +40,44 @@ def _tree(root):
     return root
 
 
-def _link_passport_keys(root, config):
+def passport_key_dir(run_dir, config):
+    """OLD's storage/ when it holds both Passport keys, else a key pair generated once per run.
+
+    A fresh checkout of OLD carries no keys (gitignored; production has its own): without them every request
+    that reaches the passport guard ends in a 500 (CryptKey "Invalid key supplied"), not in OLD's answer. A
+    throwaway pair under the run directory keeps OLD and NEW on the same pair, as the real one would."""
     real = os.path.join(config["PARITY_OLD_ROOT"], "storage")
+    if all(os.path.exists(os.path.join(real, entry)) for entry in OLD_LINKED):
+        return real
+    generated = os.path.join(run_dir, "passport-keys")
+    if not all(os.path.exists(os.path.join(generated, entry)) for entry in OLD_LINKED):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        os.makedirs(generated, mode=0o700, exist_ok=True)
+        pems = {"oauth-private.key": key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                                       serialization.NoEncryption()),
+                "oauth-public.key": key.public_key().public_bytes(serialization.Encoding.PEM,
+                                                                  serialization.PublicFormat.SubjectPublicKeyInfo)}
+        for entry, pem in pems.items():
+            fd = os.open(os.path.join(generated, entry), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(pem)
+    return generated
+
+
+def _link_passport_keys(root, run_dir, config):
+    source = passport_key_dir(run_dir, config)
     for entry in OLD_LINKED:
-        if os.path.exists(os.path.join(real, entry)) and not os.path.lexists(os.path.join(root, entry)):
-            os.symlink(os.path.join(real, entry), os.path.join(root, entry))
+        if not os.path.lexists(os.path.join(root, entry)):
+            os.symlink(os.path.join(source, entry), os.path.join(root, entry))
 
 
 def old_storage(run_dir, name, config):
     """(storage root, env) for an OLD side."""
     root = _tree(os.path.join(run_dir, "storage", name))
-    _link_passport_keys(root, config)
+    _link_passport_keys(root, run_dir, config)
     return root, {"LARAVEL_STORAGE_PATH": root}
 
 
@@ -65,7 +93,7 @@ def new_base(run_dir, name, config):
     root = _tree(os.path.join(base, "storage"))
     # The same key pair as OLD (NEW reads storage/oauth-*.key like Passport when PASSPORT_*_KEY is unset), so
     # an access token either side signs verifies on both.
-    _link_passport_keys(root, config)
+    _link_passport_keys(root, run_dir, config)
     return base, root, {"APP_BASE_PATH": base, "LARAVEL_STORAGE_PATH": root}
 
 

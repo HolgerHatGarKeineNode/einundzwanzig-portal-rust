@@ -119,8 +119,18 @@ class StorageRoots(Tmp):
         self.assertTrue(root.startswith(self.run_dir))
         for d in storage_roots.STORAGE_DIRS:
             self.assertTrue(os.path.isdir(os.path.join(root, d)), d)
-        self.assertTrue(os.path.islink(os.path.join(root, "oauth-private.key")))
-        self.assertFalse(os.path.lexists(os.path.join(root, "oauth-public.key")))
+        # OLD holds only one key here: both links go to a pair generated for the run, never half of OLD's.
+        generated = os.path.join(self.run_dir, "passport-keys")
+        for entry in storage_roots.OLD_LINKED:
+            self.assertEqual(os.readlink(os.path.join(root, entry)), os.path.join(generated, entry))
+        with open(os.path.join(generated, "oauth-private.key")) as fh:
+            self.assertIn("BEGIN PRIVATE KEY", fh.read())
+        self.assertEqual(os.stat(os.path.join(generated, "oauth-private.key")).st_mode & 0o777, 0o600)
+        with open(os.path.join(self.old, "storage", "oauth-public.key"), "w") as fh:
+            fh.write("k")
+        root, _ = storage_roots.old_storage(self.run_dir, "w1a", self.config)
+        self.assertEqual(os.readlink(os.path.join(root, "oauth-public.key")),
+                         os.path.join(self.old, "storage", "oauth-public.key"))
 
     def test_new_base_links_everything_but_storage(self):
         base, root, env = storage_roots.new_base(self.run_dir, "w0b", self.config)

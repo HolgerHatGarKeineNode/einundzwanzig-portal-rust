@@ -122,6 +122,10 @@ def build(sql, today: dt.date, extras=None):
         b.add(f"{key}/missing", route, f"/api/{key}/2000000000")
         b.add(f"{key}/nonnumeric", route, f"/api/{key}/not-a-number")
         b.add(f"{key}/missing#no-accept", route, f"/api/{key}/2000000000", {})
+    # The course with the most dates: its event list carries from_iso/to_iso (OLD 593480a, issue #145).
+    dated_course = one("select course_id from course_events group by course_id order by count(*) desc, course_id limit 1")
+    if dated_course:
+        b.add("courses/with-events", "GET|HEAD api/courses/{course}", f"/api/courses/{dated_course}")
 
     # --- map / mobile / leaders / misc single-shape endpoints ------------------
     for key in ("meetups", "mobile/meetups", "meetup-leaders", "btc-map-communities", "nostrplebs", "meetup/ical"):
@@ -157,6 +161,7 @@ def build(sql, today: dt.date, extras=None):
     for name, value in dates.items():
         if value:
             b.add(f"meetup-events/{{date}}={name}", "GET|HEAD api/meetup-events/{date}", f"/api/meetup-events/{quote(value)}")
+    _meetup_event_filters(b, sql, one, today)
 
     # --- change feed: walk the whole chain from 0, plus odd cursors -----------
     route = "GET|HEAD api/changes"
@@ -190,12 +195,10 @@ def build(sql, today: dt.date, extras=None):
 
     # --- legacy redirects, anonymous ------------------------------------------
     country = one("select code from countries order by id limit 1")
-    b.add("redirect:/", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /", "/", {})
-    for code_name, code in (("first", country), ("unknown", "zz")):
-        if not code:
-            continue
-        for suffix, route in (("venues", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues"),
-                              ("settings", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings"),
+    b.add("redirect:/", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /", "/", {})
+    for code_name, code in _country_segments(country):
+        for suffix, route in (("venues", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues"),
+                              ("settings", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings"),
                               ("meetup/overview", "GET|HEAD {country:code}/meetup/overview"),
                               ("meetup/world", "GET|HEAD {country:code}/meetup/world"),
                               ("meetup/meetup-events", "GET|HEAD {country:code}/meetup/meetup-events")):
@@ -209,8 +212,109 @@ def build(sql, today: dt.date, extras=None):
     _images(b, sql, extras.get("image_fixtures") or [])
     _flags(b, sql, extras.get("flag_files"))
     _error_pages(b)
+    _public_files(b, extras.get("bitfest_files") or [])
 
     return b.requests
+
+
+def _country_segments(country):
+    """The {country:code} segment: a dump code in lower and upper case (OLD resolves both), and since OLD 593480a
+    (df01b49, Route::bind('country')) the 404 for a segment no country carries: an unused code and a language code
+    (/en/..., the case measured on production). The settings redirect binds no country and still redirects."""
+    segments = [("unknown", "zz"), ("language-code", "en")]
+    if country:
+        segments = [("first", country), ("upper", country.upper())] + segments
+    return segments
+
+
+def _meetup_event_filters(b, sql, one, today):
+    """ListMeetupEventsRequest (OLD 593480a, issue #163) on the bare list and the month path: meetup_id (scalar,
+    comma list, array), country (case-insensitive), from (Y-m-d or `today`), to, upcoming, and the JSON 422 for an
+    invalid value or an unknown parameter, whatever the Accept header says."""
+    busy = [r[0] for r in sql("select meetup_id from meetup_events group by meetup_id "
+                              "order by count(*) desc, meetup_id limit 2")]
+    if not busy:
+        return
+    first = one("select to_char(min(start), 'YYYY-MM-DD') from meetup_events")
+    busy_month = one("select to_char(date_trunc('month', start), 'YYYY-MM-DD') from meetup_events "
+                     "group by 1 order by count(*) desc, 1 limit 1")
+    country = one("select lower(k.code) from meetup_events e join meetups m on m.id = e.meetup_id "
+                  "join cities c on c.id = m.city_id join countries k on k.id = c.country_id "
+                  "group by lower(k.code) order by count(*) desc, lower(k.code) limit 1")
+    with_links = "from meetup_events where links is not null and json_array_length(links::json) > 1 order by start desc, id"
+    linked, linked_month = one(f"select meetup_id {with_links} limit 1"), one(f"select to_char(start, 'YYYY-MM-01') {with_links} limit 1")
+    week_ago = (today - dt.timedelta(days=7)).isoformat()
+    valid = {
+        "meetup_id=scalar": {"meetup_id": busy[0]},
+        "meetup_id=csv": {"meetup_id": ",".join(map(str, busy))},
+        "meetup_id=csv-padded": {"meetup_id": f" {busy[0]}, ,{busy[-1]} "},
+        "meetup_id=array": {"meetup_id[]": busy},
+        "meetup_id=missing": {"meetup_id": 2_000_000_000},
+        "country=unknown": {"country": "zz"},
+        "from=first": {"from": first},
+        "from=today": {"from": "today"},
+        "from=week-ago": {"from": week_ago},
+        "to=today": {"to": today.isoformat()},
+        "from+to": {"from": first, "to": week_ago},
+        "from=to": {"from": today.isoformat(), "to": today.isoformat()},
+        "upcoming=1": {"upcoming": "1"},
+        "upcoming=0": {"upcoming": "0"},
+        "combo": {"meetup_id": busy[0], "from": first, "to": today.isoformat(), "locale": "en"},
+    }
+    if country:
+        valid |= {"country=lower": {"country": country}, "country=upper": {"country": country.upper()},
+                  "combo+country": {"meetup_id": busy[0], "country": country, "upcoming": "1"}}
+    if linked:
+        valid["links"] = {"meetup_id": linked, "from": first}
+    invalid = {
+        "limit": {"limit": "1"},
+        "unknown+valid": {"meetup_id": busy[0], "page": "2"},
+        "meetup_id=abc": {"meetup_id": "abc"},
+        "meetup_id=zero": {"meetup_id": "0"},
+        "meetup_id=empty": {"meetup_id": ""},
+        "country=three-letters": {"country": "deu"},
+        "country=digit": {"country": "d1"},
+        "country=empty": {"country": ""},
+        "from=bad": {"from": "bad"},
+        "from=invalid-month": {"from": f"{today.year}-13-01"},
+        "from=datetime": {"from": f"{today.isoformat()}T00:00:00"},
+        "to-before-from": {"from": today.isoformat(), "to": week_ago},
+        "upcoming+from": {"upcoming": "1", "from": today.isoformat()},
+        "upcoming=maybe": {"upcoming": "maybe"},
+        "upcoming=true": {"upcoming": "true"},
+    }
+    every = valid | invalid
+    route, path = "GET|HEAD api/meetup-events", "/api/meetup-events"
+    for name, params in every.items():
+        b.add(f"meetup-events?{name}", route, _q(path, params))
+    for name in ("limit", "country=three-letters"):
+        b.add(f"meetup-events?{name}#no-accept", route, _q(path, invalid[name]), {})
+    route = "GET|HEAD api/meetup-events/{date}"
+    months = {name: busy_month for name in ("meetup_id=scalar", "meetup_id=csv", "country=lower", "upcoming=1",
+                                             "from=week-ago", "to=today", "limit", "country=three-letters",
+                                             "to-before-from")}
+    if linked:
+        months["links"] = linked_month
+    for name, month in months.items():
+        if month and name in every:
+            b.add(f"meetup-events/{{date}}?{name}", route, _q(f"/api/meetup-events/{month}", every[name]))
+    if busy_month:
+        b.add("meetup-events/{date}?limit#no-accept", route, _q(f"/api/meetup-events/{busy_month}", invalid["limit"]), {})
+
+
+def _public_files(b, bitfest_files):
+    """Files OLD's web server serves from public/ without a route (lib/inventory.py STATIC_ROUTES): robots.txt
+    (changed in OLD 593480a), the bitfest deck (new there; its assets are content-hashed, so the harness lists
+    them from OLD's public/bitfest), and img/einundzwanzig.png (new there; the logoSquare() fallback)."""
+    b.add("public:robots.txt", "GET|HEAD robots.txt", "/robots.txt", {})
+    b.add("public:img/einundzwanzig.png", "GET|HEAD img/einundzwanzig.png", "/img/einundzwanzig.png", {})
+    if not bitfest_files:
+        return
+    route = "GET|HEAD bitfest/{path}"
+    b.add("public:bitfest/", route, "/bitfest/", {})
+    for name in bitfest_files:
+        b.add(f"public:bitfest/{name}", route, f"/bitfest/{quote(name)}", {})
+    b.add("public:bitfest/missing", route, "/bitfest/assets/parity-does-not-exist.js", {}, body="html-redesign")
 
 
 def _ics(b, sql, one, country):
@@ -252,7 +356,7 @@ def _ics(b, sql, one, country):
     for name, query in params.items():
         b.add(f"stream-calendar?{name}", "GET|HEAD stream-calendar", _q("/stream-calendar", query), {}, body="html-redesign")
     legacy = "GET|HEAD {country:code}/meetup/stream-calendar"
-    for code_name, code in (("first", country), ("unknown", "zz")):
+    for code_name, code in _country_segments(country):
         if code:
             b.add(f"{{country}}/stream-calendar={code_name}", legacy, f"/{code}/meetup/stream-calendar", {}, body="html-redesign")
     if country:

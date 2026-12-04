@@ -27,6 +27,16 @@ from . import laravel_crypto, mcp_scenarios, sanctum, secp256k1
 
 JSON_FUTURE_START = "2030-05-14 19:00:00"
 JSON_FUTURE_END = "2030-05-14 22:00:00"
+# OLD 593480a raised the URL fields of the meetup, meetup-event, course-event, lecturer and service forms from
+# max:255 to max:2048 (signal: 510). LONG_URL passes only the new limit, TOO_LONG_URL fails it.
+LONG_URL = "https://example.org/parity/" + "a" * 300
+TOO_LONG_URL = "https://example.org/" + "a" * 2030
+LONG_SIGNAL = "https://signal.group/#" + "b" * 400
+# What OLD's osm.place-picker hands its form (wire:model osmPlace) after a pick; since OLD 593480a the city forms
+# take their coordinates from it.
+OSM_PLACE = {"osm_type": "relation", "osm_id": 987654321, "osm_name": "Parity Livewirestadt",
+             "osm_address": "Parity Livewirestadt, Parity-Kreis, Deutschland", "osm_lat": 49.7, "osm_lon": 8.4,
+             "wikidata": "Q99999998", "wikipedia": "de:Parity Livewirestadt", "population": 2345}
 
 # The course date form's fields as courses.create-edit-events binds them (the stranger's clock).
 COURSE_EVENT_FORM = {"fromDate": "2030-05-06", "fromTime": "18:00", "toDate": "2030-05-06", "toTime": "21:00",
@@ -39,6 +49,7 @@ FIXTURE_TIMESTAMP = "2026-01-01 00:00:00"
 # label of a key no account has yet (appointing it creates the account).
 NOSTR_USERS = ("owner", "stranger", "candidate", "board", "service_owner")
 FRESH_NOSTR_LABEL = "leader-new"
+RETIRED_SLUG = "parity-retired-slug"
 
 
 def test_npub(label):
@@ -211,9 +222,11 @@ def livewire_scenarios(ctx):
                              {"form.type": "other", "form.url_clearnet": "https://example.org/svc"}, status=422),
                    _livewire("no-url", "stranger", "/de/service-create", "services.create", [["save", []]],
                              {"form.name": "Parity Service", "form.url_clearnet": ""}),
-                   _livewire("create", "stranger", "/de/service-create", "services.create", [["save", []]], service_body)],
+                   _livewire("create", "stranger", "/de/service-create", "services.create", [["save", []]], service_body),
+                   _livewire("create-long-url", "stranger", "/de/service-create", "services.create", [["save", []]],
+                             {**service_body, "form.name": "Parity Service Lang", "form.url_clearnet": LONG_URL})],
          "tables": ["self_hosted_services"],
-         "expect": {"inserted": {"self_hosted_services": 1}, "broadcasts": "min:0", "webhooks": "min:0"}},
+         "expect": {"inserted": {"self_hosted_services": 2}, "broadcasts": "min:0", "webhooks": "min:0"}},
         {"id": "meetups:dashboard-my-meetups", "domain": "meetups",
          "covers": ["livewire:dashboard::addMeetup", "livewire:dashboard::removeMeetup"],
          "steps": [_livewire("add", "stranger", "/de/dashboard", "dashboard", [["addMeetup", []]], {"selectedMeetupId": m}),
@@ -223,29 +236,41 @@ def livewire_scenarios(ctx):
          "tables": ["meetup_user"], "expect": {"broadcasts": 0, "webhooks": 0}},
         # mount() presets country_id from the route's country (de); the same-page steps carry the snapshot on, so
         # each step sets every property it relies on.
+        # OLD 593480a: the coordinates come only from the OpenStreetMap pick (osmPlace.osm_id required, the
+        # number fields are gone); a name typed before the pick is kept.
         {"id": "cities:livewire-create", "domain": "cities", "covers": ["livewire:cities.create::createCity"],
          "steps": [_livewire("missing-name", "stranger", "/de/city-create", "cities.create", [["createCity", []]],
-                             {"name": "", "latitude": 49.7, "longitude": 8.4}, status=422),
+                             {"name": ""}, status=422),
+                   _livewire("no-place", "stranger", "/de/city-create", "cities.create", [["createCity", []]],
+                             {"name": "Parity Ohneort", "latitude": 49.7, "longitude": 8.4}, status=422),
                    _livewire("zero-coordinates", "stranger", "/de/city-create", "cities.create", [["createCity", []]],
-                             {"name": "Parity Nullpunkt", "latitude": 0, "longitude": 0}, status=422),
+                             {"name": "Parity Nullpunkt",
+                              "osmPlace": {**OSM_PLACE, "osm_id": 987654320, "osm_lat": 0, "osm_lon": 0}}, status=422),
                    _livewire("create", "stranger", "/de/city-create", "cities.create", [["createCity", []]],
-                             {"name": " Parity Livewirestadt ", "latitude": 49.7, "longitude": 8.4})],
+                             {"name": " Parity Livewirestadt ", "osmPlace": OSM_PLACE})],
          "tables": ["cities"], "expect": {"inserted": {"cities": 1}, "broadcasts": "min:1", "webhooks": 0}},
-        # The meetup forms' "Stadt hinzufügen" flyout: the city is created at once, the meetup form stays open.
-        {"id": "cities:meetup-form-create-city", "domain": "cities",
-         "covers": ["livewire:meetups.create::createCity", "livewire:meetups.edit::createCity"],
-         "steps": [_livewire("create-form-zero", "stranger", "/de/meetup-create", "meetups.create", [["createCity", []]],
-                             {"newCityName": "Parity Flyout", "newCityCountryId": ctx["country"], "newCityLatitude": 0,
-                              "newCityLongitude": 0}, status=422),
-                   _livewire("create-form", "stranger", "/de/meetup-create", "meetups.create", [["createCity", []]],
-                             {"newCityName": " Parity Flyout ", "newCityCountryId": ctx["country"],
-                              "newCityLatitude": 49.5, "newCityLongitude": 8.3}),
-                   _livewire("edit-form-missing-name", "owner", f"/de/meetup-edit/{m}", "meetups.edit",
-                             [["createCity", []]], {"newCityName": "", "newCityCountryId": ctx["country"],
-                                                    "newCityLatitude": 49.4, "newCityLongitude": 8.2}, status=422),
-                   _livewire("edit-form", "owner", f"/de/meetup-edit/{m}", "meetups.edit", [["createCity", []]],
-                             {"newCityName": "Parity Flyout Zwei", "newCityCountryId": ctx["country"],
-                              "newCityLatitude": 49.4, "newCityLongitude": 8.2})],
+        # The meetup forms' "Stadt hinzufügen" flyout (OLD 593480a): an OpenStreetMap search (lib/sinks.py NominatimStub)
+        # and a pick from its hits; the city is created at once and the meetup form stays open. The same place
+        # again (osm_type/osm_id) selects that city; a name the country already has waits for confirmDuplicateCity.
+        # The search fills the locked newCityResults, so search and pick go in one request.
+        {"id": "cities:meetup-form-choose-city", "domain": "cities",
+         "covers": ["livewire:meetups.create::chooseCity", "livewire:meetups.edit::chooseCity"],
+         "steps": [_livewire("search-too-short", "stranger", "/de/meetup-create", "meetups.create", [["searchCity", []]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "Pa"}, status=422),
+                   _livewire("create-form", "stranger", "/de/meetup-create", "meetups.create",
+                             [["searchCity", []], ["chooseCity", [0]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "Parity Osmstadt"}),
+                   _livewire("create-form-no-such-hit", "stranger", "/de/meetup-create", "meetups.create",
+                             [["searchCity", []], ["chooseCity", [4]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "Parity Osmdorf"}),
+                   _livewire("edit-form-same-place", "owner", f"/de/meetup-edit/{m}", "meetups.edit",
+                             [["searchCity", []], ["chooseCity", [0]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "Parity Osmstadt"}),
+                   _livewire("edit-form-same-name", "owner", f"/de/meetup-edit/{m}", "meetups.edit",
+                             [["searchCity", []], ["chooseCity", [0]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": ctx["city_name"]}),
+                   _livewire("edit-form-same-name-confirmed", "owner", f"/de/meetup-edit/{m}", "meetups.edit",
+                             [["chooseCity", [0]]], {"confirmDuplicateCity": True})],
          "tables": ["cities"], "expect": {"inserted": {"cities": 2}, "broadcasts": "min:2", "webhooks": 0}},
         # createLecturer goes on to the new lecturer's edit page; the unique rule sees the untrimmed name.
         {"id": "lecturers:livewire-create", "domain": "lecturers", "covers": ["livewire:lecturers.create::createLecturer"],
@@ -275,6 +300,10 @@ def livewire_scenarios(ctx):
                          auth="stranger", status=201),
                    _livewire("enrich", "owner", "/de/city-edit/{step:store:data.id}", "cities.edit",
                              [["updateCity", []]], {"latitude": 49.65}),
+                   # OLD 593480a: a picked place sets the coordinates, whatever the latitude/longitude say.
+                   _livewire("enrich-osm", "owner", "/de/city-edit/{step:store:data.id}", "cities.edit",
+                             [["updateCity", []]], {"osmPlace": {**OSM_PLACE, "osm_name": "Parity Editstadt",
+                                                                 "osm_lat": 49.66, "osm_lon": 8.41}}),
                    _livewire("identity-forbidden", "owner", "/de/city-edit/{step:store:data.id}", "cities.edit",
                              [["updateCity", []]], {"name": "Fremdstadt"}, status=403),
                    _livewire("rename", "stranger", "/de/city-edit/{step:store:data.id}", "cities.edit",
@@ -306,7 +335,9 @@ def livewire_scenarios(ctx):
                    _livewire("attend-again", "stranger", rsvp_page, "meetups.landingpage-event", [["attend", []]],
                              {"name": "Parity Gast Zwei"}),
                    _livewire("cannot-come", "stranger", rsvp_page, "meetups.landingpage-event", [["cannotCome", []]])],
-         "tables": ["meetup_events", "meetups"], "expect": {"broadcasts": "min:1", "webhooks": "min:1"}},
+         # OLD 593480a (D12a) stamps every portal answer in meetup_event_rsvp_times, one row per (event, user).
+         "tables": ["meetup_events", "meetups", "meetup_event_rsvp_times"],
+         "expect": {"inserted": {"meetup_event_rsvp_times": 1}, "broadcasts": "min:1", "webhooks": "min:1"}},
         {"id": "tags:picker-create", "domain": "tags", "covers": ["livewire:tags.picker::createTag"],
          "steps": [_livewire("too-short", "owner", f"/de/meetup/{m}/events/create", "tags.picker", [["createTag", ["x"]]]),
                    _livewire("create", "owner", f"/de/meetup/{m}/events/create", "tags.picker",
@@ -425,6 +456,8 @@ def scenarios(ctx):
          "expect": {"inserted": {"meetup_events": 1}, "broadcasts": "min:1", "webhooks": "min:1"}},
         {"id": "meetup-events:store-invalid", "domain": "meetup-events", "covers": [store],
          "steps": [_step("store", "POST", "/api/meetup-events", {k: v for k, v in event_body.items() if k != "start"},
+                         status=422),
+                   _step("store-too-long-link", "POST", "/api/meetup-events", {**event_body, "link": TOO_LONG_URL},
                          status=422)],
          "tables": [], "expect": {"untouched": ["meetup_events", "api_changes"], "broadcasts": 0, "webhooks": 0}},
         {"id": "meetup-events:store-forbidden", "domain": "meetup-events", "covers": [store],
@@ -436,7 +469,7 @@ def scenarios(ctx):
                                   "broadcasts": 0, "webhooks": 0}},
         {"id": "meetup-events:store-series", "domain": "meetup-events", "covers": [store],
          "steps": [_step("store", "POST", "/api/meetup-events",
-                         {**event_body, "recurrence_type": "weekly", "recurrence_interval": 1,
+                         {**event_body, "link": LONG_URL, "recurrence_type": "weekly", "recurrence_interval": 1,
                           "recurrence_end_date": "2030-06-04"}, status=201, random_keys=["recurrence_group"])],
          # Three, not four: OLD CreateMeetupEventSeries passes Carbon::parse('2030-06-04') (midnight) as the
          # series end, so the 19:00 occurrence on June 4 lies after it. Measured on OLD 2026-12-02.
@@ -445,7 +478,11 @@ def scenarios(ctx):
         {"id": "meetup-events:update", "domain": "meetup-events", "covers": ["route:PATCH api/meetup-events/{meetupEvent}"],
          "steps": [_step("update", "PATCH", f"/api/meetup-events/{e}",
                          {"title": "Parity renamed", "description": "Updated by the parity harness.",
-                          "links": [{"url": "https://example.org/a", "label": "A"}, {"url": "https://example.org/b"}]})],
+                          "links": [{"url": "https://example.org/a", "label": "A"}, {"url": "https://example.org/b"}]}),
+                   _step("update-long-links", "PATCH", f"/api/meetup-events/{e}",
+                         {"links": [{"url": LONG_URL, "label": "Lang"}, {"url": "https://example.org/b"}]}),
+                   _step("update-too-long-link", "PATCH", f"/api/meetup-events/{e}", {"links": [{"url": TOO_LONG_URL}]},
+                         status=422)],
          "tables": ["meetup_events", "meetups"], "expect": {"broadcasts": "min:1", "webhooks": "min:1"}},
         {"id": "meetup-events:update-forbidden", "domain": "meetup-events",
          "covers": ["route:PATCH api/meetup-events/{meetupEvent}"],
@@ -459,16 +496,23 @@ def scenarios(ctx):
                    _step("bogus", "POST", f"/api/meetup-events/{e}/rsvp", {"status": "perhaps"}, auth="stranger", status=422),
                    _step("none", "POST", f"/api/meetup-events/{e}/rsvp", {"status": "none"}, auth="stranger"),
                    _step("owner-attends", "POST", f"/api/meetup-events/{e}/rsvp", {"status": "attending"})],
-         "tables": ["meetup_events", "meetups"], "expect": {"broadcasts": "min:1", "webhooks": "min:1"}},
+         # OLD 593480a (D12a) stamps every portal answer in meetup_event_rsvp_times, one row per (event, user).
+         "tables": ["meetup_events", "meetups", "meetup_event_rsvp_times"],
+         "expect": {"inserted": {"meetup_event_rsvp_times": 2}, "broadcasts": "min:1", "webhooks": "min:1"}},
         {"id": "meetups:store-update", "domain": "meetups",
          "covers": ["route:POST api/meetup", "route:PATCH api/meetup/{meetup}"],
          "steps": [_step("store", "POST", "/api/meetup",
                          {"name": "Parity Write Meetup", "city_id": ctx["city"], "intro": "Parity intro.",
-                          "webpage": "https://example.org/parity-meetup", "rsvp_enabled": True}, auth="stranger", status=201),
+                          "webpage": "https://example.org/parity-meetup", "telegram_link": LONG_URL, "signal": LONG_SIGNAL,
+                          "rsvp_enabled": True}, auth="stranger", status=201),
                    _step("update", "PATCH", "/api/meetup/{step:store:data.id}",
                          {"intro": "Parity intro, updated.", "attendees_public": False}, auth="stranger"),
                    _step("update-forbidden", "PATCH", "/api/meetup/{step:store:data.id}", {"intro": "x"}, auth="revoker",
-                         status=403)],
+                         status=403),
+                   _step("update-long-url", "PATCH", "/api/meetup/{step:store:data.id}", {"webpage": LONG_URL},
+                         auth="stranger"),
+                   _step("update-too-long-url", "PATCH", "/api/meetup/{step:store:data.id}", {"webpage": TOO_LONG_URL},
+                         auth="stranger", status=422)],
          # OLD MeetupController@store adds the creator to "my meetups" (meetup_user pivot).
          "tables": ["meetups", "meetup_user"],
          "expect": {"inserted": {"meetups": 1}, "broadcasts": "min:2", "webhooks": "min:2"}},
@@ -484,6 +528,22 @@ def scenarios(ctx):
         {"id": "meetups:my-meetups-add", "domain": "meetups", "covers": ["route:POST api/my-meetups/{meetup:slug}"],
          "steps": [_step("add", "POST", f"/api/my-meetups/{ctx['meetup_slug']}", auth="stranger", status=201)],
          "tables": ["meetup_user"], "expect": {"inserted": {"meetup_user": 1}, "broadcasts": 0, "webhooks": 0}},
+        # OLD 593480a (issue #167): a slug a meetup gave up keeps answering. A GET under it redirects 301 to the same
+        # path under the current slug (query kept), any other method resolves to the meetup directly. The sql step
+        # puts the meetup_slug_redirects row a rename leaves behind (meetups:livewire-edit-slug renames through
+        # the form), so NEW is compared on the redirect without implementing the rename form. The event page's
+        # Volt component declares only $event, so OLD never binds {meetup:slug} there and answers 200 under any slug.
+        {"id": "meetups:retired-slug", "domain": "meetups", "covers": ["route:POST api/my-meetups/{meetup:slug}"],
+         "steps": [_semantic("retire", "sql",
+                             sql=f"insert into meetup_slug_redirects (meetup_id, slug, created_at, updated_at) values "
+                                 f"({m}, '{RETIRED_SLUG}', '{FIXTURE_TIMESTAMP}', '{FIXTURE_TIMESTAMP}')"),
+                   _visit("landing", "stranger", f"/de/meetup/{RETIRED_SLUG}", status=301),
+                   _visit("landing-query", "stranger", f"/de/meetup/{RETIRED_SLUG}?ref=parity", status=301),
+                   _visit("event", "stranger", f"/de/meetup/{RETIRED_SLUG}/event/{e}", status=200),
+                   _visit("unknown", "stranger", "/de/meetup/parity-no-such-slug", status=404),
+                   _step("add", "POST", f"/api/my-meetups/{RETIRED_SLUG}", auth="stranger", status=201)],
+         "tables": ["meetup_user", "meetup_slug_redirects"],
+         "expect": {"inserted": {"meetup_user": 1}, "broadcasts": 0, "webhooks": 0}},
         {"id": "cities:store-update", "domain": "cities",
          "covers": ["route:POST api/cities", "route:PATCH api/cities/{city}"],
          "steps": [_step("store", "POST", "/api/cities",
@@ -502,7 +562,11 @@ def scenarios(ctx):
                    _step("update", "PATCH", "/api/lecturers/{step:store:data.id}", {"intro": "Updated intro."},
                          auth="stranger"),
                    _step("update-forbidden", "PATCH", "/api/lecturers/{step:store:data.id}", {"intro": "x"},
-                         auth="revoker", status=403)],
+                         auth="revoker", status=403),
+                   _step("update-long-website", "PATCH", "/api/lecturers/{step:store:data.id}", {"website": LONG_URL},
+                         auth="stranger"),
+                   _step("update-too-long-website", "PATCH", "/api/lecturers/{step:store:data.id}",
+                         {"website": TOO_LONG_URL}, auth="stranger", status=422)],
          "tables": ["lecturers"], "expect": {"inserted": {"lecturers": 1}, "broadcasts": "min:2", "webhooks": 0}},
         {"id": "courses:store-update", "domain": "courses",
          "covers": ["route:POST api/courses", "route:PATCH api/courses/{course}"],
@@ -548,7 +612,11 @@ def scenarios(ctx):
                    _step("update", "PATCH", "/api/course-events/{step:store:data.id}", {"location": "Parity Annex"},
                          auth="stranger"),
                    _step("update-forbidden", "PATCH", "/api/course-events/{step:store:data.id}", {"location": "x"},
-                         auth="revoker", status=403)],
+                         auth="revoker", status=403),
+                   _step("update-long-link", "PATCH", "/api/course-events/{step:store:data.id}", {"link": LONG_URL},
+                         auth="stranger"),
+                   _step("update-too-long-link", "PATCH", "/api/course-events/{step:store:data.id}",
+                         {"link": TOO_LONG_URL}, auth="stranger", status=422)],
          "tables": ["course_events", "courses"],
          "expect": {"inserted": {"course_events": 1}, "broadcasts": "min:2", "webhooks": 0}},
         # OLD's StoreCourseEventRequest authorizes only `create`, so any token adds dates to any course. NEW asks

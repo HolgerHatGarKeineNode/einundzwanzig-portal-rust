@@ -101,8 +101,8 @@ class WebStackHeaderDecision(unittest.TestCase):
 
     WEB_ROUTES = ["GET|HEAD stream-calendar", "GET|HEAD {country:code}/meetup/stream-calendar", "GET|HEAD img/{path}",
                   "GET|HEAD img-public/{path}", "GET|HEAD error/{code}", "GET|HEAD {fallbackPlaceholder}",
-                  "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS /", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/venues",
-                  "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS {country:code}/settings", "GET|HEAD {country:code}/meetup/overview",
+                  "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
+                  "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings", "GET|HEAD {country:code}/meetup/overview",
                   "GET|HEAD {country:code}/meetup/world", "GET|HEAD {country:code}/meetup/meetup-events",
                   "GET|HEAD dashboard", "GET|HEAD vendor/blade-flags/{flag}"]
     OLD_COOKIES = [("Set-Cookie", "XSRF-TOKEN=o1; expires=Thu, 26 Oct 2028 18:47:22 GMT; Max-Age=59999940; path=/; samesite=lax"),

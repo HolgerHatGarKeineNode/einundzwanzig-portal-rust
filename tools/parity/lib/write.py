@@ -497,9 +497,11 @@ class WriteRun:
         self.catalog = None
         self.uploads = upload_fixtures()
         self.mapping = {"login": {}, "scenarios": {}}
+        self.nominatim = None
 
     def side_env(self, side, ca_env):
-        return {**self.broadcast.env(side, "parity-broadcast-secret"), "REVERB_SERVER_PATH": "", **ca_env}
+        nominatim = self.nominatim.env() if self.nominatim else {}
+        return {**self.broadcast.env(side, "parity-broadcast-secret"), "REVERB_SERVER_PATH": "", **nominatim, **ca_env}
 
     def run(self, index, scenario, ca_env, plant=None):
         from .db import clone_name

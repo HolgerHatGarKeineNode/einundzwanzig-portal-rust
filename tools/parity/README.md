@@ -152,6 +152,18 @@ covered route's limit is not above that budget (`ThrottleRequests:N`, named limi
 60 and `livewire` 120, unnamed default 60; `throttle_min_limit` in the summary). `/error/429` is
 left out of the corpus for the same reason: its 429 would count as throttled.
 
+### What OLD 593480a added to the corpus
+
+`lib/corpus.py` follows OLD production (593480a, 2026-12-04): `/api/meetup-events` and
+`/api/meetup-events/{date}` (the month path) with `ListMeetupEventsRequest`'s filters, valid
+(`meetup_id` as scalar, CSV and array, `country` in either case, `from`/`to`, `upcoming`, combined, an
+event with several links) and invalid (422: `limit`, bad ids, a three-letter country, a malformed date,
+`to` before `from`, `upcoming` with `from` or as `true`, also without `Accept: application/json`); the course with the
+most events (`from_iso`/`to_iso`); the covered `{country:code}` routes (legacy redirects, legacy stream
+calendar) also with the code in upper case (resolves as in lower case), an unknown code (`zz`) and a language
+code (`en`), both 404 since df01b49 except on the `settings` redirect, which binds no country; and the public
+files listed under `exclusions.json` below.
+
 ### Body modes
 
 A corpus request carries `body`: `compare` (default) or `html-redesign`. With `html-redesign`
@@ -327,7 +339,7 @@ The gate (`lib/write_inventory.py`, runs at the start of every write mode) fails
 unclassified write route or Livewire method, on a stale entry (route or method no longer in OLD),
 a duplicate, an entry without domain or real reason, an unknown domain or kind, a scenario that
 covers something that is no in-scope write operation, and below the floors (52 write routes,
-141 Livewire actions). A new write route in OLD therefore stops every write run until it is
+146 Livewire actions). A new write route in OLD therefore stops every write run until it is
 classified. The summary line gives the totals and stderr one line per domain
 (`operations`, `http`, `livewire`, `with_scenarios`).
 
@@ -491,10 +503,13 @@ queue lists compare as for every scenario.
   request on both sides, so it needs no NEW mapping. Compared: the status and the redirect path. For GET routes
   that write for a signed-in user: `navigation:lang-country-switch` switches the owner to `pl-PL`
   (`users.lang_country`) and tries a value outside lang-country's allowed list, which only redirects back.
-- `sql`: a statement the harness runs on the side's clone, the same text on both sides. Only use:
+- `sql`: a statement the harness runs on the side's clone, the same text on both sides. Uses:
   `admin:webhooks` gives the logged-in `board` user the first board npub of OLD's
   `config/einundzwanzig.php`, because BoardGate compares `users.nostr` with that list and no test key
-  can sign for a real board member.
+  can sign for a real board member; `settings:livewire-delete-user` gives the candidate a password NEW's
+  form still asks for; `meetups:retired-slug` puts the `meetup_slug_redirects` row a slug rename leaves
+  behind, so NEW is compared on the redirect without the rename form (which `meetups:livewire-edit-slug`
+  drives on OLD).
 
 - `browser` (`as`, `method`, `path`, `form`, `guest`, `handoff`): the same plain (or form-encoded) request on both sides in that user's
   session, for routes a page's script calls (the mobile confirm, the signer callbacks). It needs a route on
@@ -533,27 +548,50 @@ Scenarios: `auth:nostr-login` (existing user; tampered event refused), `auth:nos
 `auth:lnurl-login` (new account; the login key is stored and burned), `services:livewire-create`
 (missing name: 422; no URL: OLD writes nothing but answers 200 without an error key, because
 `ServiceForm::validateAtLeastOneUrl()` throws a ValidationException from an empty validator; then
-created), `services:livewire-edit-delete` (403 for a stranger, edit
+created, and once more with a 300-character URL), `services:livewire-edit-delete` (403 for a stranger, edit
 and delete by the creator), `meetups:dashboard-my-meetups`, `settings:api-tokens`, `tags:picker-create`
 (too short, created, duplicate in another case), `admin:webhooks` (403 without board, approve, reject,
-revoke two subscriptions created through the API), `navigation:lang-country-switch` (`visit` steps).
+revoke two subscriptions created through the API), `navigation:lang-country-switch` (`visit` steps),
+`cities:meetup-form-choose-city` (the meetup forms' OpenStreetMap search and pick: too short, created, a hit
+index the search did not return, the same place again selects it, a name the country already has waits for
+`confirmDuplicateCity`), `meetups:retired-slug` (a retired slug: 301 with the query kept, the event page
+answers 200 under any slug, the API resolves it directly). `cities:livewire-create` sends the place-picker
+pick (`osmPlace`) the city forms take their coordinates from since OLD 593480a: typed coordinates without a
+pick and a pick at 0/0 are refused; `cities:livewire-edit` step `enrich-osm` moves a city by a pick.
+
+OLD 593480a raised the URL fields of the meetup, meetup-event, course-event, lecturer and service forms from
+`max:255` to `max:2048` (signal 510). `meetups:store-update`, `lecturers:store-update`,
+`course-events:store-update`, `meetup-events:store`, `meetup-events:update` and `services:livewire-create`
+send a 300-character URL (accepted) and, where the API takes it, a 2050-character one (422).
+
+The meetup forms' city search calls Nominatim. Write runs start a stub on 127.0.0.1:8022 inside the netns
+(`lib/sinks.py`, `NominatimStub`) and point both sides at it with `NOMINATIM_URL`; it answers every `/search`
+with a settlement named like the query (its `osm_id` is derived from the name, so the same query is the
+same place) and a street the forms filter out.
 
 Flow scenarios (`lib/flow_scenarios.py`, 2026-12-04): `auth:login-lightning` (poll before and after the
 wallet answered, `resetAuth`), `auth:login-request-challenge`, `auth:mobile-lightning` (mobile page, wallet,
 deep link with a token of the new account), `auth:mobile-signed-in` (confirm twice, `switchAccount`, confirm
 signed out), `auth:mobile-nostr-challenge`, `auth:mobile-token`, `auth:mobile-signer-callbacks`,
 `auth:check-auth-error`, `auth:logout` (web logout and the verify-email page's button),
-`settings:livewire-profile-page` (name, timezone, privacy hint), `settings:livewire-delete-user`,
+`settings:livewire-profile-page` (name, timezone, privacy hint), `settings:livewire-delete-user` (OLD
+593480a: the confirmation word, wrong then trimmed lower-case; NEW's mapping still sends the password),
 `settings:livewire-link-identity` (wrong intent, missing acknowledgement, key added),
 `settings:livewire-link-identity-merge` (the candidate merged into a new Lightning account),
 `webhooks:livewire-settings`, `tags:livewire-moderation` (approve, reject, edit, feature, reorder, move),
-`meetups:livewire-create`, `meetups:livewire-edit` (form and leaders), `meetup-events:livewire-save`,
+`meetups:livewire-create`, `meetups:livewire-edit` (form and leaders), `meetups:livewire-edit-slug`
+(reserved and taken slug refused, a typed slug slugified, the old slug redirects and resolves on the API,
+taking it back retires the other one), `meetup-events:livewire-save`,
 `meetup-events:livewire-cancel-delete`, `meetup-events:livewire-landingpage-delete`.
 
 ### MCP and OAuth (`mcp-oauth`)
 
 `lib/mcp_scenarios.py` holds the domain: the JSON-RPC protocol (initialize, notifications, ping, the
-lists, unknown methods and tools, 401, GET/DELETE 405), at least six `tools/call` steps per tool of
+lists, unknown methods and tools, 401, GET/DELETE 405; `protocol-headers`: OLD 593480a's laravel/mcp
+refuses a foreign `Origin` with 403 and checks the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name`
+headers against the body, 400 on a mismatch; a JSON-RPC error now carries an HTTP status too: method not
+found 404, internal error 500, any other 400, so an unknown tool, `"arguments": null` and a super-admin tool
+called by a non-admin answer 400), at least six `tools/call` steps per tool of
 `src/mcp/tools.json` (owner, stranger, missing and wrong arguments, unauthenticated; the super-admin
 tools also as a non-admin, and the forbidden fields `password` and `remember_token`), and the OAuth
 server (registration, authorization code with PKCE, consent and deny, the error paths, token errors,
@@ -606,7 +644,10 @@ the side's window plus the Passport lifetime (access 8 h, refresh 14 d, codes 60
 
 Both apps need the same Passport key pair: the storage roots link OLD's `storage/oauth-private.key`
 and `oauth-public.key` read-only into OLD's and NEW's per-side storage; the keys are never read by
-the harness and never printed. The well-known metadata documents are read-mode corpus entries
+the harness and never printed. An OLD checkout without both keys (a fresh clone, the keys are not
+versioned) gets a throwaway RSA pair generated once per run under `.work/runs/<stamp>/passport-keys/`
+instead (`lib/storage_roots.py`, `passport_key_dir`; the run log says which). Without it every request
+that reaches the passport guard ended in a 500 ("Invalid key supplied"), not in OLD's answer. The well-known metadata documents are read-mode corpus entries
 (`lib/corpus.py`).
 
 ### NEW mapping (`write-new-mapping.json`)
@@ -665,7 +706,7 @@ binary with it was available to verify it.
 ### Not covered yet, and why
 
 Every in-scope write operation has a scenario (`--write-inventory` on 2026-12-04:
-`in_scope_write_operations=106 operations_with_scenarios=106`); the 20 out-of-scope entries carry their
+`in_scope_write_operations=106 operations_with_scenarios=106`); the 16 out-of-scope entries carry their
 reason in `write-inventory.json`. What the scenarios still do not reach:
 
 - LNURL login of an existing user (needs a CipherSweet blind index of a test key in the fixture); the
@@ -759,9 +800,11 @@ also go to stderr.
   GET route of OLD plus the non-GET API, MCP and OAuth routes. An entry names one `route` or a
   `routes` list that shares one reason (HTML pages: "redesign, compared page by page"). The gate
   fails on routes that are uncovered and not excluded, on stale exclusions, on routes that are
-  both covered and excluded, below the floors (61 API routes, 149 GET routes), and on a covered
-  route whose rate limit the corpus could trip. `vendor/blade-flags/{flag}` is a static file OLD's
-  web server serves without a route (`lib/inventory.py`, `STATIC_ROUTES`).
+  both covered and excluded, below the floors (61 API routes, 148 GET routes), and on a covered
+  route whose rate limit the corpus could trip. `vendor/blade-flags/{flag}`, `robots.txt`,
+  `img/einundzwanzig.png` (the file wins over the `img/{path}` Glide route) and `bitfest/{path}` (the
+  static Bitfest build, sampled per file type from OLD's `public/bitfest`, plus a missing file) are files
+  OLD's web server serves without a route (`lib/inventory.py`, `STATIC_ROUTES`).
 - Normalizations live in `lib/diff.py` (`NORMALIZATIONS`, each with its reason). Each one
   drops only its documented shape, and a unit test shows that another value still diffs.
 
