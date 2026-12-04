@@ -1,10 +1,9 @@
 /**
  * WCAG 2.2 AA contrast check of the design tokens in theme.css, light and dark: text pairs need 4.5:1 (1.4.3),
- * UI pairs 3:1 (1.4.11). Text on a plate sits on the scrim, so the scrim is composited over pure black and pure
- * white, the two extremes any gradient and texture can put under it.
+ * UI pairs 3:1 (1.4.11), icons included: an icon that carries meaning is a graphical object.
  *
  * A background written `layer@base` is the layer composited over the base, and chains: `a@b@c` is a over b over
- * c. `scrim` stands for --color-scrim.
+ * c.
  *
  * Usage: npm run contrast [-- path/to/theme.css] — exits 1 when a required pair fails. "Flux default" rows report
  * Flux's own class choices with our ramp; they are information, not token pairs, and do not fail the run.
@@ -66,12 +65,14 @@ function ratio(a, b) {
 const color = (tokens, name) => rgba(resolve(tokens, tokens[name] ?? name));
 
 function background(tokens, name) {
-    const layers = name.split('@').map((layer) => color(tokens, layer === 'scrim' ? '--color-scrim' : layer));
+    const layers = name.split('@').map((layer) => color(tokens, layer));
     return layers.reduceRight((base, layer) => over(layer, base));
 }
 
-/** [foreground, background, kind, note]; a background `scrim@#000` is the scrim composited over that colour. */
+/** [foreground, background, kind, note]; a background `a@b` is a composited over b. */
 const shared = [
+    ['--color-ink-subtle', '--color-sidebar', 'text', 'sidebar group heading'],
+    ['--color-ink-muted', '--color-sidebar', 'aaa', 'sidebar item label'],
     ['--color-ink', '--color-surface', 'text'],
     ['--color-ink', '--color-surface-raised', 'text'],
     ['--color-ink', '--color-surface-sunken', 'text'],
@@ -87,12 +88,6 @@ const shared = [
     ['--color-warn', '--color-warn-soft', 'text'],
     ['--color-danger', '--color-surface-raised', 'text'],
     ['--color-danger', '--color-danger-soft', 'text'],
-    ['--color-ink', 'scrim@#000000', 'text'],
-    ['--color-ink', 'scrim@#ffffff', 'text'],
-    ['--color-ink-muted', 'scrim@#000000', 'text'],
-    ['--color-ink-muted', 'scrim@#ffffff', 'text'],
-    ['--color-accent-content', 'scrim@#000000', 'text'],
-    ['--color-accent-content', 'scrim@#ffffff', 'text'],
     ['--color-line-strong', '--color-surface', 'ui'],
     ['--color-line-strong', '--color-surface-raised', 'ui'],
     ['--color-accent-content', '--color-surface', 'ui', 'focus ring'],
@@ -113,10 +108,13 @@ const shared = [
     ['--color-success', '--color-success-soft', 'ui', 'success callout edge and icon on its fill'],
     ['--color-danger', '--color-danger-soft', 'ui', 'danger callout edge and icon on its fill'],
     ['--color-warn', '--color-warn-soft', 'ui', 'warning callout edge and icon on its fill'],
-    ['--color-white', '#0a1633', 'text', 'welcome claim on the held first stop of .hero-dusk'],
-    ['--color-zinc-300', '#0a1633', 'text', 'welcome subline on the held first stop of .hero-dusk'],
+    ['--color-white', '--color-zinc-950', 'text', 'welcome claim on the solid night panel'],
+    ['--color-zinc-300', '--color-zinc-950', 'text', 'welcome subline on the solid night panel'],
+    ['--color-ink-muted', '--color-sidebar', 'ui', 'sidebar nav icon'],
+    ['--color-accent-content', '--color-sidebar', 'ui', 'current sidebar item: icon and marker'],
+    ['--color-ink-muted', '--color-surface-raised', 'ui', 'heading icon, avatar placeholder icon on a card'],
+    ['--color-ink-muted', '--color-surface-sunken', 'ui', 'date chip icon, empty-state icon on its well'],
     ['--color-ink', '--color-sidebar', 'text', 'sidebar nav label'],
-    ['--color-ink-muted', '--color-sidebar', 'text', 'sidebar group label'],
     ['--color-ink-muted', '--color-surface-sunken', 'text', 'date chip on its sunken fill'],
     ['--color-success-ink', '--color-success-soft', 'aaa', 'success badge text and callout heading'],
     ['--color-warn-ink', '--color-warn-soft', 'aaa', 'warn badge text and callout heading'],
@@ -136,9 +134,11 @@ const shared = [
  */
 const w10 = 'rgb(255 255 255 / 0.1)';
 // Flux's segmented track in light: zinc-800 at 5%.
-const z5 = 'rgb(38 43 53 / 0.05)';
+const z5 = 'rgb(43 43 43 / 0.05)';
 const fields = {
     light: [
+        ['--color-ink-placeholder', '--color-white', 'text', 'input placeholder on a field'],
+        ['--color-ink-muted', '--color-white', 'ui', 'native select chevron on a field'],
         ['--color-line-control', '--color-white', 'ui', 'field border on its fill and on a card'],
         ['--color-line-control', '--color-surface', 'ui', 'field border on the page'],
         ['--color-accent-content', '--color-white', 'ui', 'checked checkbox/radio edge on a card'],
@@ -147,6 +147,9 @@ const fields = {
         ['--color-surface-raised', '--color-ink', 'text', 'selected segment label on its fill'],
     ],
     dark: [
+        ['--color-ink-placeholder', `${w10}@--color-surface`, 'text', 'input placeholder on a field on the page'],
+        ['--color-ink-placeholder', `${w10}@--color-surface-raised`, 'text', 'input placeholder on a field in a card'],
+        ['--color-ink-muted', `${w10}@--color-surface-raised`, 'ui', 'native select chevron on a field in a card'],
         ['--color-line-control', `${w10}@${w10}@--color-surface`, 'ui', 'field border on its fill, field on a card'],
         ['--color-line-control', `${w10}@--color-surface`, 'ui', 'field border on a card / on its fill on the page'],
         ['--color-line-control', '--color-surface', 'ui', 'field border on the page'],

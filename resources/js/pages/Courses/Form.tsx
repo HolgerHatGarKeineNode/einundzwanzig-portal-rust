@@ -1,7 +1,7 @@
 import { Button, Field, Input, Text, Textarea } from '@fluxui-dev/react';
 import { useForm } from '@inertiajs/react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, formGrid, FormPanel, Legend } from '@/components/flux-gaps/fieldset';
 import { FileUpload } from '@/components/flux-gaps/file-upload';
@@ -27,10 +27,9 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Name, Logo und Beschreibung des Kurses.')}
-                    domain="courses"
                     title={course ? `${t('Kurs bearbeiten')}: ${course.name}` : t('Neuen Kurs erstellen')}
                 />
 

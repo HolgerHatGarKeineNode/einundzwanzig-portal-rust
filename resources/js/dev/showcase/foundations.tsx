@@ -1,92 +1,25 @@
 import { Card, Text } from '@fluxui-dev/react';
-import { useEffect, useState } from 'react';
 
-import { Plate } from '@/components/plate';
-import { type Domain, plates, type TextureClass } from '@/design/plates';
+import { DomainIcon } from '@/components/page-header';
+import { type Domain, domainIcons } from '@/design/domains';
 
 import { Section } from './section';
 
-export function PlateSheet() {
-    const entries = Object.entries(plates) as Array<[Domain, (typeof plates)[Domain]]>;
-    const stops = usePlateStops();
+/** Every domain with the icon its sidebar link, headings, badges and avatar placeholders carry. */
+export function DomainIconSheet() {
+    const domains = Object.keys(domainIcons) as Domain[];
 
     return (
-        <Section id="platten" title="Zwanzig Platten, zwanzig Zuhause">
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {entries.map(([domain, entry]) => (
+        <Section id="symbole" title="Ein Symbol je Bereich">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {domains.map((domain) => (
                     <li key={domain}>
-                        <Card size="sm" className="flex h-full flex-col gap-3">
-                            <Plate domain={domain} live className="h-40 rounded-lg" />
-                            <div className="flex flex-col gap-1">
-                                <Text variant="strong" className="text-base font-semibold">
-                                    {entry.label}
-                                </Text>
-                                <Text className="font-mono text-sm text-ink-muted">{entry.plate}</Text>
-                            </div>
-                            <ol aria-label={`Farbstopps ${entry.plate}`} className="mt-auto flex gap-1">
-                                {(stops[entry.plate] ?? []).map((hex, i) => (
-                                    <li key={i} className="flex min-w-0 flex-1 flex-col gap-1">
-                                        <span className="h-3 rounded-sm" style={{ backgroundColor: hex }} />
-                                        <span className="truncate font-mono text-xs text-ink-muted">{hex}</span>
-                                    </li>
-                                ))}
-                            </ol>
+                        <Card size="sm" className="flex items-center gap-3">
+                            <DomainIcon domain={domain} />
+                            <span className="font-mono text-sm">{domain}</span>
                         </Card>
                     </li>
                 ))}
-            </ul>
-        </Section>
-    );
-}
-
-/** Reads the stops from the CSS custom properties, so the sheet shows what the stylesheet ships. */
-function usePlateStops(): Record<string, string[]> {
-    const [stops, setStops] = useState<Record<string, string[]>>({});
-
-    useEffect(() => {
-        const style = getComputedStyle(document.documentElement);
-        const read = Object.values(plates).map(({ plate }) => {
-            const value = style.getPropertyValue(`--plate-${plate}`);
-            return [plate, value.match(/#[0-9a-f]{6}/gi) ?? []] as const;
-        });
-        setStops(Object.fromEntries(read));
-    }, []);
-
-    return stops;
-}
-
-const mix: TextureClass[] = [
-    'tx-hatching',
-    'tx-ring-halftone',
-    'tx-hex-dots',
-    'tx-ascii',
-    'tx-crt-scanlines',
-    'tx-contour-bands',
-];
-
-export function TextureMix() {
-    return (
-        <Section id="mischen" title="Texturbibliothek (nur auf ausdrücklichen Wunsch)">
-            <Text size="lg" className="max-w-prose text-ink-muted">
-                Seit dem 2026-12-02 ist eine Platte reine Farbe. Texturen bleiben als Bibliothek, für eine große ruhige
-                Fläche hinter einer soliden Karte, nie als Rahmen. Die Periode ist ein Parameter (
-                <code className="font-mono">[--tx-size:28px]</code>).
-            </Text>
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-                {mix.map((texture) => (
-                    <li key={texture} className="flex flex-col gap-2">
-                        <Plate domain="courseEvents" texture={texture} className="h-24 rounded-lg" />
-                        <Text className="font-mono text-sm text-ink-muted">{texture}</Text>
-                    </li>
-                ))}
-                <li className="flex flex-col gap-2">
-                    <Plate domain="courseEvents" texture="tx-hex-dots" className="h-24 rounded-lg [--tx-size:28px]" />
-                    <Text className="font-mono text-sm text-ink-muted">tx-hex-dots · 28 px</Text>
-                </li>
-                <li className="flex flex-col gap-2">
-                    <Plate domain="meetups" across className="h-24 rounded-lg" />
-                    <Text className="font-mono text-sm text-ink-muted">plate-across</Text>
-                </li>
             </ul>
         </Section>
     );

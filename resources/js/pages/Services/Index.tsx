@@ -2,7 +2,7 @@ import { Button, Table } from '@fluxui-dev/react';
 import { CheckIcon, PlusIcon, XMarkIcon } from '@fluxui-dev/react/icons';
 import { Link, router } from '@inertiajs/react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { BandLead } from '@/components/portal/band-lead';
 import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { Pagination } from '@/components/portal/pagination';
@@ -13,7 +13,7 @@ import { ServiceDisclaimer } from '@/components/portal/service-disclaimer';
 import { ServiceTypeLabel } from '@/components/portal/service-type-label';
 import { cx } from '@/lib/cx';
 import { asDateTime } from '@/lib/format';
-import { serviceTypes, serviceTypeSwatch } from '@/lib/service-types';
+import { serviceTypes } from '@/lib/service-types';
 import { PublicPage } from '@/layouts/public-page';
 import { useTranslator } from '@/lib/translation';
 import type { ServiceRow, ServicesIndexProps, ServiceType } from '@/types/pages/services';
@@ -30,8 +30,7 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
 
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="services"
+            <PageHeader
                 title={t('Self Hosted Services')}
                 description={
                     <BandLead
@@ -80,11 +79,7 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
                                     : 'border-line-control bg-surface-raised text-ink hover:border-ink',
                             )}
                         >
-                            {selected ? (
-                                <CheckIcon variant="micro" className="size-4" aria-hidden />
-                            ) : (
-                                <span aria-hidden className={serviceTypeSwatch(type.value)} />
-                            )}
+                            {selected ? <CheckIcon variant="micro" className="size-4" aria-hidden /> : null}
                             {type.label}
                         </button>
                     );

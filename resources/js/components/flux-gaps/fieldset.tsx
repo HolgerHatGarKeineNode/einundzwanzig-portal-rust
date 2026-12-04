@@ -23,7 +23,7 @@ export function Fieldset({
             disabled={disabled}
             className={cx(
                 'm-0 min-w-0',
-                panel ? 'rounded-plate border border-line bg-surface-raised p-6 sm:p-8' : 'border-0 p-0',
+                panel ? 'rounded-card border border-line bg-surface-raised p-6 sm:p-8' : 'border-0 p-0',
                 className,
             )}
         >
@@ -60,7 +60,7 @@ export const formGrid = 'grid grid-cols-1 gap-6 lg:grid-cols-2 lg:[&>:last-child
  */
 export function FormPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
     return (
-        <section className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8">
+        <section className="flex flex-col gap-6 rounded-card border border-line bg-surface-raised p-6 sm:p-8">
             <h2 className="font-display text-2xl font-bold tracking-display text-ink">{title}</h2>
             {children}
         </section>

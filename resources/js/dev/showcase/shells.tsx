@@ -1,7 +1,7 @@
 import { Button, Card, Heading, Text } from '@fluxui-dev/react';
 import { Link } from '@inertiajs/react';
 
-import { Plate, PlateHeader } from '@/components/plate';
+import { DomainIcon, PageHeader } from '@/components/page-header';
 import { AppShell } from '@/layouts/app-shell';
 import { AuthShell } from '@/layouts/auth-shell';
 
@@ -20,8 +20,11 @@ export function Shells() {
                     ] as const
                 ).map(([domain, label, href]) => (
                     <li key={href}>
-                        <Link href={href} className="plate-live group flex flex-col gap-2 rounded-plate">
-                            <Plate domain={domain} className="h-24 rounded-plate" />
+                        <Link
+                            href={href}
+                            className="group flex items-center gap-3 rounded-card border border-line bg-surface-raised p-4"
+                        >
+                            <DomainIcon domain={domain} />
                             <span className="font-semibold underline-offset-4 group-hover:underline">{label}</span>
                         </Link>
                     </li>
@@ -40,8 +43,7 @@ export function AppSample() {
 
     return (
         <AppShell user={{ name: 'Satoshi' }}>
-            <PlateHeader
-                domain="meetups"
+            <PageHeader
                 title="Meetups"
                 description="Bitcoin-Meetups in Deutschland, nach dem nächsten Termin sortiert."
                 actions={<Button variant="primary">Meetup anlegen</Button>}
@@ -49,8 +51,7 @@ export function AppSample() {
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {meetups.map(([name, date, city]) => (
                     <li key={name}>
-                        <Card size="sm" className="plate-live flex flex-col gap-3">
-                            <Plate domain="meetupEvents" className="h-16 rounded-lg" />
+                        <Card size="sm" className="flex flex-col gap-3">
                             <p className="font-display text-xl font-bold">{date}</p>
                             <div className="flex flex-col">
                                 <Text variant="strong" className="font-semibold">
@@ -63,7 +64,7 @@ export function AppSample() {
                 ))}
             </ul>
             <Card size="sm" className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-                <Plate domain="empty" className="size-16 shrink-0 rounded-lg" />
+                <DomainIcon domain="empty" />
                 <div className="flex flex-col gap-1">
                     <Text variant="strong" className="font-semibold">
                         Keine weiteren Termine

@@ -1,4 +1,7 @@
-/** The old `<flux:chart>` sparkline: one line over the points, no axes, scaled to its box. */
+/**
+ * The old `<flux:chart>` sparkline: one line over the points, no axes, scaled to its box. The line takes the current
+ * text colour, so the caller sets its ink (the dashboard draws it in `ink-muted`; orange is kept for what can be clicked).
+ */
 export function Sparkline({ points, label, className }: { points: number[]; label: string; className?: string }) {
     const max = Math.max(...points, 1);
     const step = points.length > 1 ? 100 / (points.length - 1) : 0;
@@ -18,7 +21,6 @@ export function Sparkline({ points, label, className }: { points: number[]; labe
                 stroke="currentColor"
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
-                className="text-accent-content"
             />
         </svg>
     );

@@ -1,7 +1,7 @@
 import { Button, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { Link, useForm } from '@inertiajs/react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
 import { PublicPage } from '@/layouts/public-page';
 import { serviceTypes } from '@/lib/service-types';
@@ -43,10 +43,9 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Was der Service ist und wie man ihn erreicht.')}
-                    domain="services"
                     title={service ? `${t('Service bearbeiten')}: ${service.name}` : t('Service anlegen')}
                 />
 

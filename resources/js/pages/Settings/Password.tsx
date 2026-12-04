@@ -1,8 +1,7 @@
 import { Button, Field, Input, Text } from '@fluxui-dev/react';
-import { LinkIcon } from '@fluxui-dev/react/icons';
+import { KeyIcon, LinkIcon } from '@fluxui-dev/react/icons';
 import { useForm, usePage } from '@inertiajs/react';
 
-import { PlateSwatch } from '@/components/plate';
 import { SettingsPage } from '@/layouts/settings-page';
 import { type Translate, useTranslator } from '@/lib/translation';
 import type { SettingsPasswordProps } from '@/types/pages/settings';
@@ -27,11 +26,11 @@ export default function Password({ seo, nav, updateUrl, hasPassword }: SettingsP
         return (
             <SettingsPage seo={seo} nav={nav} heading={t('Password')} pointTo={nav.linkIdentity}>
                 <div
-                    className="flex flex-col items-start gap-4 rounded-plate border border-line bg-surface-raised p-6"
+                    className="flex flex-col items-start gap-4 rounded-card border border-line bg-surface-raised p-6"
                     data-testid="password-not-set"
                 >
                     <p className="flex items-center gap-3 font-semibold text-ink">
-                        <PlateSwatch domain="identity" className="size-5" />
+                        <KeyIcon variant="mini" aria-hidden className="size-5 shrink-0 text-ink-muted" />
                         {t('Your account has no password.')}
                     </p>
                     <Text className="max-w-prose text-ink">

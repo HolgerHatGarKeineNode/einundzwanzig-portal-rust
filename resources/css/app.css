@@ -10,7 +10,6 @@
 @import 'tailwindcss';
 @import '@fluxui-dev/react/flux.css';
 @import './theme.css';
-@import './plates.css';
 @import './fields.css';
 @import './portal.css';
 

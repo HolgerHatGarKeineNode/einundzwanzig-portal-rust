@@ -3,7 +3,7 @@ import { ArrowUpIcon, LockClosedIcon, MapIcon } from '@fluxui-dev/react/icons';
 import { useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
@@ -55,10 +55,9 @@ export default function CityForm({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Name, Lage und Einwohnerzahl der Stadt.')}
-                    domain="cities"
                     title={city ? `${t('Edit City')}: ${city.name}` : t('Create City')}
                 />
 

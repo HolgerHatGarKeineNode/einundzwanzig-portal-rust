@@ -3,7 +3,7 @@ import { CalendarIcon, PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 import { Link } from '@inertiajs/react';
 
 import { StatusBadge } from '@/components/portal/status-badge';
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { BandLead } from '@/components/portal/band-lead';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { DateChip } from '@/components/portal/date-chip';
@@ -16,6 +16,7 @@ import { SearchField } from '@/components/portal/search-field';
 import { SocialLinks } from '@/components/portal/social-links';
 import { PublicPage } from '@/layouts/public-page';
 import { asDate, asDateTime } from '@/lib/format';
+import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
 import type { MeetupRow, MeetupsIndexProps } from '@/types/pages/meetups';
 
@@ -31,10 +32,12 @@ export default function MeetupsIndex({
     countryUrl,
 }: MeetupsIndexProps) {
     const { t, tChoice } = useTranslator();
+    const { auth } = useShared();
+    // The column only stands when it holds something: a guest's login link or a row the viewer may edit.
+    const actions = !auth.user || meetups.data.some((meetup) => meetup.edit_url || meetup.create_event_url);
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="meetups"
+            <PageHeader
                 title={regionName ? t('Meetups in :region', { region: regionName }) : t('Meetups')}
                 description={
                     <BandLead total={meetups.total} label={tChoice('meetup|meetups', meetups.total)} search={search}>
@@ -68,11 +71,11 @@ export default function MeetupsIndex({
                         <Table.Column>{t('Aktivität')}</Table.Column>
                         <Table.Column>{t('Nächster Termin')}</Table.Column>
                         <Table.Column>{t('Links')}</Table.Column>
-                        <Table.Column>{t('Aktionen')}</Table.Column>
+                        {actions ? <Table.Column>{t('Aktionen')}</Table.Column> : null}
                     </Table.Columns>
                     <Table.Rows>
                         {meetups.data.map((meetup) => (
-                            <Row key={meetup.id} meetup={meetup} />
+                            <Row key={meetup.id} meetup={meetup} actions={actions} />
                         ))}
                     </Table.Rows>
                 </Table>
@@ -104,7 +107,7 @@ export default function MeetupsIndex({
     );
 }
 
-function Row({ meetup }: { meetup: MeetupRow }) {
+function Row({ meetup, actions }: { meetup: MeetupRow; actions: boolean }) {
     const { t, tChoice } = useTranslator();
     const place = [meetup.city, meetup.country, meetup.region].filter(Boolean);
 
@@ -112,7 +115,7 @@ function Row({ meetup }: { meetup: MeetupRow }) {
         <Table.Row data-testid="meetup-row" data-active={meetup.is_active ? 'true' : 'false'}>
             <Table.Cell variant="strong">
                 <div className="flex items-center gap-4">
-                    <Link href={meetup.url} tabIndex={-1} aria-hidden className="plate-live rounded-lg">
+                    <Link href={meetup.url} tabIndex={-1} aria-hidden className="rounded-lg">
                         <EntityAvatar
                             src={meetup.logo}
                             domain="meetups"
@@ -137,23 +140,18 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                 </div>
             </Table.Cell>
             <Table.Cell>
+                {/* Active is the default, so only the exception carries a badge. */}
                 <div className="flex flex-col items-start gap-1">
-                    {meetup.is_active ? (
-                        <StatusBadge tone="success" size="sm">
-                            {t('Aktiv')}
-                        </StatusBadge>
-                    ) : (
+                    {meetup.is_active ? null : (
                         <StatusBadge tone="neutral" size="sm">
                             {t('Inaktiv')}
                         </StatusBadge>
                     )}
-                    <span className="text-sm text-ink-muted">
+                    <span className="text-sm whitespace-nowrap text-ink-muted">
                         {meetup.last_event_at ? (
                             <>
                                 {t('Letztes Event')}:{' '}
-                                <span className="font-mono whitespace-nowrap tabular-nums">
-                                    {asDate(meetup.last_event_at)}
-                                </span>
+                                <span className="font-mono tabular-nums">{asDate(meetup.last_event_at)}</span>
                             </>
                         ) : (
                             t('Noch kein Event')
@@ -165,7 +163,6 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                 {meetup.next_event ? (
                     <div className="flex flex-col items-start gap-1">
                         <DateChip
-                            domain="meetupEvents"
                             href={meetup.next_event.url}
                             aria-label={t('Event am :date öffnen', { date: asDateTime(meetup.next_event.start) })}
                         >
@@ -183,21 +180,23 @@ function Row({ meetup }: { meetup: MeetupRow }) {
             <Table.Cell>
                 <SocialLinks links={meetup} meetupName={meetup.name} />
             </Table.Cell>
-            <Table.Cell>
-                <div className="flex flex-col items-start gap-2">
-                    {meetup.edit_url ? (
-                        <Button href={meetup.edit_url} size="sm" variant="filled" icon={PencilIcon}>
-                            {t('Bearbeiten')}
-                        </Button>
-                    ) : null}
-                    {meetup.create_event_url ? (
-                        <Button href={meetup.create_event_url} size="sm" variant="filled" icon={CalendarIcon}>
-                            {t('Neues Event erstellen')}
-                        </Button>
-                    ) : null}
-                    {!meetup.edit_url && !meetup.create_event_url ? <GuestLogin /> : null}
-                </div>
-            </Table.Cell>
+            {actions ? (
+                <Table.Cell>
+                    <div className="flex flex-col items-start gap-2">
+                        {meetup.edit_url ? (
+                            <Button href={meetup.edit_url} size="sm" icon={PencilIcon}>
+                                {t('Bearbeiten')}
+                            </Button>
+                        ) : null}
+                        {meetup.create_event_url ? (
+                            <Button href={meetup.create_event_url} size="sm" icon={CalendarIcon}>
+                                {t('Neues Event erstellen')}
+                            </Button>
+                        ) : null}
+                        {!meetup.edit_url && !meetup.create_event_url ? <GuestLogin /> : null}
+                    </div>
+                </Table.Cell>
+            ) : null}
         </Table.Row>
     );
 }
