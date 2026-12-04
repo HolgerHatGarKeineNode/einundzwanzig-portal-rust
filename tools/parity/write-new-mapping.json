@@ -396,6 +396,7 @@
       }
     },
     "cities:meetup-form-choose-city": null,
+    "course-events:livewire-add-city": null,
     "lecturers:livewire-create": {
       "missing-name": {
         "page": "/de/lecturer-create",
@@ -1092,6 +1093,64 @@
           "names": "editNames"
         },
         "writes": "tags: name (squished), slug of the new locale, icon, description of the request locale of A"
+      },
+      "edit-open-cs": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's edit form is client-side, so opening it is the page"
+      },
+      "switch-cs": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's locale switch is client-side, so it is the page"
+      },
+      "save-cs": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}",
+        "body": {
+          "icon": "bolt",
+          "description": "Parity popis",
+          "names": {
+            "de": "Parity Tag A",
+            "en": "Parity Tag A"
+          },
+          "locale": "cs"
+        },
+        "error_keys": {
+          "icon": "editIcon",
+          "description": "editDescription",
+          "names": "editNames"
+        },
+        "writes": "tags: the description of A in cs; the names as saved before. NEW reads no locale field yet (P7b): `locale` is the editor's editLocale"
+      },
+      "edit-open-xx": {
+        "method": "GET",
+        "path": "/de/tags/moderation",
+        "body": {},
+        "writes": "nothing: NEW's edit form is client-side, so opening it is the page"
+      },
+      "save-xx": {
+        "page": "/de/tags/moderation",
+        "method": "PUT",
+        "path": "/de/tags/moderation/{step:seed:rows.0.0}",
+        "body": {
+          "icon": "bolt",
+          "description": " Parity Beschreibung neu ",
+          "names": {
+            "de": "Parity Tag A",
+            "en": "Parity Tag A"
+          },
+          "locale": "xx"
+        },
+        "error_keys": {
+          "icon": "editIcon",
+          "description": "editDescription",
+          "names": "editNames"
+        },
+        "writes": "tags: the description of A in the request locale (xx is no tag locale); the names as saved before. NEW reads no locale field yet (P7b): `locale` is the editor's editLocale"
       },
       "feature": {
         "page": "/de/tags/moderation",

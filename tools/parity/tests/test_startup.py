@@ -121,6 +121,20 @@ class Modes(unittest.TestCase):
                     harness.parse_args(["--inner", *argv])
 
 
+class BitfestSample(unittest.TestCase):
+    def test_index_and_the_first_file_of_each_extension(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("index.html", "assets/b-2.js", "assets/a-1.js", "assets/deck-9.css", "img/logo.png"):
+                os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
+                open(os.path.join(root, name), "w").close()
+            self.assertEqual(harness.bitfest_sample(root),
+                             ["assets/a-1.js", "assets/deck-9.css", "img/logo.png", "index.html"])
+
+    def test_missing_deck_samples_nothing(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual(harness.bitfest_sample(os.path.join(root, "bitfest")), [])
+
+
 class StaleClones(unittest.TestCase):
     NOW = dt.datetime(2026, 12, 2, 12, 0, 0, tzinfo=dt.timezone.utc)
 

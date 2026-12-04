@@ -524,7 +524,7 @@ def write_run(mode, args, config, db, stamp, run_dir):
         nominatim = sinks.NominatimStub().start()
         keys = storage_roots.passport_key_dir(run_dir, config)
         log("passport keys: " + ("OLD's storage" if keys.startswith(config["PARITY_OLD_ROOT"])
-                                 else "OLD has none, a pair generated for this run"))
+                                 else "OLD has neither key file, a pair generated for this run"))
         fixtures = write_scenarios.fixture_sql(ctx, tokens, webhook.url(ctx["subscription"]),
                                                write_scenarios.encrypted_subscription_secret(secret, old_env["APP_KEY"]))
         log(f"write fixtures: users owner={ctx['owner']} stranger={ctx['stranger']} revoker={ctx['revoker']} "

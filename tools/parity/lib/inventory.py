@@ -37,7 +37,8 @@ SCOPE = [
 API_ROUTE_FLOOR = 61
 # GET routes in OLD's route:list under the parity env (APP_ENV=production), measured 2026-12-02: 149 (OLD 3a32c2e).
 # Remeasured 2026-12-04 against OLD prod master 593480a: 148. Four password pages left (confirm-password,
-# forgot-password, reset-password/{token}, {country:code}/settings/password), three Flux phone assets came.
+# forgot-password, reset-password/{token}, {country:code}/settings/password), three Flux phone assets came:
+# 149 - 4 + 3. The floor follows the measured count down by one; lowered on purpose, decided by the console.
 GET_ROUTE_FLOOR = 148
 
 # Served from einundzwanzig-portal public/ by the web server, not by a route (inventory 2a "Flags":

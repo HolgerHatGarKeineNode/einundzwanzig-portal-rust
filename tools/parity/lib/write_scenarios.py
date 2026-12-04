@@ -50,6 +50,14 @@ FIXTURE_TIMESTAMP = "2026-01-01 00:00:00"
 NOSTR_USERS = ("owner", "stranger", "candidate", "board", "service_owner")
 FRESH_NOSTR_LABEL = "leader-new"
 RETIRED_SLUG = "parity-retired-slug"
+# OLD 593480a (362f5dd) keys a BTC Map community by Meetup::stableSlug(), its oldest slug redirect. The redirect
+# goes to the first meetup the production filter of /api/btc-map-communities lists (APP_ENV=production:
+# community einundzwanzig, a city with simplified_geojson, population and population_date); none, and the
+# insert fails on meetup_id null.
+BTC_MAP_SLUG = "parity-btc-map-original"
+BTC_MAP_MEETUP = """(select m.id from meetups m join cities c on c.id = m.city_id where m.community = 'einundzwanzig'
+                     and c.simplified_geojson is not null and c.population is not null
+                     and c.population_date is not null order by m.id limit 1)"""
 
 
 def test_npub(label):
@@ -541,7 +549,11 @@ def scenarios(ctx):
                    _visit("landing-query", "stranger", f"/de/meetup/{RETIRED_SLUG}?ref=parity", status=301),
                    _visit("event", "stranger", f"/de/meetup/{RETIRED_SLUG}/event/{e}", status=200),
                    _visit("unknown", "stranger", "/de/meetup/parity-no-such-slug", status=404),
-                   _step("add", "POST", f"/api/my-meetups/{RETIRED_SLUG}", auth="stranger", status=201)],
+                   _step("add", "POST", f"/api/my-meetups/{RETIRED_SLUG}", auth="stranger", status=201),
+                   _semantic("retire-btc-map", "sql",
+                             sql=f"insert into meetup_slug_redirects (meetup_id, slug, created_at, updated_at) values "
+                                 f"({BTC_MAP_MEETUP}, '{BTC_MAP_SLUG}', '{FIXTURE_TIMESTAMP}', '{FIXTURE_TIMESTAMP}')"),
+                   _step("btc-map", "GET", "/api/btc-map-communities", auth=None)],
          "tables": ["meetup_user", "meetup_slug_redirects"],
          "expect": {"inserted": {"meetup_user": 1}, "broadcasts": 0, "webhooks": 0}},
         {"id": "cities:store-update", "domain": "cities",
@@ -629,6 +641,26 @@ def scenarios(ctx):
                          auth="stranger", status=201)],
          "tables": ["course_events"],
          "expect": {"inserted": {"course_events": 1}, "broadcasts": "min:1", "webhooks": 0}},
+        # OLD 593480a (053bd0c): the course date form adds a missing city from an OpenStreetMap search. Only
+        # place/boundary hits are offered (the stub's highway row is dropped, so index 1 is no hit), useCity
+        # creates the city with its OSM reference, and the same name again selects the city it created.
+        {"id": "course-events:livewire-add-city", "domain": "course-events",
+         "covers": ["livewire:courses.create-edit-events::useCity"],
+         "steps": [_semantic("own-course", "sql",
+                             sql=f"update courses set created_by = {ctx['stranger']} where id = {ctx['course']}"),
+                   _livewire("search-too-short", "stranger", f"/de/course/{ctx['course']}/events/create",
+                             "courses.create-edit-events", [["searchCity", []]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "P"}, status=422),
+                   _livewire("use-filtered-hit", "stranger", f"/de/course/{ctx['course']}/events/create",
+                             "courses.create-edit-events", [["searchCity", []], ["useCity", [1]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "Parity Kursstadt"}),
+                   _livewire("use", "stranger", f"/de/course/{ctx['course']}/events/create",
+                             "courses.create-edit-events", [["searchCity", []], ["useCity", [0]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "Parity Kursstadt"}),
+                   _livewire("use-again", "stranger", f"/de/course/{ctx['course']}/events/create",
+                             "courses.create-edit-events", [["searchCity", []], ["useCity", [0]]],
+                             {"newCityCountryId": ctx["country"], "newCityQuery": "parity kursstadt"})],
+         "tables": ["cities", "courses"], "expect": {"inserted": {"cities": 1}, "broadcasts": "min:1", "webhooks": 0}},
         # save() on the create page asks createForCourse, on the edit page update on the date; both redirect to
         # the course's landing page.
         {"id": "course-events:livewire-save", "domain": "course-events",

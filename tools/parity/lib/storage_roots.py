@@ -40,15 +40,36 @@ def _tree(root):
     return root
 
 
+def passport_key_source(config):
+    """'old' when OLD's storage/ holds both Passport keys, 'none' when it holds neither; anything in between fails.
+
+    A half pair or a dangling link is a broken checkout, not a fresh one: generating a pair then would hide
+    it behind a run that passes against keys OLD never had."""
+    real = os.path.join(config["PARITY_OLD_ROOT"], "storage")
+    present, broken = [], []
+    for entry in OLD_LINKED:
+        path = os.path.join(real, entry)
+        if os.path.exists(path):
+            present.append(entry)
+        elif os.path.lexists(path):
+            broken.append(entry)
+    if broken:
+        raise HarnessError(f"Passport key link dangles in {real}: {', '.join(broken)}")
+    if len(present) == len(OLD_LINKED):
+        return "old"
+    if present:
+        raise HarnessError(f"OLD's {real} holds only {present[0]} of the Passport key pair")
+    return "none"
+
+
 def passport_key_dir(run_dir, config):
     """OLD's storage/ when it holds both Passport keys, else a key pair generated once per run.
 
     A fresh checkout of OLD carries no keys (gitignored; production has its own): without them every request
     that reaches the passport guard ends in a 500 (CryptKey "Invalid key supplied"), not in OLD's answer. A
     throwaway pair under the run directory keeps OLD and NEW on the same pair, as the real one would."""
-    real = os.path.join(config["PARITY_OLD_ROOT"], "storage")
-    if all(os.path.exists(os.path.join(real, entry)) for entry in OLD_LINKED):
-        return real
+    if passport_key_source(config) == "old":
+        return os.path.join(config["PARITY_OLD_ROOT"], "storage")
     generated = os.path.join(run_dir, "passport-keys")
     if not all(os.path.exists(os.path.join(generated, entry)) for entry in OLD_LINKED):
         from cryptography.hazmat.primitives import serialization
@@ -75,8 +96,12 @@ def _link_passport_keys(root, run_dir, config):
 
 
 def old_storage(run_dir, name, config):
-    """(storage root, env) for an OLD side."""
-    root = _tree(os.path.join(run_dir, "storage", name))
+    """(storage root, env) for an OLD side.
+
+    The root ends in `storage` as in a real checkout: OLD cuts media paths at `storage/app/`
+    (Meetup::logoSquare, `str($media->getPath())->after('storage/app/')`), and a root without that segment
+    put each side's absolute path into the URL."""
+    root = _tree(os.path.join(run_dir, "storage", name, "storage"))
     _link_passport_keys(root, run_dir, config)
     return root, {"LARAVEL_STORAGE_PATH": root}
 

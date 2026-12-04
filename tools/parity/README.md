@@ -161,8 +161,9 @@ event with several links) and invalid (422: `limit`, bad ids, a three-letter cou
 `to` before `from`, `upcoming` with `from` or as `true`, also without `Accept: application/json`); the course with the
 most events (`from_iso`/`to_iso`); the covered `{country:code}` routes (legacy redirects, legacy stream
 calendar) also with the code in upper case (resolves as in lower case), an unknown code (`zz`) and a language
-code (`en`), both 404 since df01b49 except on the `settings` redirect, which binds no country; and the public
-files listed under `exclusions.json` below.
+code (`en`), both 404 since df01b49 except on the `settings` redirect, which binds no country;
+`/de/settings/password`, whose page c867e15 removed (GET as HTML and JSON, and a PUT: the path now reaches the
+fallback route); and the public files listed under `exclusions.json` below.
 
 ### Body modes
 
@@ -436,9 +437,11 @@ nothing would fail there as a `webhook` `count` difference; calibration only che
 No write scenario writes into OLD's or NEW's own storage (NEW's `storage/app/public` holds the
 prod media copy). `lib/storage_roots.py`:
 
-- OLD sides get `LARAVEL_STORAGE_PATH=<run>/storage/w<i>a|b` (Laravel's own override,
+- OLD sides get `LARAVEL_STORAGE_PATH=<run>/storage/w<i>a|b/storage` (Laravel's own override,
   `Application::storagePath`), with the directories the framework expects and OLD's Passport keys
-  linked in. PHP's built-in server keeps the process environment out of `$_ENV`/`$_SERVER`
+  linked in. The last segment is `storage` as in a checkout: OLD cuts media paths at `storage/app/`
+  (`Meetup::logoSquare`, in `/api/btc-map-communities`), and without it each side's absolute path
+  landed in the URL. PHP's built-in server keeps the process environment out of `$_ENV`/`$_SERVER`
   (variables_order `GPCS`), so a run-local `auto_prepend_file` copies that one variable over;
   measured 2026-12-02, an upload landed in OLD's tree without it.
 - The NEW side runs from `<run>/new-base/w<i>b`: symlinks to every entry of `PARITY_NEW_ROOT`
@@ -555,7 +558,11 @@ revoke two subscriptions created through the API), `navigation:lang-country-swit
 `cities:meetup-form-choose-city` (the meetup forms' OpenStreetMap search and pick: too short, created, a hit
 index the search did not return, the same place again selects it, a name the country already has waits for
 `confirmDuplicateCity`), `meetups:retired-slug` (a retired slug: 301 with the query kept, the event page
-answers 200 under any slug, the API resolves it directly). `cities:livewire-create` sends the place-picker
+answers 200 under any slug, the API resolves it directly; then a redirect is planted on the first meetup
+`/api/btc-map-communities` lists in production, and the list is read: 362f5dd keys a community by
+`stableSlug()`, its oldest slug), `course-events:livewire-add-city` (053bd0c: the course date form's
+OpenStreetMap search; too short, the stub's street row filtered out so index 1 is no hit, `useCity` creates the
+city with its OSM reference, the same name in lower case selects it again). `cities:livewire-create` sends the place-picker
 pick (`osmPlace`) the city forms take their coordinates from since OLD 593480a: typed coordinates without a
 pick and a pick at 0/0 are refused; `cities:livewire-edit` step `enrich-osm` moves a city by a pick.
 
@@ -574,14 +581,18 @@ wallet answered, `resetAuth`), `auth:login-request-challenge`, `auth:mobile-ligh
 deep link with a token of the new account), `auth:mobile-signed-in` (confirm twice, `switchAccount`, confirm
 signed out), `auth:mobile-nostr-challenge`, `auth:mobile-token`, `auth:mobile-signer-callbacks`,
 `auth:check-auth-error`, `auth:logout` (web logout and the verify-email page's button),
-`settings:livewire-profile-page` (name, timezone, privacy hint), `settings:livewire-delete-user` (OLD
-593480a: the confirmation word, wrong then trimmed lower-case; NEW's mapping still sends the password),
+`settings:livewire-profile-page` (name, timezone, privacy hint; the removed password page for a fresh client
+and for the signed-in owner, and its PUT), `settings:livewire-delete-user` (OLD 593480a: the confirmation word,
+wrong then trimmed lower-case; NEW's mapping still sends the password; the candidate first gets one row in each
+table `User::booted` purges on delete, a Sanctum token, Passport access, refresh, auth and device codes, a
+login key and a badge, and all seven must be gone),
 `settings:livewire-link-identity` (wrong intent, missing acknowledgement, key added),
 `settings:livewire-link-identity-merge` (the candidate merged into a new Lightning account),
-`webhooks:livewire-settings`, `tags:livewire-moderation` (approve, reject, edit, feature, reorder, move),
+`webhooks:livewire-settings`, `tags:livewire-moderation` (approve, reject, edit, feature, reorder, move; fc1e2db:
+saves with `editLocale` `cs` and a crafted `xx`, which OLD resets to the request's locale),
 `meetups:livewire-create`, `meetups:livewire-edit` (form and leaders), `meetups:livewire-edit-slug`
-(reserved and taken slug refused, a typed slug slugified, the old slug redirects and resolves on the API,
-taking it back retires the other one), `meetup-events:livewire-save`,
+(reserved and taken slug refused, a typed slug slugified, BTC Map read after the edit, the old slug redirects
+and resolves on the API, taking it back retires the other one), `meetup-events:livewire-save`,
 `meetup-events:livewire-cancel-delete`, `meetup-events:livewire-landingpage-delete`.
 
 ### MCP and OAuth (`mcp-oauth`)
@@ -644,10 +655,12 @@ the side's window plus the Passport lifetime (access 8 h, refresh 14 d, codes 60
 
 Both apps need the same Passport key pair: the storage roots link OLD's `storage/oauth-private.key`
 and `oauth-public.key` read-only into OLD's and NEW's per-side storage; the keys are never read by
-the harness and never printed. An OLD checkout without both keys (a fresh clone, the keys are not
+the harness and never printed. An OLD checkout with neither key file (a fresh clone, the keys are not
 versioned) gets a throwaway RSA pair generated once per run under `.work/runs/<stamp>/passport-keys/`
-instead (`lib/storage_roots.py`, `passport_key_dir`; the run log says which). Without it every request
-that reaches the passport guard ended in a 500 ("Invalid key supplied"), not in OLD's answer. The well-known metadata documents are read-mode corpus entries
+instead (`lib/storage_roots.py`, `passport_key_source`/`passport_key_dir`; the run log says which). Without
+it every request that reaches the passport guard ended in a 500 ("Invalid key supplied"), not in OLD's
+answer. A half pair or a dangling key link stops the run (HarnessError naming the file): that is a broken
+checkout, and a generated pair would hide it. The well-known metadata documents are read-mode corpus entries
 (`lib/corpus.py`).
 
 ### NEW mapping (`write-new-mapping.json`)
@@ -706,7 +719,7 @@ binary with it was available to verify it.
 ### Not covered yet, and why
 
 Every in-scope write operation has a scenario (`--write-inventory` on 2026-12-04:
-`in_scope_write_operations=106 operations_with_scenarios=106`); the 16 out-of-scope entries carry their
+`in_scope_write_operations=107 operations_with_scenarios=107`); the 16 out-of-scope entries carry their
 reason in `write-inventory.json`. What the scenarios still do not reach:
 
 - LNURL login of an existing user (needs a CipherSweet blind index of a test key in the fixture); the
@@ -719,6 +732,9 @@ reason in `write-inventory.json`. What the scenarios still do not reach:
   meetup's event through its own landing page. NEW's `meetup_event_forms::destroy` refuses both
   (`authorize`, `belonging_to`; read in the source, not run). Pinning either would compare a hole in OLD, so
   `meetup-events:livewire-landingpage-delete` deletes the leader's own event only.
+- The 13 Nostr console and scheduler commits of OLD 3a32c2e..593480a (a5d85fa d24dfa2 f2e1d39 7900f9e 76581ea
+  5cee9dd bd4b6fe fae4eff 77acfd0 005038d 8d75780 5b441d7 fca28d2) have no HTTP surface: the P7b-2 Rust tests
+  cover them (plan `test-strategy.md:213`, row "`Console/` (162), `Jobs/` (20), `Notifications/` | port").
 - `tags:livewire-moderation` runs only when OLD's `config/einundzwanzig.php` names a tag editor npub
   (`TAG_EDITOR_NPUB`); without one the scenario is not planned and `operations_with_scenarios` drops by
   its seven tag actions.

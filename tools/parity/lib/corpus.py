@@ -429,4 +429,8 @@ def _error_pages(b):
     b.add("fallback", fallback, "/parity-no-such-page", {}, body="html-redesign")
     b.add("fallback#json", fallback, "/parity-no-such-page")
     b.add("fallback:error/abc", fallback, "/error/abc", {}, body="html-redesign")
+    # OLD 593480a removed the password settings page; the path now reaches the fallback (a PUT: no verb).
+    b.add("fallback:settings/password", fallback, "/de/settings/password", {}, body="html-redesign")
+    b.add("fallback:settings/password#json", fallback, "/de/settings/password")
+    b.add("fallback:settings/password#put", fallback, "/de/settings/password", method="PUT")
     b.add("up", "GET|HEAD up", "/up", {}, body="html-redesign")
