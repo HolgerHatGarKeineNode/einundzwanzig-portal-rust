@@ -190,3 +190,21 @@ async fn an_unknown_page_is_not_found(app: Application) {
         .assert_not_found()
         .assert_json(json!({ "message": "" }));
 }
+
+/// `NoPasswordRoutesTest`: the starter kit's password flows are gone; nobody signs in with a password.
+#[laravel::test]
+async fn there_is_no_password_page(app: Application) -> laravel::Result<()> {
+    let user = app::models::User::factory().create().await?;
+    for path in [
+        "/forgot-password",
+        "/reset-password/some-token",
+        "/confirm-password",
+        "/de/settings/password",
+    ] {
+        app.get(path).await.assert_not_found();
+        app.get(path).acting_as(&user).await.assert_not_found();
+        app.put(path).acting_as(&user).await.assert_not_found();
+    }
+
+    Ok(())
+}

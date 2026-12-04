@@ -1,11 +1,10 @@
 //! The settings pages (`livewire/settings/*`): profile with timezone and account deletion,
-//! appearance, password, personal API tokens, linking a Nostr identity, and outbound webhooks.
+//! appearance, personal API tokens, linking a Nostr identity, and outbound webhooks.
 
 pub mod api_tokens;
 pub mod appearance;
 pub mod identity_proof;
 pub mod link_identity;
-pub mod password;
 pub mod profile;
 pub mod timezone;
 pub mod webhooks;

@@ -132,6 +132,25 @@ impl UserCard {
     }
 }
 
+/// The signed-in viewer as the shell's user menu shows them: the card, and the npub to copy.
+#[derive(Serialize)]
+pub struct AuthUser {
+    #[serde(flatten)]
+    card: UserCard,
+    npub: Option<String>,
+    short_npub: Option<String>,
+}
+
+impl AuthUser {
+    pub async fn of(user: &User) -> laravel::Result<Self> {
+        Ok(Self {
+            card: UserCard::of(user).await?,
+            npub: user.npub().map(str::to_owned),
+            short_npub: user.short_npub(),
+        })
+    }
+}
+
 /// `OsmPlace`: the place fields a meetup or course date carries.
 #[derive(Serialize)]
 pub struct OsmPlace {

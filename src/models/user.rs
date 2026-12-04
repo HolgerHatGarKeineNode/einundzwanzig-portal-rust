@@ -7,7 +7,7 @@ use laravel::model::{Faker, Hooks, IntoCreate, MorphToMany, create, factory, mod
 use laravel::time::Timestamp;
 
 use crate::ciphersweet::CipherSweet;
-use crate::models::{Permission, PermissionAssignment, Role, RoleAssignment};
+use crate::models::{Permission, PermissionAssignment, PersonalAccessToken, Role, RoleAssignment};
 use crate::php;
 
 /// The names of a user's roles, read once per request: a list page asks a policy for every row.
@@ -68,13 +68,41 @@ pub struct User {
     pub permissions: MorphToMany<Permission>,
 }
 
-/// spatie's `deleting` observer: a deleted user's blind indexes go with it, from every delete path.
+/// Tables keyed by a plain `user_id` without a foreign key: sign-in state and badges that belong to
+/// the account and nothing else. A foreign key would have cascaded them; without one they outlive the user.
+const ACCOUNT_ONLY_TABLES: [&str; 6] = [
+    "sessions",
+    "login_keys",
+    "oauth_access_tokens",
+    "oauth_auth_codes",
+    "oauth_device_codes",
+    "user_badges",
+];
+
+/// spatie's `deleting` observer and the PHP app's own: a deleted user's blind indexes and sign-in
+/// credentials go with it, from every delete path (the settings form and the account merge). An
+/// orphaned token no longer authenticates, but it is still data about a person who asked to be removed.
 impl Hooks for User {
     async fn deleting(&self) -> laravel::Result<()> {
         let id = self.id;
         db::query!("DELETE FROM blind_indexes WHERE indexable_type = {MORPH_TYPE} AND indexable_id = {id}")
             .delete()
             .await?;
+        PersonalAccessToken::of(self).delete().await?;
+        // Refresh tokens hang off the access token, not the user, so they go first.
+        db::table("oauth_refresh_tokens")
+            .filter(
+                db::col("access_token_id").is_in(
+                    db::table("oauth_access_tokens")
+                        .select(["id"])
+                        .filter(db::col("user_id").eq(id)),
+                ),
+            )
+            .delete()
+            .await?;
+        for table in ACCOUNT_ONLY_TABLES {
+            db::table(table).filter(db::col("user_id").eq(id)).delete().await?;
+        }
 
         Ok(())
     }
@@ -92,6 +120,25 @@ impl User {
     /// The plaintext of the encrypted `public_key` column, the LNURL login's linking key.
     pub async fn public_key_plaintext(&self) -> laravel::Result<Option<String>> {
         Self::decrypt("public_key", self.public_key.as_deref()).await
+    }
+
+    /// The npub the user signs in with, or `None` for a Lightning-only account. Shown in the user menu
+    /// and on the profile so it can be handed to a meetup leader: accounts from Google sign-in have no
+    /// nsec anywhere and no other place to look it up.
+    pub fn npub(&self) -> Option<&str> {
+        self.nostr.as_deref().filter(|nostr| nostr.starts_with("npub1"))
+    }
+
+    /// The npub shortened for tight spaces, such as `npub1abcd…wxyz`.
+    pub fn short_npub(&self) -> Option<String> {
+        let chars: Vec<char> = self.npub()?.chars().collect();
+        let tail = &chars[chars.len().saturating_sub(4)..];
+
+        Some(format!(
+            "{}…{}",
+            chars.iter().take(9).collect::<String>(),
+            tail.iter().collect::<String>()
+        ))
     }
 
     /// Spatie's `hasRole` for one role name, regardless of guard.

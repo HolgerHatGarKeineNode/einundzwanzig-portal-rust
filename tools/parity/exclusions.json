@@ -259,15 +259,12 @@
         "GET|HEAD {country:code}/{region}/meetups",
         "GET|HEAD {country:code}/{region}/map",
         "GET|HEAD {country:code}/{region}/cities",
-        "GET|HEAD login",
-        "GET|HEAD forgot-password",
-        "GET|HEAD reset-password/{token}"
+        "GET|HEAD login"
       ],
       "reason": "HTML page (Livewire/Volt/Blade): a redesign (plan: HTML differences are not objected to), compared by page-level checks (P4 pages: Inertia prop tests, entity-set diff vs OLD HTML; P6: redesign gate), not by this response diff."
     },
     {
       "routes": [
-        "GET|HEAD confirm-password",
         "GET|HEAD verify-email",
         "GET|HEAD {country:code}/admin/webhooks",
         "GET|HEAD {country:code}/city-create",
@@ -287,7 +284,6 @@
         "GET|HEAD {country:code}/settings/api-tokens",
         "GET|HEAD {country:code}/settings/appearance",
         "GET|HEAD {country:code}/settings/link-identity",
-        "GET|HEAD {country:code}/settings/password",
         "GET|HEAD {country:code}/settings/profile",
         "GET|HEAD {country:code}/settings/webhooks"
       ],

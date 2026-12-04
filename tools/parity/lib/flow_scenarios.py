@@ -24,9 +24,6 @@ K1_UNKNOWN = "d4" * 32
 K1_CHECK = "e5" * 32
 K1_RETIRED_FIRST = "f6" * 32
 K1_RETIRED_SECOND = "a7" * 32
-# A test password for the account deletion, bcrypt cost 10 ($2y$ as PHP writes it); not a credential of anyone.
-DELETE_PASSWORD = "parity-delete-password"
-DELETE_PASSWORD_HASH = "$2y$10$9I5wWLKz3V1g7ytmLLy8B.EgCgf3f0z5cRzWTdtdWBQww5jUUVKWa"
 MOBILE_PAGE = "/auth/mobile?device_name=Parity%20Phone"
 TABLET_PAGE = "/auth/mobile?device_name=Parity%20Tablet"
 
@@ -203,12 +200,11 @@ def settings_scenarios(ctx):
                    _lw("dismiss-hint", "owner", link, "meetup-privacy-hint-banner", [["dismiss", []]])],
          "tables": ["users", "blind_indexes"], "expect": {"broadcasts": "min:0", "webhooks": 0}},
         {"id": "settings:livewire-delete-user", "domain": "settings", "covers": ["livewire:settings.delete-user-form::deleteUser"],
-         "steps": [ws._semantic("password", "sql",
-                                sql=f"update users set password = '{DELETE_PASSWORD_HASH}' where id = {ctx['candidate']}"),
-                   _lw("wrong-password", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
-                       {"password": "wrong"}, status=422),
+         # Confirmed by typing the word (OLD 301619a/a973ae2), never a password; the lower case is accepted too.
+         "steps": [_lw("wrong-word", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
+                       {"confirmation": "yes"}, status=422),
                    _lw("delete", "candidate", profile, "settings.delete-user-form", [["deleteUser", []]],
-                       {"password": DELETE_PASSWORD}),
+                       {"confirmation": "delete"}),
                    ws._visit("after-delete", "candidate", "/de/dashboard")],
          # Deleting the candidate clears created_by of what it created (ON DELETE SET NULL). Its Nostr login
          # queued FetchNostrProfileJob, which the drain runs after the account is gone: OLD's SerializesModels

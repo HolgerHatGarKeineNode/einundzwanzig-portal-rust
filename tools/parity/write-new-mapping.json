@@ -829,21 +829,21 @@
       }
     },
     "settings:livewire-delete-user": {
-      "wrong-password": {
+      "wrong-word": {
         "page": "/de/settings/profile",
         "method": "DELETE",
         "path": "/de/settings/profile",
         "body": {
-          "password": "wrong"
+          "confirmation": "yes"
         },
-        "writes": "nothing: the password does not match"
+        "writes": "nothing: not the confirmation word"
       },
       "delete": {
         "page": "/de/settings/profile",
         "method": "DELETE",
         "path": "/de/settings/profile",
         "body": {
-          "password": "parity-delete-password"
+          "confirmation": "delete"
         },
         "writes": "users: the candidate's row deleted (signed out first)"
       }
