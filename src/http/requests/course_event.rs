@@ -159,7 +159,7 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
     validator
         .check("to", &rules(&[Required, Date, AfterOrEqual("from")]))
         .await?;
-    validator.check("link", &rules(&[Required, Url, Max(255)])).await?;
+    validator.check("link", &rules(&[Required, Url, Max(2048)])).await?;
     validator.finish()?;
 
     let text = |key: &str| input.get(key).map(|value| value.as_str().map(str::to_owned));

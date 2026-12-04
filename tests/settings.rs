@@ -1,4 +1,5 @@
 use app::models::{City, Meetup, MeetupEvent, Permission, PersonalAccessToken, Role, User};
+use app::testing::portal_country;
 use laravel::db;
 use laravel::hash::PasswordHash;
 use laravel::model::create;
@@ -11,6 +12,7 @@ fn url(path: &str) -> String {
 
 #[laravel::test]
 async fn the_settings_pages_are_for_signed_in_users(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     for (path, component) in [
         ("/de/settings/profile", "Settings/Profile"),
@@ -35,6 +37,7 @@ async fn the_settings_pages_are_for_signed_in_users(app: Application) -> laravel
 
 #[laravel::test]
 async fn the_profile_saves_the_name_and_a_valid_timezone(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let page = url("de/settings/profile");
 
@@ -82,6 +85,7 @@ async fn user_without_password() -> laravel::Result<User> {
 /// `DeleteUserTest`: the word confirms in either language, trimmed and in any case; a password never did again.
 #[laravel::test]
 async fn the_account_is_deleted_once_the_confirmation_word_is_typed(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     for (lang_country, typed) in [
         ("en-US", "DELETE"),
         ("en-US", "  delete "),
@@ -119,6 +123,7 @@ async fn the_account_is_deleted_once_the_confirmation_word_is_typed(app: Applica
 
 #[laravel::test]
 async fn the_account_stays_without_the_confirmation_word(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let page = url("de/settings/profile");
 
@@ -147,6 +152,7 @@ async fn the_account_stays_without_the_confirmation_word(app: Application) -> la
 
 #[laravel::test]
 async fn deleting_the_account_keeps_its_content_without_a_creator(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = user_without_password().await?;
     let city = create!(City::factory() { created_by: user.id }).await?;
     let meetup = create!(Meetup::factory() { city: &city, created_by: user.id }).await?;
@@ -262,6 +268,7 @@ async fn credential_counts(user: &User, suffix: &str) -> laravel::Result<Vec<(&'
 /// b6d7976: the user menu shows the short npub and copies the full one; anything but an npub is none.
 #[laravel::test]
 async fn the_user_menu_carries_the_npub_of_the_signed_in_user(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let npub = format!("npub1{}wxyz", "q".repeat(54));
     let with_npub = create!(User::factory() { nostr: Some(npub.clone()) }).await?;
     let lightning_only = User::factory().create().await?;
@@ -291,6 +298,7 @@ async fn the_user_menu_carries_the_npub_of_the_signed_in_user(app: Application) 
 async fn deleting_the_account_removes_its_credentials_and_keeps_everyone_elses(
     app: Application,
 ) -> laravel::Result<()> {
+    portal_country().await?;
     let badge = db::query!("INSERT INTO badges (name, level) VALUES ('Pleb', 1) RETURNING id")
         .scalar::<i32>()
         .await?
@@ -336,6 +344,7 @@ async fn deleting_the_account_removes_its_credentials_and_keeps_everyone_elses(
 /// `ProfileTest`: the npub on the profile, and the way to connect one for an account without.
 #[laravel::test]
 async fn the_profile_shows_the_npub_or_the_way_to_connect_one(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let npub = format!("npub1{}wxyz", "q".repeat(54));
     let with_npub = create!(User::factory() { nostr: Some(npub.clone()) }).await?;
     let without = User::factory().create().await?;
@@ -359,6 +368,7 @@ async fn the_profile_shows_the_npub_or_the_way_to_connect_one(app: Application) 
 
 #[laravel::test]
 async fn api_tokens_are_shown_once_listed_and_revoked_by_their_owner(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let stranger = User::factory().create().await?;
     let page = url("de/settings/api-tokens");

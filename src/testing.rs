@@ -36,3 +36,19 @@ pub fn environment() -> ApplicationBuilder {
         ("WORKFLOW_STORE", "memory"),
     ])
 }
+
+/// The PHP tests' `portalCountry()`: the country behind the `/de/...` segment page tests visit,
+/// which answers 404 when no country carries it. An existing "de" is reused, so a test that builds
+/// its own Germany still sees exactly one.
+pub async fn portal_country() -> laravel::Result<crate::models::Country> {
+    use crate::models::Country;
+
+    match Country::query()
+        .filter(crate::http::pages::country_is("de"))
+        .first()
+        .await?
+    {
+        Some(country) => Ok(country),
+        None => laravel::model::create!(Country::factory() { code: "de" }).await,
+    }
+}

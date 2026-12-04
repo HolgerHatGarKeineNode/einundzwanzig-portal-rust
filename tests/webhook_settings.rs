@@ -1,4 +1,5 @@
 use app::models::{User, WebhookSubscription};
+use app::testing::portal_country;
 use laravel::crypt;
 use laravel::testing::prelude::*;
 
@@ -10,6 +11,7 @@ fn app_url(path: &str) -> String {
 
 #[laravel::test]
 async fn the_settings_page_creates_edits_pauses_and_deletes_own_webhooks(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let owner = User::factory().create().await?;
     let stranger = User::factory().create().await?;
     let page = app_url("de/settings/webhooks");

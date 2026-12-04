@@ -144,10 +144,12 @@ async fn a_recurrence_with_an_end_date_creates_the_whole_series(app: Application
             .iter()
             .all(|event| event.recurrence_group == events[0].recurrence_group && event.recurrence_group.is_some())
     );
+    // Without `link` or `links` the series no longer writes the old column, so the model's mirror
+    // leaves `links` null (issue #165).
     assert!(
         events
             .iter()
-            .all(|event| event.attendees == Some(json!([])) && event.links == Some(json!([])))
+            .all(|event| event.attendees == Some(json!([])) && event.links.is_none())
     );
     assert_eq!(
         ApiChange::query()
@@ -163,6 +165,74 @@ async fn a_recurrence_with_an_end_date_creates_the_whole_series(app: Application
             .await?,
         1
     );
+
+    Ok(())
+}
+
+/// The PHP app's `MeetupEventSeriesTest` (issue #165): the series no longer copies the `link`
+/// column but folds it into `links`, so a client that never moved to `links` gets its link on every
+/// occurrence, in both columns.
+#[laravel::test]
+async fn a_series_sent_with_only_the_old_link_keeps_it_on_every_occurrence(app: Application) -> laravel::Result<()> {
+    let leader = User::factory().create().await?;
+    let meetup = led_by(&leader).await?;
+
+    app.post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(json!({
+            "meetup_id": meetup.id,
+            "start": "2026-07-01 18:00:00",
+            "link": "https://einundzwanzig.space",
+            "recurrence_type": "weekly",
+            "recurrence_end_date": "2026-07-15 18:00:00",
+        }))
+        .await
+        .assert_created();
+
+    let events = MeetupEvent::query()
+        .filter(MeetupEvent::meetup_id.eq(meetup.id))
+        .get()
+        .await?;
+    assert_eq!(events.len(), 3);
+    for event in &events {
+        assert_eq!(event.link.as_deref(), Some("https://einundzwanzig.space"));
+        assert_eq!(event.links, Some(json!([{ "url": "https://einundzwanzig.space" }])));
+    }
+
+    Ok(())
+}
+
+/// `links` wins over `link` in a series, as the model's mirror lets it win on save.
+#[laravel::test]
+async fn a_series_takes_its_links_over_the_old_link(app: Application) -> laravel::Result<()> {
+    let leader = User::factory().create().await?;
+    let meetup = led_by(&leader).await?;
+
+    app.post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(json!({
+            "meetup_id": meetup.id,
+            "start": "2026-07-01 18:00:00",
+            "link": "https://ignored.example",
+            "links": [{ "url": "https://first.example" }, { "url": "https://second.example" }],
+            "recurrence_type": "weekly",
+            "recurrence_end_date": "2026-07-08 18:00:00",
+        }))
+        .await
+        .assert_created();
+
+    let events = MeetupEvent::query()
+        .filter(MeetupEvent::meetup_id.eq(meetup.id))
+        .get()
+        .await?;
+    assert_eq!(events.len(), 2);
+    for event in &events {
+        assert_eq!(event.link.as_deref(), Some("https://first.example"));
+        assert_eq!(
+            event.links.as_ref().and_then(|links| links.as_array()).map(Vec::len),
+            Some(2)
+        );
+    }
 
     Ok(())
 }

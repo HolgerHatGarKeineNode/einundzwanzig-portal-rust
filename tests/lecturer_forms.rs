@@ -168,3 +168,51 @@ async fn an_edit_saves_with_and_without_a_new_avatar(app: Application) -> larave
 
     Ok(())
 }
+
+/// A URL of exactly `length` characters.
+fn url_of_length(length: usize) -> String {
+    let prefix = "https://example.com/";
+    format!("{prefix}{}", "a".repeat(length - prefix.len()))
+}
+
+/// The PHP app's create and edit forms (fd926e8): the website takes the 2048 of its widened column.
+#[laravel::test]
+async fn both_forms_take_a_website_of_2048_characters(app: Application) -> laravel::Result<()> {
+    let creator = User::factory().create().await?;
+    create!(Country::factory() { code: "de" }).await?;
+    let lecturer = create!(Lecturer::factory() { created_by: creator.id, name: "Nick Szabo" }).await?;
+    let save = format!("/de/lecturers/{}", lecturer.id);
+
+    for (request, name) in [
+        (app.post("/de/lecturers"), "Hal Finney"),
+        (app.put(&save), "Nick Szabo"),
+    ] {
+        let mut body = fields(name);
+        body["website"] = json!(url_of_length(2049));
+        inertia(request, body)
+            .acting_as(&creator)
+            .await
+            .assert_invalid(&["website"]);
+    }
+
+    let mut body = fields("Hal Finney");
+    body["website"] = json!(url_of_length(2048));
+    inertia(app.post("/de/lecturers"), body.clone())
+        .acting_as(&creator)
+        .await
+        .assert_session_has("status", "Dozent erfolgreich erstellt!");
+    body["name"] = json!("Nick Szabo");
+    inertia(app.put(&save), body)
+        .acting_as(&creator)
+        .await
+        .assert_session_has("status", "Dozent erfolgreich aktualisiert!");
+    let saved = Lecturer::query().get().await?;
+    assert_eq!(saved.len(), 2);
+    assert!(
+        saved
+            .iter()
+            .all(|lecturer| lecturer.website.as_deref().map(str::len) == Some(2048))
+    );
+
+    Ok(())
+}

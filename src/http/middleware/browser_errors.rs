@@ -9,6 +9,11 @@ use crate::localization;
 /// never one that shows the message.
 const ERROR_PAGE: &str = include_str!("error_page.html");
 
+/// Marks an error response that a handler built as JSON on purpose, as the PHP app's
+/// `HttpResponseException` does, so it stays JSON for a browser too.
+#[derive(Clone, Copy)]
+pub struct JsonErrorResponse;
+
 /// The PHP app renders an API error as an HTML page when the client didn't ask for JSON
 /// (`Request::expectsJson()`); the framework always answers the `api` group with JSON.
 #[middleware]
@@ -22,7 +27,10 @@ pub async fn html_errors_for_browsers(request: Request, next: Next) -> Response 
 
     let response = next.run(request).await;
     let status = response.status();
-    if expects_json || !(status.is_client_error() || status.is_server_error()) {
+    if expects_json
+        || !(status.is_client_error() || status.is_server_error())
+        || response.extensions().get::<JsonErrorResponse>().is_some()
+    {
         return response;
     }
 

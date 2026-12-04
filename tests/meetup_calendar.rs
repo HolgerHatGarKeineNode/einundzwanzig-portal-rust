@@ -267,3 +267,45 @@ async fn invalid_meetup_filters_send_the_client_back(app: Application) -> larave
 
     Ok(())
 }
+
+/// The PHP app's `DownloadMeetupCalendarTest` (issue #165): the URL is the first entry of `links`,
+/// not the deprecated `link` column.
+#[laravel::test]
+async fn the_url_is_the_first_of_the_links(app: Application) -> laravel::Result<()> {
+    let meetup = Meetup::factory().create().await?;
+    let event = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(7.days()),
+        links: serde_json::json!([{ "url": "https://first.example/event" }, { "url": "https://second.example" }]),
+    })
+    .await?;
+
+    let body = unfolded(&app.get("/stream-calendar").await.assert_ok().text());
+    let block = event_block(&body, &event);
+    assert!(block.contains("URL:https://first.example/event"), "{block}");
+    assert!(!body.contains("second.example"));
+
+    Ok(())
+}
+
+/// A row from before `links` that the backfill never reached: only the old column is set, written
+/// past the model, whose mirror would fill `links` back in.
+#[laravel::test]
+async fn a_row_with_only_the_old_link_keeps_its_url(app: Application) -> laravel::Result<()> {
+    use laravel::db::{self, col, values};
+
+    let meetup = Meetup::factory().create().await?;
+    let event = create!(MeetupEvent::factory() { meetup: &meetup, start: laravel::now().plus(7.days()) }).await?;
+    db::table("meetup_events")
+        .filter(col("id").eq(event.id))
+        .update(values! { link: "https://legacy.example", links: db::raw!("null") })
+        .await?;
+
+    let body = unfolded(&app.get("/stream-calendar").await.assert_ok().text());
+    assert!(
+        event_block(&body, &event).contains("URL:https://legacy.example"),
+        "{body}"
+    );
+
+    Ok(())
+}

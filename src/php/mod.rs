@@ -5,6 +5,7 @@ pub mod ascii;
 pub mod date;
 pub mod filter;
 pub mod json;
+pub mod query;
 pub mod slug;
 pub mod validate;
 
@@ -13,6 +14,44 @@ use serde_json::Value;
 /// PHP's `trim($value)`, which strips only `" \t\n\r\0\x0B"`, not Unicode whitespace.
 pub fn trim(value: &str) -> &str {
     value.trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B'])
+}
+
+/// Laravel's `Str::trim`, which `TrimStrings` applies: PHP's `trim` characters, PCRE's Unicode
+/// `\s` and `Str::INVISIBLE_CHARACTERS`. The set was read off the PHP app's vendor code point by
+/// code point.
+pub fn str_trim(value: &str) -> &str {
+    value.trim_matches(|c: char| {
+        matches!(
+            c,
+            '\0' | '\t'..='\r'
+                | ' '
+                | '\u{85}'
+                | '\u{A0}'
+                | '\u{AD}'
+                | '\u{34F}'
+                | '\u{61C}'
+                | '\u{115F}'
+                | '\u{1160}'
+                | '\u{1680}'
+                | '\u{17B4}'
+                | '\u{17B5}'
+                | '\u{180E}'
+                | '\u{2000}'..='\u{200F}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'..='\u{2065}'
+                | '\u{206A}'..='\u{206F}'
+                | '\u{2800}'
+                | '\u{3000}'
+                | '\u{3164}'
+                | '\u{FEFF}'
+                | '\u{FFA0}'
+                | '\u{1D159}'
+                | '\u{1D173}'..='\u{1D17A}'
+                | '\u{E0020}'
+        )
+    })
 }
 
 /// The PHP app's `TextNormalizer::label`: `trim(preg_replace('/[^\S\r\n]+/u', ' ', $value))`, each
@@ -203,7 +242,31 @@ pub fn urlencode(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{float_cast, int_cast};
+    use super::{float_cast, int_cast, str_trim};
+
+    /// Every code point `Str::trim` strips, printed by the PHP app's vendor for each of U+0000 to
+    /// U+10FFFF.
+    const STR_TRIM_SET: &str = "0000 0009 000A 000B 000C 000D 0020 0085 00A0 00AD 034F 061C 115F 1160 1680 17B4 \
+        17B5 180E 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 200A 200B 200C 200D 200E 200F 2028 2029 202F \
+        205F 2060 2061 2062 2063 2064 2065 206A 206B 206C 206D 206E 206F 2800 3000 3164 FEFF FFA0 1D159 1D173 \
+        1D174 1D175 1D176 1D177 1D178 1D179 1D17A E0020";
+
+    #[test]
+    fn str_trim_strips_exactly_the_characters_laravel_strips() {
+        let expected: Vec<u32> = STR_TRIM_SET
+            .split_whitespace()
+            .map(|hex| u32::from_str_radix(hex, 16).unwrap())
+            .collect();
+        let stripped: Vec<u32> = (0..=0x10FFFF)
+            .filter_map(char::from_u32)
+            .filter(|c| str_trim(c.encode_utf8(&mut [0; 4])).is_empty())
+            .map(u32::from)
+            .collect();
+
+        assert_eq!(stripped, expected);
+        assert_eq!(str_trim("\u{A0} cz\u{200B}\u{FEFF}"), "cz");
+        assert_eq!(str_trim("a\u{A0}b"), "a\u{A0}b");
+    }
 
     /// `(int) $s` and `(float) $s`, printed by PHP 8.5 for each input.
     const CASTS: &[(&str, i64, f64)] = &[

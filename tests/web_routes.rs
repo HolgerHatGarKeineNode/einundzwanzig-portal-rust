@@ -1,5 +1,7 @@
 use app::http::redirect_page::{RedirectPage, stays_on_site};
+use app::models::Country;
 use laravel::http::Method;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 fn app_url(path: &str) -> String {
@@ -16,8 +18,18 @@ async fn the_root_redirects_to_the_welcome_page_relatively(app: Application) {
         .assert_see("Redirecting to <a href=\"welcome\">welcome</a>.");
 }
 
+/// Countries carrying these codes, as the `country` binder answers any other segment with a 404.
+async fn countries(codes: &[&str]) -> laravel::Result<()> {
+    for code in codes {
+        create!(Country::factory() { code: *code }).await?;
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
-async fn old_portal_urls_redirect_to_their_new_pages(app: Application) {
+async fn old_portal_urls_redirect_to_their_new_pages(app: Application) -> laravel::Result<()> {
+    countries(&["de", "at", "ch"]).await?;
     for (path, target) in [
         ("/de/meetup/overview", "de/meetups"),
         ("/at/meetup/world", "at/map"),
@@ -29,20 +41,28 @@ async fn old_portal_urls_redirect_to_their_new_pages(app: Application) {
             .assert_header("location", &app_url(target))
             .assert_header("cache-control", "no-cache, private");
     }
+
+    Ok(())
 }
 
 #[laravel::test]
-async fn venues_moved_permanently_to_courses_without_a_cache_header(app: Application) {
+async fn venues_moved_permanently_to_courses_without_a_cache_header(app: Application) -> laravel::Result<()> {
+    countries(&["de"]).await?;
+
     app.get("/de/venues")
         .await
         .assert_status(301)
         .assert_header("location", "/de/courses")
         .assert_header_missing("cache-control");
+
+    Ok(())
 }
 
 /// The PHP app put the country through `rawurlencode`, so a crafted segment stays one path segment.
 #[laravel::test]
-async fn venues_keeps_a_crafted_country_inside_its_own_segment(app: Application) {
+async fn venues_keeps_a_crafted_country_inside_its_own_segment(app: Application) -> laravel::Result<()> {
+    countries(&["\\evil.com", "\r\nX-Injected: 1", "a b", "zz"]).await?;
+
     for (path, target) in [
         ("/%5Cevil.com/venues", "/%5Cevil.com/courses"),
         ("/%0d%0aX-Injected:%201/venues", "/%0D%0AX-Injected:%201/courses"),
@@ -55,12 +75,16 @@ async fn venues_keeps_a_crafted_country_inside_its_own_segment(app: Application)
             .assert_header("location", target)
             .assert_header_missing("x-injected");
     }
+
+    Ok(())
 }
 
 /// Laravel's `encodeParameter` escapes `%`, `?` and `#` before `rawurlencode`, so an encoded
 /// country comes back exactly as the client sent it (Locations measured on the PHP app).
 #[laravel::test]
-async fn venues_encodes_a_country_like_laravels_route_url_generator(app: Application) {
+async fn venues_encodes_a_country_like_laravels_route_url_generator(app: Application) -> laravel::Result<()> {
+    countries(&["%2Fevil.com", "%5Cevil.com", "de?", "de#x", "50%25"]).await?;
+
     for (path, target) in [
         ("/%252Fevil.com/venues", "/%252Fevil.com/courses"),
         ("/%255Cevil.com/venues", "/%255Cevil.com/courses"),
@@ -70,6 +94,8 @@ async fn venues_encodes_a_country_like_laravels_route_url_generator(app: Applica
     ] {
         app.get(path).await.assert_status(301).assert_header("location", target);
     }
+
+    Ok(())
 }
 
 #[test]
@@ -91,7 +117,9 @@ fn route_parameters_are_encoded_like_laravel() {
 
 /// The PHP app answers these with a `302`; an unencoded tab or `ü` made no valid header here.
 #[laravel::test]
-async fn old_portal_urls_keep_an_unusual_country_in_one_encoded_segment(app: Application) {
+async fn old_portal_urls_keep_an_unusual_country_in_one_encoded_segment(app: Application) -> laravel::Result<()> {
+    countries(&["\t", "\u{fc}", "de?", "\\evil.com"]).await?;
+
     for (path, target) in [
         ("/%09/meetup/overview", "%09/meetups"),
         ("/%C3%BC/meetup/world", "%C3%BC/map"),
@@ -103,11 +131,15 @@ async fn old_portal_urls_keep_an_unusual_country_in_one_encoded_segment(app: App
             .assert_status(302)
             .assert_header("location", &app_url(target));
     }
+
+    Ok(())
 }
 
 /// Symfony splits the decoded path at the `/` of a `%2F`, and no PHP route matches the result.
 #[laravel::test]
-async fn a_country_segment_with_a_slash_is_not_found(app: Application) {
+async fn a_country_segment_with_a_slash_is_not_found(app: Application) -> laravel::Result<()> {
+    countries(&["zz", "/evil.com", "de/x"]).await?;
+
     for path in [
         "/%2Fevil.com/venues",
         "/%2Fevil.com/meetups",
@@ -121,6 +153,8 @@ async fn a_country_segment_with_a_slash_is_not_found(app: Application) {
             .assert_not_found();
     }
     app.get("/zz/meetups").await.assert_ok();
+
+    Ok(())
 }
 
 #[laravel::test]
@@ -215,6 +249,27 @@ async fn there_is_no_password_page(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+/// The PHP app's `CalendarStreamPickerUnknownCountryTest`: the router used to take any country
+/// segment, so `/en/meetups` rendered with a missing flag and a country picker without "en". The
+/// `country` binder answers a segment that no country's code matches, in any case, with a 404.
+#[laravel::test]
+async fn a_country_segment_that_no_country_carries_is_not_found(app: Application) -> laravel::Result<()> {
+    create!(Country::factory() { code: "DE", name: "Deutschland" }).await?;
+
+    for path in ["/de/meetups", "/DE/meetups"] {
+        app.get(path).await.assert_ok();
+    }
+    for path in ["/en/meetups", "/en/map", "/en/dashboard", "/en/meetup/overview"] {
+        app.get(path)
+            .header("accept", "application/json")
+            .await
+            .assert_not_found()
+            .assert_json(json!({ "message": "" }));
+    }
+
+    Ok(())
+}
+
 /// The PHP app's fallback route is `GET|HEAD` only: Laravel's router answers every other method on an
 /// unmatched path itself, before the session starts and before the CSRF check could answer `419`.
 #[laravel::test]
@@ -257,4 +312,25 @@ async fn unmatched_paths_answer_other_methods_as_laravels_router_does(app: Appli
             .assert_header_missing("set-cookie");
         assert_eq!(options.text(), "", "OPTIONS {path}");
     }
+}
+
+/// The binder runs where `SubstituteBindings` sorts in the PHP app, after `auth` and `throttle`:
+/// a guest is sent to sign in and a throttled feed is refused before an unknown country is not
+/// found. The tag moderation page sits in a group without `auth` there, so its 404 comes first.
+#[laravel::test]
+async fn an_unknown_country_is_not_found_after_sign_in_and_throttling(app: Application) {
+    for path in ["/en/settings/profile", "/en/settings/webhooks", "/en/meetup-create"] {
+        app.get(path)
+            .await
+            .assert_status(302)
+            .assert_header("location", &app_url("login"));
+    }
+    app.get("/en/tags/moderation").await.assert_not_found();
+
+    // The limiter refills as time passes, and 60 error pages take longer than a second to render.
+    app.freeze_time();
+    for _ in 0..60 {
+        app.get("/en/meetup/stream-calendar").await.assert_not_found();
+    }
+    app.get("/en/meetup/stream-calendar").await.assert_status(429);
 }

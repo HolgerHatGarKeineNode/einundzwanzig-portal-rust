@@ -1,6 +1,6 @@
 use app::login::lnurl::{self, Verdict};
 use app::login::nostr_profile::FetchNostrProfile;
-use app::models::{LoginKey, User};
+use app::models::{Country, LoginKey, User};
 use k256::schnorr::SigningKey;
 use laravel::Application;
 use laravel::model::{create, update};
@@ -249,6 +249,7 @@ async fn signed_in_users_skip_the_login_page_and_can_log_out(app: Application) -
 /// The old session cookie then carries nothing of the account, not even its language.
 #[laravel::test(app = app)]
 async fn deleting_the_account_ends_its_session(app: Application) -> laravel::Result<()> {
+    create!(Country::factory() { code: "us" }).await?;
     let user = create!(User::factory() { nostr: npub(), lang_country: "en-US" }).await?;
     let (page, challenge) = login_page(&app).await;
     let login = app
