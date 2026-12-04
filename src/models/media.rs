@@ -6,6 +6,8 @@ use crate::models::{Course, Lecturer, LibraryItem, Meetup, ProjectProposal, Self
 
 /// The models that use spatie/laravel-medialibrary's `InteractsWithMedia` in the PHP app.
 #[morph]
+// A #[morph] variant holds the model itself, not a Box (laravel-rust docs, "Polymorphic relationships").
+#[allow(clippy::large_enum_variant)]
 pub enum MediaOwner {
     Course(Course),
     Lecturer(Lecturer),

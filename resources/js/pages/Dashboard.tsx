@@ -67,6 +67,11 @@ export default function Dashboard({
                                         <EntityAvatar src={event.logo} domain="meetups" className="size-10" />
                                         <span className="flex min-w-0 flex-col">
                                             <span className="truncate font-medium text-ink">{event.meetup_name}</span>
+                                            {event.title ? (
+                                                <span className="text-sm wrap-anywhere" data-testid="event-title">
+                                                    {event.title}
+                                                </span>
+                                            ) : null}
                                             <span
                                                 className="flex items-center gap-1 text-sm text-ink-muted"
                                                 data-testid="dashboard-event-place"
@@ -389,6 +394,11 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                                 {activity.meetup_name}
                             </Link>
                         </span>
+                        {activity.title ? (
+                            <span className="text-sm wrap-anywhere" data-testid="event-title">
+                                {activity.title}
+                            </span>
+                        ) : null}
                         <span
                             className="text-sm text-ink-muted tabular-nums"
                             data-testid="dashboard-activity-event-start"

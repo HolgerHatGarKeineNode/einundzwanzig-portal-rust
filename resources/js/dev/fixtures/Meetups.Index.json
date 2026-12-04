@@ -38,6 +38,7 @@
                     "signal": null,
                     "id": 1,
                     "name": "Bitcoin Meetup Musterstadt",
+                    "short_name": "Bitcoin Meetup Musterstadt",
                     "slug": "meetup-1",
                     "url": "/de/meetup/meetup-1",
                     "logo": null,
@@ -56,6 +57,7 @@
                             "iso": "2026-12-11T19:00:00+01:00",
                             "zone": "CET"
                         },
+                        "title": "Einsteigerabend",
                         "attendees": 3,
                         "might_attendees": 1
                     },
@@ -72,6 +74,7 @@
                     "signal": "https://signal.group/#fixture",
                     "id": 2,
                     "name": "Bitcoin Meetup Beispielheim",
+                    "short_name": "Bitcoin Meetup Beispielheim",
                     "slug": "meetup-2",
                     "url": "/de/meetup/meetup-2",
                     "logo": null,
@@ -90,6 +93,7 @@
                             "iso": "2026-12-12T19:00:00+01:00",
                             "zone": "CET"
                         },
+                        "title": null,
                         "attendees": 6,
                         "might_attendees": 2
                     },
@@ -106,6 +110,7 @@
                     "signal": null,
                     "id": 3,
                     "name": "Bitcoin Meetup Garmisch-Partenkirchen und Umgebung (Werdenfelser Land)",
+                    "short_name": "Bitcoin Meetup Garmisch-Partenkirchen und Umgebung (Werdenfelser Land)",
                     "slug": "meetup-3",
                     "url": "/de/meetup/meetup-3",
                     "logo": null,
@@ -124,6 +129,7 @@
                             "iso": "2026-12-13T19:00:00+01:00",
                             "zone": "CET"
                         },
+                        "title": null,
                         "attendees": 9,
                         "might_attendees": 3
                     },
@@ -140,6 +146,7 @@
                     "signal": "https://signal.group/#fixture",
                     "id": 4,
                     "name": "Bitcoin Meetup Neustadt an der Weinstraße",
+                    "short_name": "Bitcoin Meetup Neustadt an der Weinstraße",
                     "slug": "meetup-4",
                     "url": "/de/meetup/meetup-4",
                     "logo": null,
@@ -158,6 +165,7 @@
                             "iso": "2026-12-14T19:00:00+01:00",
                             "zone": "CET"
                         },
+                        "title": null,
                         "attendees": 12,
                         "might_attendees": 4
                     },
@@ -174,6 +182,7 @@
                     "signal": null,
                     "id": 5,
                     "name": "Bitcoin Meetup Altdorf",
+                    "short_name": "Bitcoin Meetup Altdorf",
                     "slug": "meetup-5",
                     "url": "/de/meetup/meetup-5",
                     "logo": null,
@@ -199,6 +208,7 @@
                     "signal": "https://signal.group/#fixture",
                     "id": 6,
                     "name": "Bitcoin Meetup Seehausen",
+                    "short_name": "Bitcoin Meetup Seehausen",
                     "slug": "meetup-6",
                     "url": "/de/meetup/meetup-6",
                     "logo": null,

@@ -20,6 +20,13 @@ pub fn input(request: &Request) -> Map<String, Value> {
     input
 }
 
+/// The query string as [`input`] hands a body on: a GET's fields for the same rules.
+pub fn query_input(request: &Request) -> Map<String, Value> {
+    let mut input = crate::php::query::parse(request.uri().query().unwrap_or_default());
+    input.values_mut().for_each(validate::clean);
+    input
+}
+
 /// A form request's failed `authorize()`.
 pub fn unauthorized() -> laravel::Error {
     laravel::abort_with(403, "This action is unauthorized.")

@@ -155,7 +155,8 @@ pub async fn update(
     request: Request,
 ) -> laravel::Result<Redirect> {
     let country = existing_country(&request).await?;
-    let input = form_input(&request);
+    let mut input = form_input(&request);
+    take_picked_coordinates(&mut input);
     // The component compares all five properties, so a field the request leaves out is `null`.
     let identity: Map<String, Value> = IDENTITY_FIELDS
         .into_iter()
@@ -171,6 +172,24 @@ pub async fn update(
     cities::save(&mut city, &with_osm(fields, &input), &user).await?;
 
     Ok(Redirect::to(index_url(&city, &country).await?).with("status", trans("City successfully updated!").await?))
+}
+
+/// a77ffed: a picked place is the only source of the edit form's coordinates; without one the city
+/// keeps those it has.
+fn take_picked_coordinates(input: &mut Map<String, Value>) {
+    let Some(place) = input
+        .get("osmPlace")
+        .filter(|place| place.get("osm_id").is_some_and(|id| !id.is_null()))
+    else {
+        return;
+    };
+    let picked = [("latitude", "osm_lat"), ("longitude", "osm_lon")]
+        .map(|(field, key)| (field, validate::number(place.get(key))));
+    for (field, value) in picked {
+        if let Some(value) = value {
+            input.insert(field.to_owned(), value.into());
+        }
+    }
 }
 
 /// The form's fields with the name trimmed before the unique rule sees it.

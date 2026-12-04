@@ -72,9 +72,15 @@ export default function MeetupsEvent({
                         </Link>
                     </li>
                     <li aria-hidden>/</li>
-                    <li aria-current="page" className="font-mono tabular-nums">
-                        {asDate(event.start)}
-                    </li>
+                    {event.title ? (
+                        <li aria-current="page" className="wrap-anywhere">
+                            {event.title}
+                        </li>
+                    ) : (
+                        <li aria-current="page" className="font-mono tabular-nums">
+                            {asDate(event.start)}
+                        </li>
+                    )}
                 </ol>
             </nav>
 
@@ -89,13 +95,14 @@ export default function MeetupsEvent({
                     <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                         <CalendarLeaf moment={event.start} className="w-20" />
                         <div className="flex min-w-0 flex-col gap-2">
-                            {/* The page's subject is the meetup; the date is its lead, said once (2.4.6). */}
+                            {/* The event's own title, else the meetup's name; the date is its lead, said once (2.4.6). */}
                             <Heading
                                 level={1}
                                 size="xl"
                                 className="font-display text-2xl leading-display font-bold tracking-display wrap-break-word sm:text-3xl"
+                                data-testid="event-title"
                             >
-                                {meetup.name}
+                                {event.title || meetup.name}
                             </Heading>
                             <p className="font-mono text-lg font-medium text-ink tabular-nums" data-testid="event-lead">
                                 {asDateTime(event.start)}

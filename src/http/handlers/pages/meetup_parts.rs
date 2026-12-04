@@ -56,11 +56,13 @@ pub fn next_event(meetup: &Meetup) -> Option<&MeetupEvent> {
     meetup.meetup_events.first()
 }
 
-/// The eager load `next_event` reads: one date per meetup, the earliest from now on.
+/// The eager load `next_event` reads: one date per meetup, the earliest from now on, the lowest
+/// id among dates at the same start (`ofMany(['start' => 'min', 'id' => 'min'])`).
 pub fn upcoming(events: Builder<MeetupEvent>) -> Builder<MeetupEvent> {
     events
         .filter(MeetupEvent::start.ge(laravel::now()))
         .order_by(MeetupEvent::start.asc())
+        .order_by(MeetupEvent::id.asc())
         .limit(1)
 }
 

@@ -53,7 +53,7 @@ export const UNTRANSLATED: Record<string, string> = {
     'title: … — EINUNDZWANZIG':
         'auth/app-handoff.blade.php and auth/mobile-nostr-launch.blade.php: the brand after the title',
     'placeholder: e.g. 2024': 'cities/edit.blade.php: `placeholder="e.g. 2024"`',
-    'text: https://www.mappr.co/latitude-longitude-finder/': 'cities/create.blade.php: a link that shows its URL',
+    'text: /meetup/': 'livewire meetups/edit.blade.php: `<flux:input.group.prefix>/meetup/</flux:input.group.prefix>`',
     'placeholder: https://example.com': 'meetups/create.blade.php and lecturers/edit.blade.php: an example URL',
     'placeholder: https://example.com/webhooks/einundzwanzig': 'settings/webhooks.blade.php: an example URL',
     'placeholder: https://t.me/gruppenname': 'meetups/create.blade.php: an example handle',

@@ -144,6 +144,11 @@ async fn the_region_list_keeps_to_the_region_and_all_meetups_to_none(app: Applic
         .assert_inertia()
         .equals("regionChooser", serde_json::Value::Null)
         .has_count("meetups.data", 1);
+    // The calendar picker keeps a listed country of the URL, in any case, over the domain's.
+    app.get("/AT/meetups")
+        .await
+        .assert_inertia()
+        .equals("calendar.defaults.country", "at");
     app.get("/de/xy/meetups").await.assert_not_found();
     app.get("/de/BY/meetups").await.assert_not_found();
     let _ = world.germany;
@@ -380,6 +385,95 @@ async fn a_crafted_country_stays_a_path_segment_in_every_url(app: Application) -
         for url in &urls {
             assert!(!url.starts_with("//") && !url.contains("/\\"), "{path}: {url}");
         }
+    }
+
+    Ok(())
+}
+
+/// Issue #157 and `upcomingEvent()`'s `ofMany(['start' => 'min', 'id' => 'min'])`: the list and the
+/// map carry the next date's own title, and of two dates at the same start the older row is next.
+#[laravel::test]
+async fn the_next_date_is_the_earliest_and_carries_its_title(app: Application) -> laravel::Result<()> {
+    let world = world().await?;
+    let erfurt = meetup(&world.berlin, "Bitcoin Meetup Erfurt", "erfurt").await?;
+    let start = laravel::now().plus(2.days());
+    create!(MeetupEvent::factory() { meetup: &erfurt, start: laravel::now().minus(1.days()) }).await?;
+    let first =
+        create!(MeetupEvent::factory() { meetup: &erfurt, start: start.clone(), title: Some("Einsteigerabend") })
+            .await?;
+    create!(MeetupEvent::factory() { meetup: &erfurt, start: start, title: Some("Zweiter") }).await?;
+
+    app.get("/de/meetups")
+        .await
+        .assert_inertia()
+        .equals("meetups.data.0.next_event.id", first.id)
+        .equals("meetups.data.0.next_event.title", "Einsteigerabend");
+    app.get("/de/map")
+        .await
+        .assert_inertia()
+        .equals("meetups.0.next_event.title", "Einsteigerabend");
+
+    Ok(())
+}
+
+/// `MeetupAccessorQueryTest`: the list costs as many queries for 3 meetups as for 17.
+#[laravel::test]
+async fn the_meetup_list_takes_the_same_number_of_queries_for_3_and_17_meetups(
+    app: Application,
+) -> laravel::Result<()> {
+    let world = world().await?;
+    let queries = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&queries);
+    db::listen(move |_| {
+        counter.fetch_add(1, Ordering::Relaxed);
+    });
+
+    let mut counts = Vec::new();
+    for (round, size) in [3, 17].into_iter().enumerate() {
+        for index in 0..size {
+            let slug = format!("runde-{round}-{index}");
+            let created = meetup(&world.berlin, &slug, &slug).await?;
+            create!(MeetupEvent::factory() { meetup: &created, start: laravel::now().plus(2.days()) }).await?;
+        }
+        queries.store(0, Ordering::Relaxed);
+        app.get("/de/meetups").await.assert_ok();
+        counts.push(queries.load(Ordering::Relaxed));
+    }
+
+    assert_eq!(counts[0], counts[1], "queries for 3 and for 17 meetups");
+    Ok(())
+}
+
+/// `MeetupShortNameTest` and `MeetupNavigationAffordancesTest`: the list links a meetup by its name
+/// without a leading "Einundzwanzig"; `name` stays whole for the aria-label and the title.
+#[laravel::test]
+async fn the_list_names_meetups_without_the_einundzwanzig_prefix(app: Application) -> laravel::Result<()> {
+    let world = world().await?;
+    let cases = [
+        ("Einundzwanzig Hamburg", "Hamburg"),
+        ("EINUNDZWANZIG WÜRZBURG", "WÜRZBURG"),
+        ("Einundzwanzig-Konstanz", "Konstanz"),
+        ("Einundzwanzig :  Lübeck", "Lübeck"),
+        ("BitcoinWalk Augsburg", "BitcoinWalk Augsburg"),
+        ("Einundzwanzigste Runde", "Einundzwanzigste Runde"),
+        ("21Neumarkt", "21Neumarkt"),
+        ("Einundzwanzig", "Einundzwanzig"),
+        ("Orange Lounge Einundzwanzig", "Orange Lounge Einundzwanzig"),
+    ];
+    for (index, (name, _)) in cases.iter().enumerate() {
+        meetup(&world.berlin, name, &format!("kurz-{index}")).await?;
+    }
+
+    let page = app.get("/de/meetups").await.assert_inertia();
+    let rows = page.page().props["meetups"]["data"].as_array().unwrap().clone();
+    for (index, (name, shown)) in cases.iter().enumerate() {
+        let row = rows
+            .iter()
+            .find(|row| row["slug"] == format!("kurz-{index}"))
+            .expect("listed");
+        // The stored name is a label already: `NormalizesText` collapsed the double space.
+        assert_eq!(row["name"], app::php::label(name), "{name}");
+        assert_eq!(row["short_name"], *shown, "{name}");
     }
 
     Ok(())

@@ -30,8 +30,7 @@ TABLET_PAGE = "/auth/mobile?device_name=Parity%20Tablet"
 
 def _ctx_step(ctx, *values):
     """An sql step whose rows carry plan-context values for the NEW mapping ({step:ctx:rows.0.<n>})."""
-    cols = ", ".join(f"'{v}'::text" if isinstance(v, str) else f"{int(v)}" for v in values)
-    return ws._semantic("ctx", "sql", sql="select 1", query=f"select {cols}")
+    return ws._ctx(*values)
 
 
 def _browser(sid, who, method, path, status=200, guest=False, form=None, handoff=False, nostr_event=None):
@@ -426,7 +425,8 @@ def meetup_scenarios(ctx):
         # again and retires the other one.
         {"id": "meetups:livewire-edit-slug", "domain": "meetups",
          "covers": ["livewire:meetups.edit::updateMeetup", "route:POST api/my-meetups/{meetup:slug}"],
-         "steps": [ws._step("store", "POST", "/api/meetup", {"name": "Parity Slug Meetup", "city_id": ctx["city"]},
+         "steps": [_ctx_step(ctx, slug),
+                   ws._step("store", "POST", "/api/meetup", {"name": "Parity Slug Meetup", "city_id": ctx["city"]},
                             auth="stranger", status=201),
                    _lw("slug-reserved", "stranger", edit, "meetups.edit", [["updateMeetup", []]],
                        {"slug": "meetup-events", **community}, status=422),

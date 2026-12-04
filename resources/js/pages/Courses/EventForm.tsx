@@ -1,5 +1,5 @@
-import { Button, Field, Heading, Input, Modal, Text } from '@fluxui-dev/react';
-import { MagnifyingGlassIcon, MapPinIcon } from '@fluxui-dev/react/icons';
+import { Button, Field, Input, Text } from '@fluxui-dev/react';
+import { MapPinIcon } from '@fluxui-dev/react/icons';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
 import { Pillbox } from '@/components/flux-gaps/pillbox';
+import { CityDialog } from '@/components/portal/city-dialog';
 import { OsmPlacePicker } from '@/components/portal/osm-place-picker';
 import { PublicPage } from '@/layouts/public-page';
 import { useShared } from '@/lib/shared';
@@ -233,146 +234,10 @@ export default function CourseEventForm({
                     open={cityDialog}
                     onOpenChange={setCityDialog}
                     countries={countries}
-                    searchUrl={urls.search}
                     url={urls.cities}
+                    placeholder={t('z.B. Lippstadt')}
                 />
             </div>
         </PublicPage>
-    );
-}
-
-type Hit = {
-    osm_type: string;
-    osm_id: number;
-    osm_name: string;
-    osm_address: string;
-    osm_lat: string;
-    osm_lon: string;
-    category: string | null;
-};
-
-type CityDialogProps = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    countries: CourseEventFormProps['countries'];
-    searchUrl: string;
-    url: string;
-};
-
-/** "Stadt hinzufügen": a city searched on OpenStreetMap, which brings its spelling and position. */
-function CityDialog({ open, onOpenChange, countries, searchUrl, url }: CityDialogProps) {
-    const { t } = useTranslator();
-    const [countryId, setCountryId] = useState<string | null>(null);
-    const [query, setQuery] = useState('');
-    const [results, setResults] = useState<Hit[]>([]);
-    const [searched, setSearched] = useState(false);
-    const [searching, setSearching] = useState(false);
-    const country = countries.find((option) => String(option.id) === countryId) ?? null;
-    const ready = country !== null && query.trim().length >= 2;
-
-    async function search() {
-        if (!ready) return;
-        setSearching(true);
-        try {
-            const params = new URLSearchParams({ q: query, country: country.code });
-            const response = await fetch(`${searchUrl}?${params}`, { headers: { Accept: 'application/json' } });
-            const hits: Hit[] = response.ok ? await response.json() : [];
-            setResults(hits.filter((hit) => hit.category === 'place').slice(0, 5));
-        } finally {
-            setSearched(true);
-            setSearching(false);
-        }
-    }
-
-    function use(hit: Hit) {
-        router.post(
-            url,
-            { newCityCountryId: countryId, osm_name: hit.osm_name, osm_lat: hit.osm_lat, osm_lon: hit.osm_lon },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {
-                    setQuery('');
-                    setResults([]);
-                    setSearched(false);
-                    onOpenChange(false);
-                },
-            },
-        );
-    }
-
-    return (
-        <Modal name="add-city" flyout open={open} onOpenChange={onOpenChange}>
-            <div className="flex flex-col gap-6">
-                <div>
-                    <Heading size="lg">{t('Stadt hinzufügen')}</Heading>
-                    <Text className="mt-2">
-                        {t(
-                            'Such die Stadt auf OpenStreetMap — Lage und Schreibweise kommen von dort. Danach ist sie oben auswählbar.',
-                        )}
-                    </Text>
-                </div>
-                <div data-testid="add-city-country">
-                    <Combobox
-                        label={t('Land')}
-                        placeholder={t('Land auswählen')}
-                        value={countryId}
-                        onValueChange={setCountryId}
-                    >
-                        {countries.map((option) => (
-                            <Combobox.Option key={option.id} value={String(option.id)}>
-                                {option.name}
-                            </Combobox.Option>
-                        ))}
-                    </Combobox>
-                </div>
-                <Field>
-                    <Field.Label>{t('Stadt')}</Field.Label>
-                    <div className="flex gap-2">
-                        <Input
-                            placeholder={t('z.B. Lippstadt')}
-                            data-testid="add-city-query"
-                            value={query}
-                            onChange={(change) => setQuery(change.target.value)}
-                            onKeyDown={(key) => {
-                                if (key.key === 'Enter') {
-                                    key.preventDefault();
-                                    void search();
-                                }
-                            }}
-                        />
-                        <Button
-                            type="button"
-                            icon={MagnifyingGlassIcon}
-                            data-testid="add-city-search"
-                            disabled={!ready || searching}
-                            onClick={() => void search()}
-                        >
-                            {t('Suchen')}
-                        </Button>
-                    </div>
-                </Field>
-                {results.length > 0 ? (
-                    <div className="flex flex-col gap-1" data-testid="add-city-results">
-                        {results.map((hit, index) => (
-                            <button
-                                key={`${hit.osm_type}-${hit.osm_id}`}
-                                type="button"
-                                data-testid={`add-city-result-${index}`}
-                                className="rounded-md border border-line p-2 text-start hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent-content"
-                                onClick={() => use(hit)}
-                            >
-                                <div className="text-sm font-medium">{hit.osm_name}</div>
-                                <div className="text-xs text-ink-muted">{hit.osm_address}</div>
-                            </button>
-                        ))}
-                    </div>
-                ) : searched ? (
-                    <Callout data-testid="add-city-empty">
-                        <Callout.Text>{t('Keine Stadt gefunden. Prüf die Schreibweise oder das Land.')}</Callout.Text>
-                    </Callout>
-                ) : null}
-            </div>
-        </Modal>
     );
 }

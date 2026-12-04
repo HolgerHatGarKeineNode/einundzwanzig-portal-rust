@@ -268,7 +268,7 @@ async fn entry(
 
     Ok(ics::Event {
         uid: format!("meetup-event-{}@einundzwanzig.space", event.id),
-        summary: php::truthy(event.title.as_deref()).unwrap_or(&meetup.name).to_owned(),
+        summary: event.display_title(meetup).to_owned(),
         starts: event.start,
         ends: event.end,
         description: (!description.is_empty()).then(|| description.join("\n\n")),

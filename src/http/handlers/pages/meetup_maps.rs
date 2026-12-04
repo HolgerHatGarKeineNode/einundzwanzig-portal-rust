@@ -67,6 +67,8 @@ struct MapEvent {
     place: OsmPlace,
     url: String,
     start: LocalMoment,
+    /// The event's own title; the popup names the meetup already.
+    title: Option<String>,
     attendees: usize,
     might_attendees: usize,
 }
@@ -136,6 +138,7 @@ fn marker(meetup: &Meetup) -> MapMeetup {
     let next_event = meetup_parts::next_event(meetup).map(|event| MapEvent {
         url: format!("{url}/event/{}", event.id),
         start: LocalMoment::of(event.start),
+        title: event.title.clone(),
         attendees: meetup_parts::shown_count(meetup, event.attendees.as_ref()),
         might_attendees: meetup_parts::shown_count(meetup, event.might_attendees.as_ref()),
         place: OsmPlace::of_meetup_date(event),

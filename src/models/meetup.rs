@@ -1,10 +1,13 @@
+use std::sync::LazyLock;
+
 use laravel::auth::policy;
 use laravel::model::{
-    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, MorphOne, create, factory, join_row,
-    joined, model,
+    BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, MorphOne, create, factory,
+    join_row, joined, model, update,
 };
 use laravel::time::Timestamp;
 use laravel::time::tz::TimeZone;
+use regex::Regex;
 
 use crate::models::{City, Media, MeetupEvent, User};
 
@@ -64,6 +67,19 @@ pub struct Meetup {
     /// Spatie's `getFirstMedia('logo')`: the single-file `logo` collection, lowest `order_column` first.
     #[morph_one(Media::model, oldest_of_many = Media::order_column, filter = Media::collection_name.eq("logo"))]
     pub logo: MorphOne<Option<Media>>,
+    /// The first slug the meetup ever had, if it has changed since.
+    #[has_one(oldest_of_many)]
+    pub original_slug_redirect: HasOne<Option<MeetupSlugRedirect>>,
+}
+
+/// A slug a meetup gave up, still answered with a redirect to it (issue #167).
+#[model]
+pub struct MeetupSlugRedirect {
+    pub id: i64,
+    pub meetup_id: i64,
+    pub slug: String,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 }
 
 /// The PHP app's saving listeners: `NormalizesText` (`name` a label, `intro` prose) and, on create,
@@ -90,19 +106,92 @@ impl Hooks for Meetup {
         Ok(())
     }
 
-    async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
+    /// Issue #167: a changed slug leaves a redirect behind, however the slug was changed.
+    async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
         self.name = crate::php::label(&self.name);
         self.intro = self
             .intro
             .take()
             .map(|intro| crate::php::trim(&intro).to_owned())
             .filter(|intro| !intro.is_empty());
+        if changes.has(Meetup::slug) {
+            let retired: &str = changes.old(Meetup::slug);
+            retire_slug(self.id, retired, &self.slug).await?;
+        }
 
         Ok(())
     }
 }
 
+/// Taking back a slug it gave up makes that slug live again; the slug it leaves keeps redirecting
+/// here, even if another meetup held it before (`updateOrCreate` by slug).
+async fn retire_slug(meetup_id: i64, retired: &str, current: &str) -> laravel::Result<()> {
+    MeetupSlugRedirect::query()
+        .filter(MeetupSlugRedirect::meetup_id.eq(meetup_id) & MeetupSlugRedirect::slug.eq(current))
+        .delete()
+        .await?;
+    if crate::php::trim(retired).is_empty() || retired == current {
+        return Ok(());
+    }
+    match MeetupSlugRedirect::query()
+        .filter(MeetupSlugRedirect::slug.eq(retired))
+        .first()
+        .await?
+    {
+        Some(mut redirect) if redirect.meetup_id != meetup_id => {
+            update!(redirect { meetup_id: meetup_id }).await?;
+        }
+        Some(_) => {}
+        None => {
+            create!(MeetupSlugRedirect {
+                meetup_id: meetup_id,
+                slug: retired
+            })
+            .await?;
+        }
+    }
+
+    Ok(())
+}
+
 impl Meetup {
+    /// `stableSlug()`: the slug the meetup was created with, for consumers that key records by it.
+    /// Reads the loaded `original_slug_redirect`.
+    pub fn stable_slug(&self) -> &str {
+        match &*self.original_slug_redirect {
+            Some(redirect) => &redirect.slug,
+            None => &self.slug,
+        }
+    }
+
+    /// `resolveRouteBinding` for `{meetup:slug}`: the meetup carrying the slug, else the one that
+    /// gave it up, with whether the slug is retired.
+    pub async fn find_by_slug(slug: &str) -> laravel::Result<Option<(Self, bool)>> {
+        if let Some(meetup) = Meetup::query().filter(Meetup::slug.eq(slug)).first().await? {
+            return Ok(Some((meetup, false)));
+        }
+        let Some(redirect) = MeetupSlugRedirect::query()
+            .filter(MeetupSlugRedirect::slug.eq(slug))
+            .first()
+            .await?
+        else {
+            return Ok(None);
+        };
+
+        Ok(Meetup::find(redirect.meetup_id).await?.map(|meetup| (meetup, true)))
+    }
+
+    /// `short_name`: the name without a leading "Einundzwanzig" for lists where every entry would
+    /// repeat the brand. A name that is nothing but the prefix, or has it inside a word, stays.
+    pub fn short_name(&self) -> &str {
+        static PREFIX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"(?i)^einundzwanzig(?:[\s\-–:|·]+)").expect("valid pattern"));
+        match PREFIX.find(&self.name) {
+            Some(prefix) if !crate::php::trim(&self.name[prefix.end()..]).is_empty() => &self.name[prefix.end()..],
+            _ => &self.name,
+        }
+    }
+
     /// The PHP app's `logoSquare`: the logo cropped to 900 px WebP through the `/img` route, or
     /// the EINUNDZWANZIG logo, whose path doubles the `img/` segment there.
     pub fn logo_square_url(&self) -> String {

@@ -28,5 +28,5 @@ export type CourseEventFormProps = PageProps<{
     tags: { id: number; name: string }[];
     tagsRequiredCountries: string[];
     needsOsmHint: boolean;
-    urls: { submit: string; cancel: string; destroy: string | null; cities: string; search: string };
+    urls: { submit: string; cancel: string; destroy: string | null; cities: string };
 }>;

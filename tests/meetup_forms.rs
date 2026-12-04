@@ -1,9 +1,9 @@
 use app::models::{ApiChange, City, Country, Media, Meetup, User};
 use bech32::{Bech32, Hrp};
-use laravel::http::client::Attachment;
+use laravel::http::client::{self, Attachment};
 use laravel::model::create;
-use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
+use laravel::testing::{TestRequest, TestResponse};
 use laravel::{queue, storage};
 use serde_json::Value;
 
@@ -192,43 +192,114 @@ async fn saving_is_limited_to_ten_times_an_hour(app: Application) -> laravel::Re
     Ok(())
 }
 
+/// A Nominatim row of `AddCityFromMeetupFormTest`'s `meetupPlaceHit()`.
+fn nominatim_hit(name: &str, category: &str, osm_id: i64) -> Value {
+    json!({
+        "osm_type": "relation",
+        "osm_id": osm_id,
+        "name": name,
+        "display_name": format!("{name}, Kreis Soest, Nordrhein-Westfalen, Deutschland"),
+        "lat": "51.6739",
+        "lon": "8.3444",
+        "category": category,
+    })
+}
+
+fn sigulda() -> Value {
+    json!({
+        "osm_type": "relation",
+        "osm_id": 1_792_254,
+        "name": "Sigulda",
+        "display_name": "Sigulda, Siguldas novads, Vidzeme, Lettland",
+        "lat": "57.1539",
+        "lon": "24.8544",
+        "category": "boundary",
+        "type": "administrative",
+    })
+}
+
+/// `searchCity`: the dialog's search, as the browser sends it.
+async fn search_city(app: &Application, user: &User, country: &Country, query: &str) -> TestResponse {
+    app.get(format!(
+        "/de/meetup-cities?newCityCountryId={}&newCityQuery={query}",
+        country.id
+    ))
+    .header("accept", "application/json")
+    .acting_as(user)
+    .await
+}
+
+/// `chooseCity($index)`: the pick, as the dialog posts it.
+async fn choose_city(
+    app: &Application,
+    user: &User,
+    country: &Country,
+    query: &str,
+    index: i64,
+    confirm: bool,
+) -> TestResponse {
+    let body = json!({
+        "newCityCountryId": country.id.to_string(),
+        "newCityQuery": query,
+        "index": index,
+        "confirmDuplicateCity": confirm,
+    });
+    inertia(app.post("/de/meetup-cities"), body).acting_as(user).await
+}
+
+fn decimal(value: Option<laravel::numeric::Decimal>) -> Option<f64> {
+    value.map(|value| value.to_string().parse().unwrap())
+}
+
+/// `AddCityFromMeetupFormTest`: a town is searched as a settlement in the chosen country, and its
+/// hit becomes the city with the hit's coordinates and OSM reference.
 #[laravel::test]
-async fn the_city_dialog_adds_a_city_and_picks_it(app: Application) -> laravel::Result<()> {
-    let (country, creator, _) = german_meetup().await?;
-    let city = |name: &str, latitude: &str| {
-        json!({
-            "newCityName": name,
-            "newCityCountryId": country.id.to_string(),
-            "newCityLatitude": latitude,
-            "newCityLongitude": "10.57",
-            "confirmDuplicateCity": false,
-        })
-    };
+async fn the_city_dialog_creates_the_city_from_a_settlement_hit(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        json!([nominatim_hit("Lippstadt", "place", 123_456)]),
+    );
+    let (country, creator, meetup) = german_meetup().await?;
 
-    inertia(app.post("/de/meetup-cities"), city("Ansbach", "49.3"))
-        .acting_as(&creator)
+    search_city(&app, &creator, &country, "Lippstadt")
         .await
-        .assert_redirect()
-        .assert_invalid(&["newCityName"]);
-    inertia(app.post("/de/meetup-cities"), city("Feuchtwangen", "91"))
-        .acting_as(&creator)
-        .await
-        .assert_redirect()
-        .assert_invalid(&["newCityLatitude"]);
+        .assert_ok()
+        .assert_json(json!({
+            "results": [{
+                "osm_type": "relation",
+                "osm_id": 123_456,
+                "osm_name": "Lippstadt",
+                "osm_address": "Lippstadt, Kreis Soest, Nordrhein-Westfalen, Deutschland",
+            }],
+            "failed": false,
+        }));
+    http.assert_sent(|request| {
+        let url = request.url();
+        url.contains("q=Lippstadt&") && url.contains("countrycodes=de") && url.contains("featureType=settlement")
+    });
 
-    let mut confirmed = city("Ansbach", "49.3");
-    confirmed["confirmDuplicateCity"] = json!(true);
-    inertia(app.post("/de/meetup-cities"), confirmed)
-        .acting_as(&creator)
-        .await
-        .assert_redirect();
-    let added = City::query()
-        .filter(City::name.eq("Ansbach") & City::created_by.eq(creator.id))
+    let response = choose_city(&app, &creator, &country, "Lippstadt", 0, false).await;
+    let city = City::query()
+        .filter(City::name.eq("Lippstadt"))
         .first()
         .await?
-        .unwrap();
+        .expect("created");
+    response
+        .assert_redirect()
+        .assert_session_has("created_city_id", city.id);
+    assert_eq!(city.country_id, country.id);
+    assert_eq!((city.latitude, city.longitude), (51.6739, 8.3444));
+    assert_eq!(
+        (city.osm_type.as_deref(), city.osm_id),
+        (Some("relation"), Some(123_456))
+    );
+    assert_eq!(
+        (decimal(city.osm_lat), decimal(city.osm_lon)),
+        (Some(51.6739), Some(8.3444))
+    );
+    assert_eq!(city.created_by, Some(creator.id));
     // `HasSlug` from "country_code region_code name"; this city has no region.
-    assert_eq!(added.slug, "de-ansbach");
+    assert_eq!(city.slug, "de-lippstadt");
     assert_eq!(
         ApiChange::query()
             .filter(ApiChange::resource.eq("city"))
@@ -236,6 +307,232 @@ async fn the_city_dialog_adds_a_city_and_picks_it(app: Application) -> laravel::
             .await?,
         1
     );
+    // The pick searched again and found the answer in the cache.
+    http.assert_sent_count(1);
+
+    // Both forms' dialogs post to the same place.
+    app.get(format!("/de/meetup-edit/{}", meetup.id))
+        .acting_as(&creator)
+        .await
+        .assert_inertia()
+        .equals("urls.cities", app_url("de/meetup-cities"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_city_dialog_picks_the_city_with_the_hits_osm_reference(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        json!([nominatim_hit("Lippstadt", "place", 123_456)]),
+    );
+    let (country, creator, _) = german_meetup().await?;
+    let existing = create!(City::factory() {
+        country: &country,
+        name: "Alt-Lippstadt",
+        osm_type: "relation",
+        osm_id: 123_456,
+    })
+    .await?;
+
+    choose_city(&app, &creator, &country, "Lippstadt", 0, false)
+        .await
+        .assert_redirect()
+        .assert_session_has("created_city_id", existing.id);
+    assert_eq!(City::query().filter(City::osm_id.eq(123_456)).count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_same_named_city_waits_for_the_confirmation(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        json!([nominatim_hit("Lippstadt", "place", 123_456)]),
+    );
+    let (country, creator, _) = german_meetup().await?;
+    let namesake = create!(City::factory() { country: &country, name: "Lippstadt" }).await?;
+    let lippstadts = || City::query().filter(City::name.eq("Lippstadt")).count();
+
+    choose_city(&app, &creator, &country, "Lippstadt", 0, false)
+        .await
+        .assert_redirect()
+        .assert_session_missing("created_city_id")
+        .assert_session_where("city_duplicates", |duplicates: Vec<Value>| {
+            duplicates.len() == 1 && duplicates[0]["id"] == namesake.id
+        });
+    assert_eq!(lippstadts().await?, 1);
+
+    let response = choose_city(&app, &creator, &country, "Lippstadt", 0, true).await;
+    let created = City::query()
+        .filter(City::name.eq("Lippstadt"))
+        .order_by(City::id.desc())
+        .first()
+        .await?
+        .unwrap();
+    response
+        .assert_redirect()
+        .assert_session_has("created_city_id", created.id);
+    assert_eq!(lippstadts().await?, 2);
+
+    Ok(())
+}
+
+/// Issue #148: Sigulda, like most EU towns, is an administrative boundary, not a place; a street
+/// of the town's name is neither and never becomes a city.
+#[laravel::test]
+async fn a_boundary_hit_is_a_town_and_a_highway_hit_is_not(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        json!([sigulda(), nominatim_hit("Siguldas iela", "highway", 77)]),
+    );
+    let (country, creator, _) = german_meetup().await?;
+
+    let found = search_city(&app, &creator, &country, "Sigulda").await;
+    found.assert_ok().assert_json_count_at("results", 1);
+    assert_eq!(found.json()["results"][0]["osm_name"], "Sigulda");
+    assert_eq!(found.json()["results"][0]["osm_id"], 1_792_254);
+
+    choose_city(&app, &creator, &country, "Sigulda", 0, false)
+        .await
+        .assert_redirect();
+    let city = City::query()
+        .filter(City::name.eq("Sigulda"))
+        .first()
+        .await?
+        .expect("created");
+    assert_eq!((city.latitude, city.longitude), (57.1539, 24.8544));
+    assert_eq!(city.osm_id, Some(1_792_254));
+    assert_eq!(City::query().filter(City::osm_id.eq(77)).count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn no_town_found_is_not_an_outage(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        client::sequence()
+            .push(json!([nominatim_hit("Lippe", "highway", 78)]))
+            .push(json!([])),
+    );
+    let (country, creator, _) = german_meetup().await?;
+
+    for query in ["Lippe", "Nirgendwo"] {
+        search_city(&app, &creator, &country, query)
+            .await
+            .assert_ok()
+            .assert_json(json!({ "results": [], "failed": false }));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_search_needs_a_country_and_three_characters_before_it_asks(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        json!([nominatim_hit("Lin", "place", 79)]),
+    );
+    let (country, creator, _) = german_meetup().await?;
+
+    app.get("/de/meetup-cities?newCityQuery=Lippstadt")
+        .header("accept", "application/json")
+        .acting_as(&creator)
+        .await
+        .assert_status(422)
+        .assert_invalid(&["newCityCountryId"]);
+    for query in ["L", "Li"] {
+        search_city(&app, &creator, &country, query)
+            .await
+            .assert_status(422)
+            .assert_invalid(&["newCityQuery"]);
+    }
+    http.assert_nothing_sent();
+
+    search_city(&app, &creator, &country, "Lin")
+        .await
+        .assert_ok()
+        .assert_json_count_at("results", 1);
+    http.assert_sent(|request| request.url().contains("q=Lin&") && request.url().contains("featureType=settlement"));
+
+    Ok(())
+}
+
+/// `trySearch()`: a failed search says so, and is asked again next time.
+#[laravel::test]
+async fn an_outage_is_not_an_empty_result_and_is_not_cached(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        client::sequence()
+            .push(500)
+            .push(json!([nominatim_hit("Lippstadt", "place", 123_456)])),
+    );
+    let (country, creator, _) = german_meetup().await?;
+
+    search_city(&app, &creator, &country, "Lippstadt")
+        .await
+        .assert_ok()
+        .assert_json(json!({ "results": [], "failed": true }));
+    search_city(&app, &creator, &country, "Lippstadt")
+        .await
+        .assert_ok()
+        .assert_json_path("failed", false)
+        .assert_json_count_at("results", 1);
+    http.assert_sent_count(2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_dead_connection_is_an_outage(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("nominatim.openstreetmap.org/search*", client::failed_connection());
+    let (country, creator, _) = german_meetup().await?;
+
+    search_city(&app, &creator, &country, "Lippstadt")
+        .await
+        .assert_ok()
+        .assert_json(json!({ "results": [], "failed": true }));
+
+    Ok(())
+}
+
+/// The results are the server's own search, as `#[Locked]` kept them: an index it did not return
+/// and a hit the browser makes up create nothing.
+#[laravel::test]
+async fn only_a_hit_the_search_returned_becomes_a_city(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        client::sequence()
+            .push(json!([nominatim_hit("Lippstadt", "place", 123_456)]))
+            .push(json!([])),
+    );
+    let (country, creator, _) = german_meetup().await?;
+    let before = City::query().count().await?;
+
+    choose_city(&app, &creator, &country, "Lippstadt", 99, false)
+        .await
+        .assert_redirect()
+        .assert_session_missing("created_city_id");
+    let forged = json!({
+        "newCityCountryId": country.id.to_string(),
+        "newCityQuery": "Forgedstadt",
+        "index": 0,
+        "newCityResults": [{
+            "osm_type": "relation",
+            "osm_id": 62_422,
+            "osm_name": "Forgedstadt",
+            "osm_lat": 1,
+            "osm_lon": 2,
+            "category": "place",
+        }],
+    });
+    inertia(app.post("/de/meetup-cities"), forged)
+        .acting_as(&creator)
+        .await
+        .assert_redirect()
+        .assert_session_missing("created_city_id");
+    assert_eq!(City::query().count().await?, before);
 
     Ok(())
 }

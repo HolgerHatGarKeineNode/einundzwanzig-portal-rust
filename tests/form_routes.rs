@@ -138,6 +138,21 @@ const SUBMISSIONS: &[Submission] = &[
         "city-edit",
         &["{urls.submit}"],
     ),
+    // The "Stadt hinzufügen" flyout picks a hit on the page that mounts it.
+    submit(
+        "components/portal/city-dialog.tsx",
+        "post",
+        "url",
+        "course-event-edit",
+        &["{urls.cities}"],
+    ),
+    submit(
+        "components/portal/city-dialog.tsx",
+        "post",
+        "url",
+        "meetup-edit",
+        &["{urls.cities}"],
+    ),
     submit(
         "pages/Courses/EventForm.tsx",
         "post",
@@ -158,13 +173,6 @@ const SUBMISSIONS: &[Submission] = &[
         "urls.destroy",
         "course-event-edit",
         &["{urls.destroy}"],
-    ),
-    submit(
-        "pages/Courses/EventForm.tsx",
-        "post",
-        "url",
-        "course-event-edit",
-        &["{urls.cities}"],
     ),
     submit(
         "pages/Courses/Form.tsx",
@@ -269,7 +277,7 @@ const SUBMISSIONS: &[Submission] = &[
         "post",
         "url",
         "meetup-edit",
-        &["{urls.cities}", "{urls.leaders}"],
+        &["{urls.leaders}"],
     ),
     submit(
         "pages/Meetups/Form.tsx",

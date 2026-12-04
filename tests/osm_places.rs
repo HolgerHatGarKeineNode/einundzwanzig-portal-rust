@@ -106,3 +106,37 @@ async fn an_answer_is_cached_and_an_outage_is_not(app: Application) -> laravel::
 
     Ok(())
 }
+
+/// a77ffed: the city forms' picker is their only source of coordinates, so it is told about an
+/// outage, which the event forms' picker still reads as nothing found. Neither asks for a feature
+/// type, and an empty answer is cached.
+#[laravel::test]
+async fn the_city_forms_picker_is_told_about_an_outage(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        client::sequence().push(503).push(503).push(json!([])),
+    );
+    let user = User::factory().create().await?;
+
+    app.get("/osm/search?q=Hauptweg")
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_json(json!([]));
+    app.get("/osm/search?q=Hauptweg&required=1")
+        .acting_as(&user)
+        .await
+        .assert_status(503)
+        .assert_json(json!([]));
+    for _ in 0..2 {
+        app.get("/osm/search?q=Hauptweg&required=1")
+            .acting_as(&user)
+            .await
+            .assert_ok()
+            .assert_json(json!([]));
+    }
+    http.assert_sent_count(3);
+    http.assert_not_sent(|request| request.url().contains("featureType"));
+
+    Ok(())
+}

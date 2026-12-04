@@ -48,6 +48,7 @@ struct UpcomingEvent {
     city: String,
     country: String,
     start: LocalMoment,
+    title: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -121,6 +122,7 @@ enum Activity {
         flag: String,
         country_code: String,
         start: LocalMoment,
+        title: Option<String>,
         created_at: Option<LocalMoment>,
     },
 }
@@ -194,6 +196,7 @@ async fn upcoming_events(user: &User) -> laravel::Result<Vec<UpcomingEvent>> {
             city: meetup.city.name.clone(),
             country: country.name.clone(),
             start: LocalMoment::of(event.start),
+            title: event.title.clone(),
         });
     }
 
@@ -466,6 +469,7 @@ async fn activities() -> laravel::Result<Vec<Activity>> {
                 flag: flag(&country.code),
                 country_code: country.code.to_lowercase(),
                 start: LocalMoment::of(event.start),
+                title: event.title.clone(),
                 created_at: event.created_at.map(LocalMoment::of),
             },
         ));

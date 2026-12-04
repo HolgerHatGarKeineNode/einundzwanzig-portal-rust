@@ -18,6 +18,7 @@ pub mod meetup_event_rsvps;
 pub mod meetup_events;
 pub mod meetup_form_cities;
 pub mod meetup_form_leaders;
+pub mod meetup_form_slugs;
 pub mod meetup_forms;
 pub mod meetup_landing;
 pub mod meetup_maps;

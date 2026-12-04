@@ -11,6 +11,7 @@ export type UpcomingEvent = {
     city: string;
     country: string;
     start: LocalMoment;
+    title: string | null;
 };
 
 /** "Meine Meetups". */
@@ -82,6 +83,7 @@ export type Activity =
           flag: string;
           country_code: string;
           start: LocalMoment;
+          title: string | null;
           created_at: LocalMoment | null;
       };
 

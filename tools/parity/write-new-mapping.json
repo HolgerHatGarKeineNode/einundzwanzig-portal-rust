@@ -258,7 +258,7 @@
           "population_date": null,
           "confirmDuplicate": false
         },
-        "writes": "nothing on OLD 593480a (osmPlace.osm_id required); NEW's form still takes the typed coordinates"
+        "writes": "nothing: osmPlace.osm_id is required (a77ffed); the typed coordinates are not taken"
       },
       "zero-coordinates": {
         "page": "/de/city-create",
@@ -281,7 +281,7 @@
           },
           "latitude": 0,
           "longitude": 0,
-          "population": null,
+          "population": 2345,
           "population_date": null,
           "confirmDuplicate": false
         },
@@ -308,11 +308,11 @@
           },
           "latitude": 49.7,
           "longitude": 8.4,
-          "population": null,
+          "population": 2345,
           "population_date": null,
           "confirmDuplicate": false
         },
-        "writes": "cities: the Inertia city form posts every field of cities.create; country_id 1 = de in parity_base (mount() presets it from the route); identity = stranger (Nostr test key)"
+        "writes": "cities: the Inertia city form posts every field of cities.create; country_id 1 = de in parity_base (mount() presets it from the route); identity = stranger (Nostr test key); population 2345: the form copies the pick's population into the empty field (Cities/Form.tsx pickPlace, OLD updatedOsmPlace)"
       }
     },
     "cities:livewire-edit": {
@@ -395,8 +395,123 @@
         "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
       }
     },
-    "cities:meetup-form-choose-city": null,
-    "course-events:livewire-add-city": null,
+    "cities:meetup-form-choose-city": {
+      "search-too-short": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "Pa"
+        },
+        "writes": "nothing: newCityQuery min:3. NEW searches statelessly (GET JSON) and re-searches on the pick (POST + index); a POST without an index is the search's validation alone"
+      },
+      "create-form": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "Parity Osmstadt",
+          "index": 0,
+          "confirmDuplicateCity": false
+        },
+        "writes": "cities: the stub's boundary hit with its OSM reference; back on the form with created_city_id"
+      },
+      "create-form-no-such-hit": {
+        "page": "/de/meetup-create",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "Parity Osmdorf",
+          "index": 4,
+          "confirmDuplicateCity": false
+        },
+        "writes": "nothing: the stub's highway row is dropped, so index 4 is no hit"
+      },
+      "edit-form-same-place": {
+        "page": "/de/meetup-edit/{step:ctx:rows.0.2}",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "Parity Osmstadt",
+          "index": 0,
+          "confirmDuplicateCity": false
+        },
+        "writes": "nothing: the same osm_type/osm_id selects the city create-form made"
+      },
+      "edit-form-same-name": {
+        "page": "/de/meetup-edit/{step:ctx:rows.0.2}",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "{step:ctx:rows.0.1}",
+          "index": 0,
+          "confirmDuplicateCity": false
+        },
+        "writes": "nothing: the country has a city of that name; city_duplicates waits for confirmDuplicateCity"
+      },
+      "edit-form-same-name-confirmed": {
+        "page": "/de/meetup-edit/{step:ctx:rows.0.2}",
+        "method": "POST",
+        "path": "/de/meetup-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "{step:ctx:rows.0.1}",
+          "index": 0,
+          "confirmDuplicateCity": true
+        },
+        "writes": "cities: the confirmed namesake. Livewire keeps newCityQuery from the step before; the stateless request names it again"
+      }
+    },
+    "course-events:livewire-add-city": {
+      "search-too-short": {
+        "page": "/de/course/{step:ctx:rows.0.1}/events/create",
+        "method": "POST",
+        "path": "/de/course-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "P"
+        },
+        "writes": "nothing: newCityQuery min:2; a POST without an index is the search alone"
+      },
+      "use-filtered-hit": {
+        "page": "/de/course/{step:ctx:rows.0.1}/events/create",
+        "method": "POST",
+        "path": "/de/course-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "Parity Kursstadt",
+          "index": 1
+        },
+        "writes": "nothing: the stub's highway row is dropped, so index 1 is no hit"
+      },
+      "use": {
+        "page": "/de/course/{step:ctx:rows.0.1}/events/create",
+        "method": "POST",
+        "path": "/de/course-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "Parity Kursstadt",
+          "index": 0
+        },
+        "writes": "cities: the stub's boundary hit with its OSM reference"
+      },
+      "use-again": {
+        "page": "/de/course/{step:ctx:rows.0.1}/events/create",
+        "method": "POST",
+        "path": "/de/course-cities",
+        "body": {
+          "newCityCountryId": "{step:ctx:rows.0.0}",
+          "newCityQuery": "parity kursstadt",
+          "index": 0
+        },
+        "writes": "nothing: lower(name) finds the city use made"
+      }
+    },
     "lecturers:livewire-create": {
       "missing-name": {
         "page": "/de/lecturer-create",
@@ -1290,7 +1405,52 @@
         "writes": "meetup_user: the candidate no longer leader"
       }
     },
-    "meetups:livewire-edit-slug": null,
+    "meetups:livewire-edit-slug": {
+      "slug-reserved": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {
+          "slug": "meetup-events",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "nothing: the reserved word"
+      },
+      "slug-taken": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {
+          "slug": "{step:ctx:rows.0.0}",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "nothing: another meetup's slug"
+      },
+      "rename": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {
+          "slug": "Parity Neue Adresse!",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "meetups: slug parity-neue-adresse (the save slugifies what updatedSlug would have); meetup_slug_redirects: parity-slug-meetup"
+      },
+      "take-back": {
+        "page": "/de/meetup-edit/{step:store:data.id}",
+        "method": "PUT",
+        "path": "/de/meetups/{step:store:data.id}",
+        "body": {
+          "slug": "parity-slug-meetup",
+          "community": "einundzwanzig"
+        },
+        "body_from": "props.form",
+        "writes": "meetups: slug parity-slug-meetup again; meetup_slug_redirects: parity-slug-meetup gone, parity-neue-adresse retired"
+      }
+    },
     "meetup-events:livewire-save": {
       "create-forbidden": {
         "page": "/de/meetup/{step:ctx:rows.0.0}/events/create",

@@ -75,7 +75,6 @@ struct FormUrls {
     cancel: String,
     destroy: Option<String>,
     cities: String,
-    search: String,
 }
 
 /// `courses.events.create`: next Monday from 09:00 to 12:00 in the user's timezone.
@@ -246,7 +245,6 @@ fn urls(country: &str, course: &Course, event: Option<&CourseEvent>) -> FormUrls
         cancel: landing_page(country, course),
         destroy: event.map(|event| url::to(&format!("{events}/{}", event.id))),
         cities: url::to(&format!("{country}/course-cities")),
-        search: url::to("osm/search"),
     }
 }
 

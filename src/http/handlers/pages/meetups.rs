@@ -42,6 +42,8 @@ struct MeetupRow {
     links: MeetupLinks,
     id: i64,
     name: String,
+    /// The link text; the aria-label and the title keep `name`.
+    short_name: String,
     slug: String,
     url: String,
     logo: Option<String>,
@@ -60,6 +62,8 @@ struct NextEvent {
     id: i64,
     url: String,
     start: LocalMoment,
+    /// The event's own title; the card names the meetup already.
+    title: Option<String>,
     attendees: usize,
     might_attendees: usize,
 }
@@ -142,6 +146,7 @@ async fn row(visit: &Visit, request: &Request, meetup: &Meetup) -> laravel::Resu
         id: event.id,
         url: format!("{url}/event/{}", event.id),
         start: LocalMoment::of(event.start),
+        title: event.title.clone(),
         attendees: meetup_parts::shown_count(meetup, event.attendees.as_ref()),
         might_attendees: meetup_parts::shown_count(meetup, event.might_attendees.as_ref()),
     });
@@ -150,6 +155,7 @@ async fn row(visit: &Visit, request: &Request, meetup: &Meetup) -> laravel::Resu
         links: MeetupLinks::of(meetup),
         id: meetup.id,
         name: meetup.name.clone(),
+        short_name: meetup.short_name().to_owned(),
         slug: meetup.slug.clone(),
         url,
         logo: pages::thumb(&meetup.logo).await?,

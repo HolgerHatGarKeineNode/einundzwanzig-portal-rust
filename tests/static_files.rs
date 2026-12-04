@@ -16,6 +16,8 @@ async fn the_public_files_of_the_php_app_are_served(app: Application) {
         "/android-chrome-512x512.png",
         "/.well-known/assetlinks.json",
         "/img/social.jpg",
+        // The default meetup, lecturer and course logo of the resources and the API.
+        "/img/einundzwanzig.png",
         "/img/social/en.png",
         "/img/domains/de-DE.jpg",
         "/bitfest/",

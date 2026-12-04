@@ -186,7 +186,12 @@ impl Item {
             }
             Self::Course(course) => course_text("nostr.course_text", &from, course, &url).await,
             Self::MeetupEvent(event) => {
-                let start = local_start(event.start, country);
+                // The event's own title leads the date line, so the translated templates stay as
+                // they are and an untitled event's note keeps its text.
+                let start = match php::truthy(event.title.as_deref()) {
+                    Some(title) => format!("{title} — {}", local_start(event.start, country)),
+                    None => local_start(event.start, country),
+                };
                 let location = event.location.as_deref().unwrap_or_default();
                 localization::trans_with(
                     "nostr.meetup_event_text",

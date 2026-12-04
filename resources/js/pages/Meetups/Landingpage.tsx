@@ -209,6 +209,11 @@ function MeetupEventCard({
                 </>
             }
         >
+            {event.title ? (
+                <Text className="font-medium text-ink wrap-anywhere" data-testid="event-title">
+                    {event.title}
+                </Text>
+            ) : null}
             {event.osm_name || event.location ? (
                 <div className="flex items-start gap-2">
                     <MapPinIcon className="size-5 shrink-0 text-ink-muted" aria-hidden />
@@ -241,7 +246,7 @@ function DeleteEvent({ event, url }: { event: UpcomingEvent; url: string }) {
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-2">
                         <Heading size="lg">{t('Event löschen?')}</Heading>
-                        <Text>{`${t('Möchtest du das Event vom')} ${asDate(event.start)} ${t('wirklich löschen?')}`}</Text>
+                        <Text>{`${t('Möchtest du das Event vom')} ${asDate(event.start)}${event.title ? ` ("${event.title}")` : ''} ${t('wirklich löschen?')}`}</Text>
                         <Text>{t('Diese Aktion kann nicht rückgängig gemacht werden.')}</Text>
                     </div>
                     <div className="flex justify-end gap-2">

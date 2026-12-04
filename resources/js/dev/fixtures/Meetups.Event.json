@@ -36,6 +36,7 @@
                 "iso": "2026-12-11T19:00:00+01:00",
                 "zone": "CET"
             },
+            "title": "Einsteigerabend",
             "description": "Offener Abend.\nDiesmal mit einem kurzen Vortrag über Lightning-Kanäle.",
             "link": "https://stammtisch.example/dezember",
             "recurrence_group": "g1",

@@ -1,7 +1,7 @@
 //! `meetups.landingpage`: one meetup with its upcoming dates.
 
 use laravel::config::Section;
-use laravel::inertia::{self, Page};
+use laravel::inertia;
 use laravel::prelude::*;
 use serde::Serialize;
 
@@ -49,6 +49,7 @@ struct UpcomingEvent {
     id: i64,
     url: String,
     start: LocalMoment,
+    title: Option<String>,
     description: Option<String>,
     recurrence_group: Option<String>,
     attendees: Option<usize>,
@@ -57,7 +58,26 @@ struct UpcomingEvent {
     delete_url: Option<String>,
 }
 
-pub async fn show(mut meetup: Meetup, nostr: Section<NostrConfig>, request: Request) -> laravel::Result<Page> {
+/// A slug the meetup gave up answers with a permanent redirect to the same URL under its current
+/// slug, the query string kept.
+pub async fn show(
+    Params((_, slug)): Params<(String, String)>,
+    nostr: Section<NostrConfig>,
+    request: Request,
+) -> laravel::Result<Response> {
+    let Some((mut meetup, retired)) = Meetup::find_by_slug(&slug).await? else {
+        return Err(crate::http::model_not_found("Meetup", &slug));
+    };
+    if retired && let Some(path) = current_path(request.path(), &slug, &meetup.slug) {
+        let query = request
+            .uri()
+            .query()
+            .map(|query| format!("?{query}"))
+            .unwrap_or_default();
+        return Ok(Redirect::to(format!("{}{query}", crate::http::url::to(&path)))
+            .permanent()
+            .into_response());
+    }
     let visit = Visit::of(&request).await?;
     meetup
         .load((
@@ -87,6 +107,7 @@ pub async fn show(mut meetup: Meetup, nostr: Section<NostrConfig>, request: Requ
             id: event.id,
             url: visit.url(&format!("meetup/{}/event/{}", meetup.slug, event.id)),
             start: LocalMoment::of(event.start),
+            title: event.title.clone(),
             description: event.description.clone(),
             recurrence_group: event.recurrence_group.map(|group| group.to_string()),
             attendees: count(event.attendees.as_ref()),
@@ -132,5 +153,25 @@ pub async fn show(mut meetup: Meetup, nostr: Section<NostrConfig>, request: Requ
             calendar: calendar::stream(&visit, Some(meetup.id)).await?,
             meetup: landing,
         },
-    ))
+    )
+    .into_response())
+}
+
+/// `preg_replace('#(^|/)meetup/<retired>(?=/|$)#', '${1}meetup/<current>', $path, 1)`, anchored on
+/// `meetup/` so a country code equal to the slug stays put; `None` when nothing would change.
+fn current_path(path: &str, retired: &str, current: &str) -> Option<String> {
+    let needle = format!("meetup/{retired}");
+    let mut from = 0;
+    while let Some(found) = path[from..].find(&needle) {
+        let (start, end) = (from + found, from + found + needle.len());
+        let after_slash = start == 0 || path.as_bytes()[start - 1] == b'/';
+        let before_slash = end == path.len() || path.as_bytes()[end] == b'/';
+        if after_slash && before_slash {
+            let replaced = format!("{}meetup/{current}{}", &path[..start], &path[end..]);
+            return (replaced != path).then_some(replaced);
+        }
+        from = start + 1;
+    }
+
+    None
 }

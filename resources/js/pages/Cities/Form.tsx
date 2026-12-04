@@ -37,16 +37,17 @@ export default function CityForm({
     const countryRegions = regions.filter((region) => String(region.countryId) === data.country_id);
     const countryCode = countries.find((country) => String(country.id) === data.country_id)?.code ?? null;
 
-    // `updatedOsmPlace()`: a picked place fills the coordinates, and the population where it may be changed, while
-    // they are still empty.
+    // `updatedOsmPlace()` since a77ffed: a picked place always sets the coordinates; the name and, where they may be
+    // changed, the population only while they are empty.
     const pickPlace = (place: OsmPickerPlace) =>
         form.setData((values) => {
             if (place.osm_id == null) return { ...values, osmPlace: place };
             return {
                 ...values,
                 osmPlace: place,
-                latitude: values.latitude ?? (place.osm_lat != null ? Number(place.osm_lat) : null),
-                longitude: values.longitude ?? (place.osm_lon != null ? Number(place.osm_lon) : null),
+                name: !locked && values.name === '' && place.osm_name ? place.osm_name : values.name,
+                latitude: place.osm_lat != null ? Number(place.osm_lat) : values.latitude,
+                longitude: place.osm_lon != null ? Number(place.osm_lon) : values.longitude,
                 population: locked ? values.population : (values.population ?? place.population ?? null),
             };
         });
@@ -77,11 +78,11 @@ export default function CityForm({
                                 className="max-w-prose"
                                 icon={LockClosedIcon}
                                 variant="secondary"
-                                heading={t('You can add map data and coordinates to this city')}
+                                heading={t('You can add map data to this city')}
                             >
                                 <Callout.Text>
                                     {t(
-                                        'Pick the OpenStreetMap place or correct the coordinates — both are open to everyone. The name, country, region and population figures stay with the person who added this city and with its stewards, because meetup listings and the BTC Map export are built from them.',
+                                        'Pick the OpenStreetMap place — we set the coordinates from it. The name, country, region and population figures stay with the person who added this city and with its stewards, because meetup listings and the BTC Map export are built from them.',
                                     )}
                                 </Callout.Text>
                                 <Callout.Text>
@@ -244,47 +245,14 @@ export default function CityForm({
                             )}
                         </RegionRow>
 
+                        {/* OpenStreetMap is the source of the coordinates, not an option (a77ffed). */}
                         <OsmPlacePicker
                             value={data.osmPlace}
                             onChange={pickPlace}
                             countryCode={countryCode}
-                            label={t('OpenStreetMap')}
-                            description={t(
-                                'Optional. Verknüpft die Stadt mit ihrem OpenStreetMap-Eintrag und füllt leere Koordinaten.',
-                            )}
+                            required
+                            error={(errors as Record<string, string | undefined>)['osmPlace.osm_id']}
                         />
-                    </Fieldset>
-
-                    <Fieldset panel disabled={processing} className="flex flex-col gap-6">
-                        <Legend level={2}>{t('Coordinates')}</Legend>
-                        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
-                            <Input
-                                label={t('Breitengrad')}
-                                type="number"
-                                step="any"
-                                required
-                                value={data.latitude ?? ''}
-                                onChange={(change) => setData('latitude', number(change.target.value))}
-                                error={errors.latitude}
-                            />
-                            <Input
-                                label={t('Longitude')}
-                                type="number"
-                                step="any"
-                                required
-                                value={data.longitude ?? ''}
-                                onChange={(change) => setData('longitude', number(change.target.value))}
-                                error={errors.longitude}
-                            />
-                        </div>
-                        <a
-                            className="text-sm underline"
-                            href="https://www.mappr.co/latitude-longitude-finder/"
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            https://www.mappr.co/latitude-longitude-finder/
-                        </a>
                     </Fieldset>
 
                     <Fieldset panel disabled={processing} className="flex flex-col gap-6">

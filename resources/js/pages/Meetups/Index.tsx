@@ -127,9 +127,10 @@ function Row({ meetup, actions }: { meetup: MeetupRow; actions: boolean }) {
                         <Link
                             href={meetup.url}
                             aria-label={t('Meetup :name öffnen', { name: meetup.name })}
+                            title={meetup.name}
                             className="rounded-sm text-base font-semibold wrap-anywhere text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent-content"
                         >
-                            {meetup.name}
+                            {meetup.short_name}
                         </Link>
                         {place.length > 0 ? (
                             <Text size="sm" className="text-ink-muted">
@@ -162,6 +163,11 @@ function Row({ meetup, actions }: { meetup: MeetupRow; actions: boolean }) {
             <Table.Cell>
                 {meetup.next_event ? (
                     <div className="flex flex-col items-start gap-1">
+                        {meetup.next_event.title ? (
+                            <span className="text-sm font-medium wrap-anywhere" data-testid="event-title">
+                                {meetup.next_event.title}
+                            </span>
+                        ) : null}
                         <DateChip
                             href={meetup.next_event.url}
                             aria-label={t('Event am :date öffnen', { date: asDateTime(meetup.next_event.start) })}
