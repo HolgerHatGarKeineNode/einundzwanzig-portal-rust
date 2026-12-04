@@ -29,7 +29,11 @@ pub use verein_gate::verein_gate_token;
 #[middleware]
 pub async fn fallback_methods(request: Request, next: Next) -> laravel::Result<Response> {
     let method = request.method().clone();
-    if !request.route_is(error_pages::fallback) || method == Method::GET || method == Method::HEAD {
+    // `route_is` never matches a fallback, whose handler the router keeps apart; its name still does.
+    let fallback = request
+        .current_route()
+        .is_some_and(|route| route.handler() == std::any::type_name_of_val(&error_pages::fallback));
+    if !fallback || method == Method::GET || method == Method::HEAD {
         return Ok(next.run(request).await);
     }
     if method == Method::OPTIONS {
