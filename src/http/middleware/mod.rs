@@ -11,8 +11,11 @@ use laravel::http::middleware::Throttle;
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
+use crate::http::pages::country_is;
+use crate::models::Country;
+
 pub use body::{RawBody, raw_body};
-pub use browser_errors::html_errors_for_browsers;
+pub use browser_errors::{JsonErrorResponse, html_errors_for_browsers};
 pub use guests::{redirect_authenticated, redirect_guests, to_login};
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use locale::{localize, set_api_locale, set_timezone};
@@ -67,6 +70,20 @@ pub async fn php_back_fallback(request: Request, next: Next) -> Response {
 #[middleware]
 pub async fn reject_slashed_country(request: Request, next: Next) -> laravel::Result<Response> {
     if request.route("country").is_some_and(|country| country.contains('/')) {
+        return Err(laravel::abort_with(404, ""));
+    }
+
+    Ok(next.run(request).await)
+}
+
+/// The PHP app's `country` route binder: a segment that no country's code matches, in any case, is
+/// not found. Route middleware, after a route's own, as `SubstituteBindings` sorts after `auth`
+/// and `throttle`.
+#[middleware]
+pub async fn known_country(request: Request, next: Next) -> laravel::Result<Response> {
+    if let Some(country) = request.route("country")
+        && !Country::query().filter(country_is(country)).exists().await?
+    {
         return Err(laravel::abort_with(404, ""));
     }
 

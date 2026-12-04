@@ -273,7 +273,7 @@ async fn entry(
         ends: event.end,
         description: (!description.is_empty()).then(|| description.join("\n\n")),
         cancelled: event.cancelled_at.is_some(),
-        url: php::truthy(event.link.as_deref()).map(str::to_owned),
+        url: event.link_list().into_iter().next().map(|link| link.url),
         sequence: event.updated_at.map_or(0, |updated| updated.as_second()) + i64::from(event.calendar_sequence_offset),
         image,
         location,

@@ -1,0 +1,153 @@
+//! `$request->query()` as a PHP form request sees it: `parse_str` of the query string, after
+//! Laravel's `TrimStrings` and `ConvertEmptyStringsToNull`.
+
+use serde_json::{Map, Value};
+
+/// Every parameter of the query string, keyed as PHP registers it: `+` and `%XX` decoded, leading
+/// spaces dropped, a space or `.` in the name turned into `_`, `name[]` appended to a list and
+/// `name[key]` set in a map. A later plain `name` replaces an earlier one.
+pub fn parse(query: &str) -> Map<String, Value> {
+    let mut input = Map::new();
+    for pair in query.split('&') {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        let key = decode(key);
+        let Some((name, segments)) = key_segments(&key) else {
+            continue;
+        };
+        insert(&mut input, name, &segments, clean(&decode(value)));
+    }
+
+    input
+}
+
+/// PHP's `php_register_variable_ex`: the base name up to the first `[` that is closed, and the
+/// bracketed segments after it.
+fn key_segments(key: &str) -> Option<(String, Vec<String>)> {
+    let key = key.trim_start_matches(' ');
+    let (base, mut rest) = match key.find('[') {
+        Some(open) if key[open..].contains(']') => (&key[..open], &key[open..]),
+        _ => (key, ""),
+    };
+    let name: String = base
+        .chars()
+        .map(|character| {
+            if matches!(character, ' ' | '.' | '[') {
+                '_'
+            } else {
+                character
+            }
+        })
+        .collect();
+    if name.is_empty() {
+        return None;
+    }
+
+    let mut segments = Vec::new();
+    while let Some(stripped) = rest.strip_prefix('[') {
+        let Some(close) = stripped.find(']') else { break };
+        segments.push(stripped[..close].to_owned());
+        rest = &stripped[close + 1..];
+    }
+
+    Some((name, segments))
+}
+
+fn insert(input: &mut Map<String, Value>, name: String, segments: &[String], value: Value) {
+    let Some((first, rest)) = segments.split_first() else {
+        input.insert(name, value);
+        return;
+    };
+    let slot = input.entry(name).or_insert(Value::Null);
+    insert_segment(slot, first, rest, value);
+}
+
+/// One bracketed segment: `[]`, or a key that continues a list, appends; any other key makes a map.
+fn insert_segment(target: &mut Value, segment: &str, rest: &[String], value: Value) {
+    if !target.is_array() && !target.is_object() {
+        *target = Value::Array(Vec::new());
+    }
+    let next = |slot: &mut Value| match rest.split_first() {
+        Some((segment, rest)) => insert_segment(slot, segment, rest, value),
+        None => *slot = value,
+    };
+
+    if let Value::Array(items) = target {
+        if segment.is_empty() || segment.parse::<usize>().ok() == Some(items.len()) {
+            items.push(Value::Null);
+            next(items.last_mut().expect("an item was just pushed"));
+            return;
+        }
+        let map = items
+            .drain(..)
+            .enumerate()
+            .map(|(index, item)| (index.to_string(), item))
+            .collect();
+        *target = Value::Object(map);
+    }
+    let Value::Object(map) = target else {
+        unreachable!("the target is a map by now")
+    };
+    let key = if segment.is_empty() {
+        map.len().to_string()
+    } else {
+        segment.to_owned()
+    };
+    next(map.entry(key).or_insert(Value::Null));
+}
+
+/// `urldecode`: `+` is a space and `%XX` a byte; a `%` without two hex digits stays as it is.
+fn decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        let hex = |at: usize| bytes.get(at).and_then(|byte| (*byte as char).to_digit(16));
+        match bytes[index] {
+            b'+' => decoded.push(b' '),
+            b'%' if let (Some(high), Some(low)) = (hex(index + 1), hex(index + 2)) => {
+                decoded.push((high * 16 + low) as u8);
+                index += 2;
+            }
+            byte => decoded.push(byte),
+        }
+        index += 1;
+    }
+
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
+/// `TrimStrings` with PHP's `trim` characters, then `ConvertEmptyStringsToNull`.
+fn clean(value: &str) -> Value {
+    let trimmed = super::trim(value);
+    if trimmed.is_empty() {
+        Value::Null
+    } else {
+        Value::String(trimmed.to_owned())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn keys_and_values_are_read_as_php_reads_them() {
+        let input =
+            parse("a.b=1&%20x=+2+&meetup_id[]=1&meetup_id[]=&empty=&list[0]=a&list[1]=b&map[k]=v&same=1&same=2");
+
+        assert_eq!(
+            Value::Object(input),
+            json!({
+                "a_b": "1",
+                "x": "2",
+                "meetup_id": ["1", null],
+                "empty": null,
+                "list": ["a", "b"],
+                "map": { "k": "v" },
+                "same": "2",
+            })
+        );
+    }
+}

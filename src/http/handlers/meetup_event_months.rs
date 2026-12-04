@@ -3,16 +3,17 @@ use laravel::time::ToSpan;
 use laravel::time::civil::{Date, DateTime};
 use laravel::time::tz::TimeZone;
 
-use crate::http::handlers::meetup_events::{EventItem, EventOptions, events, requested_locale};
+use crate::http::handlers::meetup_events::{events, requested_locale};
+use crate::http::requests::meetup_event_list;
 
-/// The events from `{date}` to the end of its month, as the PHP app's `MeetupEventController`
-/// answers `GET /api/meetup-events/{date}`.
-pub async fn show(
-    Params(date): Params<String>,
-    Query(options): Query<EventOptions>,
-    request: Request,
-) -> laravel::Result<Json<Vec<EventItem>>> {
-    let locale = requested_locale(options.locale.as_ref(), request.header("accept-language"));
+/// The events from `{date}` to the end of its month, narrowed by the query filters of the bare
+/// list, as the PHP app's `MeetupEventController::month` answers `GET /api/meetup-events/{date}`.
+pub async fn show(Params(date): Params<String>, request: Request) -> laravel::Result<Response> {
+    let filters = match meetup_event_list::validate(&request).await? {
+        Ok(filters) => filters,
+        Err(refusal) => return Ok(refusal),
+    };
+    let locale = requested_locale(filters.locale.as_ref(), request.header("accept-language"));
     let Some(from) = parse(&date) else {
         let message = crate::localization::trans("Ungültiges Datum. Erwartet wird das Format Y-m-d.").await?;
         return Err(laravel::abort_with(400, message));
@@ -22,7 +23,7 @@ pub async fn show(
     let start = TimeZone::UTC.to_timestamp(from)?;
     let end = TimeZone::UTC.to_timestamp(from.date().last_of_month().at(23, 59, 59, 999_999_000))?;
 
-    Ok(Json(events(Some((start, end)), locale.as_deref()).await?))
+    Ok(Json(events(Some((start, end)), &filters, locale.as_deref()).await?).into_response())
 }
 
 /// The part of `Carbon::parse` (PHP's date parser) that callers of this route send, in UTC:

@@ -3,6 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::models::{City, Meetup, MeetupEvent};
+use crate::nostr::address;
 use crate::php;
 
 /// The PHP app's `MobileMeetupListController`: the map's meetups, those with an upcoming date
@@ -17,6 +18,7 @@ pub async fn index() -> laravel::Result<Json<Vec<MobileMeetup>>> {
                 events
                     .filter(MeetupEvent::start.ge(laravel::now()))
                     .order_by(MeetupEvent::start)
+                    .order_by(MeetupEvent::id)
                     .limit(1)
             }),
         ))
@@ -53,6 +55,7 @@ pub struct MobileMeetup {
     logo: Option<String>,
     next_event_start: Option<String>,
     next_event_start_iso: Option<String>,
+    next_event_nostr_address: Option<String>,
     /// The subquery's raw `Y-m-d H:i:s` text, which PHP sorts by.
     #[serde(skip)]
     sort_start: Option<String>,
@@ -61,7 +64,8 @@ pub struct MobileMeetup {
 impl MobileMeetup {
     async fn new(meetup: &Meetup) -> laravel::Result<Self> {
         let city = &*meetup.city;
-        let next = meetup.meetup_events.first().map(|event| event.start);
+        let next_event = meetup.meetup_events.first();
+        let next = next_event.map(|event| event.start);
         let logo = match &*meetup.logo {
             Some(logo) => Some(logo.url().await?),
             None => None,
@@ -78,6 +82,8 @@ impl MobileMeetup {
             logo,
             next_event_start: next.as_ref().map(php::date::minute),
             next_event_start_iso: next.as_ref().map(php::date::iso8601),
+            next_event_nostr_address: next_event
+                .and_then(|event| address::time_based_event_coordinate(event.nostr_coordinate.as_deref())),
             sort_start: next.as_ref().map(php::date::sql),
         })
     }

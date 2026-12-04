@@ -83,6 +83,7 @@ async fn the_map_lists_visible_meetups_in_the_php_shape(app: Application) -> lar
             "next_event": {
                 "id": next.id,
                 "start": "2099-12-19T19:00:00.000000Z",
+                "title": null,
                 "portalLink": format!("{origin}/de/meetup/einundzwanzig-franken/event/{}", next.id),
                 "location": null,
                 "osm_name": null,
@@ -91,6 +92,7 @@ async fn the_map_lists_visible_meetups_in_the_php_shape(app: Application) -> lar
                 "osm_address": null,
                 "description": null,
                 "link": null,
+                "links": [],
                 "attendees": 2,
                 "might_attendees": 1,
                 "nostr_note": "abc123",
@@ -98,6 +100,34 @@ async fn the_map_lists_visible_meetups_in_the_php_shape(app: Application) -> lar
             "intro": null,
             "logo": null,
         }])
+    );
+
+    Ok(())
+}
+
+/// The PHP app's `MeetupApiTest` (issue #165): a client can only move off `link` once every
+/// payload that carries it also carries `links`, and the nested `next_event` did not. `link` stays
+/// beside it, read from the first entry.
+#[laravel::test]
+async fn the_next_event_carries_its_links_beside_the_old_link(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("verein.einundzwanzig.space/*", 503);
+    let meetup = franken().await?;
+    create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(7.days()),
+        links: json!([{ "url": "https://first.example", "label": "Stream" }, { "url": "https://second.example" }]),
+    })
+    .await?;
+
+    let body = app.get("/api/meetups").await.assert_ok().json();
+    let next_event = &body[0]["next_event"];
+    assert_eq!(next_event["link"], "https://first.example");
+    assert_eq!(
+        next_event["links"],
+        json!([
+            { "url": "https://first.example", "label": "Stream" },
+            { "url": "https://second.example", "label": null },
+        ])
     );
 
     Ok(())

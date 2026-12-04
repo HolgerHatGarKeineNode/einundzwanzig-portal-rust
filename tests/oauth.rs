@@ -514,3 +514,18 @@ async fn an_expired_refresh_token_is_refused(app: Application) -> laravel::Resul
 
     Ok(())
 }
+
+/// The PHP app's `RejectedBearerTokenIsNotReportedTest`: a client with a stale or foreign token is
+/// refused with a 401, and the refusal is no error to report.
+#[laravel::test(app = app_with_keys)]
+async fn an_invalid_bearer_token_on_mcp_is_refused_without_a_report(app: Application) -> laravel::Result<()> {
+    app.post("/mcp")
+        .token("not-a-valid-access-token")
+        .header("accept", MCP_ACCEPT)
+        .json(json!({"jsonrpc": "2.0", "id": 1, "method": "ping"}))
+        .await
+        .assert_unauthorized()
+        .assert_nothing_reported();
+
+    Ok(())
+}

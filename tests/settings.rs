@@ -1,4 +1,5 @@
 use app::models::{PersonalAccessToken, User};
+use app::testing::portal_country;
 use laravel::hash::PasswordHash;
 use laravel::testing::prelude::*;
 
@@ -8,6 +9,7 @@ fn url(path: &str) -> String {
 
 #[laravel::test]
 async fn the_settings_pages_are_for_signed_in_users(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     for (path, component) in [
         ("/de/settings/profile", "Settings/Profile"),
@@ -33,6 +35,7 @@ async fn the_settings_pages_are_for_signed_in_users(app: Application) -> laravel
 
 #[laravel::test]
 async fn the_profile_saves_the_name_and_a_valid_timezone(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let page = url("de/settings/profile");
 
@@ -72,6 +75,7 @@ async fn the_profile_saves_the_name_and_a_valid_timezone(app: Application) -> la
 
 #[laravel::test]
 async fn deleting_the_account_needs_the_current_password(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let blind_indexes = || {
         laravel::db::table("blind_indexes")
@@ -116,6 +120,7 @@ async fn deleting_the_account_needs_the_current_password(app: Application) -> la
 
 #[laravel::test]
 async fn the_password_changes_with_the_current_one_and_a_confirmation(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let page = url("de/settings/password");
 
@@ -147,6 +152,7 @@ async fn the_password_changes_with_the_current_one_and_a_confirmation(app: Appli
 
 #[laravel::test]
 async fn api_tokens_are_shown_once_listed_and_revoked_by_their_owner(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let user = User::factory().create().await?;
     let stranger = User::factory().create().await?;
     let page = url("de/settings/api-tokens");
@@ -201,6 +207,7 @@ async fn api_tokens_are_shown_once_listed_and_revoked_by_their_owner(app: Applic
 
 #[laravel::test]
 async fn the_password_page_says_when_an_account_has_no_password(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
     let with_password = User::factory().create().await?;
     let nostr_only = User::factory()
         .state(|user, _| user.password(None::<PasswordHash>))

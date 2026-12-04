@@ -38,6 +38,16 @@ pub fn state(coordinate: Option<&str>, publishing_enabled: bool, relays: Vec<Str
     }
 }
 
+/// `timeBasedEventCoordinate`: the stored coordinate, trimmed, when it is a well-formed address of
+/// a kind 31923 date, the `nostr_address` of the public event payloads. A calendar's is `None`.
+pub fn time_based_event_coordinate(coordinate: Option<&str>) -> Option<String> {
+    let coordinate = crate::php::trim(coordinate?);
+    Address::parse(coordinate, Vec::new())?;
+    let kind = coordinate.split(':').next()?;
+
+    (crate::php::int_cast(kind) == i64::from(super::calendar::KIND_TIME_BASED_EVENT)).then(|| coordinate.to_owned())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Address {
     kind: u32,

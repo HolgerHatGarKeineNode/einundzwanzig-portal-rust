@@ -4,6 +4,7 @@ pub mod course_event;
 pub mod lecturer;
 pub mod meetup;
 pub mod meetup_event;
+pub mod meetup_event_list;
 pub mod upload;
 
 use laravel::prelude::*;

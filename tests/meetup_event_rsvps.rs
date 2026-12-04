@@ -1,9 +1,11 @@
 use app::models::{ApiChange, Meetup, MeetupEvent, User};
+use app::testing::portal_country;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 async fn event_of(rsvp_enabled: bool, attendees: Value, might_attendees: Value) -> laravel::Result<MeetupEvent> {
+    portal_country().await?;
     let meetup = create!(Meetup::factory() { slug: "franken", rsvp_enabled, attendees_public: true }).await?;
 
     create!(MeetupEvent::factory() { meetup: &meetup, attendees, might_attendees }).await

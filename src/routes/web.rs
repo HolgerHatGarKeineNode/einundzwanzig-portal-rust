@@ -10,7 +10,7 @@ use crate::http::handlers::settings::{
     api_tokens, appearance, identity_proof, link_identity, password, profile, timezone,
 };
 use crate::http::handlers::{error_pages, images, lang_country_switch, meetup_calendars};
-use crate::http::middleware::{redirect_authenticated, redirect_guests, throttle_calendar};
+use crate::http::middleware::{known_country, redirect_authenticated, redirect_guests, throttle_calendar};
 use crate::http::redirect_page::RedirectPage;
 use crate::http::url;
 use crate::php;
@@ -29,33 +29,36 @@ pub fn routes(route: &mut Router) {
     route
         .get("/stream-calendar", meetup_calendars::show)
         .middleware(throttle_calendar);
-    // The country in the path was never read; only the `country` query narrows the feed.
+    // The country in the path narrows nothing, only the `country` query does.
     route
         .get("/{country}/meetup/stream-calendar", meetup_calendars::show)
-        .middleware(throttle_calendar);
+        .middleware((throttle_calendar, known_country));
 
-    route.get("/{country}/meetups", meetups::index);
-    route.get("/{country}/all-meetups", meetups::index_all);
-    route.get("/{country}/{region}/meetups", meetups::index_region);
-    route.get("/{country}/map", meetup_maps::show);
-    route.get("/{country}/map-world", meetup_maps::world);
-    route.get("/{country}/{region}/map", meetup_maps::region);
-    route.get("/{country}/meetup/{meetup:slug}", meetup_landing::show);
-    route.get("/{country}/meetup/{slug}/event/{meetup_event}", meetup_events::show);
-    // The landing page's Livewire RSVP actions, open to guests as they were.
-    route.post(
-        "/{country}/meetup/{slug}/event/{meetup_event}/rsvp",
-        meetup_event_rsvps::store,
-    );
-    route.get("/{country}/meetup/meetup-events/l/{meetup_event}", meetup_events::show);
-    route.get("/{country}/courses", courses::index);
-    route.get("/{country}/course/{course}", courses::show);
-    route.get("/{country}/course/{course}/event/{event}", courses::show_event);
-    route.get("/{country}/lecturers", lecturers::index);
-    route.get("/{country}/cities", cities::index);
-    route.get("/{country}/{region}/cities", cities::index);
-    route.get("/{country}/services", services::index);
-    route.get("/{country}/service/{self_hosted_service:slug}", services::show);
+    // A `{country}` segment that no country carries is not found, after any route middleware.
+    route.middleware(known_country).group(|route| {
+        route.get("/{country}/meetups", meetups::index);
+        route.get("/{country}/all-meetups", meetups::index_all);
+        route.get("/{country}/{region}/meetups", meetups::index_region);
+        route.get("/{country}/map", meetup_maps::show);
+        route.get("/{country}/map-world", meetup_maps::world);
+        route.get("/{country}/{region}/map", meetup_maps::region);
+        route.get("/{country}/meetup/{meetup:slug}", meetup_landing::show);
+        route.get("/{country}/meetup/{slug}/event/{meetup_event}", meetup_events::show);
+        // The landing page's Livewire RSVP actions, open to guests as they were.
+        route.post(
+            "/{country}/meetup/{slug}/event/{meetup_event}/rsvp",
+            meetup_event_rsvps::store,
+        );
+        route.get("/{country}/meetup/meetup-events/l/{meetup_event}", meetup_events::show);
+        route.get("/{country}/courses", courses::index);
+        route.get("/{country}/course/{course}", courses::show);
+        route.get("/{country}/course/{course}/event/{event}", courses::show_event);
+        route.get("/{country}/lecturers", lecturers::index);
+        route.get("/{country}/cities", cities::index);
+        route.get("/{country}/{region}/cities", cities::index);
+        route.get("/{country}/services", services::index);
+        route.get("/{country}/service/{self_hosted_service:slug}", services::show);
+    });
 
     route.middleware(redirect_authenticated).group(|route| {
         route.get("/login", login::show);
@@ -81,9 +84,11 @@ pub fn routes(route: &mut Router) {
     route.get("/auth/mobile/status", mobile::status);
     route.post("/auth/mobile/switch-account", mobile::switch_account);
 
-    route.get("/{country}/dashboard", dashboard::show);
+    route
+        .get("/{country}/dashboard", dashboard::show)
+        .middleware(known_country);
 
-    route.middleware(redirect_guests).group(|route| {
+    route.middleware((redirect_guests, known_country)).group(|route| {
         route.get("/dashboard", async || RedirectPage::to(url::to("de/dashboard")));
         route.get("/{country}/settings", async || RedirectPage::to("settings/profile"));
         route.get("/{country}/settings/profile", profile::show);
@@ -102,7 +107,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/{country}/settings/link-identity/proof", identity_proof::destroy);
     });
 
-    route.middleware(redirect_guests).group(|route| {
+    route.middleware((redirect_guests, known_country)).group(|route| {
         use crate::http::handlers::pages::{
             city_forms, course_event_forms, course_form_cities, course_forms, dashboard_meetups, lecturer_forms,
             meetup_event_cancellations, meetup_event_forms, meetup_form_cities, meetup_form_leaders, meetup_forms,
@@ -171,7 +176,7 @@ pub fn routes(route: &mut Router) {
         );
     });
 
-    route.middleware(redirect_guests).group(|route| {
+    route.middleware((redirect_guests, known_country)).group(|route| {
         use crate::http::handlers::pages::service_forms;
 
         route.get("/{country}/service-create", service_forms::create);
@@ -181,7 +186,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/{country}/service/{self_hosted_service:slug}", service_forms::destroy);
     });
 
-    route.middleware(redirect_guests).group(|route| {
+    route.middleware((redirect_guests, known_country)).group(|route| {
         use crate::http::handlers::pages::tag_moderation::{self, approval, featured, position};
 
         route.post("/tags", crate::http::handlers::tags::store);
@@ -193,7 +198,7 @@ pub fn routes(route: &mut Router) {
         route.put("/{country}/tags/moderation/{tag}/position", position::update);
     });
 
-    route.middleware(redirect_guests).group(|route| {
+    route.middleware((redirect_guests, known_country)).group(|route| {
         use crate::http::handlers::settings::webhooks::{self, activity};
 
         route.get("/{country}/settings/webhooks", webhooks::index);
@@ -210,7 +215,7 @@ pub fn routes(route: &mut Router) {
         )
         .middleware(redirect_guests);
 
-    route.middleware(redirect_guests).group(|route| {
+    route.middleware((redirect_guests, known_country)).group(|route| {
         use crate::http::handlers::pages::admin_webhooks::{self, approval, rejection};
 
         route.get("/{country}/admin/webhooks", admin_webhooks::index);
@@ -235,18 +240,20 @@ pub fn routes(route: &mut Router) {
 
     // URLs of the old portal that are still linked from elsewhere. PHP put the raw country in the
     // header; encoded, a tab or a non-ASCII country still makes a valid one.
-    route.get("/{country}/meetup/overview", async |Params(country): Params<String>| {
-        legacy_redirect(&country, "meetups")
-    });
-    route.get("/{country}/meetup/world", async |Params(country): Params<String>| {
-        legacy_redirect(&country, "map")
-    });
-    route.get(
-        "/{country}/meetup/meetup-events",
-        async |Params(country): Params<String>| legacy_redirect(&country, "meetups"),
-    );
-    route.get("/{country}/venues", async |Params(country): Params<String>| {
-        RedirectPage::permanent(format!("/{}/courses", php::route_parameter(&country)))
+    route.middleware(known_country).group(|route| {
+        route.get("/{country}/meetup/overview", async |Params(country): Params<String>| {
+            legacy_redirect(&country, "meetups")
+        });
+        route.get("/{country}/meetup/world", async |Params(country): Params<String>| {
+            legacy_redirect(&country, "map")
+        });
+        route.get(
+            "/{country}/meetup/meetup-events",
+            async |Params(country): Params<String>| legacy_redirect(&country, "meetups"),
+        );
+        route.get("/{country}/venues", async |Params(country): Params<String>| {
+            RedirectPage::permanent(format!("/{}/courses", php::route_parameter(&country)))
+        });
     });
 
     // `abort(404)`: the JSON message is empty.

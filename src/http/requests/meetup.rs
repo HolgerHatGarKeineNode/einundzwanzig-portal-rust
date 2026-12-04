@@ -106,10 +106,14 @@ pub async fn validate(
     city_exists(&mut validator, input, rules).await?;
 
     validator.check("intro", &with(&[Nullable, String])).await?;
+    // The forms kept the old limit; the API took the 2048 of its widened columns.
+    let url_max = if form { 255 } else { 2048 };
     validator
-        .check("telegram_link", &with(&[Nullable, Url, Max(255)]))
+        .check("telegram_link", &with(&[Nullable, Url, Max(url_max)]))
         .await?;
-    validator.check("webpage", &with(&[Nullable, Url, Max(255)])).await?;
+    validator
+        .check("webpage", &with(&[Nullable, Url, Max(url_max)]))
+        .await?;
     validator
         .check("twitter_username", &with(&[Nullable, String, Max(255)]))
         .await?;
@@ -128,7 +132,11 @@ pub async fn validate(
         &[Nullable, String]
     };
     validator.check("simplex", &with(simplex)).await?;
-    let signal_max = if rules == Rules::FormCreate { 510 } else { 255 };
+    let signal_max = if matches!(rules, Rules::FormUpdate(_)) {
+        255
+    } else {
+        510
+    };
     validator
         .check("signal", &with(&[Nullable, String, Max(signal_max)]))
         .await?;

@@ -36,9 +36,14 @@ pub enum Rule<'r> {
     Min(i64),
     Max(i64),
     Between(i64, i64),
+    Size(i64),
+    /// Letters and combining marks only (`\pL\pM`).
+    Alpha,
     In(&'r [&'r str]),
     After(&'r str),
     AfterOrEqual(&'r str),
+    /// The field, when filled, forbids the other fields being filled.
+    Prohibits(&'r str),
 }
 
 impl Rule<'_> {
@@ -66,9 +71,12 @@ impl Rule<'_> {
             Rule::Min(_) => "min",
             Rule::Max(_) => "max",
             Rule::Between(..) => "between",
+            Rule::Size(_) => "size",
+            Rule::Alpha => "alpha",
             Rule::In(_) => "in",
             Rule::After(_) => "after",
             Rule::AfterOrEqual(_) => "after_or_equal",
+            Rule::Prohibits(_) => "prohibits",
         }
     }
 }
@@ -132,7 +140,6 @@ impl<'a> Validator<'a> {
             return Ok(true);
         }
         let nullable = rules.iter().any(|rule| matches!(rule, Rule::Nullable));
-        let numeric = rules.iter().any(|rule| matches!(rule, Rule::Numeric | Rule::Integer));
 
         let mut passed = true;
         for rule in rules {
@@ -145,7 +152,7 @@ impl<'a> Validator<'a> {
             {
                 continue;
             }
-            if let Some(message) = self.failure(field, *rule, value, numeric).await? {
+            if let Some(message) = self.failure(field, *rule, value, rules).await? {
                 let key = format!("{field}.{}", rule.name());
                 let message = match self.messages.iter().find(|(custom, _)| *custom == key) {
                     Some((_, custom)) => custom.clone(),
@@ -197,9 +204,14 @@ impl<'a> Validator<'a> {
         field: &str,
         rule: Rule<'_>,
         value: Option<&Value>,
-        numeric: bool,
+        rules: &[Rule<'_>],
     ) -> laravel::Result<Option<String>> {
         let plain = |failed: bool, key: &str| failed.then(|| (key.to_owned(), None, Vec::new()));
+        let size = || size(value, rules);
+        let format = rules.iter().find_map(|rule| match rule {
+            Rule::DateFormat(format) => Some(*format),
+            _ => None,
+        });
 
         let failed: Option<Failure> = match rule {
             Rule::Sometimes | Rule::Nullable => None,
@@ -248,15 +260,15 @@ impl<'a> Validator<'a> {
                 )
             }),
             Rule::Min(min) => {
-                let (size, kind) = size(value, numeric);
+                let (size, kind) = size();
                 (size < min as f64).then(|| (format!("validation.min.{kind}"), None, vec![("min", min.to_string())]))
             }
             Rule::Max(max) => {
-                let (size, kind) = size(value, numeric);
+                let (size, kind) = size();
                 (size > max as f64).then(|| (format!("validation.max.{kind}"), None, vec![("max", max.to_string())]))
             }
             Rule::Between(min, max) => {
-                let (size, kind) = size(value, numeric);
+                let (size, kind) = size();
                 (size < min as f64 || size > max as f64).then(|| {
                     (
                         format!("validation.between.{kind}"),
@@ -265,6 +277,17 @@ impl<'a> Validator<'a> {
                     )
                 })
             }
+            Rule::Size(expected) => {
+                let (size, kind) = size();
+                (size != expected as f64).then(|| {
+                    (
+                        format!("validation.size.{kind}"),
+                        None,
+                        vec![("size", expected.to_string())],
+                    )
+                })
+            }
+            Rule::Alpha => plain(!value.and_then(Value::as_str).is_some_and(is_alpha), "validation.alpha"),
             Rule::In(choices) => {
                 let text = value.and_then(scalar_text);
                 plain(
@@ -273,14 +296,17 @@ impl<'a> Validator<'a> {
                 )
             }
             Rule::After(other) | Rule::AfterOrEqual(other) => {
-                // Laravel's `compareDates`: an other field that is missing or no date compares as
-                // `false`, which every timestamp is greater than.
                 let after = matches!(rule, Rule::After(_));
-                let ok = match (date(value), date(self.get(other))) {
-                    (None, _) => false,
-                    (Some(_), None) => true,
-                    (Some(this), Some(that)) if after => this > that,
-                    (Some(this), Some(that)) => this >= that,
+                let ok = match format {
+                    Some(format) => self.in_date_order(value, other, format, after),
+                    // Laravel's `compareDates`: an other field that is missing or no date compares
+                    // as `false`, which every timestamp is greater than.
+                    None => match (date(value), date(self.get(other))) {
+                        (None, _) => false,
+                        (Some(_), None) => true,
+                        (Some(this), Some(that)) if after => this > that,
+                        (Some(this), Some(that)) => this >= that,
+                    },
                 };
                 let key = if after {
                     "validation.after"
@@ -289,6 +315,8 @@ impl<'a> Validator<'a> {
                 };
                 (!ok).then(|| (key.to_owned(), Some(("date", other)), Vec::new()))
             }
+            Rule::Prohibits(other) => (filled(value) && filled(self.get(other)))
+                .then(|| ("validation.prohibits".to_owned(), Some(("other", other)), Vec::new())),
         };
 
         let Some((key, other, mut replace)) = failed else {
@@ -305,6 +333,31 @@ impl<'a> Validator<'a> {
         all.extend(replace.iter().map(|(name, value)| (*name, value.as_str())));
 
         Ok(Some(trans_with(&key, &all).await?))
+    }
+}
+
+impl Validator<'_> {
+    /// Laravel's `checkDateTimeOrder` for a field with a `date_format` rule: both sides read with
+    /// that format, else as any date. An other field that is `null` or missing passes, even when
+    /// this one is no date.
+    fn in_date_order(&self, value: Option<&Value>, other: &str, format: &str, after: bool) -> bool {
+        let read = |text: &str| {
+            from_format(text, format)
+                .or_else(|| super::date::parse(text))
+                .or_else(|| day_month_or_month_day(text))
+        };
+        let Some(text) = value.and_then(Value::as_str) else {
+            return false;
+        };
+        let Some(other) = self.get(other).filter(|other| !other.is_null()) else {
+            return true;
+        };
+
+        match (read(text), other.as_str().and_then(read)) {
+            (Some(this), Some(that)) if after => this > that,
+            (Some(this), Some(that)) => this >= that,
+            _ => false,
+        }
     }
 }
 
@@ -333,9 +386,11 @@ fn snake(field: &str) -> String {
 }
 
 /// Laravel's `date_format` for the formats this app validates: the text must be exactly what
-/// formatting the parsed time would print again. Only `H:i` is used.
+/// formatting the parsed time would print again. `H:i` and `Y-m-d` are used.
 fn matches_format(text: &str, format: &str) -> bool {
     match format {
+        "Y-m-d" => from_format(text, format)
+            .is_some_and(|date| format!("{:04}-{:02}-{:02}", date.year(), date.month(), date.day()) == text),
         "H:i" => {
             let bytes = text.as_bytes();
             bytes.len() == 5
@@ -349,6 +404,67 @@ fn matches_format(text: &str, format: &str) -> bool {
         }
         _ => false,
     }
+}
+
+/// `DateTime::createFromFormat('!'.$format, $text)` for `Y-m-d`: four digits, then one or two
+/// for the month and the day, each rolling over past its end as PHP does.
+fn from_format(text: &str, format: &str) -> Option<laravel::time::civil::DateTime> {
+    if format != "Y-m-d" {
+        return None;
+    }
+    let mut parts = text.split('-');
+    let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
+    let digits = |part: &str, widths: std::ops::RangeInclusive<usize>| {
+        (widths.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_digit()))
+            .then(|| part.parse::<i32>().ok())
+            .flatten()
+    };
+    let (year, month, day) = (digits(year, 4..=4)?, digits(month, 1..=2)?, digits(day, 1..=2)?);
+    if parts.next().is_some() {
+        return None;
+    }
+
+    rolled_over(year, month, day)
+}
+
+/// Two of the formats `date_create` reads beyond the ones `date::parse` knows: the pointed date
+/// (`d.m.Y`, `d-m-Y`) and the American one (`m/d/Y`). A day past the month's end rolls over.
+fn day_month_or_month_day(text: &str) -> Option<laravel::time::civil::DateTime> {
+    static POINTED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\A(0?[1-9]|[12][0-9]|3[01])[.\t-](0?[1-9]|1[0-2])[.-]([0-9]{4})\z").expect("the pattern compiles")
+    });
+    static AMERICAN: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\A(0?[1-9]|1[0-2])/(0?[1-9]|[12][0-9]|3[01])/([0-9]{4})\z").expect("the pattern compiles")
+    });
+
+    let (captures, day, month) = match POINTED.captures(text) {
+        Some(captures) => (captures, 1, 2),
+        None => (AMERICAN.captures(text)?, 2, 1),
+    };
+    let number = |index: usize| captures[index].parse::<i32>().ok();
+
+    rolled_over(number(3)?, number(month)?, number(day)?)
+}
+
+/// PHP's date arithmetic for a month or day past its end: January 1st, plus the months, plus the
+/// days.
+fn rolled_over(year: i32, month: i32, day: i32) -> Option<laravel::time::civil::DateTime> {
+    use laravel::time::ToSpan;
+
+    laravel::time::civil::Date::new(i16::try_from(year).ok()?, 1, 1)
+        .ok()?
+        .checked_add((month - 1).months())
+        .ok()?
+        .checked_add((day - 1).days())
+        .ok()
+        .map(|date| date.at(0, 0, 0, 0))
+}
+
+/// Laravel's `alpha` rule: `/\A[\pL\pM]+\z/u`.
+fn is_alpha(text: &str) -> bool {
+    static PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[\pL\pM]+\z").expect("the pattern compiles"));
+
+    PATTERN.is_match(text)
 }
 
 /// `presentOrRuleIsImplicit`'s `is_string($value) && trim($value) === ''`, with PHP's `trim`
@@ -433,17 +549,29 @@ fn scalar_text(value: &Value) -> Option<String> {
 }
 
 /// Laravel's `getSize`: a number when the field has a numeric rule, a list's length, else the
-/// text's length in characters. The second value names the message variant.
-fn size(value: Option<&Value>, numeric: bool) -> (f64, &'static str) {
+/// text's length in characters. The second value names the message variant, which
+/// `getAttributeType` takes from the rules, not from the value.
+fn size(value: Option<&Value>, rules: &[Rule<'_>]) -> (f64, &'static str) {
+    let numeric = rules.iter().any(|rule| matches!(rule, Rule::Numeric | Rule::Integer));
+    let kind = if numeric {
+        "numeric"
+    } else if rules.iter().any(|rule| matches!(rule, Rule::Array)) {
+        "array"
+    } else {
+        "string"
+    };
     if numeric && let Some(number) = number(value) {
-        return (number, "numeric");
+        return (number, kind);
     }
-    match value {
-        Some(Value::Array(list)) => (list.len() as f64, "array"),
-        Some(Value::String(text)) => (text.chars().count() as f64, "string"),
-        Some(Value::Number(number)) => (number.to_string().chars().count() as f64, "string"),
-        _ => (0.0, "string"),
-    }
+    let size = match value {
+        Some(Value::Array(list)) => list.len(),
+        Some(Value::Object(map)) => map.len(),
+        Some(Value::String(text)) => text.chars().count(),
+        Some(Value::Number(number)) => number.to_string().chars().count(),
+        _ => 0,
+    };
+
+    (size as f64, kind)
 }
 
 /// Laravel's `Str::isUrl`: a known scheme, an optional user, a domain name, IPv4 or bracketed IPv6

@@ -364,6 +364,8 @@ async fn a_crafted_country_stays_a_path_segment_in_every_url(app: Application) -
     let world = world().await?;
     let franken = meetup(&world.nuremberg, "Franken", "franken").await?;
     create!(MeetupEvent::factory() { meetup: &franken, start: laravel::now().plus(1.day()) }).await?;
+    // Past the country binder, which wants a country carrying the decoded segment.
+    create!(Country::factory() { code: "\\evil.com" }).await?;
 
     for path in ["/%5Cevil.com/meetups", "/%5Cevil.com/meetup/franken"] {
         let html = app.get(path).await.assert_ok().text();

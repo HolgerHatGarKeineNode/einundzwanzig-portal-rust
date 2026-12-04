@@ -9,7 +9,7 @@ use crate::changes::Action;
 use crate::http::requests::meetup::{self as requests, MeetupFields, Rules, set_meetup_fields};
 use crate::http::requests::{input, unauthorized};
 use crate::http::resources::MeetupResource;
-use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy, User};
+use crate::models::{City, EventLink, Meetup, MeetupEvent, MeetupPolicy, User};
 use crate::php;
 use crate::verein;
 
@@ -37,6 +37,7 @@ pub async fn index(Query(options): Query<MapOptions>) -> laravel::Result<Json<Ve
                 events
                     .filter(MeetupEvent::start.ge(laravel::now()))
                     .order_by(MeetupEvent::start)
+                    .order_by(MeetupEvent::id)
                     .limit(1)
             }),
         ))
@@ -94,6 +95,7 @@ pub struct MapMeetup {
 pub struct NextEvent {
     id: i64,
     start: String,
+    title: Option<String>,
     #[serde(rename = "portalLink")]
     portal_link: String,
     location: Option<String>,
@@ -103,6 +105,7 @@ pub struct NextEvent {
     osm_address: Option<String>,
     description: Option<String>,
     link: Option<String>,
+    links: Vec<EventLink>,
     attendees: Option<usize>,
     might_attendees: Option<usize>,
     nostr_note: String,
@@ -155,11 +158,13 @@ impl MapMeetup {
 impl NextEvent {
     fn new(event: &MeetupEvent, meetup_link: &str, attendees_public: bool) -> Self {
         let count = |entries: &Option<Value>| attendees_public.then(|| MeetupEvent::count_of(entries.as_ref()));
+        let links = event.link_list();
 
         Self {
             id: event.id,
             // Carbon's JSON form; `start` is a timestamp(0) column, so the microseconds are always zero.
             start: event.start.format("%Y-%m-%dT%H:%M:%S.000000Z"),
+            title: event.title.clone(),
             portal_link: format!("{meetup_link}/event/{}", event.id),
             location: event.location.clone(),
             osm_name: event.osm_name.clone(),
@@ -167,7 +172,8 @@ impl NextEvent {
             osm_id: event.osm_id,
             osm_address: event.osm_address.clone(),
             description: event.description.clone(),
-            link: event.link.clone(),
+            link: links.first().map(|link| link.url.clone()),
+            links,
             attendees: count(&event.attendees),
             might_attendees: count(&event.might_attendees),
             nostr_note: event.nostr_note().to_owned(),

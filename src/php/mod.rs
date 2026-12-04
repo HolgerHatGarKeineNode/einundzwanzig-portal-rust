@@ -5,6 +5,7 @@ pub mod ascii;
 pub mod date;
 pub mod filter;
 pub mod json;
+pub mod query;
 pub mod slug;
 pub mod validate;
 
