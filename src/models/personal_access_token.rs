@@ -51,6 +51,15 @@ impl PersonalAccessToken {
         }
     }
 
+    /// Sanctum's `can`: the token holds `*` or the ability. Abilities that do not decode as a list
+    /// grant nothing (PHP throws there).
+    pub fn can(&self, ability: &str) -> bool {
+        self.abilities
+            .as_deref()
+            .and_then(|abilities| serde_json::from_str::<Vec<serde_json::Value>>(abilities).ok())
+            .is_some_and(|abilities| abilities.iter().any(|granted| granted == "*" || granted == ability))
+    }
+
     /// Sanctum's `createToken($name)` with every ability: the bearer `<id>|<secret>`, shown once.
     /// The secret is 40 random letters and digits plus their CRC32, without a prefix (the PHP app
     /// sets no `sanctum.token_prefix`).

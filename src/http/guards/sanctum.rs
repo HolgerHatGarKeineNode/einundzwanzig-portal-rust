@@ -16,6 +16,13 @@ impl RequestGuard for SanctumTokens {
     type User = User;
 
     async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+        Ok(self.authenticate(request).await?.map(|(user, _)| user))
+    }
+}
+
+impl SanctumTokens {
+    /// The user and the token that authenticated them, recording the token's use.
+    pub async fn authenticate(&self, request: &Request) -> laravel::Result<Option<(User, PersonalAccessToken)>> {
         let Some(bearer) = bearer_token(request).filter(|bearer| is_well_formed(bearer)) else {
             return Ok(None);
         };
@@ -34,7 +41,7 @@ impl RequestGuard for SanctumTokens {
         })
         .await?;
 
-        Ok(Some(user))
+        Ok(Some((user, token)))
     }
 }
 

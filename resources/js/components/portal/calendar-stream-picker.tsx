@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Popover } from '@/components/flux-gaps/popover';
 import { copyToClipboard } from '@/lib/clipboard';
+import { useTranslator } from '@/lib/translation';
 import type { CalendarStream } from '@/types/pages/shared';
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
  * lets the three lists differ for this one link, and copies the feed URL with or without the country.
  */
 export function CalendarStreamPicker({ calendar, instance }: Props) {
+    const { t } = useTranslator();
     const id = `calendar-stream-${instance}`;
     const [country, setCountry] = useState(calendar.defaults.country);
     const [language, setLanguage] = useState(calendar.defaults.language);
@@ -38,14 +40,14 @@ export function CalendarStreamPicker({ calendar, instance }: Props) {
     return (
         <Popover align="start">
             <Button icon={CalendarDateRangeIcon} className="min-h-11" data-testid={`${id}-trigger`}>
-                Kalender abonnieren
+                {t('Kalender abonnieren')}
             </Button>
-            <Popover.Panel aria-label="Kalender abonnieren" className="w-80 max-w-[calc(100vw-2rem)]">
+            <Popover.Panel aria-label={t('Kalender abonnieren')} className="w-80 max-w-[calc(100vw-2rem)]">
                 <div data-testid={`${id}-panel`} className="flex flex-col gap-4">
                     <div data-testid={`${id}-country`}>
                         <Combobox
-                            label="Land"
-                            placeholder="Suche dein Land..."
+                            label={t('Land')}
+                            placeholder={t('Suche dein Land...')}
                             value={country}
                             onValueChange={(value) => value && setCountry(value)}
                         >
@@ -58,8 +60,8 @@ export function CalendarStreamPicker({ calendar, instance }: Props) {
                     </div>
                     <div data-testid={`${id}-language`}>
                         <Combobox
-                            label="Sprache"
-                            placeholder="Suche deine Sprache..."
+                            label={t('Sprache')}
+                            placeholder={t('Suche deine Sprache...')}
                             value={language}
                             onValueChange={(value) => value && setLanguage(value)}
                         >
@@ -72,8 +74,8 @@ export function CalendarStreamPicker({ calendar, instance }: Props) {
                     </div>
                     <div data-testid={`${id}-timezone`}>
                         <Combobox
-                            label="Zeitzone"
-                            placeholder="Suche Zeitzone..."
+                            label={t('Zeitzone')}
+                            placeholder={t('Suche Zeitzone...')}
                             value={timezone}
                             onValueChange={(value) => value && setTimezone(value)}
                         >
@@ -89,19 +91,19 @@ export function CalendarStreamPicker({ calendar, instance }: Props) {
                             align="start"
                             icon={ClipboardDocumentIcon}
                             className="h-auto! min-h-11 w-full py-2 whitespace-normal!"
-                            onClick={() => copyToClipboard(buildUrl(false))}
+                            onClick={() => copyToClipboard(buildUrl(false), t)}
                             data-testid={`${id}-copy-all`}
                         >
-                            Kalenderlink kopieren (alle Länder)
+                            {t('Kalenderlink kopieren (alle Länder)')}
                         </Button>
                         <Button
                             align="start"
                             icon={ClipboardDocumentIcon}
                             className="h-auto! min-h-11 w-full py-2 whitespace-normal!"
-                            onClick={() => copyToClipboard(buildUrl(true))}
+                            onClick={() => copyToClipboard(buildUrl(true), t)}
                             data-testid={`${id}-copy-scoped`}
                         >
-                            {`Kalenderlink kopieren (nur ${country.toUpperCase()})`}
+                            {t('Kalenderlink kopieren (nur :country)', { country: country.toUpperCase() })}
                         </Button>
                     </div>
                 </div>

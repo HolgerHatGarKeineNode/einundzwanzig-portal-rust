@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { SettingsPage } from '@/layouts/settings-page';
 import { asDateTime, limit } from '@/lib/format';
+import { type Translate, useTranslator } from '@/lib/translation';
 import type {
     IdentityProof,
     MergeAccount,
@@ -12,7 +13,11 @@ import type {
     SettingsLinkIdentityProps,
 } from '@/types/pages/settings';
 
-const SOURCE_LABELS: Record<ProfileSource, string> = { survivor: 'Aktuell', loser: 'Anderes Konto', nostr: 'Nostr' };
+const sourceLabels = (t: Translate): Record<ProfileSource, string> => ({
+    survivor: t('Aktuell'),
+    loser: t('Anderes Konto'),
+    nostr: t('Nostr'),
+});
 
 /**
  * `settings.link-identity` (`livewire/settings/link-identity.blade.php`): a Lightning account signs a challenge
@@ -29,28 +34,32 @@ export default function LinkIdentity({
     confirmUrl,
     dashboardUrl,
 }: SettingsLinkIdentityProps) {
+    const { t } = useTranslator();
     return (
         <SettingsPage
             seo={seo}
             nav={nav}
-            heading="Konten verbinden"
-            subheading="Führe Lightning und Nostr zu einem Konto zusammen — alle deine Meetup-Leaderships bleiben erhalten."
+            heading={t('Konten verbinden')}
+            subheading={t(
+                'Führe Lightning und Nostr zu einem Konto zusammen — alle deine Meetup-Leaderships bleiben erhalten.',
+            )}
         >
             {mode === 'linked' ? (
                 <Callout variant="success">
-                    <Callout.Heading>Alles verbunden</Callout.Heading>
+                    <Callout.Heading>{t('Alles verbunden')}</Callout.Heading>
                     <Callout.Text>
-                        Dein Konto ist bereits mit Lightning und Nostr verknüpft. Du kannst dich mit beiden anmelden —
-                        Lightning wird künftig abgelöst.
+                        {t(
+                            'Dein Konto ist bereits mit Lightning und Nostr verknüpft. Du kannst dich mit beiden anmelden — Lightning wird künftig abgelöst.',
+                        )}
                     </Callout.Text>
                 </Callout>
             ) : mode === 'lightning_hint' ? (
                 <Callout variant="secondary">
-                    <Callout.Heading>Altes Lightning-Konto verbinden?</Callout.Heading>
+                    <Callout.Heading>{t('Altes Lightning-Konto verbinden?')}</Callout.Heading>
                     <Callout.Text>
-                        Du bist mit Nostr angemeldet. Falls du ein älteres Lightning-Konto mit Meetups hast, melde dich
-                        einmalig per Lightning an und führe diesen Assistenten dann erneut aus — so verbindest du beide
-                        Konten sicher.
+                        {t(
+                            'Du bist mit Nostr angemeldet. Falls du ein älteres Lightning-Konto mit Meetups hast, melde dich einmalig per Lightning an und führe diesen Assistenten dann erneut aus — so verbindest du beide Konten sicher.',
+                        )}
                     </Callout.Text>
                 </Callout>
             ) : proof === null ? (
@@ -78,6 +87,7 @@ function ProveStep({
     proofUrl: string;
     dashboardUrl: string;
 }) {
+    const { t } = useTranslator();
     const { errors } = usePage().props;
     const [signing, setSigning] = useState(false);
     const [signerError, setSignerError] = useState<string | null>(null);
@@ -90,7 +100,7 @@ function ProveStep({
         setSignerError(null);
         try {
             if (!window.nostr || typeof window.nostr.signEvent !== 'function') {
-                throw new Error('Kein Nostr-Signierer gefunden. Bitte installiere eine Nostr-Browser-Extension.');
+                throw new Error(t('Kein Nostr-Signierer gefunden. Bitte installiere eine Nostr-Browser-Extension.'));
             }
             const signed = await window.nostr.signEvent({
                 kind: 22242,
@@ -110,20 +120,23 @@ function ProveStep({
     return (
         <div className="flex flex-col gap-6">
             <Callout variant="warning">
-                <Callout.Heading>Lightning-Login wird abgelöst</Callout.Heading>
+                <Callout.Heading>{t('Lightning-Login wird abgelöst')}</Callout.Heading>
                 <Callout.Text>
-                    Verbinde jetzt dein Nostr-Konto mit diesem Konto. Deine Meetup-Leaderships und alles, was dir
-                    gehört, bleiben vollständig erhalten. Danach meldest du dich einfach mit Nostr an.
+                    {t(
+                        'Verbinde jetzt dein Nostr-Konto mit diesem Konto. Deine Meetup-Leaderships und alles, was dir gehört, bleiben vollständig erhalten. Danach meldest du dich einfach mit Nostr an.',
+                    )}
                 </Callout.Text>
             </Callout>
             <div className="flex flex-col gap-2 text-sm text-ink-muted">
-                <p>So funktioniert es:</p>
+                <p>{t('So funktioniert es:')}</p>
                 <ul className="list-disc space-y-1 ps-5">
                     <li>
-                        Du signierst eine einmalige Anfrage mit deinem Nostr-Schlüssel (Browser-Extension oder Amber).
+                        {t(
+                            'Du signierst eine einmalige Anfrage mit deinem Nostr-Schlüssel (Browser-Extension oder Amber).',
+                        )}
                     </li>
-                    <li>Wir zeigen dir die erkannte npub — prüfe genau, dass es DEIN Schlüssel ist.</li>
-                    <li>Erst nach deiner Bestätigung werden die Konten zusammengeführt.</li>
+                    <li>{t('Wir zeigen dir die erkannte npub — prüfe genau, dass es DEIN Schlüssel ist.')}</li>
+                    <li>{t('Erst nach deiner Bestätigung werden die Konten zusammengeführt.')}</li>
                 </ul>
             </div>
             {error ? (
@@ -132,10 +145,10 @@ function ProveStep({
                 </Callout>
             ) : null}
             <Button variant="primary" className="w-full" loading={signing} onClick={signAndProve}>
-                {signing ? 'Signiere…' : 'Mit Nostr signieren'}
+                {signing ? t('Signiere…') : t('Mit Nostr signieren')}
             </Button>
             <Button variant="ghost" className="w-full" href={dashboardUrl}>
-                Später migrieren – zum Dashboard
+                {t('Später migrieren – zum Dashboard')}
             </Button>
         </div>
     );
@@ -152,6 +165,7 @@ function ConfirmStep({
     confirmUrl: string;
     dashboardUrl: string;
 }) {
+    const { t } = useTranslator();
     const form = useForm({ photo: proof.choices.photo, name: proof.choices.name, acknowledgedBackup: false });
     const { errors } = usePage().props;
     const profile = proof.nostrProfile;
@@ -165,20 +179,21 @@ function ConfirmStep({
             }}
         >
             <Callout variant="secondary">
-                <Callout.Heading>Erkannte Nostr-Identität</Callout.Heading>
+                <Callout.Heading>{t('Erkannte Nostr-Identität')}</Callout.Heading>
                 <Callout.Text>
                     <code className="text-xs wrap-anywhere">{proof.npub}</code>
                 </Callout.Text>
             </Callout>
             <Callout variant="warning">
                 <Callout.Text>
-                    Stelle sicher, dass dies genau deine npub ist. Nach der Bestätigung meldest du dich mit diesem
-                    Schlüssel an.
+                    {t(
+                        'Stelle sicher, dass dies genau deine npub ist. Nach der Bestätigung meldest du dich mit diesem Schlüssel an.',
+                    )}
                 </Callout.Text>
             </Callout>
 
             <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
-                <Text className="font-semibold">Nostr-Profil (live)</Text>
+                <Text className="font-semibold">{t('Nostr-Profil (live)')}</Text>
                 {profile ? (
                     <div className="flex items-start gap-4">
                         {profile.picture ? <Avatar src={profile.picture} name={profile.name ?? ''} size="lg" /> : null}
@@ -195,62 +210,64 @@ function ConfirmStep({
                         </div>
                     </div>
                 ) : (
-                    <Text className="text-sm">Kein Nostr-Profil gefunden oder Relays nicht erreichbar.</Text>
+                    <Text className="text-sm">{t('Kein Nostr-Profil gefunden oder Relays nicht erreichbar.')}</Text>
                 )}
             </section>
 
             {proof.willMerge ? (
                 <>
                     <Callout variant="success">
-                        <Callout.Heading>Alle Leaderships bleiben erhalten</Callout.Heading>
+                        <Callout.Heading>{t('Alle Leaderships bleiben erhalten')}</Callout.Heading>
                         <Callout.Text>
-                            Jede Meetup-Leadership und jeder Inhalt des anderen Kontos wird vollständig in dein
-                            aktuelles Konto übertragen. Erst danach wird das dann leere Konto gelöscht — du verlierst
-                            nichts.
+                            {t(
+                                'Jede Meetup-Leadership und jeder Inhalt des anderen Kontos wird vollständig in dein aktuelles Konto übertragen. Erst danach wird das dann leere Konto gelöscht — du verlierst nichts.',
+                            )}
                         </Callout.Text>
                     </Callout>
                     <Callout variant="warning">
-                        <Callout.Heading>Deine App meldet sich einmalig ab</Callout.Heading>
+                        <Callout.Heading>{t('Deine App meldet sich einmalig ab')}</Callout.Heading>
                         <Callout.Text>
-                            Bist du mit dieser npub in der Companion-App angemeldet, wird die App beim Verbinden
-                            abgemeldet. Melde dich dort danach einfach neu mit deinem Nostr-Schlüssel an — deine Meetups
-                            und Rechte sind unverändert.
+                            {t(
+                                'Bist du mit dieser npub in der Companion-App angemeldet, wird die App beim Verbinden abgemeldet. Melde dich dort danach einfach neu mit deinem Nostr-Schlüssel an — deine Meetups und Rechte sind unverändert.',
+                            )}
                         </Callout.Text>
                     </Callout>
                 </>
             ) : (
                 <Callout variant="secondary">
                     <Callout.Text>
-                        Diese npub ist noch keinem Konto zugeordnet und wird einfach mit deinem aktuellen Konto
-                        verknüpft.
+                        {t(
+                            'Diese npub ist noch keinem Konto zugeordnet und wird einfach mit deinem aktuellen Konto verknüpft.',
+                        )}
                     </Callout.Text>
                 </Callout>
             )}
 
             <div className={proof.loser ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'grid grid-cols-1 gap-4'}>
-                <AccountCard title="Dein aktuelles Konto (bleibt)" account={proof.survivor} absorbed={false} />
+                <AccountCard title={t('Dein aktuelles Konto (bleibt)')} account={proof.survivor} absorbed={false} />
                 {proof.loser ? (
-                    <AccountCard title="Wird eingeschmolzen & gelöscht" account={proof.loser} absorbed />
+                    <AccountCard title={t('Wird eingeschmolzen & gelöscht')} account={proof.loser} absorbed />
                 ) : null}
             </div>
 
             <section className="flex flex-col gap-4 rounded-lg border border-line p-4">
                 <Heading level={3} size="lg">
-                    Profil zusammenstellen
+                    {t('Profil zusammenstellen')}
                 </Heading>
                 <Text className="text-sm">
-                    Wähle je Feld, welche Daten dein verbundenes Konto übernimmt. Nostr bringt oft ein Bild oder eine
-                    Lightning-Adresse mit, die du noch nicht hast.
+                    {t(
+                        'Wähle je Feld, welche Daten dein verbundenes Konto übernimmt. Nostr bringt oft ein Bild oder eine Lightning-Adresse mit, die du noch nicht hast.',
+                    )}
                 </Text>
                 <ProfilePicker
-                    label="Profilbild"
+                    label={t('Profilbild')}
                     photo
                     options={proof.photoOptions}
                     value={form.data.photo}
                     onChange={(value) => form.setData('photo', value)}
                 />
                 <ProfilePicker
-                    label="Anzeigename"
+                    label={t('Anzeigename')}
                     photo={false}
                     options={proof.nameOptions}
                     value={form.data.name}
@@ -259,15 +276,17 @@ function ConfirmStep({
             </section>
 
             <Callout variant="warning">
-                <Callout.Heading>Wichtig: Lightning wird deaktiviert</Callout.Heading>
+                <Callout.Heading>{t('Wichtig: Lightning wird deaktiviert')}</Callout.Heading>
                 <Callout.Text>
-                    Nach dem Verbinden kannst du dich für dieses Konto NICHT mehr per Lightning anmelden. Dein
-                    Nostr-Schlüssel ist dann der einzige Zugang. Sichere dein Schlüssel-Backup (nsec bzw. Amber)
-                    besonders gut — verlierst du ihn, verlierst du den Zugang zum Konto.
+                    {t(
+                        'Nach dem Verbinden kannst du dich für dieses Konto NICHT mehr per Lightning anmelden. Dein Nostr-Schlüssel ist dann der einzige Zugang. Sichere dein Schlüssel-Backup (nsec bzw. Amber) besonders gut — verlierst du ihn, verlierst du den Zugang zum Konto.',
+                    )}
                 </Callout.Text>
             </Callout>
             <Checkbox
-                label="Ich habe meinen Nostr-Schlüssel sicher gesichert und verstehe, dass der Lightning-Login danach deaktiviert ist."
+                label={t(
+                    'Ich habe meinen Nostr-Schlüssel sicher gesichert und verstehe, dass der Lightning-Login danach deaktiviert ist.',
+                )}
                 checked={form.data.acknowledgedBackup}
                 onCheckedChange={(checked) => form.setData('acknowledgedBackup', checked)}
                 invalid={Boolean(form.errors.acknowledgedBackup)}
@@ -288,20 +307,21 @@ function ConfirmStep({
                     disabled={!form.data.acknowledgedBackup}
                     loading={form.processing}
                 >
-                    Konten jetzt verbinden
+                    {t('Konten jetzt verbinden')}
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => router.delete(proofUrl, { preserveScroll: true })}>
-                    Abbrechen
+                    {t('Abbrechen')}
                 </Button>
             </div>
             <Link href={dashboardUrl} className="self-center text-sm">
-                Später migrieren – zum Dashboard
+                {t('Später migrieren – zum Dashboard')}
             </Link>
         </form>
     );
 }
 
 function AccountCard({ title, account, absorbed }: { title: string; account: MergeAccount; absorbed: boolean }) {
+    const { t } = useTranslator();
     const empty = account.leaderMeetups.length + account.memberMeetups.length + account.counts.length === 0;
 
     return (
@@ -314,16 +334,16 @@ function AccountCard({ title, account, absorbed }: { title: string; account: Mer
                 <div className="flex min-w-0 flex-col">
                     <span className="truncate font-medium text-ink">{account.name}</span>
                     <span className="text-xs text-ink-muted">
-                        {`Erstellt am ${account.createdAt ? asDateTime(account.createdAt) : '—'} · Reputation ${account.reputation}`}
+                        {`${t('Erstellt am')} ${account.createdAt ? asDateTime(account.createdAt) : '—'} · ${t('Reputation')} ${account.reputation}`}
                     </span>
                 </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
                 <Badge size="sm" color={account.hasLightning ? 'amber' : 'zinc'}>
-                    {account.hasLightning ? 'Lightning' : 'kein Lightning'}
+                    {account.hasLightning ? t('Lightning') : t('kein Lightning')}
                 </Badge>
                 <Badge size="sm" color={account.hasNostr ? 'purple' : 'zinc'}>
-                    {account.hasNostr ? 'Nostr' : 'kein Nostr'}
+                    {account.hasNostr ? t('Nostr') : t('kein Nostr')}
                 </Badge>
                 {account.roles.map((role) => (
                     <Badge key={role} size="sm" color="red">
@@ -332,13 +352,13 @@ function AccountCard({ title, account, absorbed }: { title: string; account: Mer
                 ))}
             </div>
             {absorbed && !empty ? (
-                <Text className="text-sm font-semibold">Alles Folgende wird in dein Konto übertragen</Text>
+                <Text className="text-sm font-semibold">{t('Alles Folgende wird in dein Konto übertragen')}</Text>
             ) : null}
-            <NameList title="Leiter von" names={account.leaderMeetups} />
-            <NameList title="Mitglied bei" names={account.memberMeetups} />
+            <NameList title={t('Leiter von')} names={account.leaderMeetups} />
+            <NameList title={t('Mitglied bei')} names={account.memberMeetups} />
             {account.counts.length > 0 ? (
                 <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-ink-muted">Erstellte Inhalte</span>
+                    <span className="text-xs font-semibold text-ink-muted">{t('Erstellte Inhalte')}</span>
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5">
                         {account.counts.map(({ label, count }) => (
                             <div key={label} className="flex justify-between gap-2">
@@ -349,7 +369,7 @@ function AccountCard({ title, account, absorbed }: { title: string; account: Mer
                     </dl>
                 </div>
             ) : null}
-            {empty ? <span className="text-xs text-ink-muted">Keine weiteren Verknüpfungen.</span> : null}
+            {empty ? <span className="text-xs text-ink-muted">{t('Keine weiteren Verknüpfungen.')}</span> : null}
         </section>
     );
 }
@@ -382,6 +402,7 @@ function ProfilePicker({
     value: ProfileSource;
     onChange: (value: ProfileSource) => void;
 }) {
+    const { t } = useTranslator();
     return (
         <Radio.Group<ProfileSource> label={label} variant="cards" value={value} onValueChange={onChange}>
             {options.map((option) => (
@@ -390,7 +411,9 @@ function ProfilePicker({
                         {photo ? <Avatar src={option.preview} size="lg" /> : null}
                         <span className="flex flex-col">
                             <span className="text-xs text-ink-muted">
-                                {option.isNew ? `${SOURCE_LABELS[option.source]} · Neu` : SOURCE_LABELS[option.source]}
+                                {option.isNew
+                                    ? `${sourceLabels(t)[option.source]} · ${t('Neu')}`
+                                    : sourceLabels(t)[option.source]}
                             </span>
                             {photo ? null : (
                                 <span className="font-medium wrap-anywhere text-ink">{option.preview}</span>

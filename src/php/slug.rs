@@ -27,7 +27,16 @@ pub fn slug(title: &str) -> String {
             None => german.push(character),
         }
     }
-    let folded = ascii::fold(&german).replace('_', "-").replace('@', "-at-");
+    slugify(&german)
+}
+
+/// `Str::slug($title)` in its default language, English: no German transliteration first.
+pub fn english(title: &str) -> String {
+    slugify(title)
+}
+
+fn slugify(title: &str) -> String {
+    let folded = ascii::fold(title).replace('_', "-").replace('@', "-at-");
 
     let mut slug = String::with_capacity(folded.len());
     let mut pending_separator = false;

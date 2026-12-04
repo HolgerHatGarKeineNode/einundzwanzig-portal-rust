@@ -647,7 +647,7 @@ async fn attached_tags(event: &MeetupEvent, kind: Option<&str>) -> laravel::Resu
     Ok(query.get().await?.iter().map(|tag| tag.id).collect())
 }
 
-async fn sync_tags(event: &MeetupEvent, tag_ids: &[i64]) -> laravel::Result<()> {
+pub(crate) async fn sync_tags(event: &MeetupEvent, tag_ids: &[i64]) -> laravel::Result<()> {
     let current = attached_tags(event, Some("meetup_event")).await?;
     let gone: Vec<i64> = current.iter().copied().filter(|id| !tag_ids.contains(id)).collect();
     let new: Vec<i64> = tag_ids.iter().copied().filter(|id| !current.contains(id)).collect();

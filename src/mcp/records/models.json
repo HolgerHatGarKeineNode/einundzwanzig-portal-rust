@@ -1,0 +1,563 @@
+[
+ {
+  "key": "api-change",
+  "class": "App\\Models\\ApiChange",
+  "table": "api_changes",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "resource_id": "integer",
+   "city_id": "integer",
+   "payload": "array",
+   "occurred_at": "datetime"
+  },
+  "dates": [],
+  "timestamps": false,
+  "traits": []
+ },
+ {
+  "key": "category",
+  "class": "App\\Models\\Category",
+  "table": "categories",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "city",
+  "class": "App\\Models\\City",
+  "table": "cities",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "country_id": "integer",
+   "osm_relation": "json",
+   "simplified_geojson": "json",
+   "osm_id": "integer",
+   "osm_lat": "float",
+   "osm_lon": "float"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "country",
+  "class": "App\\Models\\Country",
+  "table": "countries",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "language_codes": "array",
+   "osm_id": "integer",
+   "osm_lat": "float",
+   "osm_lon": "float"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "course",
+  "class": "App\\Models\\Course",
+  "table": "courses",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "lecturer_id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "NormalizesText",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "course-event",
+  "class": "App\\Models\\CourseEvent",
+  "table": "course_events",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "course_id": "integer",
+   "osm_id": "integer",
+   "osm_lat": "decimal:7",
+   "osm_lon": "decimal:7",
+   "city_id": "integer",
+   "from": "datetime",
+   "to": "datetime"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "episode",
+  "class": "App\\Models\\Episode",
+  "table": "episodes",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "podcast_id": "integer",
+   "data": "array"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "lecturer",
+  "class": "App\\Models\\Lecturer",
+  "table": "lecturers",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "active": "boolean"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug",
+   "NormalizesText",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "library",
+  "class": "App\\Models\\Library",
+  "table": "libraries",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "language_codes": "array"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "library-item",
+  "class": "App\\Models\\LibraryItem",
+  "table": "library_items",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "lecturer_id": "integer",
+   "library_id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "login-key",
+  "class": "App\\Models\\LoginKey",
+  "table": "login_keys",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "meetup",
+  "class": "App\\Models\\Meetup",
+  "table": "meetups",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "city_id": "integer",
+   "github_data": "json",
+   "simplified_geojson": "array",
+   "visible_on_map": "boolean",
+   "is_active": "boolean",
+   "last_event_at": "datetime",
+   "restore_point": "array",
+   "rsvp_enabled": "boolean",
+   "attendees_public": "boolean",
+   "nostr_publishing_enabled": "boolean"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug",
+   "NormalizesText",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "meetup-event",
+  "class": "App\\Models\\MeetupEvent",
+  "table": "meetup_events",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "meetup_id": "integer",
+   "start": "datetime",
+   "osm_id": "integer",
+   "osm_lat": "decimal:7",
+   "osm_lon": "decimal:7",
+   "end": "datetime",
+   "cancelled_at": "datetime",
+   "recurrence_end_date": "datetime",
+   "recurrence_type": "App\\Enums\\RecurrenceType",
+   "attendees": "array",
+   "might_attendees": "array",
+   "links": "array",
+   "calendar_sequence_offset": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "NormalizesText",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "meetup-user",
+  "class": "App\\Models\\MeetupUser",
+  "table": "meetup_user",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "merge-audit",
+  "class": "App\\Models\\MergeAudit",
+  "table": "merge_audits",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int",
+   "loser_snapshot": "array",
+   "moved_counts": "array"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "participant",
+  "class": "App\\Models\\Participant",
+  "table": "participants",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "podcast",
+  "class": "App\\Models\\Podcast",
+  "table": "podcasts",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "data": "array"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "project-proposal",
+  "class": "App\\Models\\ProjectProposal",
+  "table": "project_proposals",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "user_id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "region",
+  "class": "App\\Models\\Region",
+  "table": "regions",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "country_id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "registration",
+  "class": "App\\Models\\Registration",
+  "table": "registrations",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "event_id": "integer",
+   "participant_id": "integer",
+   "active": "boolean"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "self-hosted-service",
+  "class": "App\\Models\\SelfHostedService",
+  "table": "self_hosted_services",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "created_by": "integer",
+   "type": "App\\Enums\\SelfHostedServiceType",
+   "anon": "boolean"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug"
+  ]
+ },
+ {
+  "key": "tag",
+  "class": "App\\Models\\Tag",
+  "table": "tags",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int",
+   "featured": "boolean",
+   "approved_at": "datetime",
+   "name": "array",
+   "slug": "array",
+   "description": "array"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "HasSlug",
+   "SetsCreatedBy"
+  ]
+ },
+ {
+  "key": "twitter-account",
+  "class": "App\\Models\\TwitterAccount",
+  "table": "twitter_accounts",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int",
+   "data": "array"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "user",
+  "class": "App\\Models\\User",
+  "table": "users",
+  "primary_key": "id",
+  "hidden": [
+   "password",
+   "remember_token",
+   "two_factor_recovery_codes",
+   "two_factor_secret"
+  ],
+  "casts": {
+   "id": "int",
+   "email_verified_at": "datetime",
+   "meetup_privacy_hint_dismissed_at": "datetime",
+   "lightning_retired_at": "datetime"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": [
+   "UsesCipherSweet"
+  ]
+ },
+ {
+  "key": "vote",
+  "class": "App\\Models\\Vote",
+  "table": "votes",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "integer",
+   "user_id": "integer",
+   "project_proposal_id": "integer",
+   "value": "bool"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "webhook-delivery",
+  "class": "App\\Models\\WebhookDelivery",
+  "table": "webhook_deliveries",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int",
+   "payload": "array",
+   "attempts": "integer",
+   "last_response_code": "integer",
+   "delivered_at": "datetime",
+   "failed_at": "datetime"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "webhook-subscription",
+  "class": "App\\Models\\WebhookSubscription",
+  "table": "webhook_subscriptions",
+  "primary_key": "id",
+  "hidden": [
+   "secret"
+  ],
+  "casts": {
+   "id": "int",
+   "resources": "array",
+   "secret": "encrypted",
+   "reveal_secret": "boolean",
+   "approved_at": "datetime",
+   "rejected_at": "datetime",
+   "active": "boolean",
+   "consecutive_failures": "integer",
+   "disabled_at": "datetime"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ }
+]

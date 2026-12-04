@@ -37,7 +37,7 @@ class NewRoutes(unittest.TestCase):
 
     def test_every_scenario_is_not_implemented_against_a_read_only_route_list(self):
         ctx = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5, "candidate": 6, "event": 9, "closed_event": 8,
-               "country": 1, "city": 3, "lecturer": 1, "course": 1, "subscription": 2, "first_token_id": 1}
+               "country": 1, "city": 3, "lecturer": 1, "course": 1, "subscription": 2, "first_token_id": 1, "meetup_name": "M", "city_name": "C", "lecturer_name": "L", "course_name": "K"}
         read_only = write.parse_new_routes([{"methods": ["GET", "HEAD"], "uri": "/api/{any}"}])
         empty = {"login": {"nostr": None, "lnurl": None}, "scenarios": {}}
         for scenario in write_scenarios.scenarios(ctx):
@@ -183,7 +183,8 @@ class Probe(unittest.TestCase):
 
 class Scenarios(unittest.TestCase):
     CTX = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5, "candidate": 6, "event": 9, "closed_event": None,
-           "country": 1, "city": 3, "lecturer": 1, "course": 1, "subscription": 2, "first_token_id": 10}
+           "country": 1, "city": 3, "lecturer": 1, "course": 1, "subscription": 2, "first_token_id": 10,
+           "meetup_name": "M", "city_name": "C", "lecturer_name": "L", "course_name": "K"}
 
     def test_ids_unique_steps_unique_and_tokens_known(self):
         scenarios = write_scenarios.scenarios(self.CTX)

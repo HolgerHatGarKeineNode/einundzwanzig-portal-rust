@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 
-from . import laravel_crypto, sanctum, secp256k1
+from . import laravel_crypto, mcp_scenarios, sanctum, secp256k1
 
 JSON_FUTURE_START = "2030-05-14 19:00:00"
 JSON_FUTURE_END = "2030-05-14 22:00:00"
@@ -74,6 +74,9 @@ def plan_context(one, rows):
                             "and disabled_at is null and resources::jsonb ? 'meetup-event'"),
         "first_token_id": int(one("select coalesce(max(id), 0) + 1 from personal_access_tokens")),
     }
+    # The MCP tools look records up by name (lib/mcp_scenarios.py).
+    for record, table in (("meetup", "meetups"), ("city", "cities"), ("lecturer", "lecturers"), ("course", "courses")):
+        ctx[f"{record}_name"] = one(f"select name from {table} where id = {ctx[record]}") if ctx[record] else None
     taken = ", ".join(str(ctx[k]) for k in ("owner", "stranger", "revoker", "candidate", "board"))
     service = rows(f"""select s.id, s.created_by, s.slug from self_hosted_services s join users u on u.id = s.created_by
                        where {no_roles} and u.id not in ({taken}) order by s.id limit 1""")
@@ -628,6 +631,7 @@ def scenarios(ctx):
                                     {"status": "attending"}, auth="stranger", status=422)],
                     "tables": [], "expect": {"untouched": ["meetup_events", "api_changes"], "broadcasts": 0, "webhooks": 0}})
     out += upload_scenarios(ctx) + leader_scenarios(ctx) + login_scenarios(ctx) + livewire_scenarios(ctx)
+    out += mcp_scenarios.scenarios(ctx)
     return out
 
 
@@ -637,6 +641,12 @@ def covers(scenario_list):
 
 def step_requests(scenario):
     """(method, concrete path) of every HTTP step; a reference to an earlier response stands in as id 1. Semantic
-    steps (login, livewire) have no route of their own; write-new-mapping.json decides whether NEW can run them."""
-    return [(step["method"], re.sub(r"\{step:[^}]+\}", "1", step["path"]).split("?", 1)[0]) for step in scenario["steps"]
-            if not step.get("kind")]
+    steps (login, livewire) have no route of their own; write-new-mapping.json decides whether NEW can run them.
+    An "oauth-old-token" step sends its token requests to NEW as they are, so it needs those two routes."""
+    requests = []
+    for step in scenario["steps"]:
+        if step.get("kind") == "oauth-old-token":
+            requests += [("POST", "/mcp"), ("POST", "/oauth/token")]
+        elif not step.get("kind"):
+            requests.append((step["method"], re.sub(r"\{step:[^}]+\}", "1", step["path"]).split("?", 1)[0]))
+    return requests

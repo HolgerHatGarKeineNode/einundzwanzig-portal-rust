@@ -1,5 +1,6 @@
 import { ArrowTopRightOnSquareIcon } from '@fluxui-dev/react/icons';
 
+import { useTranslator } from '@/lib/translation';
 import type { OsmPlace as Place } from '@/types/pages/shared';
 
 /**
@@ -8,6 +9,7 @@ import type { OsmPlace as Place } from '@/types/pages/shared';
  * map name does not (a room, a side entrance).
  */
 export function OsmPlace({ place, showAddress = false }: { place: Place; showAddress?: boolean }) {
+    const { t } = useTranslator();
     const name = place.osm_name || place.location;
     if (!name) return null;
 
@@ -22,7 +24,7 @@ export function OsmPlace({ place, showAddress = false }: { place: Place; showAdd
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${name} auf OpenStreetMap öffnen`}
+                    aria-label={t(':place auf OpenStreetMap öffnen', { place: name })}
                     className="inline-flex items-baseline gap-1 rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent-content"
                 >
                     <span>{name}</span>

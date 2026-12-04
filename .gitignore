@@ -14,6 +14,7 @@
 
 # Local environment
 .env
+/storage/*.key
 /.cargo/config.local.toml
 plans/
 .playwright-mcp/

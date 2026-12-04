@@ -7,7 +7,7 @@ import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
 import { OsmPlacePicker, type OsmPickerPlace } from '@/components/portal/osm-place-picker';
 import { PublicPage } from '@/layouts/public-page';
-import { choice } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { CityFormProps, CityFormValues } from '@/types/pages/city-form';
 
 const ISSUES = 'https://github.com/HolgerHatGarKeineNode/einundzwanzig-app/issues';
@@ -26,6 +26,7 @@ export default function CityForm({
     duplicateCandidates,
     urls,
 }: CityFormProps) {
+    const { t, tChoice } = useTranslator();
     const form = useForm<CityFormValues>(initial);
     const { data, setData, errors, processing } = form;
     const locked = !canEditIdentity;
@@ -53,7 +54,7 @@ export default function CityForm({
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
                 <Heading level={1} size="xl">
-                    {city ? `Stadt bearbeiten: ${city.name}` : 'Stadt anlegen'}
+                    {city ? `${t('Edit City')}: ${city.name}` : t('Create City')}
                 </Heading>
 
                 <form
@@ -65,25 +66,24 @@ export default function CityForm({
                     }}
                 >
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Grundlegende Informationen</Legend>
+                        <Legend>{t('Basic Information')}</Legend>
                         {city && locked ? (
                             <Callout
                                 id="identity-lock"
                                 className="max-w-prose"
                                 icon={LockClosedIcon}
                                 variant="secondary"
-                                heading="Du kannst dieser Stadt Kartendaten und Koordinaten hinzufügen"
+                                heading={t('You can add map data and coordinates to this city')}
                             >
                                 <Callout.Text>
-                                    Wähle den OpenStreetMap-Ort oder korrigiere die Koordinaten — beides steht allen
-                                    offen. Name, Land, Region und Einwohnerzahl bleiben bei der Person, die diese Stadt
-                                    eingetragen hat, und bei den Stewards: Meetup-Listen und der BTC-Map-Export bauen
-                                    darauf auf.
+                                    {t(
+                                        'Pick the OpenStreetMap place or correct the coordinates — both are open to everyone. The name, country, region and population figures stay with the person who added this city and with its stewards, because meetup listings and the BTC Map export are built from them.',
+                                    )}
                                 </Callout.Text>
                                 <Callout.Text>
-                                    Ein Fehler in einem dieser Felder?{' '}
+                                    {t('Found a mistake in one of those?')}{' '}
                                     <a className="underline" href={ISSUES} target="_blank" rel="noreferrer">
-                                        Issue eröffnen
+                                        {t('Open an issue')}
                                     </a>
                                 </Callout.Text>
                             </Callout>
@@ -91,7 +91,7 @@ export default function CityForm({
 
                         <div className="flex flex-col gap-3">
                             <Input
-                                label="Name"
+                                label={t('Name')}
                                 required
                                 readOnly={locked}
                                 iconTrailing={lock}
@@ -103,10 +103,9 @@ export default function CityForm({
                             {!city && duplicateCandidates.length > 0 ? (
                                 <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
                                     <Text className="font-semibold">
-                                        {choice(
+                                        {tChoice(
+                                            'Es gibt in diesem Land bereits :count Ort dieses Namens.|Es gibt in diesem Land bereits :count Orte dieses Namens.',
                                             duplicateCandidates.length,
-                                            'Es gibt in diesem Land bereits :count Ort dieses Namens.',
-                                            'Es gibt in diesem Land bereits :count Orte dieses Namens.',
                                         )}
                                     </Text>
                                     <ul className="flex flex-col gap-1">
@@ -119,7 +118,7 @@ export default function CityForm({
                                         ))}
                                     </ul>
                                     <Checkbox
-                                        label="Trotzdem als weiteren Ort gleichen Namens anlegen"
+                                        label={t('Trotzdem als weiteren Ort gleichen Namens anlegen')}
                                         checked={data.confirmDuplicate}
                                         onCheckedChange={(checked) => setData('confirmDuplicate', checked === true)}
                                     />
@@ -127,7 +126,7 @@ export default function CityForm({
                             ) : null}
                             {city && errors.name && canEditIdentity ? (
                                 <Checkbox
-                                    label="Trotzdem umbenennen — es ist ein anderer Ort gleichen Namens"
+                                    label={t('Trotzdem umbenennen — es ist ein anderer Ort gleichen Namens')}
                                     checked={data.confirmDuplicate}
                                     onCheckedChange={(checked) => setData('confirmDuplicate', checked === true)}
                                 />
@@ -136,7 +135,7 @@ export default function CityForm({
 
                         {city && locked ? (
                             <Field>
-                                <Field.Label>Land</Field.Label>
+                                <Field.Label>{t('Country')}</Field.Label>
                                 <div className="flex h-10 items-center gap-2" aria-describedby="identity-lock">
                                     <img
                                         alt={city.countryCode}
@@ -151,8 +150,8 @@ export default function CityForm({
                         ) : (
                             <div className="flex flex-col gap-2">
                                 <Combobox
-                                    label="Land"
-                                    placeholder="Land auswählen"
+                                    label={t('Country')}
+                                    placeholder={t('Select a country')}
                                     required
                                     value={data.country_id}
                                     onValueChange={(id) =>
@@ -199,26 +198,26 @@ export default function CityForm({
                                         data-region-icon="arrow-up"
                                         className="text-ink-muted"
                                     />
-                                    <Text className="text-sm">Wähl zuerst ein Land.</Text>
+                                    <Text className="text-sm">{t('Pick a country first.')}</Text>
                                 </div>
                             ) : countryRegions.length === 0 ? (
                                 <div className="flex min-h-10 items-start gap-2 py-2">
                                     <MapIcon variant="micro" data-region-icon="map" className="mt-0.5 text-ink-muted" />
                                     <Text className="max-w-prose text-sm">
-                                        Für dieses Land sind noch keine Regionen hinterlegt.{' '}
+                                        {t('No regions have been imported for this country yet.')}{' '}
                                         <a
                                             className="whitespace-nowrap underline"
                                             href={ISSUES}
                                             target="_blank"
                                             rel="noreferrer"
                                         >
-                                            Issue eröffnen
+                                            {t('Open an issue')}
                                         </a>
                                     </Text>
                                 </div>
                             ) : locked ? (
                                 <div className="flex h-10 items-center gap-2" aria-describedby="identity-lock">
-                                    <Text className="text-sm">— nicht gesetzt</Text>
+                                    <Text className="text-sm">{t('— not set')}</Text>
                                     <LockClosedIcon
                                         variant="micro"
                                         data-region-icon="lock-closed"
@@ -227,11 +226,11 @@ export default function CityForm({
                                 </div>
                             ) : (
                                 <Select
-                                    aria-label="Region"
+                                    aria-label={t('Region')}
                                     value={data.region_id ?? ''}
                                     onValueChange={(value) => setData('region_id', value || null)}
                                 >
-                                    <option value="">Keine Region</option>
+                                    <option value="">{t('No region')}</option>
                                     {countryRegions.map((region) => (
                                         <option key={region.id} value={String(region.id)}>
                                             {region.name}
@@ -245,16 +244,18 @@ export default function CityForm({
                             value={data.osmPlace}
                             onChange={pickPlace}
                             countryCode={countryCode}
-                            label="OpenStreetMap"
-                            description="Optional. Verknüpft die Stadt mit ihrem OpenStreetMap-Eintrag und füllt leere Koordinaten."
+                            label={t('OpenStreetMap')}
+                            description={t(
+                                'Optional. Verknüpft die Stadt mit ihrem OpenStreetMap-Eintrag und füllt leere Koordinaten.',
+                            )}
                         />
                     </Fieldset>
 
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Koordinaten</Legend>
+                        <Legend>{t('Coordinates')}</Legend>
                         <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
                             <Input
-                                label="Breitengrad"
+                                label={t('Breitengrad')}
                                 type="number"
                                 step="any"
                                 required
@@ -263,7 +264,7 @@ export default function CityForm({
                                 error={errors.latitude}
                             />
                             <Input
-                                label="Längengrad"
+                                label={t('Longitude')}
                                 type="number"
                                 step="any"
                                 required
@@ -283,16 +284,17 @@ export default function CityForm({
                     </Fieldset>
 
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Einwohner</Legend>
+                        <Legend>{t('Demographics')}</Legend>
                         {city ? (
                             <Text className="max-w-prose text-sm">
-                                Der BTC-Map-Export nutzt die Einwohnerzahl zusammen mit dem Stichjahr und der
-                                Stadtgrenze. Ohne Stichjahr verschwinden die Meetups dieser Stadt aus dem Export.
+                                {t(
+                                    'The BTC Map export uses the population figure together with the year and the city boundary. An empty year hides this city’s meetups from the export.',
+                                )}
                             </Text>
                         ) : null}
                         <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
                             <Input
-                                label="Einwohnerzahl"
+                                label={t('Population')}
                                 type="number"
                                 readOnly={locked}
                                 iconTrailing={lock}
@@ -302,7 +304,7 @@ export default function CityForm({
                                 error={errors.population}
                             />
                             <Input
-                                label="Stichjahr"
+                                label={t('Population Date')}
                                 placeholder="e.g. 2024"
                                 readOnly={locked}
                                 iconTrailing={lock}
@@ -316,10 +318,10 @@ export default function CityForm({
 
                     <div className="flex items-center gap-4">
                         <Button type="submit" variant="primary" disabled={processing}>
-                            {city ? 'Stadt aktualisieren' : 'Stadt anlegen'}
+                            {city ? t('Update City') : t('Create City')}
                         </Button>
                         <Button href={urls.index} variant="ghost">
-                            Abbrechen
+                            {t('Cancel')}
                         </Button>
                     </div>
                 </form>
@@ -330,9 +332,10 @@ export default function CityForm({
 
 /** One of the region field's five states; `data-region-row` names the state, as on the PHP page. */
 function RegionRow({ state, error, children }: { state: string; error?: string; children: ReactNode }) {
+    const { t } = useTranslator();
     return (
         <Field data-region-row={state}>
-            <Field.Label>Region</Field.Label>
+            <Field.Label>{t('Region')}</Field.Label>
             {children}
             {error ? <Field.Error message={error} /> : null}
         </Field>

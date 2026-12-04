@@ -50,3 +50,15 @@ export type AppHandoffProps = {
     /** `einundzwanzig://auth?token=…`. */
     deepLink: string;
 };
+
+/** Passport's consent page for an MCP client (`mcp/authorize.blade.php`). */
+export type OAuthAuthorizeProps = {
+    client: { id: string; name: string };
+    userEmail: string;
+    scopes: { id: string; description: string }[];
+    /** Must come back with the answer; the session holds the request it belongs to. */
+    authToken: string;
+    csrfToken: string;
+    /** `POST` approves, `DELETE` (a hidden field of the native form) denies. */
+    action: string;
+};

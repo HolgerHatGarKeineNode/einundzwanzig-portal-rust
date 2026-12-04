@@ -12,7 +12,9 @@
         "types:check": "tsc --noEmit",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "contrast": "node resources/css/check-contrast.mjs"
+        "contrast": "node resources/css/check-contrast.mjs",
+        "test": "vp test run",
+        "i18n:keys": "node resources/js/lib/translation-keys.ts"
     },
     "dependencies": {
         "@base-ui/react": "1.9.0",
@@ -37,6 +39,7 @@
         "@types/leaflet.markercluster": "1.5.6",
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.6",
+        "happy-dom": "^21.0.4",
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",
         "vite-plus": "1.8.0"

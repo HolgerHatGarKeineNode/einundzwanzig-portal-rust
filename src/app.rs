@@ -19,6 +19,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_routing(|routing, config| {
             routing
                 .web(routes::web::routes)
+                .web(routes::passport::web)
+                .routes(routes::passport::routes)
+                .routes(routes::ai::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
@@ -37,11 +40,13 @@ pub fn configure() -> ApplicationBuilder {
                 .trust_hosts(["*"])
                 .remove::<SecurityHeaders>()
                 .web(|web| {
+                    // Outermost, so the responses the group's own middleware answers early (a 419
+                    // from the CSRF check) carry Symfony's default too.
                     web.prepend(SecurityHeaders)
+                        .prepend(default_cache_control)
                         .append(localize)
                         .append(set_timezone)
                         .append(inertia::middleware(HandleInertiaRequests))
-                        .append(default_cache_control)
                         .append(php_back_fallback)
                         .append(reject_slashed_country);
                 })

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { PlateHeader } from '@/components/plate';
 import { PublicPage } from '@/layouts/public-page';
+import { useTranslator } from '@/lib/translation';
 import type { SettingsNav } from '@/types/pages/settings';
 import type { SeoProps } from '@/types/pages/shared';
 
@@ -27,24 +28,25 @@ const pageOf = (url: string) => new URL(url, 'http://x').pathname.split('/').sli
  * the page's own heading. The password page has no item, as in the old navigation, where it was commented out.
  */
 export function SettingsPage({ seo, nav, heading, subheading, children }: Props) {
+    const { t } = useTranslator();
     const current = pageOf(usePage().url);
     const items = [
-        { href: nav.profile, icon: UserIcon, label: 'Profil' },
-        { href: nav.appearance, icon: SwatchIcon, label: 'Darstellung' },
-        { href: nav.apiTokens, icon: KeyIcon, label: 'API Tokens' },
-        { href: nav.webhooks, icon: BoltIcon, label: 'Webhooks' },
-        { href: nav.linkIdentity, icon: LinkIcon, label: 'Konten verbinden' },
+        { href: nav.profile, icon: UserIcon, label: t('Profile') },
+        { href: nav.appearance, icon: SwatchIcon, label: t('Appearance') },
+        { href: nav.apiTokens, icon: KeyIcon, label: t('API Tokens') },
+        { href: nav.webhooks, icon: BoltIcon, label: t('Webhooks') },
+        { href: nav.linkIdentity, icon: LinkIcon, label: t('Konten verbinden') },
     ];
 
     return (
         <PublicPage seo={seo}>
             <PlateHeader
                 domain="settings"
-                title="Einstellungen"
-                description="Verwalten Sie Ihr Profil und Ihre Kontoeinstellungen"
+                title={t('Settings')}
+                description={t('Manage your profile and account settings')}
             />
             <div className="flex flex-col gap-8 md:flex-row">
-                <Navlist aria-label="Einstellungen" className="w-full shrink-0 md:w-56">
+                <Navlist aria-label={t('Settings')} className="w-full shrink-0 md:w-56">
                     {items.map((item) => (
                         <Navlist.Item
                             key={item.label}

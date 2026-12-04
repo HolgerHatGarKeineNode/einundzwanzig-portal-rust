@@ -2,10 +2,12 @@ import { Button } from '@fluxui-dev/react';
 import { ClipboardIcon, GlobeAltIcon, LinkIcon, LockClosedIcon, ServerIcon } from '@fluxui-dev/react/icons';
 
 import { copyToClipboard } from '@/lib/clipboard';
+import { useTranslator } from '@/lib/translation';
 import type { ServiceAccess as Access } from '@/types/pages/services';
 
 /** The ways into a service, each with its copy button: Clearnet, Onion, I2P, pkdns, then the IP. */
 export function ServiceAccess({ service, compact = false }: { service: Access; compact?: boolean }) {
+    const { t } = useTranslator();
     const urls = [
         { href: service.url_clearnet, label: 'Clearnet', icon: GlobeAltIcon },
         { href: service.url_onion, label: compact ? 'Onion' : 'Onion / Tor', icon: LockClosedIcon },
@@ -33,10 +35,10 @@ export function ServiceAccess({ service, compact = false }: { service: Access; c
                         size="sm"
                         variant="ghost"
                         icon={ClipboardIcon}
-                        aria-label={`${label}-Adresse kopieren`}
-                        onClick={() => copyToClipboard(href)}
+                        aria-label={t('Copy :label address', { label })}
+                        onClick={() => copyToClipboard(href, t)}
                     >
-                        Kopieren
+                        {t('Copy')}
                     </Button>
                 </li>
             ))}
@@ -50,10 +52,10 @@ export function ServiceAccess({ service, compact = false }: { service: Access; c
                         size="sm"
                         variant="ghost"
                         icon={ClipboardIcon}
-                        aria-label="IP-Adresse kopieren"
-                        onClick={() => copyToClipboard(service.ip ?? '')}
+                        aria-label={t('Copy IP address')}
+                        onClick={() => copyToClipboard(service.ip ?? '', t)}
                     >
-                        Kopieren
+                        {t('Copy')}
                     </Button>
                 </li>
             ) : null}

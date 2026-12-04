@@ -11,25 +11,31 @@ import { Pagination } from '@/components/portal/pagination';
 import { SearchField } from '@/components/portal/search-field';
 import { ChannelLinks, personChannels } from '@/components/portal/social-links';
 import { PublicPage } from '@/layouts/public-page';
-import { asDateTime, choice } from '@/lib/format';
+import { asDateTime } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { LecturerRow, LecturersIndexProps } from '@/types/pages/courses';
 
 /** `lecturers.index`. */
 export default function LecturersIndex({ seo, lecturers, search, createUrl }: LecturersIndexProps) {
+    const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
             <PlateHeader
                 domain="lecturers"
-                title="Dozenten"
+                title={t('Dozenten')}
                 description={
-                    <BandLead total={lecturers.total} one="Dozent" many="Dozenten" search={search}>
-                        Die Menschen hinter den Kursen.
+                    <BandLead
+                        total={lecturers.total}
+                        label={tChoice('lecturer|lecturers', lecturers.total)}
+                        search={search}
+                    >
+                        {t('The people behind the courses.')}
                     </BandLead>
                 }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
-                            Dozenten anlegen
+                            {t('Dozenten anlegen')}
                         </Button>
                     ) : null
                 }
@@ -37,8 +43,8 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <SearchField
                     value={search}
-                    label="Dozenten durchsuchen"
-                    placeholder="Suche nach Dozenten..."
+                    label={t('Search lecturers')}
+                    placeholder={t('Suche nach Dozenten...')}
                     className="md:ms-auto md:w-80"
                 />
             </div>
@@ -46,11 +52,11 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
             {lecturers.data.length > 0 ? (
                 <Table className="table-auto whitespace-normal" containerClassName="table-stack">
                     <Table.Columns>
-                        <Table.Column>Name</Table.Column>
-                        <Table.Column>Nächster Termin</Table.Column>
-                        <Table.Column>Kurse</Table.Column>
-                        <Table.Column>Links</Table.Column>
-                        <Table.Column>Aktionen</Table.Column>
+                        <Table.Column>{t('Name')}</Table.Column>
+                        <Table.Column>{t('Nächster Termin')}</Table.Column>
+                        <Table.Column>{t('Kurse')}</Table.Column>
+                        <Table.Column>{t('Links')}</Table.Column>
+                        <Table.Column>{t('Aktionen')}</Table.Column>
                     </Table.Columns>
                     <Table.Rows>
                         {lecturers.data.map((lecturer) => (
@@ -64,9 +70,9 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
 
             {lecturers.data.length === 0 ? (
                 <EmptyState action={search ? <ResetSearch /> : null}>
-                    <p className="font-semibold">Keine Dozenten gefunden</p>
+                    <p className="font-semibold">{t('No lecturers found')}</p>
                     <p className="text-ink-muted">
-                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                        {search ? t('No results for “:search”.', { search }) : t('Nothing has been added here yet.')}
                     </p>
                 </EmptyState>
             ) : null}
@@ -75,6 +81,7 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
 }
 
 function Row({ lecturer }: { lecturer: LecturerRow }) {
+    const { t, tChoice } = useTranslator();
     return (
         <Table.Row>
             <Table.Cell variant="strong">
@@ -89,11 +96,11 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
                         <span className="font-semibold wrap-anywhere">{lecturer.name}</span>
                         {lecturer.active ? (
                             <Badge size="sm" color="green">
-                                Aktiv
+                                {t('Aktiv')}
                             </Badge>
                         ) : (
                             <Badge size="sm" color="zinc">
-                                Inaktiv
+                                {t('Inaktiv')}
                             </Badge>
                         )}
                     </div>
@@ -111,24 +118,24 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
                         </DateChip>
                         {lecturer.more_events > 0 ? (
                             <span className="text-sm text-ink-muted">
-                                +{choice(lecturer.more_events, ':count weiterer Termin', ':count weitere Termine')}
+                                +{tChoice(':count weiterer Termin|:count weitere Termine', lecturer.more_events)}
                             </span>
                         ) : null}
                     </div>
                 ) : (
-                    <span className="text-sm text-ink-muted">Kein Termin geplant</span>
+                    <span className="text-sm text-ink-muted">{t('No date planned')}</span>
                 )}
             </Table.Cell>
             <Table.Cell>
-                <Badge size="sm">{`${lecturer.courses_count} Kurse`}</Badge>
+                <Badge size="sm">{`${lecturer.courses_count} ${t('Kurse')}`}</Badge>
             </Table.Cell>
             <Table.Cell>
-                <ChannelLinks channels={personChannels(lecturer)} owner={lecturer.name} />
+                <ChannelLinks channels={personChannels(lecturer, t)} owner={lecturer.name} />
             </Table.Cell>
             <Table.Cell>
                 {lecturer.edit_url ? (
                     <Button href={lecturer.edit_url} size="sm" variant="filled" icon={PencilIcon}>
-                        Bearbeiten
+                        {t('Bearbeiten')}
                     </Button>
                 ) : (
                     <GuestLogin />

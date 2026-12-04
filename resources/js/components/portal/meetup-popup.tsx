@@ -1,7 +1,8 @@
 import { Badge, Button, Heading, Separator } from '@fluxui-dev/react';
 import { CalendarIcon, ClockIcon, MapPinIcon } from '@fluxui-dev/react/icons';
 
-import { asDate, asTime, choice, limit } from '@/lib/format';
+import { asDate, asTime, limit } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { MapMeetup } from '@/types/pages/meetups';
 
 import { OsmPlace } from './osm-place';
@@ -9,6 +10,7 @@ import { SocialLinks } from './social-links';
 
 /** The old `components/meetup-popup.blade.php`, as React content of a Leaflet popup. */
 export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
+    const { t, tChoice } = useTranslator();
     const next = meetup.next_event;
 
     return (
@@ -19,16 +21,18 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
                 </Heading>
                 {meetup.is_active ? (
                     <Badge color="green" size="sm">
-                        Aktiv
+                        {t('Aktiv')}
                     </Badge>
                 ) : (
                     <Badge color="zinc" size="sm">
-                        Inaktiv
+                        {t('Inaktiv')}
                     </Badge>
                 )}
             </div>
             {meetup.last_event_at ? (
-                <p className="m-0 text-sm text-ink-muted">Letztes Event: {asDate(meetup.last_event_at)}</p>
+                <p className="m-0 text-sm text-ink-muted">
+                    {t('Letztes Event')}: {asDate(meetup.last_event_at)}
+                </p>
             ) : null}
             {meetup.intro ? <p className="m-0 text-sm">{limit(meetup.intro, 100)}</p> : null}
 
@@ -36,14 +40,14 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
                 <>
                     <Separator variant="subtle" />
                     <div className="flex flex-col gap-1 text-sm">
-                        <p className="m-0 font-semibold">Nächster Termin</p>
+                        <p className="m-0 font-semibold">{t('Nächster Termin')}</p>
                         <p className="m-0 flex items-center gap-2 font-mono font-semibold tabular-nums">
                             <CalendarIcon variant="micro" className="size-4 shrink-0" />
                             {asDate(next.start)}
                         </p>
                         <p className="m-0 flex items-center gap-2 font-mono font-semibold tabular-nums">
                             <ClockIcon variant="micro" className="size-4 shrink-0" />
-                            {`${asTime(next.start)} Uhr`}
+                            {t(':time Uhr', { time: asTime(next.start) })}
                         </p>
                         {next.osm_name || next.location ? (
                             <div className="flex items-start gap-2">
@@ -52,8 +56,8 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
                             </div>
                         ) : null}
                         <p className="m-0 mt-1 text-ink-muted">
-                            {choice(next.attendees, ':count Zusage', ':count Zusagen')} ·{' '}
-                            {choice(next.might_attendees, ':count Vielleicht', ':count Vielleicht')}
+                            {tChoice(':count Zusage|:count Zusagen', next.attendees)} ·{' '}
+                            {tChoice(':count Vielleicht|:count Vielleicht', next.might_attendees)}
                         </p>
                     </div>
                 </>
@@ -63,11 +67,11 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
 
             <div className="flex flex-wrap gap-2">
                 <Button href={meetup.url} size="sm" variant="primary">
-                    Details
+                    {t('Details')}
                 </Button>
                 {next ? (
                     <Button href={next.url} size="sm" variant="primary">
-                        Nächster Termin
+                        {t('Nächster Termin')}
                     </Button>
                 ) : null}
             </div>

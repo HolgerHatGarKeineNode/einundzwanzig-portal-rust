@@ -1,30 +1,50 @@
 import { Button, Heading, Text } from '@fluxui-dev/react';
 
 import { Plate } from '@/components/plate';
+import { type Translate, useTranslator } from '@/lib/translation';
 
-/** The old portal's error phrases and their German from lang/de.json, until the translator bridge lands. */
-const phrases: Record<number, [string, string]> = {
-    401: ['Unauthorized', 'Nicht autorisiert'],
-    402: ['Payment Required', 'Zahlung erforderlich'],
-    403: ['Forbidden', 'Verboten'],
-    404: ['Not Found', 'Nicht gefunden'],
-    419: ['Page Expired', 'Seite abgelaufen'],
-    429: ['Too Many Requests', 'Zu viele Anfragen'],
-    500: ['Server Error', 'Interner Fehler'],
-    503: ['Service Unavailable', 'Service nicht verfügbar'],
+/** The old portal's error phrases, the message an error page carries for its status. */
+const statusPhrases: Record<number, string> = {
+    401: 'Unauthorized',
+    402: 'Payment Required',
+    403: 'Forbidden',
+    404: 'Not Found',
+    419: 'Page Expired',
+    429: 'Too Many Requests',
+    500: 'Server Error',
+    503: 'Service Unavailable',
 };
 
-const german = new Map(Object.values(phrases));
+function phrases(t: Translate): Record<string, string> {
+    return {
+        Unauthorized: t('Unauthorized'),
+        'Payment Required': t('Payment Required'),
+        Forbidden: t('Forbidden'),
+        'Not Found': t('Not Found'),
+        'Page Expired': t('Page Expired'),
+        'Too Many Requests': t('Too Many Requests'),
+        'Server Error': t('Server Error'),
+        'Service Unavailable': t('Service Unavailable'),
+    };
+}
 
 /** What to do next, for the codes a visitor meets; shown where the message would only repeat the title. */
-const help: Record<number, string> = {
-    403: 'Für diese Seite fehlen dir die Rechte.',
-    404: 'Diese Seite gibt es unter dieser Adresse nicht. Prüfe den Link oder starte auf der Startseite neu.',
-    419: 'Deine Sitzung ist abgelaufen. Lade die Seite neu und versuche es noch einmal.',
-    429: 'Warte einen Moment und versuche es dann noch einmal.',
-    500: 'Auf unserer Seite ist etwas schiefgegangen. Versuche es gleich noch einmal.',
-    503: 'Das Portal wird gerade gewartet. Versuche es gleich noch einmal.',
-};
+function help(status: number, t: Translate): string | undefined {
+    switch (status) {
+        case 403:
+            return t('You lack the rights for this page.');
+        case 404:
+            return t('This page does not exist at this address. Check the link or start over on the home page.');
+        case 419:
+            return t('Your session has expired. Reload the page and try again.');
+        case 429:
+            return t('Wait a moment and then try again.');
+        case 500:
+            return t('Something went wrong on our side. Try again in a moment.');
+        case 503:
+            return t('The portal is under maintenance. Try again in a moment.');
+    }
+}
 
 type ErrorShellProps = { status: number; message: string };
 
@@ -35,9 +55,11 @@ type ErrorShellProps = { status: number; message: string };
  * that only repeats the title ("Nicht gefunden" twice on a 404) gives way to a line on what to do next.
  */
 export function ErrorShell({ status, message }: ErrorShellProps) {
-    const title = phrases[status]?.[1] ?? german.get(message) ?? message;
-    const said = german.get(message) ?? message;
-    const detail = said === title ? help[status] : said;
+    const { t } = useTranslator();
+    const translated = phrases(t);
+    const said = translated[message] ?? message;
+    const title = translated[statusPhrases[status]] ?? said;
+    const detail = said === title ? help(status, t) : said;
 
     return (
         <Plate
@@ -57,7 +79,7 @@ export function ErrorShell({ status, message }: ErrorShellProps) {
                     </Text>
                 ) : null}
                 <Button href="/" variant="primary">
-                    Zur Startseite
+                    {t('Zur Startseite')}
                 </Button>
             </main>
         </Plate>

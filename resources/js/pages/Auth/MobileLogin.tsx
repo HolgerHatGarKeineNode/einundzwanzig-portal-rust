@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/react';
 
 import { AuthShell } from '@/layouts/auth-shell';
 import { useLoginPoll } from '@/lib/login-poll';
+import { useTranslator } from '@/lib/translation';
 import type { MobileLoginProps } from '@/types/pages/auth';
 
 /**
@@ -19,51 +20,55 @@ export default function MobileLogin({
     confirmUrl,
     switchAccountUrl,
 }: MobileLoginProps) {
+    const { t } = useTranslator();
     const completing = useLoginPoll(lnurl === null ? null : statusUrl);
 
     return (
         <AuthShell>
-            <Head title="EINUNDZWANZIG" />
+            <Head title={t('EINUNDZWANZIG')} />
             {userName !== null ? (
                 <>
                     <Heading level={1} size="xl" className="text-center">
-                        Mit der App verbinden
+                        {t('Mit der App verbinden')}
                     </Heading>
                     <div className="flex flex-col items-center gap-4 rounded-plate border border-line p-6">
                         <Text className="text-center">
-                            {`Du bist als ${userName} angemeldet. Möchtest du dieses Gerät (${deviceName}) mit deinem Konto verbinden?`}
+                            {t(
+                                'Du bist als :name angemeldet. Möchtest du dieses Gerät (:device) mit deinem Konto verbinden?',
+                                { name: userName, device: deviceName },
+                            )}
                         </Text>
                         <Button variant="primary" className="w-full" onClick={() => router.post(confirmUrl)}>
-                            Verbinden
+                            {t('Verbinden')}
                         </Button>
                         <Button variant="ghost" className="w-full" onClick={() => router.post(switchAccountUrl)}>
-                            Mit anderem Konto anmelden
+                            {t('Mit anderem Konto anmelden')}
                         </Button>
                     </div>
                 </>
             ) : (
                 <>
                     <Heading level={1} size="xl" className="text-center">
-                        Login mit Lightning ⚡
+                        {t('Login mit Lightning ⚡')}
                     </Heading>
                     <Text className="text-center">
-                        Scanne den Code mit deiner Lightning-Wallet oder öffne sie direkt.
+                        {t('Scanne den Code mit deiner Lightning-Wallet oder öffne sie direkt.')}
                     </Text>
                     <a href={`lightning:${lnurl}`} className="mx-auto block bg-white p-4">
                         <img src={qrCode ?? ''} alt="qrcode" width={240} height={240} />
                     </a>
                     <div className="flex flex-col gap-2">
                         <Button variant="primary" href={`lightning:${lnurl}`}>
-                            Mit Lightning-Wallet öffnen
+                            {t('Mit Lightning-Wallet öffnen')}
                         </Button>
                         <Button variant="ghost" onClick={() => router.reload()}>
-                            Neuen Code erzeugen
+                            {t('Neuen Code erzeugen')}
                         </Button>
                     </div>
                     {completing ? (
                         <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
                             <ArrowPathIcon className="size-4 animate-spin" aria-hidden="true" />
-                            Anmeldung wird abgeschlossen…
+                            {t('Anmeldung wird abgeschlossen…')}
                         </p>
                     ) : null}
                 </>

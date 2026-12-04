@@ -1531,12 +1531,14 @@ dependencies = [
 name = "einundzwanzig-portal-rust"
 version = "0.1.0"
 dependencies = [
+ "aes",
  "argon2",
  "base64 0.22.1",
  "bech32 0.11.1",
  "blake2",
  "chacha20poly1305 0.11.0",
  "crc32fast",
+ "ctr",
  "futures-util",
  "getrandom 0.3.4",
  "hex",

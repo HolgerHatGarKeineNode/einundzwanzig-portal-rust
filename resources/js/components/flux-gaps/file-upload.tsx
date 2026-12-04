@@ -2,6 +2,7 @@ import { CloudArrowUpIcon, DocumentIcon, XMarkIcon } from '@fluxui-dev/react/ico
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { cx } from '@/lib/cx';
+import { useTranslator } from '@/lib/translation';
 
 import { iconButtonClasses } from './styles';
 
@@ -29,10 +30,12 @@ export function FileUpload({
     accept,
     multiple = false,
     onChange,
-    heading = 'Datei hierher ziehen oder auswählen',
+    heading,
     text,
     className,
 }: FileUploadProps) {
+    const { t } = useTranslator();
+    heading ??= t('Drag a file here or choose one');
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
     const [files, setFiles] = useState<File[]>([]);
@@ -97,7 +100,7 @@ export function FileUpload({
                 />
             </label>
             {files.length > 0 ? (
-                <ul className="flex flex-col gap-2" aria-label="Ausgewählte Dateien">
+                <ul className="flex flex-col gap-2" aria-label={t('Selected files')}>
                     {files.map((file, index) => (
                         <FileItem
                             key={`${file.name}-${file.size}-${index}`}
@@ -125,6 +128,7 @@ function formatSize(size: number): string {
 
 /** Stand-in for `<flux:file-item>`: thumbnail for images, name, size, remove button. */
 export function FileItem({ file, onRemove }: { file: File; onRemove?: () => void }) {
+    const { t } = useTranslator();
     const preview = usePreview(file);
 
     return (
@@ -144,7 +148,7 @@ export function FileItem({ file, onRemove }: { file: File; onRemove?: () => void
                 <button
                     type="button"
                     onClick={onRemove}
-                    aria-label={`${file.name} entfernen`}
+                    aria-label={t('Remove :name', { name: file.name })}
                     className={cx(iconButtonClasses, 'size-11')}
                 >
                     <XMarkIcon variant="mini" />

@@ -87,6 +87,15 @@ async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: A
     assert_eq!(html.matches("<title").count(), 1, "{html}");
     // The page's own title, not the framework's `%s · {app name}` default.
     assert!(html.contains(">Willkommen bei Bitcoin Meetups</title>"), "{html}");
+    assert!(html.contains(r#"<html lang="de">"#), "{html}");
+
+    let html = app
+        .get("/welcome")
+        .header("accept-language", "es-ES")
+        .await
+        .assert_ok()
+        .text();
+    assert!(html.contains(r#"<html lang="es">"#), "{html}");
 
     // A crafted country is the segment as typed; the navigation must not turn it into a link to
     // another host, as `/\host` and `//host` are.

@@ -1,4 +1,4 @@
-"""Owner-approved differences (accepted.json) for the parity harness.
+"""Approved differences (accepted.json) for the parity harness.
 
 Matched differences are listed in the report, never hidden. The schema lives in
 the `_doc` field of accepted.json and in the Accepted docstring below.
@@ -12,7 +12,7 @@ import re
 
 
 class Accepted:
-    """accepted.json: owner-approved differences. Matched diffs are reported, never hidden.
+    """accepted.json: approved differences (by the owner or the console). Matched diffs are reported, never hidden.
 
     An entry matches a difference by route (glob over the route-list key, or a list of
     such globs when one decision covers several routes), where,
@@ -119,7 +119,7 @@ class Accepted:
 
 
 class WriteAccepted:
-    """accepted.json `write_entries`: owner-approved differences of --write, one scenario at a time.
+    """accepted.json `write_entries`: approved differences of --write, one scenario at a time.
 
     An entry names `scenario` (exact id) and `where`. With `step` it matches a difference of that
     step's response whose part is `where` (status | header:<name> | body | target); without `step`

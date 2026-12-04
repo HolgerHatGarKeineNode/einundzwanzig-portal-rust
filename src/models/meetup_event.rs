@@ -179,7 +179,7 @@ pub fn normalise_links(links: &Value) -> Value {
 
 /// `MeetupEvent::withFirstLink`: the links with the first entry replaced by `url`, or dropped
 /// when `url` is blank.
-fn with_first_link(links: &Value, url: Option<&str>) -> Value {
+pub fn with_first_link(links: &Value, url: Option<&str>) -> Value {
     let mut entries = match normalise_links(links) {
         Value::Array(entries) => entries,
         _ => Vec::new(),

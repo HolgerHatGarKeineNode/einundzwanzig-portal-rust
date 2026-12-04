@@ -5,31 +5,35 @@ import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
 import { PublicPage } from '@/layouts/public-page';
 import { serviceTypes } from '@/lib/service-types';
 import { useShared } from '@/lib/shared';
+import { type Translate, useTranslator } from '@/lib/translation';
 import type { ServiceFormValues, ServicesFormProps, ServiceType } from '@/types/pages/services';
 
 type TextField = 'url_clearnet' | 'url_onion' | 'url_i2p' | 'url_pkdns' | 'ip';
 
-const addresses: { field: TextField; label: string; placeholder: string; description: string; type?: string }[] = [
+const addresses = (
+    t: Translate,
+): { field: TextField; label: string; placeholder: string; description: string; type?: string }[] => [
     {
         field: 'url_clearnet',
-        label: 'URL (Clearnet)',
+        label: t('URL (Clearnet)'),
         placeholder: 'https://...',
-        description: 'Normale Web-URL',
+        description: t('Normale Web-URL'),
         type: 'url',
     },
     {
         field: 'url_onion',
-        label: 'URL (Onion/Tor)',
+        label: t('URL (Onion/Tor)'),
         placeholder: 'http://...onion',
-        description: 'Tor Hidden Service URL',
+        description: t('Tor Hidden Service URL'),
     },
-    { field: 'url_i2p', label: 'URL (I2P)', placeholder: '...', description: 'I2P Adresse' },
-    { field: 'url_pkdns', label: 'URL (pkdns)', placeholder: '...', description: 'Pkarr DNS Adresse' },
-    { field: 'ip', label: 'IP Adresse', placeholder: '192.168.1.1', description: 'IP Adresse' },
+    { field: 'url_i2p', label: t('URL (I2P)'), placeholder: '...', description: t('I2P Adresse') },
+    { field: 'url_pkdns', label: t('URL (pkdns)'), placeholder: '...', description: t('Pkarr DNS Adresse') },
+    { field: 'ip', label: t('IP Adresse'), placeholder: '192.168.1.1', description: t('IP Adresse') },
 ];
 
 /** `services.create` and `services.edit`: one form, the old `ServiceForm`. */
 export default function ServicesForm({ seo, service, form: initial, urls }: ServicesFormProps) {
+    const { t } = useTranslator();
     const { status } = useShared();
     const form = useForm<ServiceFormValues>(initial);
     const { data, setData, errors, processing } = form;
@@ -38,7 +42,7 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
                 <Heading level={1} size="xl">
-                    {service ? `Service bearbeiten: ${service.name}` : 'Service anlegen'}
+                    {service ? `${t('Service bearbeiten')}: ${service.name}` : t('Service anlegen')}
                 </Heading>
 
                 <form
@@ -50,37 +54,37 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                     }}
                 >
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Grundlegende Informationen</Legend>
+                        <Legend>{t('Grundlegende Informationen')}</Legend>
 
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             {service ? (
                                 <Input
-                                    label="ID"
-                                    descriptionTrailing="System-generierte ID (nur lesbar)"
+                                    label={t('ID')}
+                                    descriptionTrailing={t('System-generierte ID (nur lesbar)')}
                                     value={String(service.id)}
                                     disabled
                                 />
                             ) : null}
                             <Input
-                                label="Name"
+                                label={t('Name')}
                                 badge="*"
                                 required
-                                descriptionTrailing="Der Name des Services"
-                                placeholder={service ? undefined : 'Name'}
+                                descriptionTrailing={t('Der Name des Services')}
+                                placeholder={service ? undefined : t('Name')}
                                 value={data.name}
                                 onChange={(change) => setData('name', change.target.value)}
                                 error={errors.name}
                             />
                             <Select
-                                label="Typ"
+                                label={t('Typ')}
                                 badge="*"
                                 required
-                                descriptionTrailing="Art des Services"
+                                descriptionTrailing={t('Art des Services')}
                                 value={data.type ?? ''}
                                 onValueChange={(value) => setData('type', (value || null) as ServiceType | null)}
                                 error={errors.type}
                             >
-                                <option value="">Bitte wählen</option>
+                                <option value="">{t('Bitte wählen')}</option>
                                 {serviceTypes.map((type) => (
                                     <option key={type.value} value={type.value}>
                                         {type.label}
@@ -88,9 +92,11 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                                 ))}
                             </Select>
                             <Switch
-                                label={service ? 'Anonym' : 'Anonym einstellen'}
+                                label={service ? t('Anonym') : t('Anonym einstellen')}
                                 description={
-                                    service ? 'Service ohne Autorenangabe' : 'Service ohne Autorenangabe einstellen'
+                                    service
+                                        ? t('Service ohne Autorenangabe')
+                                        : t('Service ohne Autorenangabe einstellen')
                                 }
                                 checked={data.anonymous}
                                 onCheckedChange={(checked) => setData('anonymous', checked)}
@@ -98,8 +104,8 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                         </div>
 
                         <Textarea
-                            label="Beschreibung"
-                            descriptionTrailing="Kurze Beschreibung des Services"
+                            label={t('Beschreibung')}
+                            descriptionTrailing={t('Kurze Beschreibung des Services')}
                             rows={4}
                             value={data.intro ?? ''}
                             onChange={(change) => setData('intro', change.target.value)}
@@ -108,10 +114,10 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                     </Fieldset>
 
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>URLs & Erreichbarkeit</Legend>
+                        <Legend>{t('URLs & Erreichbarkeit')}</Legend>
 
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                            {addresses.map(({ field, label, placeholder, description, type }) => (
+                            {addresses(t).map(({ field, label, placeholder, description, type }) => (
                                 <Input
                                     key={field}
                                     type={type}
@@ -126,10 +132,10 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
                         </div>
 
                         <Textarea
-                            label="Kontaktinformation"
-                            descriptionTrailing="Beliebige Kontaktinformationen (Signal, SimpleX, Email, etc.)"
+                            label={t('Kontaktinformation')}
+                            descriptionTrailing={t('Beliebige Kontaktinformationen (Signal, SimpleX, Email, etc.)')}
                             rows={3}
-                            placeholder="Signal: @username, SimpleX: https://..., Email: ..."
+                            placeholder={t('Signal: @username, SimpleX: https://..., Email: ...')}
                             value={data.contact ?? ''}
                             onChange={(change) => setData('contact', change.target.value)}
                             error={errors.contact}
@@ -138,12 +144,12 @@ export default function ServicesForm({ seo, service, form: initial, urls }: Serv
 
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                         <Button variant="ghost" render={<Link href={urls.cancel} />}>
-                            Abbrechen
+                            {t('Abbrechen')}
                         </Button>
                         <div className="flex items-center gap-4">
                             {status ? <Text className="font-medium">{status}</Text> : null}
                             <Button variant="primary" type="submit">
-                                {service ? 'Service aktualisieren' : 'Service erstellen'}
+                                {service ? t('Service aktualisieren') : t('Service erstellen')}
                             </Button>
                         </div>
                     </div>

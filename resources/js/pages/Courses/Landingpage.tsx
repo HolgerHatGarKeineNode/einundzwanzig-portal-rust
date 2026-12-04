@@ -9,7 +9,8 @@ import { IdentityBand } from '@/components/portal/identity-band';
 import { OsmPlace } from '@/components/portal/osm-place';
 import { detailAside, detailGrid, Section } from '@/components/portal/section';
 import { PublicPage } from '@/layouts/public-page';
-import { asDate, asTime, choice } from '@/lib/format';
+import { asDate, asTime } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { CourseEventCard as CourseEvent, CoursesLandingpageProps } from '@/types/pages/courses';
 
 /**
@@ -19,6 +20,7 @@ import type { CourseEventCard as CourseEvent, CoursesLandingpageProps } from '@/
  * lecturer column.
  */
 export default function CoursesLandingpage({ seo, course, events }: CoursesLandingpageProps) {
+    const { t } = useTranslator();
     const lecturer = course.lecturer;
 
     return (
@@ -37,7 +39,7 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
                 }
             />
 
-            <Section title="Kommende Veranstaltungen">
+            <Section title={t('Kommende Veranstaltungen')}>
                 {events.length > 0 ? (
                     <ul className={eventGrid}>
                         {events.map((event) => (
@@ -48,8 +50,8 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
                     </ul>
                 ) : (
                     <EmptyState>
-                        <p className="font-semibold">Keine bevorstehenden Termine</p>
-                        <p className="text-ink-muted">Sobald ein neuer Termin feststeht, steht er hier.</p>
+                        <p className="font-semibold">{t('Keine bevorstehenden Termine')}</p>
+                        <p className="text-ink-muted">{t('As soon as a new date is set, it appears here.')}</p>
                     </EmptyState>
                 )}
             </Section>
@@ -57,7 +59,7 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
             {course.description_html || lecturer ? (
                 <div className={detailGrid}>
                     {course.description_html ? (
-                        <Section title="Über den Kurs" className="min-w-0">
+                        <Section title={t('Über den Kurs')} className="min-w-0">
                             <div
                                 className="prose max-w-[72ch]"
                                 dangerouslySetInnerHTML={{ __html: course.description_html }}
@@ -71,7 +73,7 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
                                 aria-labelledby="lecturer-heading"
                                 className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6"
                             >
-                                <p className="text-sm font-semibold text-ink-muted">Über den Dozenten</p>
+                                <p className="text-sm font-semibold text-ink-muted">{t('Über den Dozenten')}</p>
                                 <div className="flex items-center gap-4">
                                     <EntityAvatar
                                         src={lecturer.portrait ?? lecturer.avatar}
@@ -110,6 +112,7 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
 }
 
 function CourseEventCard({ event }: { event: CourseEvent }) {
+    const { t, tChoice } = useTranslator();
     return (
         <EventCard
             domain="courseEvents"
@@ -124,11 +127,11 @@ function CourseEventCard({ event }: { event: CourseEvent }) {
                         variant="primary"
                         className="flex-1"
                     >
-                        Details/Anmelden
+                        {t('Details/Anmelden')}
                     </Button>
                     {event.edit_url ? (
                         <Button href={event.edit_url} variant="ghost" icon={PencilIcon}>
-                            Bearbeiten
+                            {t('Bearbeiten')}
                         </Button>
                     ) : null}
                 </>
@@ -136,7 +139,7 @@ function CourseEventCard({ event }: { event: CourseEvent }) {
         >
             <p className="flex items-center gap-2 font-semibold tabular-nums">
                 <ClockIcon variant="micro" className="size-4 shrink-0 text-ink-muted" aria-hidden />
-                {`${asTime(event.from)} - ${asTime(event.to)} Uhr`}
+                {t(':from - :to Uhr', { from: asTime(event.from), to: asTime(event.to) })}
             </p>
             {event.osm_name || event.location || event.city ? (
                 <div className="flex items-start gap-2">
@@ -148,19 +151,20 @@ function CourseEventCard({ event }: { event: CourseEvent }) {
                 </div>
             ) : null}
             <p className="mt-auto text-sm text-ink-muted tabular-nums">
-                {choice(event.registrations, ':count Anmeldung', ':count Anmeldungen')}
+                {tChoice(':count Anmeldung|:count Anmeldungen', event.registrations)}
             </p>
         </EventCard>
     );
 }
 
 function LecturerLinks({ lecturer }: { lecturer: NonNullable<CoursesLandingpageProps['course']['lecturer']> }) {
+    const { t } = useTranslator();
     const links = [
-        lecturer.website ? { href: lecturer.website, label: 'Website', icon: GlobeAltIcon } : null,
+        lecturer.website ? { href: lecturer.website, label: t('Website'), icon: GlobeAltIcon } : null,
         lecturer.twitter_username
-            ? { href: `https://twitter.com/${lecturer.twitter_username}`, label: 'Twitter', icon: XMarkIcon }
+            ? { href: `https://twitter.com/${lecturer.twitter_username}`, label: t('Twitter'), icon: XMarkIcon }
             : null,
-        lecturer.nostr ? { href: `https://njump.me/${lecturer.nostr}`, label: 'Nostr', icon: BoltIcon } : null,
+        lecturer.nostr ? { href: `https://njump.me/${lecturer.nostr}`, label: t('Nostr'), icon: BoltIcon } : null,
     ].filter((link) => link !== null);
 
     if (links.length === 0) return null;
@@ -186,19 +190,20 @@ function LecturerLinks({ lecturer }: { lecturer: NonNullable<CoursesLandingpageP
 
 /** The next date and the count, so the side column answers "when?" while the reader scrolls the description. */
 function CourseFacts({ events }: { events: CourseEvent[] }) {
+    const { t, tChoice } = useTranslator();
     const next = events[0];
     if (!next) return null;
 
     return (
         <section
-            aria-label="Termine im Überblick"
+            aria-label={t('Dates at a glance')}
             className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6"
         >
-            <p className="text-sm font-semibold text-ink-muted">Nächster Termin</p>
+            <p className="text-sm font-semibold text-ink-muted">{t('Nächster Termin')}</p>
             <DateChip domain="courseEvents">{`${asDate(next.from)} ${asTime(next.from)}`}</DateChip>
             {next.city ? <p className="text-sm text-ink-muted">{next.city}</p> : null}
             <p className="text-sm text-ink-muted tabular-nums">
-                {choice(events.length, ':count Termin geplant', ':count Termine geplant')}
+                {tChoice(':count date planned|:count dates planned', events.length)}
             </p>
         </section>
     );

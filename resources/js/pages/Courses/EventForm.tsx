@@ -9,6 +9,7 @@ import { Pillbox } from '@/components/flux-gaps/pillbox';
 import { OsmPlacePicker } from '@/components/portal/osm-place-picker';
 import { PublicPage } from '@/layouts/public-page';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { CourseEventFormProps, CourseEventFormValues } from '@/types/pages/course-event-form';
 
 /** `courses.create-edit-events`: one date of a course, with its city, map place, link and tags. */
@@ -26,6 +27,7 @@ export default function CourseEventForm({
     needsOsmHint,
     urls,
 }: CourseEventFormProps) {
+    const { t } = useTranslator();
     const { status } = useShared();
     const form = useForm<CourseEventFormValues>(initial);
     const { data, setData, errors, processing } = form;
@@ -45,7 +47,7 @@ export default function CourseEventForm({
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
                 <Heading level={1} size="xl">
-                    {event ? 'Event bearbeiten' : 'Neues Event erstellen'}: {course.name}
+                    {event ? t('Event bearbeiten') : t('Neues Event erstellen')}: {course.name}
                 </Heading>
 
                 <form
@@ -56,15 +58,15 @@ export default function CourseEventForm({
                     }}
                 >
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Event Details</Legend>
+                        <Legend>{t('Event Details')}</Legend>
 
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <Input
                                 type="date"
                                 required
-                                label="Startdatum"
+                                label={t('Startdatum')}
                                 badge="*"
-                                descriptionTrailing="An welchem Tag beginnt das Event?"
+                                descriptionTrailing={t('An welchem Tag beginnt das Event?')}
                                 value={data.fromDate}
                                 onChange={(change) => setData('fromDate', change.target.value)}
                                 error={errors.fromDate}
@@ -72,9 +74,9 @@ export default function CourseEventForm({
                             <Input
                                 type="time"
                                 required
-                                label="Startzeit"
+                                label={t('Startzeit')}
                                 badge="*"
-                                descriptionTrailing={`Um wie viel Uhr beginnt das Event? (${timezone})`}
+                                descriptionTrailing={`${t('Um wie viel Uhr beginnt das Event?')} (${timezone})`}
                                 value={data.fromTime}
                                 onChange={(change) => setData('fromTime', change.target.value)}
                                 error={errors.fromTime}
@@ -84,9 +86,9 @@ export default function CourseEventForm({
                             <Input
                                 type="date"
                                 required
-                                label="Enddatum"
+                                label={t('Enddatum')}
                                 badge="*"
-                                descriptionTrailing="An welchem Tag endet das Event?"
+                                descriptionTrailing={t('An welchem Tag endet das Event?')}
                                 value={data.toDate}
                                 onChange={(change) => setData('toDate', change.target.value)}
                                 error={errors.toDate}
@@ -94,9 +96,9 @@ export default function CourseEventForm({
                             <Input
                                 type="time"
                                 required
-                                label="Endzeit"
+                                label={t('Endzeit')}
                                 badge="*"
-                                descriptionTrailing={`Um wie viel Uhr endet das Event? (${timezone})`}
+                                descriptionTrailing={`${t('Um wie viel Uhr endet das Event?')} (${timezone})`}
                                 value={data.toTime}
                                 onChange={(change) => setData('toTime', change.target.value)}
                                 error={errors.toTime}
@@ -106,22 +108,22 @@ export default function CourseEventForm({
                         {/* The city comes before the map search: it narrows that search to a country. */}
                         <div className="flex flex-col gap-2">
                             <Combobox
-                                label="Stadt *"
+                                label={`${t('Stadt')} *`}
                                 description={
                                     <>
-                                        In welcher Stadt oder Region findet das Event statt?{' '}
+                                        {t('In welcher Stadt oder Region findet das Event statt?')}{' '}
                                         <button
                                             type="button"
                                             className="underline underline-offset-2 hover:no-underline"
                                             data-testid="add-city-trigger"
                                             onClick={() => setCityDialog(true)}
                                         >
-                                            Stadt nicht dabei?
+                                            {t('Stadt nicht dabei?')}
                                         </button>
                                     </>
                                 }
-                                placeholder="Stadt auswählen"
-                                empty="Keine passende Stadt gefunden."
+                                placeholder={t('Stadt auswählen')}
+                                empty={t('No matching city found.')}
                                 value={data.city_id}
                                 onValueChange={(id) => setData('city_id', id)}
                             >
@@ -137,12 +139,13 @@ export default function CourseEventForm({
                         {needsOsmHint ? (
                             <Callout
                                 icon={MapPinIcon}
-                                heading="Dieses Event hat noch keinen Kartenort"
+                                heading={t('Dieses Event hat noch keinen Kartenort')}
                                 data-testid="osm-missing-hint"
                             >
                                 <Callout.Text>
-                                    Bitte such den Ort einmal heraus — dann finden Besucher ihn auf der Karte statt nur
-                                    als Text. Passt nichts, lass das Feld leer und beschreib den Ort unten.
+                                    {t(
+                                        'Bitte such den Ort einmal heraus — dann finden Besucher ihn auf der Karte statt nur als Text. Passt nichts, lass das Feld leer und beschreib den Ort unten.',
+                                    )}
                                 </Callout.Text>
                             </Callout>
                         ) : null}
@@ -156,10 +159,12 @@ export default function CourseEventForm({
                         />
 
                         <Input
-                            label="Ort als Text"
+                            label={t('Ort als Text')}
                             badge="*"
-                            descriptionTrailing="Freitext für Besucher. Auch Details, die ein Kartenpunkt nicht zeigt."
-                            placeholder="z.B. Hinterzimmer im Café Mustermann"
+                            descriptionTrailing={t(
+                                'Freitext für Besucher. Auch Details, die ein Kartenpunkt nicht zeigt.',
+                            )}
+                            placeholder={t('z.B. Hinterzimmer im Café Mustermann')}
                             value={data.location ?? ''}
                             onChange={(change) => setData('location', change.target.value)}
                             error={errors.location}
@@ -167,9 +172,9 @@ export default function CourseEventForm({
                         <Input
                             type="url"
                             required
-                            label="Link"
+                            label={t('Link')}
                             badge="*"
-                            descriptionTrailing="Link zu weiteren Informationen oder zur Anmeldung"
+                            descriptionTrailing={t('Link zu weiteren Informationen oder zur Anmeldung')}
                             placeholder="https://example.com"
                             value={data.link ?? ''}
                             onChange={(change) => setData('link', change.target.value)}
@@ -177,8 +182,8 @@ export default function CourseEventForm({
                         />
 
                         <Pillbox
-                            label={tagsRequired ? 'Tags *' : 'Tags'}
-                            placeholder="Tags wählen …"
+                            label={tagsRequired ? `${t('Tags')} *` : t('Tags')}
+                            placeholder={`${t('Tags wählen')} …`}
                             value={data.tagIds.map(String)}
                             onValueChange={(ids) => setData('tagIds', ids.map(Number))}
                         >
@@ -194,26 +199,26 @@ export default function CourseEventForm({
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex flex-wrap items-center gap-4">
                             <Button variant="ghost" render={<Link href={urls.cancel} />}>
-                                Abbrechen
+                                {t('Abbrechen')}
                             </Button>
                             {event && urls.destroy ? (
                                 <Button
                                     type="button"
                                     variant="danger"
                                     onClick={() => {
-                                        if (confirm('Bist du sicher, dass du dieses Event löschen möchtest?'))
+                                        if (confirm(t('Bist du sicher, dass du dieses Event löschen möchtest?')))
                                             router.delete(urls.destroy!);
                                     }}
                                 >
-                                    Event löschen
+                                    {t('Event löschen')}
                                 </Button>
                             ) : null}
                         </div>
                         <div className="flex items-center gap-4">
                             {status ? <Text className="font-medium">{status}</Text> : null}
-                            {processing ? <Text className="text-sm">Wird gespeichert…</Text> : null}
+                            {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             <Button variant="primary" type="submit">
-                                {event ? 'Event aktualisieren' : 'Event erstellen'}
+                                {event ? t('Event aktualisieren') : t('Event erstellen')}
                             </Button>
                         </div>
                     </div>
@@ -251,6 +256,7 @@ type CityDialogProps = {
 
 /** "Stadt hinzufügen": a city searched on OpenStreetMap, which brings its spelling and position. */
 function CityDialog({ open, onOpenChange, countries, searchUrl, url }: CityDialogProps) {
+    const { t } = useTranslator();
     const [countryId, setCountryId] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Hit[]>([]);
@@ -294,14 +300,20 @@ function CityDialog({ open, onOpenChange, countries, searchUrl, url }: CityDialo
         <Modal name="add-city" flyout open={open} onOpenChange={onOpenChange}>
             <div className="flex flex-col gap-6">
                 <div>
-                    <Heading size="lg">Stadt hinzufügen</Heading>
+                    <Heading size="lg">{t('Stadt hinzufügen')}</Heading>
                     <Text className="mt-2">
-                        Such die Stadt auf OpenStreetMap — Lage und Schreibweise kommen von dort. Danach ist sie oben
-                        auswählbar.
+                        {t(
+                            'Such die Stadt auf OpenStreetMap — Lage und Schreibweise kommen von dort. Danach ist sie oben auswählbar.',
+                        )}
                     </Text>
                 </div>
                 <div data-testid="add-city-country">
-                    <Combobox label="Land" placeholder="Land auswählen" value={countryId} onValueChange={setCountryId}>
+                    <Combobox
+                        label={t('Land')}
+                        placeholder={t('Land auswählen')}
+                        value={countryId}
+                        onValueChange={setCountryId}
+                    >
                         {countries.map((option) => (
                             <Combobox.Option key={option.id} value={String(option.id)}>
                                 {option.name}
@@ -310,10 +322,10 @@ function CityDialog({ open, onOpenChange, countries, searchUrl, url }: CityDialo
                     </Combobox>
                 </div>
                 <Field>
-                    <Field.Label>Stadt</Field.Label>
+                    <Field.Label>{t('Stadt')}</Field.Label>
                     <div className="flex gap-2">
                         <Input
-                            placeholder="z.B. Lippstadt"
+                            placeholder={t('z.B. Lippstadt')}
                             data-testid="add-city-query"
                             value={query}
                             onChange={(change) => setQuery(change.target.value)}
@@ -331,7 +343,7 @@ function CityDialog({ open, onOpenChange, countries, searchUrl, url }: CityDialo
                             disabled={!ready || searching}
                             onClick={() => void search()}
                         >
-                            Suchen
+                            {t('Suchen')}
                         </Button>
                     </div>
                 </Field>
@@ -352,7 +364,7 @@ function CityDialog({ open, onOpenChange, countries, searchUrl, url }: CityDialo
                     </div>
                 ) : searched ? (
                     <Callout data-testid="add-city-empty">
-                        <Callout.Text>Keine Stadt gefunden. Prüf die Schreibweise oder das Land.</Callout.Text>
+                        <Callout.Text>{t('Keine Stadt gefunden. Prüf die Schreibweise oder das Land.')}</Callout.Text>
                     </Callout>
                 ) : null}
             </div>

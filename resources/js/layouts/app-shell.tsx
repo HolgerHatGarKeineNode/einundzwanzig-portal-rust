@@ -16,6 +16,7 @@ import { AppearanceSwitch } from '@/components/appearance-switch';
 import { Plate } from '@/components/plate';
 import type { Domain } from '@/design/plates';
 import { useShared } from '@/lib/shared';
+import { type Translate, useTranslator } from '@/lib/translation';
 
 type ShellUser = { name: string; avatar?: string | null };
 
@@ -27,31 +28,31 @@ type AppShellProps = {
 };
 
 /** The path segment that names a section, most specific first; `map-world` before `map`, `meetup` covers events. */
-const sections: [segment: string, name: string][] = [
-    ['all-meetups', 'Alle Meetups'],
-    ['map-world', 'Welt-Karte'],
-    ['map', 'Karte'],
-    ['meetups', 'Meetups'],
-    ['meetup', 'Meetups'],
-    ['services', 'Self Hosted Services'],
-    ['service', 'Self Hosted Services'],
-    ['courses', 'Kurse'],
-    ['course', 'Kurse'],
-    ['lecturers', 'Dozenten'],
-    ['cities', 'Städte/Gebiete'],
-    ['dashboard', 'Dashboard'],
-    ['settings', 'Einstellungen'],
-    ['ki-assistent', 'KI-Assistent'],
-    ['docs', 'API Dokumentation'],
-    ['kaninchenbau', 'Rabbit Hole'],
-    ['tags', 'Tags verwalten'],
-    ['admin', 'Webhook-Freigaben'],
+const sections = (t: Translate): [segment: string, name: string][] => [
+    ['all-meetups', t('Alle Meetups')],
+    ['map-world', t('Welt-Karte')],
+    ['map', t('Karte')],
+    ['meetups', t('Meetups')],
+    ['meetup', t('Meetups')],
+    ['services', t('Self Hosted Services')],
+    ['service', t('Self Hosted Services')],
+    ['courses', t('Kurse')],
+    ['course', t('Kurse')],
+    ['lecturers', t('Dozenten')],
+    ['cities', t('Städte/Gebiete')],
+    ['dashboard', t('Dashboard')],
+    ['settings', t('Settings')],
+    ['ki-assistent', t('KI-Assistent')],
+    ['docs', t('API Dokumentation')],
+    ['kaninchenbau', t('Bitcoin - Rabbit Hole')],
+    ['tags', t('Tags verwalten')],
+    ['admin', t('Webhook-Freigaben')],
 ];
 
 /** The mobile header names the section the page belongs to, the same label its sidebar link carries. */
-function sectionName(url: string) {
+function sectionName(url: string, t: Translate) {
     const segments = url.split(/[?#]/)[0].split('/');
-    return sections.find(([segment]) => segments.includes(segment))?.[1] ?? 'EINUNDZWANZIG';
+    return sections(t).find(([segment]) => segments.includes(segment))?.[1] ?? t('EINUNDZWANZIG');
 }
 
 /**
@@ -61,6 +62,7 @@ function sectionName(url: string) {
  * Each item leads with its domain's plate, so the colour a page header shows is the colour its link wears.
  */
 export function AppShell({ children, country = 'de', user = null }: AppShellProps) {
+    const { t } = useTranslator();
     // The country is the URL segment as typed; encoded, a crafted one such as `\evil.com` stays a path.
     const c = `/${encodeURIComponent(country)}`;
     const { url } = usePage();
@@ -74,80 +76,80 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                 collapsible="mobile"
                 breakpoint={1024}
                 role="region"
-                aria-label="Seitenleiste"
+                aria-label={t('Sidebar')}
                 className="w-72 border-e border-line bg-(--color-sidebar)"
             >
                 <Sidebar.Header>
-                    <Sidebar.Brand href="/welcome" name="EINUNDZWANZIG Portal" logo={<AppMark />} />
-                    <Sidebar.Collapse className="lg:hidden" tooltip="Menü schließen" />
+                    <Sidebar.Brand href="/welcome" name={t('EINUNDZWANZIG Portal')} logo={<AppMark />} />
+                    <Sidebar.Collapse className="lg:hidden" tooltip={t('Menü schließen')} />
                 </Sidebar.Header>
 
-                <Sidebar.Nav aria-label="Hauptnavigation">
-                    <Sidebar.Group heading={<GroupHeading>App</GroupHeading>}>
+                <Sidebar.Nav aria-label={t('Hauptnavigation')}>
+                    <Sidebar.Group heading={<GroupHeading>{t('App')}</GroupHeading>}>
                         <Sidebar.Item icon={<NavPlate domain="dashboard" />} href={`${c}/dashboard`}>
-                            Dashboard
+                            {t('Dashboard')}
                         </Sidebar.Item>
                     </Sidebar.Group>
-                    <Sidebar.Group heading={<GroupHeading>Meetups</GroupHeading>}>
+                    <Sidebar.Group heading={<GroupHeading>{t('Meetups')}</GroupHeading>}>
                         <Sidebar.Item icon={<NavPlate domain="meetups" />} href={`${c}/meetups`}>
-                            Meetups
+                            {t('Meetups')}
                         </Sidebar.Item>
                         <Sidebar.Item
                             icon={<NavPlate domain="meetups" />}
                             iconTrailing={GlobeEuropeAfricaIcon}
                             href={`${c}/all-meetups`}
                         >
-                            Alle Meetups
+                            {t('Alle Meetups')}
                         </Sidebar.Item>
                         <Sidebar.Item icon={<NavPlate domain="map" />} href={`${c}/map`}>
-                            Karte
+                            {t('Karte')}
                         </Sidebar.Item>
                         <Sidebar.Item
                             icon={<NavPlate domain="map" />}
                             iconTrailing={GlobeEuropeAfricaIcon}
                             href={`${c}/map-world`}
                         >
-                            Welt-Karte
+                            {t('Welt-Karte')}
                         </Sidebar.Item>
                     </Sidebar.Group>
-                    <Sidebar.Group heading={<GroupHeading>Community & Dienste</GroupHeading>}>
+                    <Sidebar.Group heading={<GroupHeading>{t('Community & Dienste')}</GroupHeading>}>
                         <Sidebar.Item icon={<NavPlate domain="services" />} href={`${c}/services`}>
-                            Self Hosted Services
+                            {t('Self Hosted Services')}
                         </Sidebar.Item>
                     </Sidebar.Group>
-                    <Sidebar.Group heading={<GroupHeading>Kurse</GroupHeading>}>
+                    <Sidebar.Group heading={<GroupHeading>{t('Kurse')}</GroupHeading>}>
                         <Sidebar.Item icon={<NavPlate domain="courses" />} href={`${c}/courses`}>
-                            Kurse
+                            {t('Kurse')}
                         </Sidebar.Item>
                         <Sidebar.Item icon={<NavPlate domain="lecturers" />} href={`${c}/lecturers`}>
-                            Dozenten
+                            {t('Dozenten')}
                         </Sidebar.Item>
                     </Sidebar.Group>
-                    <Sidebar.Group heading={<GroupHeading>Diverses</GroupHeading>}>
+                    <Sidebar.Group heading={<GroupHeading>{t('Diverses')}</GroupHeading>}>
                         <Sidebar.Item icon={<NavPlate domain="cities" />} href={`${c}/cities`}>
-                            Städte/Gebiete
+                            {t('Städte/Gebiete')}
                         </Sidebar.Item>
                     </Sidebar.Group>
                     {/* Findability only: each page checks the same gate itself. */}
                     {can?.moderateTags ? (
-                        <Sidebar.Group heading={<GroupHeading>Redaktion</GroupHeading>}>
+                        <Sidebar.Group heading={<GroupHeading>{t('Redaktion')}</GroupHeading>}>
                             <Sidebar.Item
                                 icon={<NavPlate domain="editorial" />}
                                 href={`${c}/tags/moderation`}
                                 data-testid="sidebar-tags-moderation"
                             >
-                                Tags verwalten
+                                {t('Tags verwalten')}
                             </Sidebar.Item>
                         </Sidebar.Group>
                     ) : null}
                     {can?.reviewWebhooks ? (
-                        <Sidebar.Group heading={<GroupHeading>Vorstand</GroupHeading>}>
+                        <Sidebar.Group heading={<GroupHeading>{t('Vorstand')}</GroupHeading>}>
                             <Sidebar.Item
                                 icon={<NavPlate domain="board" />}
                                 href={`${c}/admin/webhooks`}
                                 data-testid="sidebar-admin-webhooks"
                             >
-                                Webhook-Freigaben
+                                {t('Webhook-Freigaben')}
                             </Sidebar.Item>
                         </Sidebar.Group>
                     ) : null}
@@ -155,18 +157,18 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
 
                 <div aria-hidden className="mx-3 my-2 border-t border-line" />
 
-                <Sidebar.Nav aria-label="Weiteres">
+                <Sidebar.Nav aria-label={t('Weitere')}>
                     <Sidebar.Item icon={<NavPlate domain="assistant" />} href="/ki-assistent">
-                        KI-Assistent
+                        {t('KI-Assistent')}
                     </Sidebar.Item>
                     <Sidebar.Item icon={<NavPlate domain="docs" />} href="/docs/api">
-                        API Dokumentation
+                        {t('API Dokumentation')}
                     </Sidebar.Item>
                     <Sidebar.Item
                         icon={CodeBracketIcon}
                         href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-app"
                     >
-                        Repository
+                        {t('Repository')}
                     </Sidebar.Item>
                 </Sidebar.Nav>
 
@@ -179,14 +181,14 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                         </Dropdown.Trigger>
                         <Dropdown.Menu>
                             <Dropdown.Item icon={Cog6ToothIcon} href={`${c}/settings/profile`}>
-                                Einstellungen
+                                {t('Settings')}
                             </Dropdown.Item>
                             <Dropdown.Separator />
                             <Dropdown.Item
                                 icon={ArrowRightStartOnRectangleIcon}
                                 render={<Link href="/logout" method="post" />}
                             >
-                                Abmelden
+                                {t('Log Out')}
                             </Dropdown.Item>
                         </Dropdown.Menu>
                     </Dropdown>
@@ -194,11 +196,11 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
             </Sidebar>
 
             <Header className="border-b border-line bg-(--color-sidebar) lg:hidden">
-                <Sidebar.Toggle icon={Bars2Icon} inset="left" aria-label="Menü öffnen" data-test="sidebar-open" />
+                <Sidebar.Toggle icon={Bars2Icon} inset="left" aria-label={t('Menü öffnen')} data-test="sidebar-open" />
                 <Link href="/welcome" className="ms-1 flex min-w-0 items-center gap-3 rounded-md">
                     <AppMark />
-                    <span className="sr-only">EINUNDZWANZIG Portal, </span>
-                    <span className="truncate font-semibold text-ink">{sectionName(url)}</span>
+                    <span className="sr-only">{t('EINUNDZWANZIG Portal')}, </span>
+                    <span className="truncate font-semibold text-ink">{sectionName(url, t)}</span>
                 </Link>
                 <Spacer />
             </Header>
@@ -225,6 +227,7 @@ function NavPlate({ domain }: { domain: Domain }) {
 
 /** `meetup-privacy-hint-banner`: shown above every page until the leader dismisses it once. */
 function PrivacyHint({ dismissUrl }: { dismissUrl: string }) {
+    const { t } = useTranslator();
     return (
         <Callout
             variant="secondary"
@@ -237,15 +240,15 @@ function PrivacyHint({ dismissUrl }: { dismissUrl: string }) {
                     icon={CheckIcon}
                     onClick={() => router.delete(dismissUrl, { preserveScroll: true })}
                 >
-                    Verstanden
+                    {t('Verstanden')}
                 </Button>
             }
         >
-            <Callout.Heading>Neu: Anmeldung &amp; Sichtbarkeit pro Meetup</Callout.Heading>
+            <Callout.Heading>{t('Neu: Anmeldung & Sichtbarkeit pro Meetup')}</Callout.Heading>
             <Callout.Text>
-                Du kannst jetzt pro Meetup steuern, ob sich Besucher anmelden können und ob die Teilnehmerliste
-                öffentlich sichtbar ist. Öffne dein Meetup zum Bearbeiten und findest die neue Sektion „Anmeldung &amp;
-                Sichtbarkeit“.
+                {t(
+                    'Du kannst jetzt pro Meetup steuern, ob sich Besucher anmelden können und ob die Teilnehmerliste öffentlich sichtbar ist. Öffne dein Meetup zum Bearbeiten und findest die neue Sektion „Anmeldung & Sichtbarkeit“.',
+                )}
             </Callout.Text>
         </Callout>
     );

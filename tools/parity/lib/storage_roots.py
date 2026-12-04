@@ -7,7 +7,8 @@ Passport keys are linked in read-only (Passport reads them from storage_path()).
 NEW: laravel-rust resolves every disk root and storage_path() against APP_BASE_PATH (laravel-rust-core 0.1.3
 src/config/app.rs `#[env("APP_BASE_PATH", default = ".")]`; laravel-rust-http 0.1.3 src/storage.rs
 `self.base_path.join(&config.root)`). NEW therefore runs from a per-side base directory that links every
-entry of NEW's tree except `storage`, which is a fresh per-side tree. LARAVEL_STORAGE_PATH is set as well, so
+entry of NEW's tree except `storage`, which is a fresh per-side tree with OLD's Passport keys linked in like
+on the OLD side (NEW reads storage/oauth-private.key and oauth-public.key as Passport does). LARAVEL_STORAGE_PATH is set as well, so
 NEW code that reads the same variable as OLD lands in the same place.
 
 PHP's built-in server (OLD's `artisan serve`) runs with variables_order GPCS: the variable is in the process
@@ -38,13 +39,17 @@ def _tree(root):
     return root
 
 
-def old_storage(run_dir, name, config):
-    """(storage root, env) for an OLD side."""
-    root = _tree(os.path.join(run_dir, "storage", name))
+def _link_passport_keys(root, config):
     real = os.path.join(config["PARITY_OLD_ROOT"], "storage")
     for entry in OLD_LINKED:
         if os.path.exists(os.path.join(real, entry)) and not os.path.lexists(os.path.join(root, entry)):
             os.symlink(os.path.join(real, entry), os.path.join(root, entry))
+
+
+def old_storage(run_dir, name, config):
+    """(storage root, env) for an OLD side."""
+    root = _tree(os.path.join(run_dir, "storage", name))
+    _link_passport_keys(root, config)
     return root, {"LARAVEL_STORAGE_PATH": root}
 
 
@@ -58,6 +63,9 @@ def new_base(run_dir, name, config):
             continue
         os.symlink(os.path.join(tree, entry), os.path.join(base, entry))
     root = _tree(os.path.join(base, "storage"))
+    # The same key pair as OLD (NEW reads storage/oauth-*.key like Passport when PASSPORT_*_KEY is unset), so
+    # an access token either side signs verifies on both.
+    _link_passport_keys(root, config)
     return base, root, {"APP_BASE_PATH": base, "LARAVEL_STORAGE_PATH": root}
 
 

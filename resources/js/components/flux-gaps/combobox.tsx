@@ -4,6 +4,7 @@ import { CheckIcon, ChevronUpDownIcon, XMarkIcon } from '@fluxui-dev/react/icons
 import type { ReactNode } from 'react';
 
 import { cx } from '@/lib/cx';
+import { useTranslator } from '@/lib/translation';
 
 import { Option, type OptionItem, optionsFrom } from './options';
 import { controlClasses, emptyClasses, iconButtonClasses, inputClasses, optionClasses, popupClasses } from './styles';
@@ -38,11 +39,13 @@ function ComboboxRoot({
     value,
     defaultValue,
     onValueChange,
-    empty = 'Keine Treffer',
+    empty,
     className,
     'aria-label': ariaLabel,
     children,
 }: ComboboxProps) {
+    const { t } = useTranslator();
+    empty ??= t('Keine Treffer.');
     const items = optionsFrom(children);
     const find = (v: string | null | undefined) => (v == null ? v : (items.find((item) => item.value === v) ?? null));
 
@@ -70,10 +73,10 @@ function ComboboxRoot({
             >
                 <BaseCombobox.InputGroup className={cx(controlClasses, 'flex h-10 items-center gap-1 ps-3 pe-2')}>
                     <BaseCombobox.Input placeholder={placeholder} aria-label={ariaLabel} className={inputClasses} />
-                    <BaseCombobox.Clear className={iconButtonClasses} aria-label="Auswahl entfernen">
+                    <BaseCombobox.Clear className={iconButtonClasses} aria-label={t('Clear selection')}>
                         <XMarkIcon variant="micro" />
                     </BaseCombobox.Clear>
-                    <BaseCombobox.Trigger className={iconButtonClasses} aria-label="Liste öffnen">
+                    <BaseCombobox.Trigger className={iconButtonClasses} aria-label={t('Open list')}>
                         <ChevronUpDownIcon variant="micro" />
                     </BaseCombobox.Trigger>
                 </BaseCombobox.InputGroup>

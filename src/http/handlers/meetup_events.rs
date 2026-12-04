@@ -273,7 +273,7 @@ pub(super) async fn find_event(id: &str) -> laravel::Result<MeetupEvent> {
 }
 
 /// `fresh()->load('tags')` as a resource.
-pub(super) async fn fresh_with_tags(id: i64, locale: Option<&str>) -> laravel::Result<MeetupEventResource> {
+pub(crate) async fn fresh_with_tags(id: i64, locale: Option<&str>) -> laravel::Result<MeetupEventResource> {
     let event = MeetupEvent::query()
         .with(MeetupEvent::tags.query(|tags| tags.order_by(Tag::order_column)))
         .filter(MeetupEvent::id.eq(id))
@@ -285,7 +285,7 @@ pub(super) async fn fresh_with_tags(id: i64, locale: Option<&str>) -> laravel::R
 }
 
 /// `MeetupEventObserver::saved`: the event's meetup recalculates its activity.
-pub(super) async fn recalculate_meetup(meetup_id: i64, actor: Option<i64>) -> laravel::Result<()> {
+pub(crate) async fn recalculate_meetup(meetup_id: i64, actor: Option<i64>) -> laravel::Result<()> {
     if let Some(mut meetup) = Meetup::find(meetup_id).await? {
         meetup.recalculate_activity(actor).await?;
     }
@@ -295,7 +295,11 @@ pub(super) async fn recalculate_meetup(meetup_id: i64, actor: Option<i64>) -> la
 
 /// `CreateMeetupEventSeries`: one event per occurrence, sharing the place, links and recurrence,
 /// each as long as the first. The response lists them as they were created, without tags.
-async fn create_series(fields: &EventFields, actor: i64, locale: Option<&str>) -> laravel::Result<Vec<MeetupEvent>> {
+pub(crate) async fn create_series(
+    fields: &EventFields,
+    actor: i64,
+    locale: Option<&str>,
+) -> laravel::Result<Vec<MeetupEvent>> {
     let (Some(start), Some(Some(kind)), Some(Some(until))) =
         (fields.start, fields.recurrence_type, fields.recurrence_end_date)
     else {

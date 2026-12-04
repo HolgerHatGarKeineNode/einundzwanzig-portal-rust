@@ -19,7 +19,7 @@ pub fn app() -> Application {
 const DATA_KEYED: [&str; 2] = ["urls", "countryUrls"];
 
 /// The keys every page shares through `HandleInertiaRequests`.
-pub const SHARED: [&str; 8] = [
+pub const SHARED: [&str; 9] = [
     "appName",
     "status",
     "auth",
@@ -28,6 +28,7 @@ pub const SHARED: [&str; 8] = [
     "langCountry",
     "loginUrl",
     "meetupPrivacyHint",
+    "translations",
 ];
 
 /// What the framework adds to every page: validation errors and the native head tags.

@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { controlClasses, emptyClasses, inputClasses, optionClasses, popupClasses } from '@/components/flux-gaps/styles';
 import { cx } from '@/lib/cx';
+import { useTranslator } from '@/lib/translation';
 
 /** One selectable tag, as the old `tags.picker` listed it. */
 export type TagPickerOption = {
@@ -38,7 +39,7 @@ export function TagPicker({
     createUrl,
     canCreateDirectly,
     required = false,
-    label = 'Tags',
+    label,
     error,
 }: {
     options: TagPickerOption[];
@@ -52,6 +53,8 @@ export function TagPicker({
     label?: string;
     error?: string;
 }) {
+    const { t } = useTranslator();
+    label ??= t('Tags');
     const [options, setOptions] = useState(initial);
     const [query, setQuery] = useState('');
     const http = useHttp<{ name: string; type: string }, TagPickerOption | null>({ name: '', type });
@@ -72,7 +75,7 @@ export function TagPicker({
 
     return (
         <Field>
-            <Field.Label badge={required ? 'Pflicht' : undefined}>{label}</Field.Label>
+            <Field.Label badge={required ? t('Pflicht') : undefined}>{label}</Field.Label>
             <BaseCombobox.Root<TagPickerOption, true>
                 multiple
                 items={options}
@@ -97,7 +100,7 @@ export function TagPicker({
                 >
                     <BaseCombobox.Chips
                         className="flex w-full flex-wrap items-center gap-1"
-                        aria-label={selected.length > 0 ? 'Ausgewählt' : undefined}
+                        aria-label={selected.length > 0 ? t('Selected') : undefined}
                     >
                         {selected.map((option) => (
                             <BaseCombobox.Chip
@@ -107,7 +110,7 @@ export function TagPicker({
                             >
                                 {option.name}
                                 <BaseCombobox.ChipRemove
-                                    aria-label={`${option.name} entfernen`}
+                                    aria-label={t('Remove :name', { name: option.name })}
                                     className="flex size-6 items-center justify-center rounded text-ink-muted hover:text-ink"
                                 >
                                     <XMarkIcon variant="micro" />
@@ -115,7 +118,7 @@ export function TagPicker({
                             </BaseCombobox.Chip>
                         ))}
                         <BaseCombobox.Input
-                            placeholder={selected.length > 0 ? undefined : 'Tags wählen'}
+                            placeholder={selected.length > 0 ? undefined : t('Tags wählen')}
                             className={cx(inputClasses, 'h-7 min-w-24 ps-1')}
                             onKeyDown={(key) => {
                                 if (key.key === 'Enter' && typed.length >= 2 && !exact && createUrl) {
@@ -129,7 +132,7 @@ export function TagPicker({
                 <BaseCombobox.Portal>
                     <BaseCombobox.Positioner sideOffset={4} className="z-50">
                         <BaseCombobox.Popup className={cx(popupClasses, 'w-(--anchor-width)')}>
-                            <BaseCombobox.Empty className={emptyClasses}>Keine Treffer</BaseCombobox.Empty>
+                            <BaseCombobox.Empty className={emptyClasses}>{t('Keine Treffer.')}</BaseCombobox.Empty>
                             <BaseCombobox.List>
                                 {(option: TagPickerOption) => (
                                     <BaseCombobox.Item
@@ -150,13 +153,15 @@ export function TagPicker({
                                                     {option.featured ? '●' : '○'}
                                                 </span>
                                                 <span>{option.name}</span>
-                                                {option.pending ? <Badge size="sm">in Prüfung</Badge> : null}
+                                                {option.pending ? <Badge size="sm">{t('in Prüfung')}</Badge> : null}
                                             </span>
                                             {option.substitutedLocale ? (
                                                 <span className="flex items-center gap-1 ps-5 text-xs text-ink-muted">
                                                     <span aria-hidden="true">└</span>
                                                     <span>
-                                                        nur auf {option.substitutedLocale.toUpperCase()} vorhanden
+                                                        {t('nur auf :lang vorhanden', {
+                                                            lang: option.substitutedLocale.toUpperCase(),
+                                                        })}
                                                     </span>
                                                 </span>
                                             ) : null}
@@ -174,7 +179,7 @@ export function TagPicker({
                                 >
                                     <PlusIcon variant="micro" />
                                     <span>
-                                        {canCreateDirectly ? 'als neuen Tag anlegen:' : 'vorschlagen:'} „{typed}“
+                                        {canCreateDirectly ? t('als neuen Tag anlegen:') : t('vorschlagen:')} „{typed}“
                                     </span>
                                 </button>
                             ) : null}
@@ -184,8 +189,8 @@ export function TagPicker({
             </BaseCombobox.Root>
             <Field.Description>
                 {required
-                    ? 'Mindestens 1 Tag — in diesem Land erforderlich.'
-                    : 'Optional — hilft Besuchern, dein Event zu finden.'}
+                    ? t('Mindestens 1 Tag — in diesem Land erforderlich.')
+                    : t('Optional — hilft Besuchern, dein Event zu finden.')}
             </Field.Description>
             {error ? <Field.Error message={error} /> : null}
         </Field>

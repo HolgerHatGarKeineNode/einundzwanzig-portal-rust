@@ -5,6 +5,7 @@ import { Combobox } from '@/components/flux-gaps/combobox';
 import { FlashToast } from '@/components/portal/flash-toast';
 import { LanguageSelect } from '@/components/portal/language-select';
 import { SettingsPage } from '@/layouts/settings-page';
+import { useTranslator } from '@/lib/translation';
 import type { SettingsProfileProps } from '@/types/pages/settings';
 
 /**
@@ -21,16 +22,12 @@ export default function Profile({
     updateUrl,
     timezoneUrl,
 }: SettingsProfileProps) {
+    const { t } = useTranslator();
     const form = useForm({ name });
     const saved = usePage().flash.status === 'profile-updated';
 
     return (
-        <SettingsPage
-            seo={seo}
-            nav={nav}
-            heading="Profil"
-            subheading="Aktualisieren Sie Ihren Namen und Ihre E-Mail-Adresse"
-        >
+        <SettingsPage seo={seo} nav={nav} heading={t('Profile')} subheading={t('Update your name and email address')}>
             <FlashToast />
             <form
                 className="flex flex-col gap-6"
@@ -40,7 +37,7 @@ export default function Profile({
                 }}
             >
                 <Field>
-                    <Field.Label>Name</Field.Label>
+                    <Field.Label>{t('Name')}</Field.Label>
                     <Input
                         name="name"
                         autoComplete="name"
@@ -53,17 +50,17 @@ export default function Profile({
                 </Field>
                 <div className="flex items-center gap-4">
                     <Button type="submit" variant="primary" loading={form.processing}>
-                        Speichern
+                        {t('Save')}
                     </Button>
-                    {saved ? <Text role="status">Gespeichert.</Text> : null}
+                    {saved ? <Text role="status">{t('Saved.')}</Text> : null}
                 </div>
             </form>
 
             <div className="flex flex-col gap-2">
                 <Combobox
-                    label="Zeitzone"
-                    description="Wähle deine Zeitzone aus..."
-                    placeholder="Wähle deine Zeitzone..."
+                    label={t('Zeitzone')}
+                    description={t('Wähle deine Zeitzone aus...')}
+                    placeholder={t('Wähle deine Zeitzone...')}
                     value={timezone}
                     onValueChange={(value) => {
                         if (value) router.put(timezoneUrl, { timezone: value }, { preserveScroll: true });
@@ -85,6 +82,7 @@ export default function Profile({
 }
 
 function DeleteAccount({ url }: { url: string }) {
+    const { t } = useTranslator();
     const form = useForm({ password: '' });
 
     return (
@@ -94,13 +92,13 @@ function DeleteAccount({ url }: { url: string }) {
         >
             <div className="flex flex-col gap-1">
                 <Heading id="delete-account-heading" level={3} size="lg">
-                    Konto löschen
+                    {t('Delete account')}
                 </Heading>
-                <Text>Löschen Sie Ihr Konto und alle zugehörigen Ressourcen</Text>
+                <Text>{t('Delete your account and all of its resources')}</Text>
             </div>
             <Modal.Trigger name="confirm-user-deletion">
                 <Button variant="danger" className="self-start">
-                    Konto löschen
+                    {t('Delete account')}
                 </Button>
             </Modal.Trigger>
             <Modal name="confirm-user-deletion">
@@ -112,14 +110,15 @@ function DeleteAccount({ url }: { url: string }) {
                     }}
                 >
                     <div className="flex flex-col gap-2">
-                        <Heading size="lg">Möchten Sie Ihr Konto wirklich löschen?</Heading>
+                        <Heading size="lg">{t('Are you sure you want to delete your account?')}</Heading>
                         <Text>
-                            Sobald Ihr Konto gelöscht wurde, werden alle Ressourcen und Daten dauerhaft gelöscht. Bitte
-                            geben Sie Ihr Passwort zur Bestätigung ein, dass Sie Ihr Konto dauerhaft löschen möchten.
+                            {t(
+                                'Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
+                            )}
                         </Text>
                     </div>
                     <Field>
-                        <Field.Label>Passwort</Field.Label>
+                        <Field.Label>{t('Password')}</Field.Label>
                         <Input
                             type="password"
                             name="password"
@@ -132,10 +131,10 @@ function DeleteAccount({ url }: { url: string }) {
                     </Field>
                     <div className="flex justify-end gap-2">
                         <Modal.Close>
-                            <Button variant="ghost">Abbrechen</Button>
+                            <Button variant="ghost">{t('Cancel')}</Button>
                         </Modal.Close>
                         <Button type="submit" variant="danger" loading={form.processing}>
-                            Konto löschen
+                            {t('Delete account')}
                         </Button>
                     </div>
                 </form>

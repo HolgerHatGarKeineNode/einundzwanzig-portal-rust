@@ -14,7 +14,8 @@ import { RegionChooser } from '@/components/portal/region-chooser';
 import { SearchField } from '@/components/portal/search-field';
 import { SocialLinks } from '@/components/portal/social-links';
 import { PublicPage } from '@/layouts/public-page';
-import { asDate, asDateTime, choice } from '@/lib/format';
+import { asDate, asDateTime } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { MeetupRow, MeetupsIndexProps } from '@/types/pages/meetups';
 
 /** `meetups.index`, `meetups.index-all` and `meetups.index-region`. */
@@ -28,20 +29,21 @@ export default function MeetupsIndex({
     createUrl,
     countryUrl,
 }: MeetupsIndexProps) {
+    const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
             <PlateHeader
                 domain="meetups"
-                title={regionName ? `Meetups in ${regionName}` : 'Meetups'}
+                title={regionName ? t('Meetups in :region', { region: regionName }) : t('Meetups')}
                 description={
-                    <BandLead total={meetups.total} one="Meetup" many="Meetups" search={search}>
-                        Bitcoin-Stammtische mit Terminen, Kontakten und Kalender.
+                    <BandLead total={meetups.total} label={tChoice('meetup|meetups', meetups.total)} search={search}>
+                        {t('Bitcoin meetups with dates, contacts and calendar.')}
                     </BandLead>
                 }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
-                            Meetup erstellen
+                            {t('Meetup erstellen')}
                         </Button>
                     ) : null
                 }
@@ -52,8 +54,8 @@ export default function MeetupsIndex({
                 <CalendarStreamPicker calendar={calendar} instance={1} />
                 <SearchField
                     value={search}
-                    label="Meetups durchsuchen"
-                    placeholder="Suche nach Meetups..."
+                    label={t('Search meetups')}
+                    placeholder={t('Suche nach Meetups...')}
                     className="md:ms-auto md:w-80"
                 />
             </div>
@@ -61,11 +63,11 @@ export default function MeetupsIndex({
             {meetups.data.length > 0 ? (
                 <Table className="table-auto whitespace-normal" containerClassName="table-stack">
                     <Table.Columns>
-                        <Table.Column>Name</Table.Column>
-                        <Table.Column>Aktivität</Table.Column>
-                        <Table.Column>Nächster Termin</Table.Column>
-                        <Table.Column>Links</Table.Column>
-                        <Table.Column>Aktionen</Table.Column>
+                        <Table.Column>{t('Name')}</Table.Column>
+                        <Table.Column>{t('Aktivität')}</Table.Column>
+                        <Table.Column>{t('Nächster Termin')}</Table.Column>
+                        <Table.Column>{t('Links')}</Table.Column>
+                        <Table.Column>{t('Aktionen')}</Table.Column>
                     </Table.Columns>
                     <Table.Rows>
                         {meetups.data.map((meetup) => (
@@ -79,9 +81,9 @@ export default function MeetupsIndex({
 
             {meetups.data.length === 0 && !regionName ? (
                 <EmptyState action={search ? <ResetSearch /> : null}>
-                    <p className="font-semibold">Keine Meetups gefunden</p>
+                    <p className="font-semibold">{t('No meetups found')}</p>
                     <p className="text-ink-muted">
-                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                        {search ? t('No results for “:search”.', { search }) : t('Nothing has been added here yet.')}
                     </p>
                 </EmptyState>
             ) : null}
@@ -90,11 +92,11 @@ export default function MeetupsIndex({
                 <EmptyState
                     action={
                         <Button href={countryUrl} variant="primary">
-                            Alle Meetups im Land anzeigen
+                            {t('Show all meetups in the country')}
                         </Button>
                     }
                 >
-                    {`Noch keine Meetups in ${regionName}.`}
+                    {t('No meetups in :region yet.', { region: regionName })}
                 </EmptyState>
             ) : null}
         </PublicPage>
@@ -102,6 +104,7 @@ export default function MeetupsIndex({
 }
 
 function Row({ meetup }: { meetup: MeetupRow }) {
+    const { t, tChoice } = useTranslator();
     const place = [meetup.city, meetup.country, meetup.region].filter(Boolean);
 
     return (
@@ -119,7 +122,7 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                     <div className="flex min-w-0 flex-col gap-1">
                         <Link
                             href={meetup.url}
-                            aria-label={`Meetup ${meetup.name} öffnen`}
+                            aria-label={t('Meetup :name öffnen', { name: meetup.name })}
                             className="rounded-sm text-base font-semibold wrap-anywhere text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent-content"
                         >
                             {meetup.name}
@@ -136,23 +139,23 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                 <div className="flex flex-col items-start gap-1">
                     {meetup.is_active ? (
                         <Badge color="green" size="sm">
-                            Aktiv
+                            {t('Aktiv')}
                         </Badge>
                     ) : (
                         <Badge color="zinc" size="sm">
-                            Inaktiv
+                            {t('Inaktiv')}
                         </Badge>
                     )}
                     <span className="text-sm text-ink-muted">
                         {meetup.last_event_at ? (
                             <>
-                                Letztes Event:{' '}
+                                {t('Letztes Event')}:{' '}
                                 <span className="font-mono whitespace-nowrap tabular-nums">
                                     {asDate(meetup.last_event_at)}
                                 </span>
                             </>
                         ) : (
-                            'Noch kein Event'
+                            t('Noch kein Event')
                         )}
                     </span>
                 </div>
@@ -163,17 +166,17 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                         <DateChip
                             domain="meetupEvents"
                             href={meetup.next_event.url}
-                            aria-label={`Event am ${asDateTime(meetup.next_event.start)} öffnen`}
+                            aria-label={t('Event am :date öffnen', { date: asDateTime(meetup.next_event.start) })}
                         >
                             {asDateTime(meetup.next_event.start)}
                         </DateChip>
                         <span className="text-sm text-ink-muted">
-                            {choice(meetup.next_event.attendees, ':count Zusage', ':count Zusagen')} ·{' '}
-                            {choice(meetup.next_event.might_attendees, ':count Vielleicht', ':count Vielleicht')}
+                            {tChoice(':count Zusage|:count Zusagen', meetup.next_event.attendees)} ·{' '}
+                            {tChoice(':count Vielleicht|:count Vielleicht', meetup.next_event.might_attendees)}
                         </span>
                     </div>
                 ) : (
-                    <span className="text-sm text-ink-muted">Kein Termin geplant</span>
+                    <span className="text-sm text-ink-muted">{t('No date planned')}</span>
                 )}
             </Table.Cell>
             <Table.Cell>
@@ -183,12 +186,12 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                 <div className="flex flex-col items-start gap-2">
                     {meetup.edit_url ? (
                         <Button href={meetup.edit_url} size="sm" variant="filled" icon={PencilIcon}>
-                            Bearbeiten
+                            {t('Bearbeiten')}
                         </Button>
                     ) : null}
                     {meetup.create_event_url ? (
                         <Button href={meetup.create_event_url} size="sm" variant="filled" icon={CalendarIcon}>
-                            Neues Event erstellen
+                            {t('Neues Event erstellen')}
                         </Button>
                     ) : null}
                     {!meetup.edit_url && !meetup.create_event_url ? <GuestLogin /> : null}

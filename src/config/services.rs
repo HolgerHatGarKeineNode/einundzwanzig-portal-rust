@@ -20,6 +20,10 @@ pub struct PassportConfig {
     /// `storage/oauth-public.key` like Passport does.
     #[env("PASSPORT_PUBLIC_KEY")]
     pub public_key: Option<String>,
+    /// The PEM private key the OAuth server signs access tokens with, read the same way from
+    /// `PASSPORT_PRIVATE_KEY` or `storage/oauth-private.key`.
+    #[env("PASSPORT_PRIVATE_KEY")]
+    pub private_key: Option<String>,
 }
 
 #[derive(Clone, Section)]

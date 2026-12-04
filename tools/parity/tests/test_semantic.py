@@ -14,6 +14,7 @@ from lib.errors import HarnessError  # noqa: E402
 CTX = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5, "candidate": 6, "board": 7,
        "event": 3, "closed_event": None, "country": 1, "city": 1, "lecturer": 1, "course": 1, "subscription": None,
        "first_token_id": 10, "service": 1, "service_owner": 750, "service_slug": "svc",
+       "meetup_name": "M", "city_name": "C", "lecturer_name": "L", "course_name": "K",
        "board_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6"}
 
 

@@ -25,6 +25,7 @@ import { detailAside, detailGrid, Panel } from '@/components/portal/section';
 import { PublicPage } from '@/layouts/public-page';
 import { asDate, asDateTime, asTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { Attendee, MeetupsEventProps } from '@/types/pages/meetups';
 
 /**
@@ -46,12 +47,13 @@ export default function MeetupsEvent({
     rsvpUrl,
     calendar,
 }: MeetupsEventProps) {
+    const { t } = useTranslator();
     const place = [meetup.city, meetup.country].filter(Boolean).join(', ');
     const hasVenue = event.osm_lat !== null && event.osm_lon !== null;
 
     return (
         <PublicPage seo={seo}>
-            <nav aria-label="Brotkrumen" className="text-sm text-ink-muted">
+            <nav aria-label={t('Breadcrumbs')} className="text-sm text-ink-muted">
                 <ol className="flex flex-wrap items-center gap-2">
                     <li>
                         <Link
@@ -88,7 +90,7 @@ export default function MeetupsEvent({
                                         className="flex items-start gap-2 text-sm text-ink-muted"
                                     >
                                         <ArrowPathIcon variant="micro" className="mt-1 size-4 shrink-0" aria-hidden />
-                                        <span>Dieser Termin gehört zu einer wiederkehrenden Serie.</span>
+                                        <span>{t('Dieser Termin gehört zu einer wiederkehrenden Serie.')}</span>
                                     </p>
                                 ) : null}
                             </div>
@@ -100,7 +102,9 @@ export default function MeetupsEvent({
                             <div className="flex items-start gap-3">
                                 <ClockIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
                                 <div>
-                                    <p className="text-lg font-semibold tabular-nums">{`${asTime(event.start)} Uhr`}</p>
+                                    <p className="text-lg font-semibold tabular-nums">
+                                        {t(':time Uhr', { time: asTime(event.start) })}
+                                    </p>
                                     <p className="text-sm text-ink-muted tabular-nums">{asDate(event.start)}</p>
                                 </div>
                             </div>
@@ -108,7 +112,7 @@ export default function MeetupsEvent({
                                 <div className="flex min-w-0 items-start gap-3">
                                     <MapPinIcon className="mt-0.5 size-5 shrink-0 text-ink-muted" aria-hidden />
                                     <div className="min-w-0">
-                                        <p className="font-semibold">Ort</p>
+                                        <p className="font-semibold">{t('Ort')}</p>
                                         <OsmPlace place={event} showAddress />
                                     </div>
                                 </div>
@@ -118,7 +122,7 @@ export default function MeetupsEvent({
                         {event.description ? (
                             <div className="flex flex-col gap-2 border-t border-line pt-6">
                                 <Heading level={2} size="lg" className="text-lg font-semibold">
-                                    Beschreibung
+                                    {t('Beschreibung')}
                                 </Heading>
                                 <Text className="max-w-prose whitespace-pre-wrap wrap-anywhere text-ink">
                                     {event.description}
@@ -134,7 +138,7 @@ export default function MeetupsEvent({
                                     rel="noopener noreferrer"
                                     icon={ArrowTopRightOnSquareIcon}
                                 >
-                                    Mehr Informationen
+                                    {t('Mehr Informationen')}
                                 </Button>
                             </div>
                         ) : null}
@@ -145,18 +149,20 @@ export default function MeetupsEvent({
 
                         {canSeeAttendees && !attendeesPublic ? (
                             <Callout variant="secondary" icon={EyeSlashIcon} inline>
-                                <Callout.Heading>Teilnehmerliste ist öffentlich verborgen</Callout.Heading>
-                                <Callout.Text>Nur du und weitere Leader sehen, wer sich angemeldet hat.</Callout.Text>
+                                <Callout.Heading>{t('Teilnehmerliste ist öffentlich verborgen')}</Callout.Heading>
+                                <Callout.Text>
+                                    {t('Nur du und weitere Leader sehen, wer sich angemeldet hat.')}
+                                </Callout.Text>
                             </Callout>
                         ) : null}
 
-                        <AttendeeList title="Zusagen" people={attendees} />
-                        <AttendeeList title="Vielleicht" people={mightAttendees} outline />
+                        <AttendeeList title={t('Zusagen')} people={attendees} />
+                        <AttendeeList title={t('Vielleicht')} people={mightAttendees} outline />
                     </div>
 
                     <div>
                         <Button href={meetup.url} variant="ghost" icon={ArrowLeftIcon}>
-                            Zurück zum Meetup
+                            {t('Zurück zum Meetup')}
                         </Button>
                     </div>
                 </article>
@@ -171,8 +177,12 @@ export default function MeetupsEvent({
                             <EntityAvatar src={meetup.logo} domain="meetups" className="size-20" />
                             <div className="flex min-w-0 flex-col gap-2">
                                 {place ? <Text className="text-ink-muted">{place}</Text> : null}
-                                <DateChip domain="meetups" href={meetup.url} aria-label={`Zum Meetup ${meetup.name}`}>
-                                    Zum Meetup
+                                <DateChip
+                                    domain="meetups"
+                                    href={meetup.url}
+                                    aria-label={t('Go to meetup :name', { name: meetup.name })}
+                                >
+                                    {t('Go to meetup')}
                                 </DateChip>
                             </div>
                         </div>
@@ -182,11 +192,11 @@ export default function MeetupsEvent({
                     {hasVenue ? (
                         <section className="hidden flex-col gap-2 md:flex">
                             <Heading level={2} size="lg" className="text-lg font-semibold">
-                                Anfahrt
+                                {t('Anfahrt')}
                             </Heading>
                             <LeafletMap
                                 still
-                                label="Anfahrt"
+                                label={t('Anfahrt')}
                                 center={{ latitude: event.osm_lat ?? 0, longitude: event.osm_lon ?? 0 }}
                                 zoom={16}
                                 className="h-56"
@@ -209,7 +219,7 @@ export default function MeetupsEvent({
                                 rel="noopener noreferrer"
                                 className="inline-flex min-h-10 items-center gap-1 self-start rounded-sm text-sm font-medium text-ink underline underline-offset-4 hover:decoration-accent-content"
                             >
-                                Auf OpenStreetMap öffnen
+                                {t('Auf OpenStreetMap öffnen')}
                                 <ArrowTopRightOnSquareIcon variant="micro" className="size-4" aria-hidden />
                             </a>
                         </section>
@@ -224,6 +234,7 @@ type RsvpProps = Pick<MeetupsEventProps, 'rsvpUrl' | 'name' | 'willShowUp' | 'pe
 
 /** The old RSVP block: a name (typed by a guest, prefilled for an account) and three answers. */
 function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
+    const { t } = useTranslator();
     const { auth, loginUrl } = useShared();
     const form = useForm<{ name: string; answer: 'yes' | 'maybe' | 'no' }>({ name, answer: 'yes' });
 
@@ -238,7 +249,7 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
             aria-labelledby="rsvp-heading"
         >
             <Heading level={2} size="lg" id="rsvp-heading" className="text-lg font-semibold">
-                Teilnahme
+                {t('Teilnahme')}
             </Heading>
             {auth.user === null ? (
                 <Callout
@@ -246,20 +257,20 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
                     className="callout-warn"
                     icon={ExclamationTriangleIcon}
                     inline
-                    actions={<Button href={loginUrl}>Anmelden</Button>}
+                    actions={<Button href={loginUrl}>{t('Log in')}</Button>}
                 >
                     <Callout.Heading>
-                        Du bist nicht eingloggt und musst deshalb den Namen selbst eintippen.
+                        {t('Du bist nicht eingloggt und musst deshalb den Namen selbst eintippen.')}
                     </Callout.Heading>
                 </Callout>
             ) : null}
             <Field>
-                <Field.Label>Dein Name</Field.Label>
+                <Field.Label>{t('Dein Name')}</Field.Label>
                 <Input
                     type="text"
                     name="name"
                     autoComplete="name"
-                    placeholder="Name eingeben"
+                    placeholder={t('Name eingeben')}
                     value={form.data.name}
                     onValueChange={(value) => form.setData('name', String(value))}
                     invalid={Boolean(form.errors.name)}
@@ -275,7 +286,7 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
                     onClick={() => answer('yes')}
                     className="flex-1"
                 >
-                    Ich komme
+                    {t('Ich komme')}
                 </Button>
                 <Button
                     variant={perhapsShowUp ? 'filled' : 'outline'}
@@ -284,11 +295,11 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
                     loading={form.processing}
                     onClick={() => answer('maybe')}
                 >
-                    Vielleicht
+                    {t('Vielleicht')}
                 </Button>
                 {willShowUp || perhapsShowUp ? (
                     <Button variant="outline" icon={XMarkIcon} loading={form.processing} onClick={() => answer('no')}>
-                        Absagen
+                        {t('Absagen')}
                     </Button>
                 ) : null}
             </div>

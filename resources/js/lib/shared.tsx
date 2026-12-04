@@ -3,6 +3,8 @@ import { createContext, type ReactNode, useContext } from 'react';
 
 import type { SharedProps } from '@/types/pages/shared';
 
+const NO_TRANSLATIONS = { locale: 'de', fallbackLocale: 'en', lines: {}, choices: {} };
+
 const Override = createContext<Partial<SharedProps> | null>(null);
 
 /**
@@ -28,5 +30,6 @@ export function useShared(): SharedProps {
         langCountry: merged.langCountry ?? 'de-DE',
         loginUrl: merged.loginUrl ?? '/login',
         meetupPrivacyHint: merged.meetupPrivacyHint ?? null,
+        translations: merged.translations ?? NO_TRANSLATIONS,
     };
 }

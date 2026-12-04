@@ -12,31 +12,33 @@ import { Pagination } from '@/components/portal/pagination';
 import { SearchField } from '@/components/portal/search-field';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime, plainText } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { CourseRow, CoursesIndexProps } from '@/types/pages/courses';
 
 /** `courses.index`: courses with a date in the country. */
 export default function CoursesIndex({ seo, courses, search, createUrl }: CoursesIndexProps) {
+    const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
             <PlateHeader
                 domain="courses"
-                title="Kurse"
+                title={t('Kurse')}
                 description={
-                    <BandLead total={courses.total} one="Kurs" many="Kurse" search={search}>
-                        Bitcoin-Kurse mit ihren Terminen und Dozenten.
+                    <BandLead total={courses.total} label={tChoice('course|courses', courses.total)} search={search}>
+                        {t('Bitcoin courses with their dates and lecturers.')}
                     </BandLead>
                 }
                 actions={
                     <Button href={createUrl} variant="primary" icon={PlusIcon}>
-                        Neuer Kurs
+                        {t('Neuer Kurs')}
                     </Button>
                 }
             />
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <SearchField
                     value={search}
-                    label="Kurse durchsuchen"
-                    placeholder="Suche nach Kursen..."
+                    label={t('Search courses')}
+                    placeholder={t('Suche nach Kursen...')}
                     className="md:ms-auto md:w-80"
                 />
             </div>
@@ -44,10 +46,10 @@ export default function CoursesIndex({ seo, courses, search, createUrl }: Course
             {courses.data.length > 0 ? (
                 <Table className="table-auto whitespace-normal" containerClassName="table-stack">
                     <Table.Columns>
-                        <Table.Column>Name</Table.Column>
-                        <Table.Column>Dozent</Table.Column>
-                        <Table.Column>Nächster Termin</Table.Column>
-                        <Table.Column>Aktionen</Table.Column>
+                        <Table.Column>{t('Name')}</Table.Column>
+                        <Table.Column>{t('Dozent')}</Table.Column>
+                        <Table.Column>{t('Nächster Termin')}</Table.Column>
+                        <Table.Column>{t('Aktionen')}</Table.Column>
                     </Table.Columns>
                     <Table.Rows>
                         {courses.data.map((course) => (
@@ -61,9 +63,9 @@ export default function CoursesIndex({ seo, courses, search, createUrl }: Course
 
             {courses.data.length === 0 ? (
                 <EmptyState action={search ? <ResetSearch /> : null}>
-                    <p className="font-semibold">Keine Kurse gefunden</p>
+                    <p className="font-semibold">{t('No courses found')}</p>
                     <p className="text-ink-muted">
-                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                        {search ? t('No results for “:search”.', { search }) : t('Nothing has been added here yet.')}
                     </p>
                 </EmptyState>
             ) : null}
@@ -72,6 +74,7 @@ export default function CoursesIndex({ seo, courses, search, createUrl }: Course
 }
 
 function Row({ course }: { course: CourseRow }) {
+    const { t } = useTranslator();
     return (
         <Table.Row>
             <Table.Cell variant="strong">
@@ -114,19 +117,19 @@ function Row({ course }: { course: CourseRow }) {
                         {asDateTime(course.next_event.start)}
                     </DateChip>
                 ) : (
-                    <span className="text-sm text-ink-muted">Kein Termin geplant</span>
+                    <span className="text-sm text-ink-muted">{t('No date planned')}</span>
                 )}
             </Table.Cell>
             <Table.Cell>
                 <div className="flex flex-col items-start gap-2">
                     {course.edit_url ? (
                         <Button href={course.edit_url} size="sm" variant="filled" icon={PencilIcon}>
-                            Bearbeiten
+                            {t('Bearbeiten')}
                         </Button>
                     ) : null}
                     {course.create_event_url ? (
                         <Button href={course.create_event_url} size="sm" variant="filled" icon={CalendarIcon}>
-                            Neues Event erstellen
+                            {t('Neues Event erstellen')}
                         </Button>
                     ) : null}
                     {!course.edit_url && !course.create_event_url ? <GuestLogin /> : null}

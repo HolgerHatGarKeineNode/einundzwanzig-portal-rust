@@ -249,7 +249,12 @@ impl User {
         Ok(Some(ciphersweet.field("users", field).encrypt(&plaintext)?))
     }
 
-    async fn save_blind_index(&self, field: &str, index: &str, plaintext: Option<&str>) -> laravel::Result<()> {
+    pub(crate) async fn save_blind_index(
+        &self,
+        field: &str,
+        index: &str,
+        plaintext: Option<&str>,
+    ) -> laravel::Result<()> {
         let ciphersweet = laravel::resolve::<CipherSweet>().await?;
         let value = ciphersweet
             .field("users", field)

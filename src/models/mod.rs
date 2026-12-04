@@ -42,9 +42,14 @@ pub use lecturer::{Lecturer, LecturerFactory, LecturerPolicy};
 pub use library::{Library, LibraryFactory, LibraryItem, LibraryItemFactory};
 pub use media::{Media, MediaFactory, MediaOwner};
 pub use meetup::{Meetup, MeetupFactory, MeetupPolicy, MeetupUser};
-pub use meetup_event::{EventLink, MeetupEvent, MeetupEventFactory, MeetupEventPolicy, RecurrenceType, RsvpStatus};
+pub use meetup_event::{
+    EventLink, MeetupEvent, MeetupEventFactory, MeetupEventPolicy, RecurrenceType, RsvpStatus, normalise_links,
+    with_first_link,
+};
 pub use passport_client::{PassportClient, PassportClientFactory};
-pub use passport_token::{PassportToken, PassportTokenFactory};
+pub use passport_token::{
+    PassportAuthCode, PassportDeviceCode, PassportRefreshToken, PassportToken, PassportTokenFactory,
+};
 pub use personal_access_token::{PersonalAccessToken, PersonalAccessTokenFactory, Tokenable};
 pub use podcast::{Episode, EpisodeFactory, Podcast, PodcastFactory};
 pub use project_proposal::{ProjectProposal, ProjectProposalFactory, Vote, VoteFactory};

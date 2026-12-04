@@ -12,6 +12,7 @@ right side is NEW and NEW's route list lacks a route a step needs (reported, nev
 
 from __future__ import annotations
 
+import calendar
 import hashlib
 import hmac
 import json
@@ -32,12 +33,22 @@ from .sinks import WebhookSink
 
 DRAIN_TIMEOUT_S = 300  # hang guard only
 PORT_BASE = 8100
+# The OLD server that issues a scenario's "old_issued_token" before the clones fork.
+SEED_PORT_BASE = 8700
+UUID_SHAPE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 STEP_REF = re.compile(r"\{step:([^:}]+):([^}]+)\}")
 WEBHOOK_HEADERS = ("content-type", "x-portal-event", "x-portal-delivery", "x-portal-timestamp", "x-portal-signature")
 NORMALIZATIONS = {
     **dbstate.NORMALIZATIONS,
     "response-now-fields": "response JSON: created_at/updated_at/*_iso/... -> <now> inside the exchange's own window",
     "response-random-keys": "response JSON keys a step declares random_keys (revealed secrets, series uuids) -> <random:key>",
+    "response-random-headers": "response headers a step declares random_headers (MCP-Session-Id of an initialize) -> <random:name>",
+    "response-mcp-text": "MCP steps: result.content[].text holding JSON is parsed in place before the comparison, so "
+                         "now-fields and random keys inside a tool result are normalized like any response JSON",
+    "response-mcp-query-exception": "MCP steps: a QueryException text in a tool result -> Database: <database> (the "
+                                    "clone's name), its timestamp bindings inside the side's window -> <now>",
+    "response-random-target": "steps with random_target: uuids and 80-hex OAuth ids in the resolved request target "
+                              "(a client an earlier step registered) -> <random>",
     "broadcast": "Pusher events compared as (path with app id -> <app>, name, channels, socket_id, data); a lone string "
                  "`channel` -> `channels: [channel]`; data parsed, "
                  "now-fields inside the side's write window -> <now>",
@@ -84,20 +95,45 @@ def missing_on_new(scenario_requests, patterns):
     return missing
 
 
+def reference_value(captures, sid, dotted):
+    """The value at <dotted path> of step <sid>'s JSON response; a string on the way that holds JSON (an MCP
+    tool result's content text) is parsed and descended into. None when the path does not exist."""
+    cap = captures.get(sid)
+    if cap is None:
+        raise HarnessError(f"step reference to {sid}, which has not run")
+    try:
+        node = json.loads(cap["body"])
+        for part in dotted.split("."):
+            if isinstance(node, str):
+                node = json.loads(node)
+            node = node[int(part)] if isinstance(node, list) else node[part]
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+    return node
+
+
 def resolve_path(path, captures):
     """Fill {step:<id>:<dotted path>} from this side's earlier JSON responses."""
     def value(match):
-        cap = captures.get(match.group(1))
-        if cap is None:
-            raise HarnessError(f"step reference to {match.group(1)}, which has not run")
-        try:
-            node = json.loads(cap["body"])
-            for part in match.group(2).split("."):
-                node = node[int(part)] if isinstance(node, list) else node[part]
-        except (ValueError, KeyError, IndexError, TypeError):
-            return "missing-reference"
-        return str(node)
+        node = reference_value(captures, match.group(1), match.group(2))
+        return "missing-reference" if node is None else str(node)
     return STEP_REF.sub(value, path)
+
+
+def resolve_body(value, captures):
+    """resolve_path inside a JSON body: a string that is exactly one reference takes the referenced value with
+    its JSON type (an id stays a number), any other string has its references filled in as text."""
+    if isinstance(value, dict):
+        return {k: resolve_body(v, captures) for k, v in value.items()}
+    if isinstance(value, list):
+        return [resolve_body(v, captures) for v in value]
+    if isinstance(value, str):
+        whole = STEP_REF.fullmatch(value)
+        if whole:
+            node = reference_value(captures, whole.group(1), whole.group(2))
+            return "missing-reference" if node is None else node
+        return resolve_path(value, captures)
+    return value
 
 
 def drain(side_kind, config, database, run_dir, name, extra_env, binary, cwd=None):
@@ -150,12 +186,18 @@ def multipart(fields, files):
     return b"".join(parts), f"multipart/form-data; boundary={MULTIPART_BOUNDARY}"
 
 
-def headers_for(step, tokens):
+def headers_for(step, tokens, captures=None):
+    """Accept JSON, the JSON body's type and the identity's bearer; step "headers" are added last (an MCP
+    client's Accept), and "bearer" names an earlier step's response value as the token (an OAuth access
+    token the same side was issued)."""
     headers = {"Accept": "application/json"}
     if step["json"] is not None:
         headers["Content-Type"] = "application/json"
     if step["auth"]:
         headers["Authorization"] = f"Bearer {tokens[step['auth']]['bearer']}"
+    if step.get("bearer"):
+        headers["Authorization"] = f"Bearer {resolve_path(step['bearer'], captures or {})}"
+    headers.update(step.get("headers") or {})
     return headers
 
 
@@ -166,11 +208,11 @@ def run_side(side, scenario, tokens, ips, uploads=None):
         if semantic.is_semantic(step):
             captures[step["id"]] = {**side["driver"].run(step, captures), "t0": time.time(), "t1": time.time()}
             continue
-        headers = headers_for(step, tokens)
+        headers = headers_for(step, tokens, captures)
         if step.get("files"):
             body, headers["Content-Type"] = multipart(step["json"], {k: uploads[v] for k, v in step["files"].items()})
         else:
-            body = None if step["json"] is None else json.dumps(step["json"]).encode()
+            body = None if step["json"] is None else json.dumps(resolve_body(step["json"], captures)).encode()
         target = resolve_path(step["path"], captures)
         cap = send(side["port"], step["method"], target, headers, ip, f"{scenario['id']}:{step['id']}", body)
         cap["target"] = target
@@ -194,6 +236,70 @@ def with_random_keys(capture, keys):
     except ValueError:
         return capture
     return {**capture, "body": json.dumps(_replace_keys(doc, set(keys))).encode()}
+
+
+def with_random_headers(capture, names):
+    """Response headers a step declares random by design (the MCP-Session-Id an initialize hands out) ->
+    <random:name>; present vs absent still differs."""
+    if not names:
+        return capture
+    lower = {n.lower() for n in names}
+    return {**capture, "headers": [[k, f"<random:{k.lower()}>" if k.lower() in lower else v] for k, v in capture["headers"]]}
+
+
+QUERY_EXCEPTION_DATABASE = re.compile(r"(\(Connection: pgsql, Host: [^,]*, Port: [^,]*, Database: )([^,)]+)")
+SQL_TIMESTAMP = re.compile(r"\b(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\b")
+
+
+def query_exception_normalized(text, window):
+    """Laravel's QueryException text of a failed tool write: the clone's database name -> <database>, and the
+    created_at/updated_at bindings inside the side's window -> <now>. Other timestamps stay."""
+    if "(Connection: pgsql" not in text:
+        return text
+    text = QUERY_EXCEPTION_DATABASE.sub(r"\1<database>", text)
+    if window is None:
+        return text
+
+    def now(match):
+        stamp = calendar.timegm(time.strptime(match.group(1), "%Y-%m-%d %H:%M:%S"))
+        return "<now>" if window[0] - 1 <= stamp <= window[1] + 1 else match.group(1)
+
+    return SQL_TIMESTAMP.sub(now, text)
+
+
+def mcp_text_expanded(capture, window=None):
+    """An MCP response with every tool result content text that holds JSON replaced by the parsed document
+    (key "text" keeps its place), so the now-field and random-key normalizations reach inside it; a text
+    that is no JSON stays a string, a QueryException text normalized (query_exception_normalized)."""
+    if "json" not in diff_mod.content_type(capture):
+        return capture
+    try:
+        doc = json.loads(capture["body"])
+    except ValueError:
+        return capture
+    result = doc.get("result") if isinstance(doc, dict) else None
+    content = result.get("content") if isinstance(result, dict) else None
+    if not isinstance(content, list):
+        return capture
+    for item in content:
+        if isinstance(item, dict) and isinstance(item.get("text"), str):
+            try:
+                item["text"] = json.loads(item["text"])
+            except ValueError:
+                item["text"] = query_exception_normalized(item["text"], window)
+    return {**capture, "body": json.dumps(doc).encode()}
+
+
+def _target(capture, step):
+    """The resolved request target; with `random_target` the uuids and 80-hex OAuth ids an earlier step issued
+    (a registered client) -> <random>."""
+    target = capture["target"]
+    if step.get("random_target"):
+        target = RANDOM_IN_TARGET.sub("<random>", target)
+    return target
+
+
+RANDOM_IN_TARGET = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{80}")
 
 
 def _upload_names(capture, step):
@@ -240,10 +346,13 @@ def response_differences(scenario, left, right, windows):
     earlier step of the same side wrote (an update returns the created_at of the store before it)."""
     out = []
     for step in scenario["steps"]:
-        lc = with_random_keys(_upload_names({**left[step["id"]], "t0": windows["left"][0]}, step), step["random_keys"])
-        rc = with_random_keys(_upload_names({**right[step["id"]], "t0": windows["right"][0]}, step), step["random_keys"])
+        lc, rc = ({**side[step["id"]], "t0": windows[name][0]} for side, name in ((left, "left"), (right, "right")))
+        if step.get("mcp"):
+            lc, rc = mcp_text_expanded(lc, windows["left"]), mcp_text_expanded(rc, windows["right"])
+        lc = with_random_headers(with_random_keys(_upload_names(lc, step), step["random_keys"]), step.get("random_headers"))
+        rc = with_random_headers(with_random_keys(_upload_names(rc, step), step["random_keys"]), step.get("random_headers"))
         diffs, _ = diff_mod.compare(lc, rc, "write")
-        if lc["target"] != rc["target"]:
+        if _target(lc, step) != _target(rc, step):
             diffs.append({"where": "target", "path": "", "detail": "resolved path", "left": lc["target"], "right": rc["target"]})
         for d in diffs:
             out.append({"where": f"response:{step['id']}", "part": d["where"], "kind": d["where"], "path": d["path"],
@@ -396,6 +505,9 @@ class WriteRun:
                                                  "left": None, "right": None}],
                                 "calibration_failures": [], "clones": names}
                 self.db.execute(name, self.fixtures_sql)
+            old_tokens = None
+            if scenario.get("old_issued_token"):
+                old_tokens = self.seed_old_tokens(index, scenario, names, created, ca_env)
             if self.catalog is None:
                 self.catalog = dbstate.Catalog(self.db, names["ref"])
             before = dbstate.table_hashes(self.db, names["ref"], self.catalog)
@@ -433,6 +545,7 @@ class WriteRun:
                 t0 = time.time()
                 driver = semantic.SideDriver(kind, ports[side], scenario, self.mapping, f"w{index}-{side}",
                                              db_exec=lambda sql, n=names[side]: self.db.execute(n, sql))
+                driver.old_tokens = old_tokens
                 captures[side] = run_side({"port": ports[side], "driver": driver}, scenario, self.tokens, ips, self.uploads)
                 self.webhook.recorder.side = side
                 code = drain(kind, self.config, names[side], self.run_dir, f"w{index}-{side}", envs[side], self.binary,
@@ -482,9 +595,53 @@ class WriteRun:
                     self.db.drop(name)
                 # Real directories only; rmtree unlinks the symlinks of a NEW base without following them.
                 for path in (os.path.join(self.run_dir, "storage", f"w{index}a"), os.path.join(self.run_dir, "storage", f"w{index}b"),
+                             os.path.join(self.run_dir, "storage", f"w{index}s"),
                              os.path.join(self.run_dir, "new-base", f"w{index}b")):
                     if os.path.isdir(path) and not os.path.islink(path):
                         shutil.rmtree(path)
+
+    def seed_old_tokens(self, index, scenario, names, created, ca_env):
+        """OLD issues an access and refresh token on a clone of its own (a registered client, the label approves);
+        the client's OAuth rows are then copied into the reference and both side clones, so tokens OLD issued are
+        part of the state both sides start from. Returns the client id and the tokens (never reported)."""
+        from .db import clone_name
+
+        spec = scenario["old_issued_token"]
+        seed = clone_name(self.stamp, f"w{index}s")
+        self.db.clone(seed)
+        created.append(seed)
+        self.db.execute(seed, self.fixtures_sql)
+        env = self.side_env("left", ca_env)
+        _, extra = storage_roots.old_storage(self.run_dir, f"w{index}s", self.config)
+        env.update(extra)
+        port = SEED_PORT_BASE + index
+        server = start_old(f"w{index}-old-seed", port, self.config, seed, self.run_dir, env)
+        try:
+            server.wait_ready()
+            driver = semantic.SideDriver("old", port, scenario, self.mapping, f"w{index}-seed")
+            cap, registered = driver.json_post("/oauth/register", {"client_name": "Parity OLD Client",
+                                                                    "redirect_uris": [spec["redirect_uri"]]},
+                                               "seed:register")
+            client = (registered or {}).get("client_id") if cap["status"] == 201 else None
+            if not isinstance(client, str) or not UUID_SHAPE.fullmatch(client):
+                raise HarnessError(f"{scenario['id']}: OLD seed registration answered {cap['status']}")
+            issued = driver.issue_tokens(spec["as"], client, spec["redirect_uri"])
+            if not issued:
+                raise HarnessError(f"{scenario['id']}: OLD seed did not issue tokens")
+        finally:
+            server.stop()
+        copied = (("oauth_clients", f"id = '{client}'"),
+                  ("oauth_auth_codes", f"client_id = '{client}'"),
+                  ("oauth_access_tokens", f"client_id = '{client}'"),
+                  ("oauth_refresh_tokens", f"access_token_id in (select id from oauth_access_tokens "
+                                           f"where client_id = '{client}')"))
+        for table, where in copied:
+            for (doc,) in self.db.rows(seed, f"select row_to_json(t)::text from {table} t where {where}"):
+                literal = doc.replace("'", "''")
+                for name in names.values():
+                    self.db.execute(name, f"insert into {table} select * from "
+                                          f"json_populate_record(null::{table}, '{literal}'::json)")
+        return {"client": client, "access_token": issued["access_token"], "refresh_token": issued["refresh_token"]}
 
     def migrate_new_side(self, database, index):
         """NEW's `migrate --force` on its clone, before the fixture: on a base clone (OLD's migrations recorded,

@@ -1,3 +1,5 @@
+import type { Translations } from '@/lib/translation';
+
 /**
  * The handler contract, shared part. Every public page's props are typed under `resources/js/types/pages/`; a Rust
  * handler mirrors these shapes 1:1 with serde. They are derived from the old portal's Volt components, so the field
@@ -82,6 +84,8 @@ export type SharedProps = {
     loginUrl: string;
     /** The one-time note to meetup leaders (`meetup-privacy-hint-banner`); `null` once dismissed or for non-leaders. */
     meetupPrivacyHint: { dismissUrl: string } | null;
+    /** The lines of `lang/` the frontend uses, for `useTranslator()`; cached by the client per locale. */
+    translations: Translations;
 };
 
 /** Every public page: its own props plus the SEO head. */

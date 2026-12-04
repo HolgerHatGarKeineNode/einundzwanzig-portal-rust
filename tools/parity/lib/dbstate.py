@@ -59,6 +59,23 @@ RANDOM_COLUMNS = {
     # OLD auth.login mount(): k1 = bin2hex(str()->random(32)); LnurlAuthController stores it as LoginKey.k1.
     ("login_keys", "k1"): re.compile(r"^[0-9a-f]{64}$"),
 }
+# Passport (league/oauth2-server generateUniqueIdentifier: bin2hex(random_bytes(40))) and laravel/mcp's client
+# registration (a uuid primary key) key their rows with random ids: inserted rows of these tables are paired by
+# content instead of by key, and a pair of two keys of the documented shape is no id-allocation difference.
+OAUTH_ID = re.compile(r"^[0-9a-f]{80}$")
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+RANDOM_KEYS = {"oauth_auth_codes": OAUTH_ID, "oauth_access_tokens": OAUTH_ID, "oauth_refresh_tokens": OAUTH_ID,
+               "oauth_device_codes": OAUTH_ID, "oauth_clients": UUID}
+RANDOM_COLUMNS.update({
+    # The access token a refresh token belongs to (no foreign key constraint, so no id map translates it).
+    ("oauth_refresh_tokens", "access_token_id"): OAUTH_ID,
+    # Passport DeviceCodeGrant::generateUserCode(): eight characters of BCDFGHJKLMNPQRSTVWXZ.
+    ("oauth_device_codes", "user_code"): re.compile(r"^[BCDFGHJKLMNPQRSTVWXZ]{8}$"),
+})
+# Expiry columns written as now + a fixed lifetime (Passport tokensExpireIn 8 h, refreshTokensExpireIn 14 days,
+# the auth code and device code grants' PT10M): -> <now+lifetime> when value - lifetime is inside the window.
+EXPIRY_COLUMNS = {("oauth_access_tokens", "expires_at"): 8 * 3600, ("oauth_refresh_tokens", "expires_at"): 14 * 86400,
+                  ("oauth_auth_codes", "expires_at"): 600, ("oauth_device_codes", "expires_at"): 600}
 # Random only when the row is new: an existing user's 10-character name must still compare strictly.
 RANDOM_ON_INSERT = {
     # OLD NostrLogin::findOrCreateUser / LnurlAuthController::findOrCreateUser: 'name' => str()->random(10)
@@ -91,6 +108,9 @@ NORMALIZATIONS = {
     "db-random-on-insert": "users.name of an INSERTED row -> <random:name> when it has the shape of str()->random(10) "
                            "(accounts created by a Nostr or Lightning login); names of existing rows stay strict",
     "db-anon-rsvp": "anon_<40 alphanumerics>| (guest RSVP key from the session id) -> anon_<session>|",
+    "db-oauth-random": "oauth_* rows keyed by random ids (80 hex, uuid) paired by normalized content, not by key; "
+                       "oauth_refresh_tokens.access_token_id and oauth_device_codes.user_code -> <random:...>; "
+                       "Passport expires_at -> <now+lifetime> when expires_at - lifetime lies in the write window",
     "db-id-map": "inserted rows paired by key, else in key order; differing keys are one id-allocation difference "
                  "per pair and foreign keys of the paired rows are translated through the id map",
     "db-excluded": "sessions, cache, cache_locks, migrations, job_batches not compared; jobs and failed_jobs "
@@ -260,8 +280,12 @@ class Normalizer:
         for column, value in row.items():
             data_type = self.types.get(column, "")
             new = ref_row is None or ref_row.get(column) != value
+            lifetime = EXPIRY_COLUMNS.get((self.table, column))
             if data_type in TIMESTAMP_TYPES and new and self._in_window(value):
                 value = "<now>"
+            elif lifetime and new and diff_mod._parse_iso(value) is not None \
+                    and self.window[0] - 1.0 <= diff_mod._parse_iso(value) - lifetime <= self.window[1] + 1.0:
+                value = f"<now+{lifetime}s>"
             elif data_type in JSON_TYPES and new:
                 value = self.text(diff_mod.normalize_now_fields(value, self.window[0], self.window[1]))
             elif data_type == "uuid" and new and value is not None:
@@ -312,6 +336,23 @@ def _row_diffs(left, right, base):
             yield {**base, "column": column, "left": lv, "right": rv}
 
 
+def _content_order(db, database, catalog, table, keys, window):
+    """Inserted keys of a random-key table ordered by their normalized rows without the key."""
+    rows = fetch_rows(db, database, catalog, table, set(keys))
+    norm = Normalizer(catalog, table, window)
+    pk = set(catalog.primary_keys.get(table, []))
+    signature = lambda k: json.dumps({c: v for c, v in norm.row(rows[k]).items() if c not in pk}, sort_keys=True)
+    return sorted(keys, key=signature)
+
+
+def _random_key_pair(pattern, left, right):
+    try:
+        values = json.loads(left) + json.loads(right)
+    except (ValueError, TypeError):
+        return False
+    return all(isinstance(v, str) and pattern.match(v) for v in values)
+
+
 def compare_state(db, catalog, dbs, windows, before):
     """Compare the deltas of left and right against the reference clone.
 
@@ -335,6 +376,10 @@ def compare_state(db, catalog, dbs, windows, before):
             continue
         lk, rk = sorted(dl.inserted, key=_key_order), sorted(dr.inserted, key=_key_order)
         facts["inserted"][table] = [len(lk), len(rk)]
+        random_key = RANDOM_KEYS.get(table)
+        if random_key and set(lk) != set(rk):
+            lk, rk = (_content_order(db, dbs[s], catalog, table, keys, windows[s])
+                      for s, keys in (("left", lk), ("right", rk)))
         if set(lk) == set(rk):
             pairs[table] = [(k, k) for k in lk]
         else:
@@ -344,7 +389,7 @@ def compare_state(db, catalog, dbs, windows, before):
                                     "left": len(lk), "right": len(rk)})
         id_maps[table] = {r: l for l, r in pairs[table] if l != r}
         for l, r in pairs[table]:
-            if l != r:
+            if l != r and not (random_key and _random_key_pair(random_key, l, r)):
                 differences.append({"where": f"db:{table}", "kind": "id-allocation", "key": l, "column": "",
                                     "left": l, "right": r})
     facts["id_maps"] = {t: m for t, m in id_maps.items() if m}

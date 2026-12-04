@@ -15,10 +15,12 @@ import { cx } from '@/lib/cx';
 import { asDateTime } from '@/lib/format';
 import { serviceTypes, serviceTypeSwatch } from '@/lib/service-types';
 import { PublicPage } from '@/layouts/public-page';
+import { useTranslator } from '@/lib/translation';
 import type { ServiceRow, ServicesIndexProps, ServiceType } from '@/types/pages/services';
 
 /** `services.index`: the self-hosted services, filterable by one type at a time. */
 export default function ServicesIndex({ seo, services, search, selectedType, createUrl }: ServicesIndexProps) {
+    const { t, tChoice } = useTranslator();
     const filter = (type: ServiceType | null) => {
         const query: Record<string, string> = {};
         if (search) query.search = search;
@@ -31,16 +33,20 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
             <ServiceDisclaimer />
             <PlateHeader
                 domain="services"
-                title="Self Hosted Services"
+                title={t('Self Hosted Services')}
                 description={
-                    <BandLead total={services.total} one="Service" many="Services" search={search}>
-                        Dienste, die Bitcoiner selbst betreiben.
+                    <BandLead
+                        total={services.total}
+                        label={tChoice('service|services', services.total)}
+                        search={search}
+                    >
+                        {t('Services that Bitcoiners run themselves.')}
                     </BandLead>
                 }
                 actions={
                     createUrl ? (
                         <Button href={createUrl} variant="primary" icon={PlusIcon}>
-                            Service erstellen
+                            {t('Service erstellen')}
                         </Button>
                     ) : null
                 }
@@ -48,14 +54,14 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <SearchField
                     value={search}
-                    label="Services durchsuchen"
-                    placeholder="Suche nach Services..."
+                    label={t('Search services')}
+                    placeholder={t('Suche nach Services...')}
                     query={selectedType ? { type: selectedType } : {}}
                     className="md:ms-auto md:w-80"
                 />
             </div>
 
-            <div role="group" aria-label="Nach Service-Typ filtern" className="flex flex-wrap gap-2">
+            <div role="group" aria-label={t('Nach Service-Typ filtern')} className="flex flex-wrap gap-2">
                 {serviceTypes.map((type) => {
                     const selected = selectedType === type.value;
                     return (
@@ -90,7 +96,7 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
                         data-testid="service-filter-reset"
                         onClick={() => filter(null)}
                     >
-                        Filter zurücksetzen
+                        {t('Filter zurücksetzen')}
                     </Button>
                 ) : null}
             </div>
@@ -98,11 +104,11 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
             {services.data.length > 0 ? (
                 <Table className="table-auto whitespace-normal" containerClassName="table-stack">
                     <Table.Columns>
-                        <Table.Column>Name</Table.Column>
-                        <Table.Column>Typ</Table.Column>
-                        <Table.Column>Links</Table.Column>
-                        <Table.Column>Erstellt von</Table.Column>
-                        <Table.Column>Datum</Table.Column>
+                        <Table.Column>{t('Name')}</Table.Column>
+                        <Table.Column>{t('Typ')}</Table.Column>
+                        <Table.Column>{t('Links')}</Table.Column>
+                        <Table.Column>{t('Erstellt von')}</Table.Column>
+                        <Table.Column>{t('Datum')}</Table.Column>
                     </Table.Columns>
                     <Table.Rows>
                         {services.data.map((service) => (
@@ -116,9 +122,9 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
 
             {services.data.length === 0 ? (
                 <EmptyState action={search || selectedType ? <ResetSearch /> : null}>
-                    <p className="font-semibold">Keine Services gefunden</p>
+                    <p className="font-semibold">{t('No services found')}</p>
                     <p className="text-ink-muted">
-                        {search ? `Für „${search}“ gibt es keinen Treffer.` : 'Hier ist noch nichts eingetragen.'}
+                        {search ? t('No results for “:search”.', { search }) : t('Nothing has been added here yet.')}
                     </p>
                 </EmptyState>
             ) : null}
@@ -127,6 +133,7 @@ export default function ServicesIndex({ seo, services, search, selectedType, cre
 }
 
 function Row({ service }: { service: ServiceRow }) {
+    const { t } = useTranslator();
     return (
         <Table.Row>
             <Table.Cell variant="strong">
@@ -147,12 +154,12 @@ function Row({ service }: { service: ServiceRow }) {
             <Table.Cell>
                 <dl className="flex flex-col gap-1 font-mono text-sm tabular-nums">
                     <div>
-                        <dt className="sr-only">Erstellt am</dt>
+                        <dt className="sr-only">{t('Created at')}</dt>
                         <dd>{asDateTime(service.created_at)}</dd>
                     </div>
                     {service.updated_at ? (
                         <div className="text-ink-muted">
-                            <dt className="inline">Aktualisiert am </dt>
+                            <dt className="inline">{t('Updated at')} </dt>
                             <dd className="inline">{asDateTime(service.updated_at)}</dd>
                         </div>
                     ) : null}

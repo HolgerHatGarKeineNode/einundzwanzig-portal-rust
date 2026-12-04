@@ -457,12 +457,20 @@ fn every_submit_in_the_frontend_is_listed() {
 }
 
 /// `SpoofMethods` reads `_method` from form bodies only; Inertia sends JSON, so the field is
-/// silently ignored and the request stays a `POST`.
+/// silently ignored and the request stays a `POST`. A hidden field of a native `<form method="post">`
+/// is the exception: the browser posts it form-encoded (the OAuth consent page, whose answer
+/// redirects to another origin).
 #[test]
 fn no_page_spoofs_its_method() {
     let spoofing: Vec<String> = sources()
         .into_iter()
-        .filter(|(_, source)| source.contains("_method"))
+        .filter(|(_, source)| {
+            let native_form = source.contains(r#"<form method="post""#);
+            source
+                .lines()
+                .filter(|line| line.contains("_method"))
+                .any(|line| !(native_form && line.trim().starts_with(r#"<input type="hidden" name="_method""#)))
+        })
         .map(|(file, _)| file)
         .collect();
 

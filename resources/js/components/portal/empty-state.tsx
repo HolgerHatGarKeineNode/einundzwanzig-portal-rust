@@ -4,6 +4,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { Plate } from '@/components/plate';
+import { useTranslator } from '@/lib/translation';
 
 /**
  * An empty list or section. A full, centred card in the slot the list would fill, so the page never ends on a short
@@ -35,11 +36,12 @@ export function EmptyState({
 
 /** The way out of an empty search: the same list, without the query string. */
 export function ResetSearch() {
+    const { t } = useTranslator();
     const { url } = usePage();
 
     return (
         <Button href={url.split('?')[0]} variant="filled" icon={XMarkIcon}>
-            Suche zurücksetzen
+            {t('Reset search')}
         </Button>
     );
 }

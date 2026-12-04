@@ -9,6 +9,7 @@ import { SeoHead } from '@/components/portal/seo-head';
 import { AuthShell } from '@/layouts/auth-shell';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useLoginPoll } from '@/lib/login-poll';
+import { useTranslator } from '@/lib/translation';
 import type { LoginProps } from '@/types/pages/auth';
 
 type NostrSigner = { signEvent: (event: object) => Promise<unknown> };
@@ -55,6 +56,7 @@ export default function Login({
     k1,
     languages,
 }: LoginProps) {
+    const { t } = useTranslator();
     const [signing, setSigning] = useState(false);
     const completing = useLoginPoll(lightningStatusUrl, () => signing);
 
@@ -136,7 +138,7 @@ export default function Login({
             <SeoHead seo={seo} />
             <AuthShell>
                 <Heading level={1} size="xl" className="text-center">
-                    Willkommen zurück
+                    {t('Willkommen zurück')}
                 </Heading>
                 <div className="flex flex-col gap-6">
                     <Button
@@ -147,33 +149,34 @@ export default function Login({
                         onClick={() => void openNostrLogin()}
                         className="w-full"
                     >
-                        {signing ? 'Signiere…' : 'Log in mit Nostr'}
+                        {signing ? t('Signiere…') : t('Log in mit Nostr')}
                     </Button>
                     <Callout variant="warning" className="callout-warn" icon={BoltIcon}>
-                        <Callout.Heading>Lightning-Login wird abgelöst</Callout.Heading>
+                        <Callout.Heading>{t('Lightning-Login wird abgelöst')}</Callout.Heading>
                         <Callout.Text>
-                            Melde dich hier noch einmal per Lightning an – danach führen wir dich automatisch durch die
-                            Verbindung mit Nostr. Deine Meetup-Leaderships bleiben dabei erhalten.
+                            {t(
+                                'Melde dich hier noch einmal per Lightning an – danach führen wir dich automatisch durch die Verbindung mit Nostr. Deine Meetup-Leaderships bleiben dabei erhalten.',
+                            )}
                         </Callout.Text>
                     </Callout>
                     <Accordion>
-                        <Accordion.Item heading="Lightning-Login anzeigen">
+                        <Accordion.Item heading={t('Lightning-Login anzeigen')}>
                             <div className="flex flex-col gap-4 pt-2">
                                 <a href={`lightning:${lnurl}`} className="mx-auto block bg-white p-4">
                                     <img src={qrCode} alt="qrcode" width={240} height={240} data-testid="login-qr" />
                                 </a>
                                 <div className="flex flex-col gap-2">
-                                    <Button icon={ClipboardIcon} onClick={() => copyToClipboard(lnurl)}>
-                                        Copy
+                                    <Button icon={ClipboardIcon} onClick={() => copyToClipboard(lnurl, t)}>
+                                        {t('Copy')}
                                     </Button>
                                     <Button variant="primary" href={`lightning:${lnurl}`}>
-                                        Click to connect
+                                        {t('Click to connect')}
                                     </Button>
                                 </div>
                                 {completing ? (
                                     <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
                                         <ArrowPathIcon className="size-4 animate-spin" aria-hidden="true" />
-                                        Anmeldung wird abgeschlossen…
+                                        {t('Anmeldung wird abgeschlossen…')}
                                     </p>
                                 ) : null}
                             </div>
@@ -200,13 +203,14 @@ export default function Login({
                             aria-hidden="true"
                         />
                         <Heading id="nostr-login-progress-heading" size="lg" className="mt-6">
-                            Signiere mit deinem Nostr-Wallet
+                            {t('Signiere mit deinem Nostr-Wallet')}
                         </Heading>
                         <p id="nostr-login-progress-description" className="mt-3 text-ink-muted">
-                            Bitte bestätige die Login-Anfrage in deiner Browser-Extension. Du wirst gleich automatisch
-                            weitergeleitet.
+                            {t(
+                                'Bitte bestätige die Login-Anfrage in deiner Browser-Extension. Du wirst gleich automatisch weitergeleitet.',
+                            )}
                         </p>
-                        <p className="mt-6 text-sm text-ink-muted">Schließe dieses Fenster nicht.</p>
+                        <p className="mt-6 text-sm text-ink-muted">{t('Schließe dieses Fenster nicht.')}</p>
                     </div>
                 </div>
             ) : null}

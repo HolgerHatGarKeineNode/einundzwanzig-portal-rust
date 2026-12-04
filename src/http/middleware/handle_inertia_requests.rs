@@ -1,6 +1,6 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::http::handlers::meetup_privacy_hint;
 use crate::http::pages::UserCard;
@@ -31,6 +31,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             .as_ref()
             .and_then(|session| session.get::<String>("lang_country"))
             .unwrap_or_else(|| FALLBACK_LANG_COUNTRY.to_owned());
+        let translations = localization::frontend::shared().await?;
 
         Ok(props! {
             appName => laravel::config().app.name.clone(),
@@ -40,6 +41,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             country => country,
             locale => localization::locale(),
             langCountry => lang_country,
+            translations => inertia::once(async move || Value::clone(&translations.lines)).once_as(translations.cache_key),
             // The intended URL is remembered by `redirect_guests` when a guest opens a protected page.
             loginUrl => crate::http::url::to("login"),
         })

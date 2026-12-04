@@ -30,6 +30,7 @@ import { SeoHead } from '@/components/portal/seo-head';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cx } from '@/lib/cx';
 import { useShared } from '@/lib/shared';
+import { type Translate, useTranslator } from '@/lib/translation';
 import type { KiAssistentProps } from '@/types/pages/misc';
 
 /**
@@ -39,6 +40,7 @@ import type { KiAssistentProps } from '@/types/pages/misc';
  * each screenshot instead.
  */
 export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, portalUrl }: KiAssistentProps) {
+    const { t } = useTranslator();
     const { langCountry } = useShared();
     const lightbox = useRef<HTMLDialogElement>(null);
     const [zoomed, setZoomed] = useState<Step | null>(null);
@@ -55,11 +57,11 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                 <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-6 sm:px-6">
                     <Link href={portalUrl} className="flex items-center gap-3 rounded-md">
                         <AppMark className="size-10 text-lg" />
-                        <span className="sr-only text-sm font-semibold sm:not-sr-only">EINUNDZWANZIG</span>
+                        <span className="sr-only text-sm font-semibold sm:not-sr-only">{t('EINUNDZWANZIG')}</span>
                     </Link>
                     <div className="flex items-center gap-2">
                         <Select
-                            aria-label="Sprache wählen"
+                            aria-label={t('Sprache wählen')}
                             size="sm"
                             className="w-40"
                             value={langCountry}
@@ -81,7 +83,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                             icon={ArrowLeftIcon}
                             className="max-sm:hidden"
                         >
-                            Zurück zum Portal
+                            {t('Zurück zum Portal')}
                         </Button>
                     </div>
                 </header>
@@ -91,24 +93,27 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                         <div className={bandFrame}>
                             <ColourPanel domain="assistant" />
                             <div className="flex max-w-3xl min-w-0 flex-col gap-4 p-6 sm:p-10">
-                                <p className="font-mono text-sm font-semibold text-accent-content">KI-Assistent</p>
+                                <p className="font-mono text-sm font-semibold text-accent-content">
+                                    {t('KI-Assistent')}
+                                </p>
                                 <Heading
                                     level={1}
                                     size="xl"
                                     className="font-display text-4xl font-bold tracking-display text-balance sm:text-5xl"
                                 >
-                                    EINUNDZWANZIG mit Claude verbinden
+                                    {t('EINUNDZWANZIG mit Claude verbinden')}
                                 </Heading>
                                 <p className="max-w-2xl text-lg text-pretty text-ink-muted">
-                                    Verwalte deine Meetups, Termine und Kurse ganz einfach per Chat – mit der KI von
-                                    claude.ai. Ganz ohne Technikwissen.
+                                    {t(
+                                        'Verwalte deine Meetups, Termine und Kurse ganz einfach per Chat – mit der KI von claude.ai. Ganz ohne Technikwissen.',
+                                    )}
                                 </p>
                                 <div className="flex flex-wrap gap-2 pt-2">
                                     <Button href="#einrichtung" variant="primary" icon={RocketLaunchIcon}>
-                                        Einrichtung starten
+                                        {t('Einrichtung starten')}
                                     </Button>
                                     <Button href={apiReferenceUrl} target="_blank" variant="ghost" icon={BookOpenIcon}>
-                                        Zur API-Dokumentation
+                                        {t('Zur API-Dokumentation')}
                                     </Button>
                                 </div>
                             </div>
@@ -123,23 +128,22 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                             />
                             <div className="flex flex-col gap-3">
                                 <Heading level={2} size="xl" className="text-2xl font-bold">
-                                    Was ist der EINUNDZWANZIG-Connector?
+                                    {t('Was ist der EINUNDZWANZIG-Connector?')}
                                 </Heading>
                                 <p className="max-w-[68ch] leading-relaxed text-pretty text-ink-muted">
-                                    Ein Connector verbindet die KI claude.ai mit dem EINUNDZWANZIG-Portal. Du schreibst
-                                    Claude einfach in normaler Sprache, was du möchtest – zum Beispiel »Füge mein Meetup
-                                    hinzu« – und Claude erledigt es für dich im Portal. Alles geschieht in deinem Namen
-                                    und nur mit deiner ausdrücklichen Erlaubnis.
+                                    {t(
+                                        'Ein Connector verbindet die KI claude.ai mit dem EINUNDZWANZIG-Portal. Du schreibst Claude einfach in normaler Sprache, was du möchtest – zum Beispiel »Füge mein Meetup hinzu« – und Claude erledigt es für dich im Portal. Alles geschieht in deinem Namen und nur mit deiner ausdrücklichen Erlaubnis.',
+                                    )}
                                 </p>
                             </div>
                         </section>
 
                         <section className="flex flex-col gap-6" aria-labelledby="requirements">
                             <Heading level={2} size="lg" id="requirements" className="text-xl font-semibold">
-                                Das brauchst du
+                                {t('Das brauchst du')}
                             </Heading>
                             <ul className="grid gap-4 sm:grid-cols-3">
-                                {requirements.map(({ icon: Icon, text }) => (
+                                {requirements(t).map(({ icon: Icon, text }) => (
                                     <li
                                         key={text}
                                         className="flex items-center gap-4 rounded-plate border border-line bg-surface-raised p-4"
@@ -163,10 +167,10 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                     className="flex items-center gap-2 text-xl font-semibold"
                                 >
                                     <PlateSwatch domain="assistant" />
-                                    Die Adresse des Connectors
+                                    {t('Die Adresse des Connectors')}
                                 </Heading>
                                 <p className="text-sm text-ink-muted">
-                                    Diese Adresse brauchst du in Schritt 2. Du kannst sie hier kopieren:
+                                    {t('Diese Adresse brauchst du in Schritt 2. Du kannst sie hier kopieren:')}
                                 </p>
                             </div>
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -177,19 +181,19 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                     variant="primary"
                                     icon={ClipboardDocumentIcon}
                                     className="shrink-0"
-                                    onClick={() => copyToClipboard(mcpUrl)}
+                                    onClick={() => copyToClipboard(mcpUrl, t)}
                                 >
-                                    Adresse kopieren
+                                    {t('Adresse kopieren')}
                                 </Button>
                             </div>
                         </section>
 
                         <section id="einrichtung" aria-labelledby="steps" className="flex scroll-mt-8 flex-col gap-12">
                             <Heading level={2} size="xl" id="steps" className="text-2xl font-bold sm:text-3xl">
-                                In 6 Schritten eingerichtet
+                                {t('In 6 Schritten eingerichtet')}
                             </Heading>
                             <ol className="flex flex-col gap-16">
-                                {steps.map((step, index) => (
+                                {steps(t).map((step, index) => (
                                     <li
                                         key={step.number}
                                         className={cx(
@@ -207,7 +211,9 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                                 >
                                                     {step.number}
                                                 </span>
-                                                <span className="font-mono text-sm font-semibold text-accent-content">{`Schritt ${step.number}`}</span>
+                                                <span className="font-mono text-sm font-semibold text-accent-content">
+                                                    {t('Schritt :number', { number: step.number })}
+                                                </span>
                                             </div>
                                             <Heading level={3} size="lg" className="text-xl font-semibold">
                                                 {step.title}
@@ -220,7 +226,9 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                             <button
                                                 type="button"
                                                 onClick={() => open(step)}
-                                                aria-label={`Screenshot zu Schritt ${step.number} vergrößern`}
+                                                aria-label={t('Screenshot zu Schritt :number vergrößern', {
+                                                    number: step.number,
+                                                })}
                                                 className="group relative block w-full cursor-zoom-in overflow-hidden rounded-plate border border-line bg-surface-raised shadow-plate transition-[border-color] duration-(--duration-quick) hover:border-line-strong"
                                             >
                                                 <Plate domain="assistant" across className="h-1.5" />
@@ -248,14 +256,16 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                         >
                             <div className="flex flex-col gap-2">
                                 <Heading level={2} size="xl" id="examples" className="text-2xl font-bold">
-                                    Das kannst du Claude sagen
+                                    {t('Das kannst du Claude sagen')}
                                 </Heading>
                                 <p className="text-sm text-ink-muted">
-                                    Sprich oder schreibe mit Claude wie mit einem Menschen. Hier ein paar Beispiele:
+                                    {t(
+                                        'Sprich oder schreibe mit Claude wie mit einem Menschen. Hier ein paar Beispiele:',
+                                    )}
                                 </p>
                             </div>
                             <ul className="grid gap-3 sm:grid-cols-2">
-                                {examples.map((example) => (
+                                {examples(t).map((example) => (
                                     <li
                                         key={example}
                                         className="flex items-start gap-3 rounded-lg bg-surface-sunken px-4 py-3"
@@ -271,10 +281,11 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                         </section>
 
                         <Callout icon={ShieldCheckIcon} variant="secondary">
-                            <Callout.Heading>Sicher und in deinem Namen</Callout.Heading>
+                            <Callout.Heading>{t('Sicher und in deinem Namen')}</Callout.Heading>
                             <Callout.Text>
-                                Claude handelt ausschließlich mit deiner Erlaubnis und im Kontext deines eigenen Kontos.
-                                Du kannst die Verbindung jederzeit in claude.ai unter »Connectors« wieder trennen.
+                                {t(
+                                    'Claude handelt ausschließlich mit deiner Erlaubnis und im Kontext deines eigenen Kontos. Du kannst die Verbindung jederzeit in claude.ai unter »Connectors« wieder trennen.',
+                                )}
                             </Callout.Text>
                         </Callout>
 
@@ -286,12 +297,12 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                 <CodeBracketIcon className="mt-0.5 size-6 shrink-0 text-ink-muted" aria-hidden />
                                 <div className="flex flex-col gap-1">
                                     <Heading level={2} size="lg" id="developers" className="text-lg font-semibold">
-                                        Du bist Entwickler?
+                                        {t('Du bist Entwickler?')}
                                     </Heading>
                                     <p className="max-w-md text-sm text-ink-muted">
-                                        Du möchtest die Daten direkt über die Schnittstelle nutzen? In der
-                                        API-Dokumentation findest du alle Endpunkte – inklusive Authentifizierung per
-                                        persönlichem Token.
+                                        {t(
+                                            'Du möchtest die Daten direkt über die Schnittstelle nutzen? In der API-Dokumentation findest du alle Endpunkte – inklusive Authentifizierung per persönlichem Token.',
+                                        )}
                                     </p>
                                 </div>
                             </div>
@@ -302,7 +313,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                 icon={ArrowUpRightIcon}
                                 className="shrink-0"
                             >
-                                API-Dokumentation öffnen
+                                {t('API-Dokumentation öffnen')}
                             </Button>
                         </section>
                     </div>
@@ -312,7 +323,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
             {/* A native modal dialog: focus moves in and back, Escape closes, and the page behind is inert. */}
             <dialog
                 ref={lightbox}
-                aria-label={zoomed ? zoomed.title : 'Screenshot'}
+                aria-label={zoomed ? zoomed.title : t('Screenshot')}
                 onClose={() => setZoomed(null)}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) event.currentTarget.close();
@@ -323,7 +334,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                     <Button
                         variant="filled"
                         icon={XMarkIcon}
-                        aria-label="Schließen"
+                        aria-label={t('Schließen')}
                         autoFocus
                         onClick={() => lightbox.current?.close()}
                     />
@@ -344,71 +355,78 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
 
 type Step = { number: number; image: string; width: number; height: number; title: string; description: string };
 
-const requirements = [
-    { icon: UserCircleIcon, text: 'Ein kostenloses Konto bei claude.ai' },
-    { icon: IdentificationIcon, text: 'Ein Konto im EINUNDZWANZIG-Portal' },
-    { icon: ClockIcon, text: 'Etwa 5 Minuten Zeit' },
+const requirements = (t: Translate) => [
+    { icon: UserCircleIcon, text: t('Ein kostenloses Konto bei claude.ai') },
+    { icon: IdentificationIcon, text: t('Ein Konto im EINUNDZWANZIG-Portal') },
+    { icon: ClockIcon, text: t('Etwa 5 Minuten Zeit') },
 ];
 
-const steps: Step[] = [
+const steps = (t: Translate): Step[] => [
     {
         number: 1,
         image: step1,
         width: 2863,
         height: 1548,
-        title: 'Connectors öffnen',
-        description:
+        title: t('Connectors öffnen'),
+        description: t(
             'Öffne claude.ai und gehe zu deinem Profil. Wähle »Customize« und dann »Connectors«. Klicke oben auf das Plus-Symbol und anschließend auf »Add custom connector«.',
+        ),
     },
     {
         number: 2,
         image: step2,
         width: 918,
         height: 873,
-        title: 'Connector hinzufügen',
-        description:
+        title: t('Connector hinzufügen'),
+        description: t(
             'Trage als Name »EINUNDZWANZIG PORTAL« ein und als URL die oben gezeigte Adresse. Die Felder unter »Advanced settings« lässt du leer. Klicke dann auf »Add«.',
+        ),
     },
     {
         number: 3,
         image: step3,
         width: 2858,
         height: 1547,
-        title: 'Verbindung herstellen',
-        description: 'Der Connector erscheint nun in deiner Liste. Klicke auf »Connect«, um die Verbindung zu starten.',
+        title: t('Verbindung herstellen'),
+        description: t(
+            'Der Connector erscheint nun in deiner Liste. Klicke auf »Connect«, um die Verbindung zu starten.',
+        ),
     },
     {
         number: 4,
         image: step4,
         width: 833,
         height: 757,
-        title: 'Anmelden & Zugriff erlauben',
-        description:
+        title: t('Anmelden & Zugriff erlauben'),
+        description: t(
             'Du wirst zum EINUNDZWANZIG-Portal weitergeleitet. Melde dich an (zum Beispiel per Lightning) und klicke auf »Authorize«, um Claude den Zugriff zu erlauben.',
+        ),
     },
     {
         number: 5,
         image: step5,
         width: 2406,
         height: 1502,
-        title: 'Berechtigungen festlegen',
-        description:
+        title: t('Berechtigungen festlegen'),
+        description: t(
             'Du kannst wählen, welche Aktionen Claude automatisch ausführen darf. Für lesende Werkzeuge ist »Always allow« praktisch. Vor schreibenden Aktionen wirst du sicherheitshalber gefragt.',
+        ),
     },
     {
         number: 6,
         image: step6,
         width: 2792,
         height: 1543,
-        title: 'Fertig – einfach loslegen!',
-        description:
+        title: t('Fertig – einfach loslegen!'),
+        description: t(
             'Schreibe Claude jetzt in normaler Sprache, was du möchtest – zum Beispiel: »Ich möchte Dortmund zu meinen Meetups hinzufügen.« Claude sucht, prüft und legt alles für dich im Portal an.',
+        ),
     },
 ];
 
-const examples = [
-    'Füge mein Meetup in meiner Stadt hinzu.',
-    'Lege einen neuen Termin für mein Meetup an.',
-    'Zeige mir meine Veranstaltungsorte.',
-    'Erstelle einen neuen Kurs mit Referent.',
+const examples = (t: Translate) => [
+    t('Füge mein Meetup in meiner Stadt hinzu.'),
+    t('Lege einen neuen Termin für mein Meetup an.'),
+    t('Zeige mir meine Veranstaltungsorte.'),
+    t('Erstelle einen neuen Kurs mit Referent.'),
 ];

@@ -20,8 +20,8 @@ import { Fieldset, Legend } from '@/components/flux-gaps/fieldset';
 import { OsmPlacePicker } from '@/components/portal/osm-place-picker';
 import { TagPicker } from '@/components/portal/tag-picker';
 import { PublicPage } from '@/layouts/public-page';
-import { choice } from '@/lib/format';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { EventFormValues, MeetupEventFormProps } from '@/types/pages/meetup-event-form';
 
 /**
@@ -46,6 +46,7 @@ export default function MeetupEventForm({
     previewDates = [],
     urls,
 }: MeetupEventFormProps) {
+    const { t, tChoice } = useTranslator();
     const { status } = useShared();
     const form = useForm<EventFormValues>(initial);
     const { data, setData, errors, processing } = form;
@@ -85,7 +86,7 @@ export default function MeetupEventForm({
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
                 <Heading level={1} size="xl">
-                    {event ? 'Event bearbeiten' : 'Neues Event erstellen'}: {meetup.name}
+                    {event ? t('Event bearbeiten') : t('Neues Event erstellen')}: {meetup.name}
                 </Heading>
 
                 <form
@@ -96,16 +97,16 @@ export default function MeetupEventForm({
                     }}
                 >
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Event Details</Legend>
+                        <Legend>{t('Event Details')}</Legend>
 
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                             <Input
                                 type="date"
                                 required
-                                label={series ? 'Startdatum' : 'Datum'}
+                                label={series ? t('Startdatum') : t('Datum')}
                                 badge="*"
                                 descriptionTrailing={
-                                    series ? 'Datum des ersten Termins' : 'An welchem Tag findet das Event statt?'
+                                    series ? t('Datum des ersten Termins') : t('An welchem Tag findet das Event statt?')
                                 }
                                 value={data.startDate}
                                 onChange={(change) => setData('startDate', change.target.value)}
@@ -114,17 +115,19 @@ export default function MeetupEventForm({
                             <Input
                                 type="time"
                                 required
-                                label="Startzeit"
+                                label={t('Startzeit')}
                                 badge="*"
-                                descriptionTrailing={`Um wie viel Uhr startet das Event? (${timezone})`}
+                                descriptionTrailing={`${t('Um wie viel Uhr startet das Event?')} (${timezone})`}
                                 value={data.startTime}
                                 onChange={(change) => setData('startTime', change.target.value)}
                                 error={errors.startTime}
                             />
                             <Input
                                 type="time"
-                                label="Endzeit"
-                                descriptionTrailing="Optional. Eine Zeit vor dem Beginn bedeutet: das Event endet nach Mitternacht."
+                                label={t('Endzeit')}
+                                descriptionTrailing={t(
+                                    'Optional. Eine Zeit vor dem Beginn bedeutet: das Event endet nach Mitternacht.',
+                                )}
                                 value={data.endTime ?? ''}
                                 onChange={(change) => setData('endTime', change.target.value || null)}
                                 error={errors.endTime}
@@ -135,26 +138,30 @@ export default function MeetupEventForm({
                             <Callout
                                 icon={ArrowPathIcon}
                                 variant="secondary"
-                                heading="Dieses Event gehört zu einer Serie"
+                                heading={t('Dieses Event gehört zu einer Serie')}
                             >
                                 <Callout.Text>
-                                    Die Serieneinstellungen lassen sich nach dem Anlegen nicht mehr ändern. Was du hier
-                                    speicherst, gilt nur für diesen einen Termin — die übrigen Termine der Serie bleiben
-                                    unverändert.
+                                    {t(
+                                        'Die Serieneinstellungen lassen sich nach dem Anlegen nicht mehr ändern. Was du hier speicherst, gilt nur für diesen einen Termin — die übrigen Termine der Serie bleiben unverändert.',
+                                    )}
                                 </Callout.Text>
                             </Callout>
                         ) : null}
                         {event && !event.in_series ? (
                             <Text className="flex items-start gap-2 text-sm">
                                 <ArrowPathIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                                <span>Serientermine bestimmst du beim Erstellen. Später geht das nicht mehr.</span>
+                                <span>
+                                    {t('Serientermine bestimmst du beim Erstellen. Später geht das nicht mehr.')}
+                                </span>
                             </Text>
                         ) : null}
 
                         {!event ? (
                             <Switch
-                                label="Serientermine erstellen"
-                                description="Aktiviere diese Option, um mehrere Events mit regelmäßigen Abständen zu erstellen"
+                                label={t('Serientermine erstellen')}
+                                description={t(
+                                    'Aktiviere diese Option, um mehrere Events mit regelmäßigen Abständen zu erstellen',
+                                )}
                                 checked={data.seriesMode}
                                 onCheckedChange={(checked) => setData('seriesMode', checked)}
                             />
@@ -166,18 +173,18 @@ export default function MeetupEventForm({
                                     <Input
                                         type="date"
                                         required
-                                        label="Enddatum"
+                                        label={t('Enddatum')}
                                         badge="*"
-                                        descriptionTrailing="Datum des letzten Termins"
+                                        descriptionTrailing={t('Datum des letzten Termins')}
                                         value={data.endDate ?? ''}
                                         onChange={(change) => setData('endDate', change.target.value || null)}
                                         error={errors.endDate}
                                     />
                                     <Select
                                         required
-                                        label="Wiederholungstyp"
+                                        label={t('Wiederholungstyp')}
                                         badge="*"
-                                        descriptionTrailing="Wie oft soll das Event wiederholt werden?"
+                                        descriptionTrailing={t('Wie oft soll das Event wiederholt werden?')}
                                         value={data.recurrenceType ?? ''}
                                         onValueChange={(value) =>
                                             setData(
@@ -196,12 +203,12 @@ export default function MeetupEventForm({
                                 </div>
                                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                                     <Select
-                                        label="Wochentag"
-                                        descriptionTrailing="An welchem Wochentag soll das Event stattfinden?"
+                                        label={t('Wochentag')}
+                                        descriptionTrailing={t('An welchem Wochentag soll das Event stattfinden?')}
                                         value={data.recurrenceDayOfWeek ?? ''}
                                         onValueChange={(value) => setData('recurrenceDayOfWeek', value || null)}
                                     >
-                                        <option value="">Automatisch (wie Startdatum)</option>
+                                        <option value="">{t('Automatisch (wie Startdatum)')}</option>
                                         {daysOfWeek.map((day) => (
                                             <option key={day.value} value={day.value}>
                                                 {day.label}
@@ -209,12 +216,12 @@ export default function MeetupEventForm({
                                         ))}
                                     </Select>
                                     <Select
-                                        label="Position im Monat"
-                                        descriptionTrailing="Welcher Wochentag im Monat? (z.B. „letzter Freitag“)"
+                                        label={t('Position im Monat')}
+                                        descriptionTrailing={t('Welcher Wochentag im Monat? (z.B. „letzter Freitag“)')}
                                         value={data.recurrenceDayPosition ?? ''}
                                         onValueChange={(value) => setData('recurrenceDayPosition', value || null)}
                                     >
-                                        <option value="">Automatisch (gleiches Datum)</option>
+                                        <option value="">{t('Automatisch (gleiches Datum)')}</option>
                                         {dayPositions.map((position) => (
                                             <option key={position.value} value={position.value}>
                                                 {position.label}
@@ -223,28 +230,29 @@ export default function MeetupEventForm({
                                     </Select>
                                 </div>
                                 <Text className="text-sm">
-                                    Für regelmäßige Termine wie "immer am letzten Freitag des Monats":
-                                    <br />• Wiederholungstyp: Monatlich
-                                    <br />• Wochentag: Freitag
-                                    <br />• Position im Monat: Letzter
+                                    {t('Für regelmäßige Termine wie "immer am letzten Freitag des Monats":')}
+                                    <br />• {t('Wiederholungstyp: Monatlich')}
+                                    <br />• {t('Wochentag: Freitag')}
+                                    <br />• {t('Position im Monat: Letzter')}
                                 </Text>
                             </>
                         ) : null}
 
                         <Input
-                            label="Titel"
-                            descriptionTrailing="Optional — ohne Titel erscheint der Name des Meetups."
-                            placeholder="z.B. Einsteigerabend: Wallets einrichten"
+                            label={t('Titel')}
+                            descriptionTrailing={t('Optional — ohne Titel erscheint der Name des Meetups.')}
+                            placeholder={t('z.B. Einsteigerabend: Wallets einrichten')}
                             value={data.title ?? ''}
                             onChange={(change) => setData('title', change.target.value)}
                             error={errors.title}
                         />
 
                         {needsOsmHint ? (
-                            <Callout icon={MapPinIcon} heading="Dieses Event hat noch keinen Kartenort">
+                            <Callout icon={MapPinIcon} heading={t('Dieses Event hat noch keinen Kartenort')}>
                                 <Callout.Text>
-                                    Bitte such den Ort einmal heraus — dann finden Besucher ihn auf der Karte statt nur
-                                    als Text. Passt nichts, lass das Feld leer und beschreib den Ort unten.
+                                    {t(
+                                        'Bitte such den Ort einmal heraus — dann finden Besucher ihn auf der Karte statt nur als Text. Passt nichts, lass das Feld leer und beschreib den Ort unten.',
+                                    )}
                                 </Callout.Text>
                             </Callout>
                         ) : null}
@@ -256,9 +264,11 @@ export default function MeetupEventForm({
                         />
 
                         <Input
-                            label="Ort als Text"
-                            descriptionTrailing="Freitext für Besucher. Auch Details, die ein Kartenpunkt nicht zeigt."
-                            placeholder="z.B. Hinterzimmer im Café Mustermann"
+                            label={t('Ort als Text')}
+                            descriptionTrailing={t(
+                                'Freitext für Besucher. Auch Details, die ein Kartenpunkt nicht zeigt.',
+                            )}
+                            placeholder={t('z.B. Hinterzimmer im Café Mustermann')}
                             value={data.location ?? ''}
                             onChange={(change) => setData('location', change.target.value)}
                             error={errors.location}
@@ -276,19 +286,21 @@ export default function MeetupEventForm({
                         />
 
                         <Textarea
-                            label="Beschreibung"
-                            descriptionTrailing="Details über das Event"
+                            label={t('Beschreibung')}
+                            descriptionTrailing={t('Details über das Event')}
                             rows={6}
-                            placeholder="Beschreibe das Event..."
+                            placeholder={t('Beschreibe das Event...')}
                             value={data.description ?? ''}
                             onChange={(change) => setData('description', change.target.value)}
                             error={errors.description}
                         />
 
                         <Field>
-                            <Field.Label>Event-Link(s)</Field.Label>
+                            <Field.Label>{t('Event-Link(s)')}</Field.Label>
                             <Field.Description>
-                                Höchstens {maxLinks} Links, z. B. Meetup.com, Luma, eigene Website, Telegram.
+                                {t('Höchstens :count Links, z. B. Meetup.com, Luma, eigene Website, Telegram.', {
+                                    count: maxLinks,
+                                })}
                             </Field.Description>
                             <div className="flex flex-col gap-3">
                                 {data.links.map((link, index) => (
@@ -304,7 +316,7 @@ export default function MeetupEventForm({
                                         </div>
                                         <div className="sm:w-56">
                                             <Input
-                                                placeholder="Bezeichnung (optional)"
+                                                placeholder={t('Bezeichnung (optional)')}
                                                 value={link.label ?? ''}
                                                 onChange={(change) => setLink(index, 'label', change.target.value)}
                                                 error={errors[`links.${index}.label` as keyof typeof errors]}
@@ -314,7 +326,7 @@ export default function MeetupEventForm({
                                             type="button"
                                             variant="subtle"
                                             icon={TrashIcon}
-                                            aria-label="Entfernen"
+                                            aria-label={t('Entfernen')}
                                             onClick={() =>
                                                 setData(
                                                     'links',
@@ -334,7 +346,7 @@ export default function MeetupEventForm({
                                         icon={PlusIcon}
                                         onClick={() => setData('links', [...data.links, { url: null, label: null }])}
                                     >
-                                        Link hinzufügen
+                                        {t('Link hinzufügen')}
                                     </Button>
                                 </div>
                             ) : null}
@@ -346,9 +358,9 @@ export default function MeetupEventForm({
                         <Card className="flex flex-col gap-4">
                             <div className="flex items-center justify-between">
                                 <Heading level={2} size="lg">
-                                    Vorschau der Termine
+                                    {t('Vorschau der Termine')}
                                 </Heading>
-                                <Badge size="lg">{choice(previewDates.length, ':count Event', ':count Events')}</Badge>
+                                <Badge size="lg">{tChoice(':count Event|:count Events', previewDates.length)}</Badge>
                             </div>
                             <ol className="grid max-h-96 grid-cols-1 gap-3 overflow-y-auto md:grid-cols-2 lg:grid-cols-3">
                                 {previewDates.map((date, index) => (
@@ -356,7 +368,7 @@ export default function MeetupEventForm({
                                         <Badge>{index + 1}</Badge>
                                         <div className="min-w-0">
                                             <Text className="text-sm font-semibold">{date.formatted}</Text>
-                                            <Text className="text-xs">{date.time} Uhr</Text>
+                                            <Text className="text-xs">{t(':time Uhr', { time: date.time })}</Text>
                                         </div>
                                     </li>
                                 ))}
@@ -364,8 +376,9 @@ export default function MeetupEventForm({
                             {previewDates.length >= 100 ? (
                                 <Callout variant="warning">
                                     <Callout.Text>
-                                        Eine Serie umfasst höchstens 100 Termine. Spätere Termine dieser Serie werden
-                                        nicht erstellt.
+                                        {t(
+                                            'Eine Serie umfasst höchstens 100 Termine. Spätere Termine dieser Serie werden nicht erstellt.',
+                                        )}
                                     </Callout.Text>
                                 </Callout>
                             ) : null}
@@ -375,24 +388,26 @@ export default function MeetupEventForm({
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex flex-wrap items-center gap-4">
                             <Button variant="ghost" render={<Link href={urls.cancel} />}>
-                                Abbrechen
+                                {t('Abbrechen')}
                             </Button>
                             {event && urls.cancellation ? (
                                 event.cancelled ? (
                                     <>
-                                        <Badge color="amber">Abgesagt</Badge>
+                                        <Badge color="amber">{t('Abgesagt')}</Badge>
                                         <Button
                                             type="button"
                                             onClick={() => {
                                                 if (
                                                     confirm(
-                                                        'Absage dieses Events wirklich zurücknehmen? Kalender-Abonnenten erhalten die Wiederaufnahme.',
+                                                        t(
+                                                            'Absage dieses Events wirklich zurücknehmen? Kalender-Abonnenten erhalten die Wiederaufnahme.',
+                                                        ),
                                                     )
                                                 )
                                                     router.delete(urls.cancellation!);
                                             }}
                                         >
-                                            Absage zurücknehmen
+                                            {t('Absage zurücknehmen')}
                                         </Button>
                                     </>
                                 ) : (
@@ -401,13 +416,15 @@ export default function MeetupEventForm({
                                         onClick={() => {
                                             if (
                                                 confirm(
-                                                    'Dieses Event wirklich absagen? Kalender-Abonnenten erhalten die Absage.',
+                                                    t(
+                                                        'Dieses Event wirklich absagen? Kalender-Abonnenten erhalten die Absage.',
+                                                    ),
                                                 )
                                             )
                                                 router.post(urls.cancellation!);
                                         }}
                                     >
-                                        Event absagen
+                                        {t('Event absagen')}
                                     </Button>
                                 )
                             ) : null}
@@ -416,26 +433,26 @@ export default function MeetupEventForm({
                                     type="button"
                                     variant="danger"
                                     onClick={() => {
-                                        if (confirm('Bist du sicher, dass du dieses Event löschen möchtest?'))
+                                        if (confirm(t('Bist du sicher, dass du dieses Event löschen möchtest?')))
                                             router.delete(urls.destroy!);
                                     }}
                                 >
-                                    Event löschen
+                                    {t('Event löschen')}
                                 </Button>
                             ) : null}
                         </div>
                         <div className="flex items-center gap-4">
                             {status ? <Text className="font-medium">{status}</Text> : null}
-                            {processing ? <Text className="text-sm">Wird gespeichert…</Text> : null}
+                            {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             {series ? (
                                 <Modal.Trigger name="confirm-series">
                                     <Button variant="primary" type="button" disabled={processing}>
-                                        Serientermine erstellen
+                                        {t('Serientermine erstellen')}
                                     </Button>
                                 </Modal.Trigger>
                             ) : (
                                 <Button variant="primary" type="submit">
-                                    {event ? 'Event aktualisieren' : 'Event erstellen'}
+                                    {event ? t('Event aktualisieren') : t('Event erstellen')}
                                 </Button>
                             )}
                         </div>
@@ -446,23 +463,23 @@ export default function MeetupEventForm({
                     <Modal name="confirm-series" className="min-w-88">
                         <div className="flex flex-col gap-6">
                             <div>
-                                <Heading size="lg">Serientermine erstellen?</Heading>
+                                <Heading size="lg">{t('Serientermine erstellen?')}</Heading>
                                 <Text className="mt-2">
-                                    Du bist dabei, mehrere Events zu erstellen.
+                                    {t('Du bist dabei, mehrere Events zu erstellen.')}
                                     <br />
-                                    Falsch angelegte Termine müssen alle händisch wieder gelöscht werden.
+                                    {t('Falsch angelegte Termine müssen alle händisch wieder gelöscht werden.')}
                                     <br />
                                     <br />
-                                    <strong>Bist du sicher, dass die Einstellungen korrekt sind?</strong>
+                                    <strong>{t('Bist du sicher, dass die Einstellungen korrekt sind?')}</strong>
                                 </Text>
                             </div>
                             <div className="flex justify-end gap-2">
                                 <Modal.Close>
-                                    <Button variant="ghost">Abbrechen</Button>
+                                    <Button variant="ghost">{t('Abbrechen')}</Button>
                                 </Modal.Close>
                                 <Modal.Close>
                                     <Button variant="primary" disabled={processing} onClick={save}>
-                                        Jetzt erstellen
+                                        {t('Jetzt erstellen')}
                                     </Button>
                                 </Modal.Close>
                             </div>

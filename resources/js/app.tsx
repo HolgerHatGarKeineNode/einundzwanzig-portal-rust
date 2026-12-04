@@ -1,14 +1,10 @@
 import '../css/app.css';
-import { FluxProvider } from '@fluxui-dev/react/inertia';
 import { createInertiaApp, router } from '@inertiajs/react';
 
-void createInertiaApp({
-    serverHead: true,
-    progress: {
-        color: '#F7931A',
-    },
-    withApp: (app) => <FluxProvider>{app}</FluxProvider>,
-});
+import { appOptions } from '@/app-options';
+
+// An object literal, not the bare variable: `@inertiajs/vite` injects the page resolver into the literal only.
+void createInertiaApp({ ...appOptions });
 
 if (import.meta.env.DEV && typeof document !== 'undefined') {
     document.addEventListener('laravel:restarted', (event) => {

@@ -1,0 +1,1244 @@
+[
+  {
+    "name": "create-meetup-tool",
+    "title": "Create Meetup Tool",
+    "description": "Legt ein neues Meetup für den authentifizierten Nutzer an. Die Stadt wird über ihren Namen angegeben; der Ersteller (created_by) wird automatisch gesetzt. WICHTIG: Vorher mit search-meetups (Name UND Stadtname) prüfen, ob bereits ein Meetup existiert, und erst nach Rückfrage beim Nutzer anlegen, wenn keines gefunden wurde.",
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "description": "Name des Meetups.",
+          "type": "string"
+        },
+        "city": {
+          "description": "Name der zugehörigen Stadt (z. B. \"Ansbach\"). Wird automatisch aufgelöst – bei Bedarf per search-cities den genauen Namen ermitteln.",
+          "type": "string"
+        },
+        "city_id": {
+          "description": "Optional: ID der Stadt, falls bereits bekannt (Alternative zu \"city\").",
+          "type": "integer"
+        },
+        "intro": {
+          "description": "Einleitungstext.",
+          "type": "string"
+        },
+        "telegram_link": {
+          "description": "Telegram-Gruppen-URL.",
+          "type": "string"
+        },
+        "webpage": {
+          "description": "Webseiten-URL.",
+          "type": "string"
+        },
+        "twitter_username": {
+          "description": "Twitter/X-Benutzername.",
+          "type": "string"
+        },
+        "matrix_group": {
+          "description": "Matrix-Gruppe.",
+          "type": "string"
+        },
+        "nostr": {
+          "description": "Nostr-Identifier.",
+          "type": "string"
+        },
+        "simplex": {
+          "description": "SimpleX-Link.",
+          "type": "string"
+        },
+        "signal": {
+          "description": "Signal-Gruppenlink.",
+          "type": "string"
+        },
+        "community": {
+          "description": "Community-Bezeichnung.",
+          "type": "string"
+        },
+        "visible_on_map": {
+          "description": "Auf der Karte sichtbar.",
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "update-meetup-tool",
+    "title": "Update Meetup Tool",
+    "description": "Aktualisiert eines deiner Meetups (per Name angegeben). Nur der Ersteller oder ein Super-Admin darf es ändern.",
+    "inputSchema": {
+      "properties": {
+        "meetup": {
+          "description": "Name des zu ändernden Meetups (aus deinen Meetups, siehe list-my-meetups).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID des Meetups, falls bereits bekannt (Alternative zu \"meetup\").",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Neuer Name des Meetups.",
+          "type": "string"
+        },
+        "city": {
+          "description": "Name der zugehörigen Stadt (wird automatisch aufgelöst).",
+          "type": "string"
+        },
+        "city_id": {
+          "description": "Optional: ID der Stadt (Alternative zu \"city\").",
+          "type": "integer"
+        },
+        "intro": {
+          "description": "Einleitungstext.",
+          "type": "string"
+        },
+        "telegram_link": {
+          "description": "Telegram-Gruppen-URL.",
+          "type": "string"
+        },
+        "webpage": {
+          "description": "Webseiten-URL.",
+          "type": "string"
+        },
+        "twitter_username": {
+          "description": "Twitter/X-Benutzername.",
+          "type": "string"
+        },
+        "matrix_group": {
+          "description": "Matrix-Gruppe.",
+          "type": "string"
+        },
+        "nostr": {
+          "description": "Nostr-Identifier.",
+          "type": "string"
+        },
+        "simplex": {
+          "description": "SimpleX-Link.",
+          "type": "string"
+        },
+        "signal": {
+          "description": "Signal-Gruppenlink.",
+          "type": "string"
+        },
+        "community": {
+          "description": "Community-Bezeichnung.",
+          "type": "string"
+        },
+        "visible_on_map": {
+          "description": "Auf der Karte sichtbar.",
+          "type": "boolean"
+        },
+        "nostr_publishing_enabled": {
+          "description": "Meetup und Termine automatisch als NIP-52-Kalender-Events (kind 31924/31923) auf Nostr veröffentlichen. Standard: aus.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {}
+  },
+  {
+    "name": "add-meetup-to-mine-tool",
+    "title": "Add Meetup To Mine Tool",
+    "description": "Fügt ein bereits bestehendes Meetup (per Name angegeben) zu „Meine Meetups\" hinzu, sodass es in der eigenen Liste erscheint und Termine dazu angelegt werden können. Macht den Nutzer zum Mitglied – die Stammdaten (Name, Stadt, Links) bleiben dem ursprünglichen Ersteller vorbehalten. Vorher mit search-meetups den genauen Namen ermitteln.",
+    "inputSchema": {
+      "properties": {
+        "meetup": {
+          "description": "Name des bestehenden Meetups, das hinzugefügt werden soll (vorher per search-meetups ermitteln).",
+          "type": "string"
+        },
+        "meetup_id": {
+          "description": "Optional: ID des Meetups, falls bereits bekannt (Alternative zu \"meetup\").",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {}
+  },
+  {
+    "name": "list-my-meetups-tool",
+    "title": "List My Meetups Tool",
+    "description": "Listet die Meetups des authentifizierten Nutzers (selbst erstellte UND beigetretene), alphabetisch sortiert.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "show-my-meetup-tool",
+    "title": "Show My Meetup Tool",
+    "description": "Zeigt eines deiner Meetups (selbst erstellt oder beigetreten, per Name angegeben).",
+    "inputSchema": {
+      "properties": {
+        "meetup": {
+          "description": "Name des Meetups (aus deinen Meetups, siehe list-my-meetups).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID des Meetups, falls bereits bekannt (Alternative zu \"meetup\").",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create-meetup-event-tool",
+    "title": "Create Meetup Event Tool",
+    "description": "Legt einen neuen Meetup-Termin für eines der eigenen Meetups an. Das Meetup wird über seinen Namen angegeben; der Ersteller (created_by) wird automatisch gesetzt.",
+    "inputSchema": {
+      "properties": {
+        "meetup": {
+          "description": "Name deines Meetups, zu dem der Termin gehört (z. B. \"Einundzwanzig Ansbach\"). Wird automatisch aufgelöst – sonst zuerst list-my-meetups aufrufen und den Nutzer auswählen lassen.",
+          "type": "string"
+        },
+        "meetup_id": {
+          "description": "Optional: ID des Meetups, falls bereits bekannt (Alternative zu \"meetup\").",
+          "type": "integer"
+        },
+        "start": {
+          "description": "Startzeitpunkt als Datum/Uhrzeit (z. B. 2026-08-01 18:00:00).",
+          "type": "string"
+        },
+        "title": {
+          "description": "Optionaler Titel des Termins. Ohne Titel erscheint der Name des Meetups.",
+          "type": "string"
+        },
+        "end": {
+          "description": "Optionales Ende DIESES Termins als Datum/Uhrzeit. Nicht zu verwechseln mit recurrence_end_date, das die Serie beendet.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Veranstaltungsort.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Beschreibung des Termins.",
+          "type": "string"
+        },
+        "link": {
+          "description": "VERALTET, bitte \"links\" verwenden. Wird als erster Eintrag der Link-Liste gespeichert. Werden beide angegeben, gewinnt \"links\".",
+          "type": "string"
+        },
+        "links": {
+          "description": "Alle Orte, an denen der Termin angekündigt ist — Meetup.com, Luma, eigene Website, Telegram, Nostr. Höchstens 5 Einträge in der gewünschten Reihenfolge; weglassen oder [] bedeutet keine Links. Ein sechster Eintrag wird abgelehnt, nichts wird still verworfen. Bei einer Serie erhalten alle Vorkommen dieselbe Liste.",
+          "maxItems": 5,
+          "items": {
+            "properties": {
+              "url": {
+                "description": "Die URL selbst.",
+                "type": "string"
+              },
+              "label": {
+                "description": "Optionale Bezeichnung, z. B. \"Meetup.com\". Ohne Bezeichnung wird die blanke URL angezeigt.",
+                "type": "string"
+              }
+            },
+            "type": "object",
+            "required": [
+              "url"
+            ]
+          },
+          "type": "array"
+        },
+        "tags": {
+          "description": "Themen-Tags dieses Termins, als NAMEN (z. B. [\"Vortrag\", \"Einsteiger\"]). Zulässig sind ausschließlich die Namen aus list-event-tags; erkannt wird jede der neun Sprachen, Groß-/Kleinschreibung egal. Ein unbekannter oder mehrdeutiger Name wird abgelehnt und es wird NIE ein Tag neu angelegt — dann bricht der ganze Aufruf ab, es entsteht kein Termin. Bei einer Serie erhalten alle Vorkommen dieselben Tags.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recurrence_type": {
+          "description": "Wiederholungstyp.",
+          "type": "string"
+        },
+        "recurrence_day_of_week": {
+          "description": "Wochentag der Wiederholung.",
+          "type": "string"
+        },
+        "recurrence_day_position": {
+          "description": "Position des Wochentags im Monat.",
+          "type": "string"
+        },
+        "recurrence_interval": {
+          "description": "Wiederholungsintervall.",
+          "type": "integer"
+        },
+        "recurrence_end_date": {
+          "description": "Enddatum der Wiederholung.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "start"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "update-meetup-event-tool",
+    "title": "Update Meetup Event Tool",
+    "description": "Aktualisiert einen bestehenden Meetup-Termin. Nur der Ersteller des Termins, ein Leader des zugehörigen Meetups oder ein Super-Admin darf ihn ändern.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "ID des zu aktualisierenden Meetup-Termins (über list-my-meetup-events ermitteln; nicht den Nutzer danach fragen).",
+          "type": "integer"
+        },
+        "meetup": {
+          "description": "Name des zugehörigen Meetups, falls geändert werden soll (wird automatisch aufgelöst).",
+          "type": "string"
+        },
+        "meetup_id": {
+          "description": "Optional: ID des Meetups (Alternative zu \"meetup\").",
+          "type": "integer"
+        },
+        "start": {
+          "description": "Startzeitpunkt als Datum/Uhrzeit (z. B. 2026-08-01 18:00:00).",
+          "type": "string"
+        },
+        "title": {
+          "description": "Optionaler Titel des Termins.",
+          "type": "string"
+        },
+        "end": {
+          "description": "Optionales Ende DIESES Termins. Nicht recurrence_end_date, das die Serie beendet.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Veranstaltungsort.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Beschreibung des Termins.",
+          "type": "string"
+        },
+        "link": {
+          "description": "VERALTET, bitte \"links\" verwenden. Betrifft NUR den ERSTEN Eintrag der Link-Liste: eine URL ersetzt ihn, weglassen lässt alles unverändert. Alle weiteren Einträge bleiben samt Bezeichnung stehen. Wer die ganze Liste setzen will, nimmt \"links\".",
+          "type": "string"
+        },
+        "links": {
+          "description": "Ersetzt die Link-Liste des Termins VOLLSTÄNDIG, höchstens 5 Einträge in der gewünschten Reihenfolge. Weglassen lässt die bestehenden Links unverändert; [] entfernt alle. Ein sechster Eintrag wird abgelehnt, nichts wird still verworfen.",
+          "maxItems": 5,
+          "items": {
+            "properties": {
+              "url": {
+                "description": "Die URL selbst.",
+                "type": "string"
+              },
+              "label": {
+                "description": "Optionale Bezeichnung, z. B. \"Meetup.com\". Ohne Bezeichnung wird die blanke URL angezeigt.",
+                "type": "string"
+              }
+            },
+            "type": "object",
+            "required": [
+              "url"
+            ]
+          },
+          "type": "array"
+        },
+        "tags": {
+          "description": "Ersetzt die Themen-Tags des Termins VOLLSTÄNDIG, als NAMEN (z. B. [\"Vortrag\", \"Einsteiger\"]). Weglassen lässt die bestehenden Tags unverändert; [] entfernt alle. Zulässig sind ausschließlich die Namen aus list-event-tags; erkannt wird jede der neun Sprachen, Groß-/Kleinschreibung egal. Ein unbekannter oder mehrdeutiger Name wird abgelehnt, der Termin bleibt dabei unverändert, und es wird NIE ein Tag neu angelegt.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recurrence_type": {
+          "description": "Wiederholungstyp.",
+          "type": "string"
+        },
+        "recurrence_day_of_week": {
+          "description": "Wochentag der Wiederholung.",
+          "type": "string"
+        },
+        "recurrence_day_position": {
+          "description": "Position des Wochentags im Monat.",
+          "type": "string"
+        },
+        "recurrence_interval": {
+          "description": "Wiederholungsintervall.",
+          "type": "integer"
+        },
+        "recurrence_end_date": {
+          "description": "Enddatum der Wiederholung.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "list-my-meetup-events-tool",
+    "title": "List My Meetup Events Tool",
+    "description": "Listet alle Meetup-Termine, die der authentifizierte Nutzer bearbeiten darf (selbst angelegt oder Leader des Meetups), nach Startzeitpunkt absteigend sortiert.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "show-my-meetup-event-tool",
+    "title": "Show My Meetup Event Tool",
+    "description": "Zeigt einen einzelnen, vom authentifizierten Nutzer erstellten Meetup-Termin.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "ID des Meetup-Termins (über list-my-meetup-events ermitteln; nicht den Nutzer danach fragen).",
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create-city-tool",
+    "title": "Create City Tool",
+    "description": "Legt eine neue Stadt für den authentifizierten Nutzer an. Das Land wird über seinen Namen angegeben; der Ersteller (created_by) wird automatisch gesetzt. Städtenamen sind global eindeutig: existiert die Stadt bereits, wird sie mit \"already_existed\": true zurückgeliefert statt ein Duplikat anzulegen.",
+    "inputSchema": {
+      "properties": {
+        "country": {
+          "description": "Name des zugehörigen Landes (z. B. \"Deutschland\"). Wird automatisch aufgelöst – bei Bedarf per list-countries den genauen Namen ermitteln.",
+          "type": "string"
+        },
+        "country_id": {
+          "description": "Optional: ID des Landes, falls bereits bekannt (Alternative zu \"country\").",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Name der Stadt.",
+          "type": "string"
+        },
+        "longitude": {
+          "description": "Längengrad der Stadt. Entfällt, wenn \"osm_lon\" mitgegeben wird.",
+          "type": "number"
+        },
+        "latitude": {
+          "description": "Breitengrad der Stadt. Entfällt, wenn \"osm_lat\" mitgegeben wird.",
+          "type": "number"
+        },
+        "population": {
+          "description": "Einwohnerzahl der Stadt.",
+          "type": "integer"
+        },
+        "osm_type": {
+          "description": "Art des OpenStreetMap-Objekts: \"node\", \"way\" oder \"relation\". Nur zusammen mit \"osm_id\" gültig; Städte sind fast immer \"relation\".",
+          "type": "string"
+        },
+        "osm_id": {
+          "description": "ID des OpenStreetMap-Objekts. Nur zusammen mit \"osm_type\" gültig – die beiden identifizieren einen Ort erst gemeinsam.",
+          "type": "integer"
+        },
+        "osm_name": {
+          "description": "Name des Orts laut OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_address": {
+          "description": "Vollständige Adresszeile laut OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_lat": {
+          "description": "Breitengrad laut OpenStreetMap. Wird nach \"latitude\" übernommen, wenn dort nichts steht.",
+          "type": "number"
+        },
+        "osm_lon": {
+          "description": "Längengrad laut OpenStreetMap. Wird nach \"longitude\" übernommen, wenn dort nichts steht.",
+          "type": "number"
+        },
+        "wikidata": {
+          "description": "Wikidata-Q-ID des Orts, z. B. \"Q64\".",
+          "type": "string"
+        },
+        "wikipedia": {
+          "description": "Wikipedia-Verweis in OpenStreetMap-Schreibweise, z. B. \"de:Berlin\" – Sprachpräfix, Doppelpunkt, Artikeltitel.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "update-city-tool",
+    "title": "Update City Tool",
+    "description": "Aktualisiert eine BELIEBIGE Stadt (per Name angegeben) — nicht nur die eigenen. Anreichern darf jeder angemeldete Nutzer: OpenStreetMap-Referenz (osm_type/osm_id und die abgeleiteten Felder), Wikidata, Wikipedia und Koordinaten. Die Identitätsfelder Name, Land, Region, Einwohnerzahl und Stichjahr darf nur der Ersteller, ein City-Steward oder ein Super-Admin ändern; ein Versuch ohne diese Berechtigung wird abgelehnt, statt still zu verpuffen. Den genauen Namen vorher mit search-cities ermitteln.",
+    "inputSchema": {
+      "properties": {
+        "city": {
+          "description": "Name der zu ändernden Stadt — jede Stadt, nicht nur die eigenen. Vorher mit search-cities den genauen Namen ermitteln.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID der Stadt, falls bereits bekannt (Alternative zu \"city\").",
+          "type": "integer"
+        },
+        "country": {
+          "description": "Name des zugehörigen Landes (wird automatisch aufgelöst).",
+          "type": "string"
+        },
+        "country_id": {
+          "description": "Optional: ID des Landes (Alternative zu \"country\").",
+          "type": "integer"
+        },
+        "region": {
+          "description": "Name der Verwaltungsebene 1 — US-Bundesstaat, Bundesland, Provinz. Wird innerhalb des Landes aufgelöst.",
+          "type": "string"
+        },
+        "region_id": {
+          "description": "Optional: ID der Region (Alternative zu \"region\"). Muss zum Land der Stadt gehören.",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Neuer Name der Stadt. Städtenamen sind global eindeutig.",
+          "type": "string"
+        },
+        "longitude": {
+          "description": "Längengrad der Stadt.",
+          "type": "number"
+        },
+        "latitude": {
+          "description": "Breitengrad der Stadt.",
+          "type": "number"
+        },
+        "population": {
+          "description": "Einwohnerzahl der Stadt.",
+          "type": "integer"
+        },
+        "population_date": {
+          "description": "Stichjahr oder Stichtag der Einwohnerzahl, z. B. \"2024\" oder \"2011-05-09\".",
+          "type": "string"
+        },
+        "osm_type": {
+          "description": "Art des OpenStreetMap-Objekts: node, way oder relation. Nur zusammen mit osm_id gültig.",
+          "type": "string"
+        },
+        "osm_id": {
+          "description": "ID des OpenStreetMap-Objekts. Nur zusammen mit osm_type eindeutig.",
+          "type": "integer"
+        },
+        "osm_name": {
+          "description": "Name des Orts, wie OpenStreetMap ihn führt.",
+          "type": "string"
+        },
+        "osm_address": {
+          "description": "Vollständige Adresszeile aus OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_lat": {
+          "description": "Breitengrad der OSM-Referenz (-90 bis 90).",
+          "type": "number"
+        },
+        "osm_lon": {
+          "description": "Längengrad der OSM-Referenz (-180 bis 180).",
+          "type": "number"
+        },
+        "wikidata": {
+          "description": "Wikidata-Q-ID des Orts, z. B. Q64.",
+          "type": "string"
+        },
+        "wikipedia": {
+          "description": "Wikipedia-Verweis in OSM-Schreibweise: Sprachpräfix, Doppelpunkt, Titel — z. B. de:Berlin.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {}
+  },
+  {
+    "name": "list-my-cities-tool",
+    "title": "List My Cities Tool",
+    "description": "Listet alle vom authentifizierten Nutzer erstellten Städte, alphabetisch sortiert.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "show-my-city-tool",
+    "title": "Show My City Tool",
+    "description": "Zeigt eine deiner Städte (per Name angegeben).",
+    "inputSchema": {
+      "properties": {
+        "city": {
+          "description": "Name der Stadt (aus deinen Städten, siehe list-my-cities).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID der Stadt, falls bereits bekannt (Alternative zu \"city\").",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create-lecturer-tool",
+    "title": "Create Lecturer Tool",
+    "description": "Legt einen neuen Referenten für den authentifizierten Nutzer an. Der Ersteller (created_by) wird automatisch gesetzt.",
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "description": "Name des Referenten.",
+          "type": "string"
+        },
+        "subtitle": {
+          "description": "Untertitel.",
+          "type": "string"
+        },
+        "intro": {
+          "description": "Einleitungstext.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Beschreibung.",
+          "type": "string"
+        },
+        "active": {
+          "description": "Aktiv.",
+          "type": "boolean"
+        },
+        "website": {
+          "description": "Webseiten-URL.",
+          "type": "string"
+        },
+        "twitter_username": {
+          "description": "Twitter/X-Benutzername.",
+          "type": "string"
+        },
+        "nostr": {
+          "description": "Nostr-Identifier.",
+          "type": "string"
+        },
+        "lightning_address": {
+          "description": "Lightning-Adresse.",
+          "type": "string"
+        },
+        "lnurl": {
+          "description": "LNURL.",
+          "type": "string"
+        },
+        "node_id": {
+          "description": "Lightning-Node-ID.",
+          "type": "string"
+        },
+        "paynym": {
+          "description": "PayNym.",
+          "type": "string"
+        },
+        "team_id": {
+          "description": "ID des zugehörigen Teams.",
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "update-lecturer-tool",
+    "title": "Update Lecturer Tool",
+    "description": "Aktualisiert einen deiner Referenten (per Name angegeben). Nur der Ersteller oder ein Super-Admin darf ihn ändern.",
+    "inputSchema": {
+      "properties": {
+        "lecturer": {
+          "description": "Name des zu ändernden Referenten (aus deinen Referenten, siehe list-my-lecturers).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID des Referenten, falls bereits bekannt (Alternative zu \"lecturer\").",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Neuer Name des Referenten.",
+          "type": "string"
+        },
+        "subtitle": {
+          "description": "Untertitel.",
+          "type": "string"
+        },
+        "intro": {
+          "description": "Einleitungstext.",
+          "type": "string"
+        },
+        "description": {
+          "description": "Beschreibung.",
+          "type": "string"
+        },
+        "active": {
+          "description": "Aktiv.",
+          "type": "boolean"
+        },
+        "website": {
+          "description": "Webseiten-URL.",
+          "type": "string"
+        },
+        "twitter_username": {
+          "description": "Twitter/X-Benutzername.",
+          "type": "string"
+        },
+        "nostr": {
+          "description": "Nostr-Identifier.",
+          "type": "string"
+        },
+        "lightning_address": {
+          "description": "Lightning-Adresse.",
+          "type": "string"
+        },
+        "lnurl": {
+          "description": "LNURL.",
+          "type": "string"
+        },
+        "node_id": {
+          "description": "Lightning-Node-ID.",
+          "type": "string"
+        },
+        "paynym": {
+          "description": "PayNym.",
+          "type": "string"
+        },
+        "team_id": {
+          "description": "ID des zugehörigen Teams.",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {}
+  },
+  {
+    "name": "list-my-lecturers-tool",
+    "title": "List My Lecturers Tool",
+    "description": "Listet alle vom authentifizierten Nutzer erstellten Referenten, alphabetisch sortiert.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "show-my-lecturer-tool",
+    "title": "Show My Lecturer Tool",
+    "description": "Zeigt einen deiner Referenten (per Name angegeben).",
+    "inputSchema": {
+      "properties": {
+        "lecturer": {
+          "description": "Name des Referenten (aus deinen Referenten, siehe list-my-lecturers).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID des Referenten, falls bereits bekannt (Alternative zu \"lecturer\").",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create-course-tool",
+    "title": "Create Course Tool",
+    "description": "Legt einen neuen Kurs für den authentifizierten Referenten an. Der Referent wird über seinen Namen angegeben; der Ersteller (created_by) wird automatisch gesetzt.",
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "description": "Name des Kurses.",
+          "type": "string"
+        },
+        "lecturer": {
+          "description": "Name des zugehörigen Referenten. Wird automatisch aufgelöst – bei Bedarf per search-lecturers den genauen Namen ermitteln.",
+          "type": "string"
+        },
+        "lecturer_id": {
+          "description": "Optional: ID des Referenten, falls bereits bekannt (Alternative zu \"lecturer\").",
+          "type": "integer"
+        },
+        "description": {
+          "description": "Beschreibung des Kurses.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "update-course-tool",
+    "title": "Update Course Tool",
+    "description": "Aktualisiert einen deiner Kurse (per Name angegeben). Nur der Ersteller oder ein Super-Admin darf ihn ändern.",
+    "inputSchema": {
+      "properties": {
+        "course": {
+          "description": "Name des zu ändernden Kurses (aus deinen Kursen, siehe list-my-course-events bzw. search-courses).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Optional: ID des Kurses, falls bereits bekannt (Alternative zu \"course\").",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Neuer Name des Kurses.",
+          "type": "string"
+        },
+        "lecturer": {
+          "description": "Name des zugehörigen Referenten (wird automatisch aufgelöst).",
+          "type": "string"
+        },
+        "lecturer_id": {
+          "description": "Optional: ID des Referenten (Alternative zu \"lecturer\").",
+          "type": "integer"
+        },
+        "description": {
+          "description": "Beschreibung des Kurses.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {}
+  },
+  {
+    "name": "list-my-course-events-tool",
+    "title": "List My Course Events Tool",
+    "description": "Listet alle vom authentifizierten Nutzer erstellten Kurs-Events (inkl. Kurs und Stadt), absteigend nach Startdatum. Optional nach Kurs filterbar.",
+    "inputSchema": {
+      "properties": {
+        "course_id": {
+          "description": "Filtert die Kurs-Events auf einen bestimmten Kurs.",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create-course-event-tool",
+    "title": "Create Course Event Tool",
+    "description": "Legt ein neues Kurs-Event für den authentifizierten Referenten an. Kurs und Stadt werden über ihre Namen angegeben; die genaue Adresse steht als Freitext in \"location\". Der Ersteller (created_by) wird automatisch gesetzt.",
+    "inputSchema": {
+      "properties": {
+        "course": {
+          "description": "Name deines Kurses, zu dem das Event gehört. Wird automatisch aufgelöst – sonst zuerst search-courses aufrufen.",
+          "type": "string"
+        },
+        "course_id": {
+          "description": "Optional: ID des Kurses, falls bereits bekannt (Alternative zu \"course\").",
+          "type": "integer"
+        },
+        "city": {
+          "description": "Name der Stadt, in der das Event stattfindet. Wird automatisch aufgelöst – bei Bedarf per search-cities den genauen Namen ermitteln.",
+          "type": "string"
+        },
+        "city_id": {
+          "description": "Optional: ID der Stadt, falls bereits bekannt (Alternative zu \"city\").",
+          "type": "integer"
+        },
+        "location": {
+          "description": "Veranstaltungsort als Freitext, z. B. \"Bitcoin-Café, Hauptstraße 1\".",
+          "type": "string"
+        },
+        "osm_type": {
+          "description": "Optional: OpenStreetMap-Objekttyp des Orts (\"node\", \"way\" oder \"relation\"). Nur zusammen mit osm_id sinnvoll.",
+          "type": "string"
+        },
+        "osm_id": {
+          "description": "Optional: OpenStreetMap-ID des Orts. Nur zusammen mit osm_type sinnvoll.",
+          "type": "integer"
+        },
+        "osm_name": {
+          "description": "Optional: Name des Orts laut OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_address": {
+          "description": "Optional: Adresse des Orts laut OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_lat": {
+          "description": "Optional: Breitengrad des Orts (-90 bis 90).",
+          "type": "number"
+        },
+        "osm_lon": {
+          "description": "Optional: Längengrad des Orts (-180 bis 180).",
+          "type": "number"
+        },
+        "from": {
+          "description": "Startzeitpunkt (Datum/Uhrzeit).",
+          "type": "string"
+        },
+        "to": {
+          "description": "Endzeitpunkt (Datum/Uhrzeit), gleich oder nach dem Start.",
+          "type": "string"
+        },
+        "link": {
+          "description": "URL mit weiteren Informationen zum Kurs-Event.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "link"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "update-course-event-tool",
+    "title": "Update Course Event Tool",
+    "description": "Aktualisiert ein bestehendes Kurs-Event. Nur der Ersteller oder ein Super-Admin darf es ändern.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "ID des zu aktualisierenden Kurs-Events (über list-my-course-events ermitteln; nicht den Nutzer danach fragen).",
+          "type": "integer"
+        },
+        "course": {
+          "description": "Name des zugehörigen Kurses, falls geändert werden soll (wird automatisch aufgelöst).",
+          "type": "string"
+        },
+        "course_id": {
+          "description": "Optional: ID des Kurses (Alternative zu \"course\").",
+          "type": "integer"
+        },
+        "city": {
+          "description": "Name der Stadt, falls geändert werden soll (wird automatisch aufgelöst – bei Bedarf per search-cities den genauen Namen ermitteln).",
+          "type": "string"
+        },
+        "city_id": {
+          "description": "Optional: ID der Stadt (Alternative zu \"city\").",
+          "type": "integer"
+        },
+        "location": {
+          "description": "Veranstaltungsort als Freitext, z. B. \"Bitcoin-Café, Hauptstraße 1\".",
+          "type": "string"
+        },
+        "osm_type": {
+          "description": "Optional: OpenStreetMap-Objekttyp des Orts (\"node\", \"way\" oder \"relation\"). Nur zusammen mit osm_id sinnvoll.",
+          "type": "string"
+        },
+        "osm_id": {
+          "description": "Optional: OpenStreetMap-ID des Orts. Nur zusammen mit osm_type sinnvoll.",
+          "type": "integer"
+        },
+        "osm_name": {
+          "description": "Optional: Name des Orts laut OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_address": {
+          "description": "Optional: Adresse des Orts laut OpenStreetMap.",
+          "type": "string"
+        },
+        "osm_lat": {
+          "description": "Optional: Breitengrad des Orts (-90 bis 90).",
+          "type": "number"
+        },
+        "osm_lon": {
+          "description": "Optional: Längengrad des Orts (-180 bis 180).",
+          "type": "number"
+        },
+        "from": {
+          "description": "Startzeitpunkt (Datum/Uhrzeit).",
+          "type": "string"
+        },
+        "to": {
+          "description": "Endzeitpunkt (Datum/Uhrzeit), gleich oder nach dem Start.",
+          "type": "string"
+        },
+        "link": {
+          "description": "URL mit weiteren Informationen zum Kurs-Event.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "search-meetups-tool",
+    "title": "Search Meetups Tool",
+    "description": "Sucht bestehende Meetups (öffentlich) nach Meetup-Name ODER Stadtname und liefert id, name, Stadt und Land, begrenzt auf 10 Einträge. VOR dem Anlegen eines neuen Meetups nutzen, um Duplikate zu vermeiden.",
+    "inputSchema": {
+      "properties": {
+        "search": {
+          "description": "Suchbegriff: Meetup-Name oder Stadtname (z. B. \"München\").",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "search-cities-tool",
+    "title": "Search Cities Tool",
+    "description": "Sucht Städte (öffentlich) und liefert id, name und das zugehörige Land, alphabetisch sortiert, begrenzt auf 10 Einträge. Dient zum Auflösen von city_id vor dem Anlegen von Datensätzen.",
+    "inputSchema": {
+      "properties": {
+        "search": {
+          "description": "Teilstring-Suche im Namen der Stadt.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "search-lecturers-tool",
+    "title": "Search Lecturers Tool",
+    "description": "Sucht Referenten (öffentlich) und liefert id und name, alphabetisch sortiert, begrenzt auf 10 Einträge. Jeder Referent enthält zusätzlich ein image (Avatar-Thumbnail-URL). Dient zum Auflösen von lecturer_id.",
+    "inputSchema": {
+      "properties": {
+        "search": {
+          "description": "Teilstring-Suche im Namen.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "search-courses-tool",
+    "title": "Search Courses Tool",
+    "description": "Sucht Kurse (öffentlich) und liefert id und name, alphabetisch sortiert, begrenzt auf 10 Einträge. Jeder Kurs enthält zusätzlich ein image (Logo-Thumbnail-URL). Optional nach Ersteller (user_id) filterbar. Dient zum Auflösen von course_id.",
+    "inputSchema": {
+      "properties": {
+        "search": {
+          "description": "Teilstring-Suche im Namen des Kurses.",
+          "type": "string"
+        },
+        "user_id": {
+          "description": "Filtert die Kurse nach ihrem Ersteller.",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list-countries-tool",
+    "title": "List Countries Tool",
+    "description": "Listet Länder (öffentlich) und liefert id, name und code (Ländercode), alphabetisch sortiert, begrenzt auf 10 Einträge. Jedes Land enthält zusätzlich eine flag (SVG-URL). Dient zum Auflösen von country_id.",
+    "inputSchema": {
+      "properties": {
+        "search": {
+          "description": "Suche in Name oder Code (Ländercode).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list-event-tags-tool",
+    "title": "List Event Tags Tool",
+    "description": "Listet alle Tags, die einem Meetup-Termin zugeordnet werden können (Gruppe \"meetup_event\", vollständige Liste, keine Suche nötig). Jeder Eintrag enthält id, name, locale, featured, approved und unter \"translations\" den Namen in jeder vorhandenen der neun Sprachen. \"approved\" ist nur ein Vermerk der redaktionellen Prüfung und KEINE Einschränkung — jeder gelistete Tag ist verwendbar. Genau diese Namen akzeptieren create-meetup-event und update-meetup-event im Feld \"tags\"; ein anderer Name wird abgelehnt und NIE neu angelegt.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "super-admin-list-models-tool",
+    "title": "Super Admin List Models Tool",
+    "description": "NUR SUPER-ADMIN: Listet alle bearbeitbaren Models (key, Klasse, Tabelle). Ausgangspunkt, um anschließend per super-admin-describe-model die Felder zu sehen und Datensätze zu bearbeiten.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "super-admin-describe-model-tool",
+    "title": "Super Admin Describe Model Tool",
+    "description": "NUR SUPER-ADMIN: Beschreibt ein Model: Spalten (Name, Typ, nullable, Default), Primärschlüssel und Casts. So weißt du, welche Felder du bei super-admin-create-record / super-admin-update-record setzen kannst.",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "Model-Name, Kurzform oder Tabelle (z. B. \"meetup\", \"Meetup\" oder \"meetups\"). Siehe super-admin-list-models.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "model"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "super-admin-list-records-tool",
+    "title": "Super Admin List Records Tool",
+    "description": "NUR SUPER-ADMIN: Listet Datensätze eines Models (neueste zuerst), optional gefiltert nach exakten Spaltenwerten. Zum Finden der zu bearbeitenden Datensätze und ihrer IDs.",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "Model-Name, Kurzform oder Tabelle (z. B. \"meetup\", \"Meetup\" oder \"meetups\"). Siehe super-admin-list-models.",
+          "type": "string"
+        },
+        "filters": {
+          "description": "Optionale exakte Filter als Objekt {spalte: wert}. Unbekannte Spalten werden ignoriert.",
+          "type": "object"
+        },
+        "limit": {
+          "description": "Maximale Anzahl Datensätze (1–100, Default 25).",
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "model"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "super-admin-show-record-tool",
+    "title": "Super Admin Show Record Tool",
+    "description": "NUR SUPER-ADMIN: Zeigt einen einzelnen Datensatz eines beliebigen Models per ID (alle Attribute).",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "Model-Name, Kurzform oder Tabelle (z. B. \"meetup\", \"Meetup\" oder \"meetups\"). Siehe super-admin-list-models.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Primärschlüssel des Datensatzes.",
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "model",
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "super-admin-create-record-tool",
+    "title": "Super Admin Create Record Tool",
+    "description": "NUR SUPER-ADMIN: Legt einen Datensatz für ein beliebiges Model an. Die Felder werden als \"attributes\"-Objekt übergeben (Mass-Assignment-Schutz wird bewusst umgangen). Vorher per super-admin-describe-model die Pflichtfelder prüfen.",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "Model-Name, Kurzform oder Tabelle (z. B. \"meetup\", \"Meetup\" oder \"meetups\"). Siehe super-admin-list-models.",
+          "type": "string"
+        },
+        "attributes": {
+          "description": "Objekt {spalte: wert} mit den zu setzenden Feldern.",
+          "type": "object"
+        }
+      },
+      "type": "object",
+      "required": [
+        "model",
+        "attributes"
+      ]
+    },
+    "annotations": {}
+  },
+  {
+    "name": "super-admin-update-record-tool",
+    "title": "Super Admin Update Record Tool",
+    "description": "NUR SUPER-ADMIN: Aktualisiert einen Datensatz eines beliebigen Models per ID. Die zu ändernden Felder werden als \"attributes\"-Objekt übergeben (Mass-Assignment-Schutz wird bewusst umgangen).",
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "description": "Model-Name, Kurzform oder Tabelle (z. B. \"meetup\", \"Meetup\" oder \"meetups\"). Siehe super-admin-list-models.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Primärschlüssel des zu ändernden Datensatzes.",
+          "type": "integer"
+        },
+        "attributes": {
+          "description": "Objekt {spalte: wert} mit den zu ändernden Feldern.",
+          "type": "object"
+        }
+      },
+      "type": "object",
+      "required": [
+        "model",
+        "id",
+        "attributes"
+      ]
+    },
+    "annotations": {}
+  }
+]

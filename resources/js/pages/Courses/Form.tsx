@@ -7,12 +7,14 @@ import { FileUpload } from '@/components/flux-gaps/file-upload';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { CourseFormProps, CourseFormValues } from '@/types/pages/course-form';
 
 type SavedValues = CourseFormValues & { logo: File | null };
 
 /** `courses.create` and `courses.edit`: the course's logo, name, lecturer and description. */
 export default function CourseForm({ seo, course, form: initial, lecturers, urls }: CourseFormProps) {
+    const { t } = useTranslator();
     const { status } = useShared();
     const form = useForm<SavedValues>({ ...initial, logo: null });
     const { data, setData, errors, processing } = form;
@@ -24,7 +26,7 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
                 <Heading level={1} size="xl">
-                    {course ? `Kurs bearbeiten: ${course.name}` : 'Neuen Kurs erstellen'}
+                    {course ? `${t('Kurs bearbeiten')}: ${course.name}` : t('Neuen Kurs erstellen')}
                 </Heading>
 
                 <form
@@ -35,7 +37,7 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                     }}
                 >
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Grundlegende Informationen</Legend>
+                        <Legend>{t('Grundlegende Informationen')}</Legend>
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <div className="flex flex-col gap-3">
                                 {course?.logo ? (
@@ -46,36 +48,36 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                                     />
                                 ) : null}
                                 <FileUpload
-                                    label="Logo"
+                                    label={t('Logo')}
                                     accept="image/jpeg,image/png,image/webp,image/avif"
-                                    text="JPEG, PNG, WebP oder AVIF, höchstens 5 MB und 4000 × 4000 Pixel"
+                                    text={t('JPEG, PNG, WebP or AVIF, at most 5 MB and 4000 × 4000 pixels')}
                                     onChange={(files) => setData('logo', files[0] ?? null)}
                                 />
                                 {errors.logo ? <Field.Error message={errors.logo} /> : null}
                             </div>
                             {course ? (
                                 <Input
-                                    label="ID"
-                                    descriptionTrailing="System-generierte ID (nur lesbar)"
+                                    label={t('ID')}
+                                    descriptionTrailing={t('System-generierte ID (nur lesbar)')}
                                     value={String(course.id)}
                                     disabled
                                 />
                             ) : null}
                             <Input
-                                label="Name"
+                                label={t('Name')}
                                 badge="*"
                                 required
-                                descriptionTrailing="Der Anzeigename für diesen Kurs"
+                                descriptionTrailing={t('Der Anzeigename für diesen Kurs')}
                                 value={data.name}
                                 onChange={(change) => setData('name', change.target.value)}
                                 error={errors.name}
                             />
                             <div className="flex flex-col gap-2">
                                 <Combobox
-                                    label="Dozent *"
-                                    description="Der Dozent, der diesen Kurs leitet"
-                                    placeholder="Dozent auswählen"
-                                    empty="Kein passender Dozent gefunden."
+                                    label={`${t('Dozent')} *`}
+                                    description={t('Der Dozent, der diesen Kurs leitet')}
+                                    placeholder={t('Dozent auswählen')}
+                                    empty={t('No matching lecturer found.')}
                                     value={data.lecturer_id}
                                     onValueChange={(id) => setData('lecturer_id', id)}
                                 >
@@ -89,8 +91,8 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
                             </div>
                         </div>
                         <Textarea
-                            label="Beschreibung"
-                            descriptionTrailing="Ausführliche Beschreibung des Kurses"
+                            label={t('Beschreibung')}
+                            descriptionTrailing={t('Ausführliche Beschreibung des Kurses')}
                             rows={6}
                             value={data.description ?? ''}
                             onChange={(change) => setData('description', change.target.value)}
@@ -100,23 +102,23 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
 
                     {course ? (
                         <Fieldset className="flex flex-col gap-6">
-                            <Legend>Systeminformationen</Legend>
+                            <Legend>{t('Systeminformationen')}</Legend>
                             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                                 <Input
-                                    label="Erstellt von"
-                                    descriptionTrailing="Ersteller des Kurses"
-                                    value={course.creatorName ?? 'Unbekannt'}
+                                    label={t('Erstellt von')}
+                                    descriptionTrailing={t('Ersteller des Kurses')}
+                                    value={course.creatorName ?? t('Unbekannt')}
                                     disabled
                                 />
                                 <Input
-                                    label="Erstellt am"
-                                    descriptionTrailing="Wann dieser Kurs erstellt wurde"
+                                    label={t('Erstellt am')}
+                                    descriptionTrailing={t('Wann dieser Kurs erstellt wurde')}
                                     value={course.createdAt ? asDateTime(course.createdAt) : ''}
                                     disabled
                                 />
                                 <Input
-                                    label="Aktualisiert am"
-                                    descriptionTrailing="Letzte Änderungszeit"
+                                    label={t('Aktualisiert am')}
+                                    descriptionTrailing={t('Letzte Änderungszeit')}
                                     value={course.updatedAt ? asDateTime(course.updatedAt) : ''}
                                     disabled
                                 />
@@ -126,15 +128,15 @@ export default function CourseForm({ seo, course, form: initial, lecturers, urls
 
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                         <Button variant="ghost" type="button" onClick={() => history.back()}>
-                            Abbrechen
+                            {t('Abbrechen')}
                         </Button>
                         <div className="flex flex-wrap items-center gap-4">
                             {course && status ? (
                                 <Text className="font-medium text-success-content">{status}</Text>
                             ) : null}
-                            {processing ? <Text className="text-sm">Wird gespeichert…</Text> : null}
+                            {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             <Button variant="primary" type="submit">
-                                {course ? 'Kurs aktualisieren' : 'Kurs erstellen'}
+                                {course ? t('Kurs aktualisieren') : t('Kurs erstellen')}
                             </Button>
                         </div>
                     </div>

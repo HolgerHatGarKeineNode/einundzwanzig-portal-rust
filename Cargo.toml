@@ -10,12 +10,14 @@ publish = false
 name = "app"
 
 [dependencies]
+aes = "0.9"
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 base64 = "0.22"
 bech32 = "0.11"
 blake2 = "0.11"
 chacha20poly1305 = "0.11"
 crc32fast = "1"
+ctr = "0.10"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 getrandom = "0.3"
 hex = "0.4"

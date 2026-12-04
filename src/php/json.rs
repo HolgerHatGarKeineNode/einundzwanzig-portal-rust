@@ -16,6 +16,25 @@ pub fn encode(value: &impl Serialize) -> String {
     String::from_utf8(json).expect("serde_json writes UTF-8")
 }
 
+/// `json_encode($value)` with the default flags: `/` and every non-ASCII character escaped.
+pub fn encode_escaped(value: &Value) -> String {
+    let mut escaped = String::new();
+    for character in serde_json::to_string(&round_trip(value)).unwrap_or_default().chars() {
+        match character {
+            '/' => escaped.push_str("\\/"),
+            character if character.is_ascii() => escaped.push(character),
+            character => {
+                let mut units = [0u16; 2];
+                for unit in character.encode_utf16(&mut units) {
+                    escaped.push_str(&format!("\\u{unit:04x}"));
+                }
+            }
+        }
+    }
+
+    escaped
+}
+
 /// A float the way `json_encode` writes it: without a fractional part it is an integer (`13`, not `13.0`).
 pub fn float(value: f64) -> Value {
     if value.fract() == 0.0 && value.abs() < 1e15 {
@@ -73,5 +92,21 @@ impl Formatter for PhpFormatter {
         }
 
         writer.write_all(&bytes[written..])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn encode_escaped_matches_json_encode_defaults() {
+        assert_eq!(
+            encode_escaped(&json!({"a": "é/x", "n": 1.0})),
+            r#"{"a":"\u00e9\/x","n":1}"#
+        );
+        assert_eq!(encode_escaped(&json!(["😀"])), r#"["\ud83d\ude00"]"#);
     }
 }

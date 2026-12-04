@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import markerUrl from '@/../images/btc_marker.png';
 import { Plate } from '@/components/plate';
 import { cx } from '@/lib/cx';
+import { useTranslator } from '@/lib/translation';
 
 export type MapMarker = {
     id: number | string;
@@ -179,6 +180,7 @@ function ClusterLayer({
     icons: Icons;
     onSelect: (marker: MapMarker) => void;
 }) {
+    const { t } = useTranslator();
     const map = useMap();
 
     useEffect(() => {
@@ -195,7 +197,7 @@ function ClusterLayer({
                     const count = cluster.getChildCount();
                     return L.divIcon({
                         className: 'map-cluster',
-                        html: `<span class="sr-only">${count} Meetups, hineinzoomen</span><span aria-hidden="true">${count}</span>`,
+                        html: `<span class="sr-only">${t(':count meetups, zoom in', { count })}</span><span aria-hidden="true">${count}</span>`,
                         iconSize: L.point(44, 44),
                     });
                 },
@@ -226,10 +228,11 @@ function ClusterLayer({
  * fits inside the caller's paragraph or a band description.
  */
 export function MapZoomHint() {
+    const { t } = useTranslator();
     return (
         <>
-            <span className="pointer-coarse:hidden">Zoom = STRG+Scroll</span>
-            <span className="hidden pointer-coarse:inline">Mit zwei Fingern zoomen und verschieben</span>
+            <span className="pointer-coarse:hidden">{t('Zoom = STRG+Scroll')}</span>
+            <span className="hidden pointer-coarse:inline">{t('Zoom and pan with two fingers')}</span>
         </>
     );
 }

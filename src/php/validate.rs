@@ -27,6 +27,8 @@ pub enum Rule<'r> {
     Boolean,
     Array,
     Url,
+    /// `url:http,https`: a URL with one of the given schemes.
+    UrlWith(&'r [&'r str]),
     /// `filter_var($value, FILTER_VALIDATE_IP)`: an IPv4 or IPv6 address.
     Ip,
     Date,
@@ -57,7 +59,7 @@ impl Rule<'_> {
             Rule::Numeric => "numeric",
             Rule::Boolean => "boolean",
             Rule::Array => "array",
-            Rule::Url => "url",
+            Rule::Url | Rule::UrlWith(_) => "url",
             Rule::Ip => "ip",
             Rule::Date => "date",
             Rule::DateFormat(_) => "date_format",
@@ -160,6 +162,27 @@ impl<'a> Validator<'a> {
         Ok(passed)
     }
 
+    /// Every error so far as (field, message), in the order Laravel's message bag holds them.
+    pub fn messages(&self) -> Vec<(String, String)> {
+        let errors = serde_json::to_value(&self.errors).unwrap_or_default();
+        let Value::Object(fields) = errors else {
+            return Vec::new();
+        };
+        fields
+            .into_iter()
+            .flat_map(|(field, messages)| {
+                let messages = match messages {
+                    Value::Array(messages) => messages,
+                    _ => Vec::new(),
+                };
+                messages
+                    .into_iter()
+                    .filter_map(|message| message.as_str().map(str::to_owned))
+                    .map(move |message| (field.clone(), message))
+            })
+            .collect()
+    }
+
     /// The errors as the `422` response, or nothing when the input passed.
     pub fn finish(self) -> laravel::Result<()> {
         if self.errors.is_empty() {
@@ -201,6 +224,12 @@ impl<'a> Validator<'a> {
             Rule::Boolean => plain(!boolean(value), "validation.boolean"),
             Rule::Array => plain(!value.is_some_and(Value::is_array), "validation.array"),
             Rule::Url => plain(!value.and_then(Value::as_str).is_some_and(is_url), "validation.url"),
+            Rule::UrlWith(schemes) => plain(
+                !value
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| is_url_with(text, schemes)),
+                "validation.url",
+            ),
             Rule::Ip => plain(
                 !value
                     .and_then(Value::as_str)
@@ -420,27 +449,43 @@ fn size(value: Option<&Value>, numeric: bool) -> (f64, &'static str) {
 /// Laravel's `Str::isUrl`: a known scheme, an optional user, a domain name, IPv4 or bracketed IPv6
 /// host, then an optional port, path, query and fragment.
 pub fn is_url(value: &str) -> bool {
-    static PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-        let pattern = concat!(
-            r"(?xi)^(",
-            include_str!("url_schemes.txt"),
-            r")://",
-            r"(((?:[_.\pL\pN-]|%[0-9A-Fa-f]{2})+:)?((?:[_.\pL\pN-]|%[0-9A-Fa-f]{2})+)@)?",
-            r"(",
-            r"  (?: (?: (?:[\pL\pN\pS\pM\-_]+\.)+ (?: (?:xn--[a-z0-9-]+) | (?:[\pL\pN\pM]+) ) ) | [a-z0-9\-_]+ )\.?",
-            r"  | \d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}",
-            r"  | \[ [0-9a-f:.]+ \]",
-            r")",
-            r"(:[0-9]+)?",
-            r"(?:/ (?:[\pL\pN\-._~!$&'()*+,;=:@]|%[0-9A-Fa-f]{2})* )*",
-            r"(?:\? (?:[\pL\pN\-._~!$&'\[\]()*+,;=:@/?]|%[0-9A-Fa-f]{2})* )?",
-            r"(?:\# (?:[\pL\pN\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})* )?",
-            r"\n?$",
-        );
-        Regex::new(pattern).expect("the URL pattern compiles")
-    });
+    static PATTERN: LazyLock<Regex> = LazyLock::new(|| url_pattern(include_str!("url_schemes.txt")));
 
     PATTERN.is_match(value)
+}
+
+/// `Str::isUrl($value, $protocols)`: the same pattern with only the given schemes.
+pub fn is_url_with(value: &str, schemes: &[&str]) -> bool {
+    url_pattern(
+        &schemes
+            .iter()
+            .map(|scheme| regex::escape(scheme))
+            .collect::<Vec<_>>()
+            .join("|"),
+    )
+    .is_match(value)
+}
+
+fn url_pattern(schemes: &str) -> Regex {
+    let pattern = [
+        r"(?xi)^(",
+        schemes,
+        r")://",
+        r"(((?:[_.\pL\pN-]|%[0-9A-Fa-f]{2})+:)?((?:[_.\pL\pN-]|%[0-9A-Fa-f]{2})+)@)?",
+        r"(",
+        r"  (?: (?: (?:[\pL\pN\pS\pM\-_]+\.)+ (?: (?:xn--[a-z0-9-]+) | (?:[\pL\pN\pM]+) ) ) | [a-z0-9\-_]+ )\.?",
+        r"  | \d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}",
+        r"  | \[ [0-9a-f:.]+ \]",
+        r")",
+        r"(:[0-9]+)?",
+        r"(?:/ (?:[\pL\pN\-._~!$&'()*+,;=:@]|%[0-9A-Fa-f]{2})* )*",
+        r"(?:\? (?:[\pL\pN\-._~!$&'\[\]()*+,;=:@/?]|%[0-9A-Fa-f]{2})* )?",
+        r"(?:\# (?:[\pL\pN\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})* )?",
+        r"\n?$",
+    ]
+    .concat();
+
+    Regex::new(&pattern).expect("the URL pattern compiles")
 }
 
 /// Laravel's `TrimStrings` and `ConvertEmptyStringsToNull`, applied to a whole JSON body.

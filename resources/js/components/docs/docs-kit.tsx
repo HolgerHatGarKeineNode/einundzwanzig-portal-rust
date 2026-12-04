@@ -8,6 +8,7 @@ import { bandFrame, ColourPanel, PlateSwatch } from '@/components/plate';
 import { SeoHead } from '@/components/portal/seo-head';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cx } from '@/lib/cx';
+import { useTranslator } from '@/lib/translation';
 import type { SeoProps } from '@/types/pages/shared';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { variant?: 'outline' | 'solid' | 'mini' | 'micro' }>;
@@ -218,6 +219,7 @@ export function Box({
 
 /** A code sample: scrolls on its own (and takes focus, so the keyboard can scroll it), with a copy button. */
 export function Code({ children, label, copy = true }: { children: string; label: string; copy?: boolean }) {
+    const { t } = useTranslator();
     return (
         <div className="relative min-w-0">
             <pre
@@ -232,9 +234,9 @@ export function Code({ children, label, copy = true }: { children: string; label
                     size="sm"
                     variant="ghost"
                     icon={ClipboardIcon}
-                    aria-label={`${label} kopieren`}
+                    aria-label={t('Copy :label', { label })}
                     className="absolute end-2 top-2"
-                    onClick={() => copyToClipboard(children)}
+                    onClick={() => copyToClipboard(children, t)}
                 />
             ) : null}
         </div>

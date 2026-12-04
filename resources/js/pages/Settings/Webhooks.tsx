@@ -6,19 +6,22 @@ import { useState } from 'react';
 import { CopyCode } from '@/components/portal/copy-code';
 import { EmptyState } from '@/components/portal/empty-state';
 import { SettingsPage } from '@/layouts/settings-page';
+import { type Translate, useTranslator } from '@/lib/translation';
 import type { SettingsWebhooksProps, WebhookStatus, WebhookSubscriptionRow } from '@/types/pages/settings';
 
-const resourceLabel = (resource: string) =>
-    ({ meetup: 'Meetup', 'meetup-event': 'Meetup-Termin' })[resource] ?? resource;
+const resourceLabel = (resource: string, t: Translate) =>
+    ({ meetup: t('Meetup'), 'meetup-event': t('Meetup-Termin') })[resource] ?? resource;
 
 // Blue for "waiting" keeps it apart from lime "active" under red-green deficiency (measured in the PHP app).
-const statusBadge: Record<WebhookStatus, { label: string; color: 'lime' | 'zinc' | 'red' | 'blue' }> = {
-    active: { label: 'Aktiv', color: 'lime' },
-    paused: { label: 'Pausiert', color: 'zinc' },
-    disabled: { label: 'Deaktiviert', color: 'red' },
-    rejected: { label: 'Abgelehnt', color: 'red' },
-    pending: { label: 'Wartet auf Freigabe', color: 'blue' },
-};
+const statusBadge = (
+    t: Translate,
+): Record<WebhookStatus, { label: string; color: 'lime' | 'zinc' | 'red' | 'blue' }> => ({
+    active: { label: t('Aktiv'), color: 'lime' },
+    paused: { label: t('Pausiert'), color: 'zinc' },
+    disabled: { label: t('Deaktiviert'), color: 'red' },
+    rejected: { label: t('Abgelehnt'), color: 'red' },
+    pending: { label: t('Wartet auf Freigabe'), color: 'blue' },
+});
 
 /** `settings.webhooks`: the user's own outbound webhooks; a new secret is shown once unless kept readable. */
 export default function Webhooks({
@@ -29,6 +32,7 @@ export default function Webhooks({
     storeUrl,
     contactNpub,
 }: SettingsWebhooksProps) {
+    const { t } = useTranslator();
     const form = useForm({ url: '', resources: [] as string[], reveal_secret: false });
     const { plainTextSecret } = usePage().flash;
     const [dismissed, setDismissed] = useState<unknown>(null);
@@ -39,20 +43,21 @@ export default function Webhooks({
         <SettingsPage
             seo={seo}
             nav={nav}
-            heading="Webhooks"
-            subheading="Erhalte eine HTTP-Benachrichtigung, sobald sich ein Meetup oder ein Meetup-Termin ändert."
+            heading={t('Webhooks')}
+            subheading={t('Erhalte eine HTTP-Benachrichtigung, sobald sich ein Meetup oder ein Meetup-Termin ändert.')}
         >
             <div className="flex flex-col gap-3">
                 <Text>
-                    Eine Webhook-Subscription sendet einen signierten HTTP-POST an deine URL, sobald sich eine der
-                    ausgewählten Ressourcen ändert. Neue Subscriptions müssen vom Vorstand des EINUNDZWANZIG e.V.
-                    freigeschaltet werden, bevor sie Zustellungen erhalten.
+                    {t(
+                        'Eine Webhook-Subscription sendet einen signierten HTTP-POST an deine URL, sobald sich eine der ausgewählten Ressourcen ändert. Neue Subscriptions müssen vom Vorstand des EINUNDZWANZIG e.V. freigeschaltet werden, bevor sie Zustellungen erhalten.',
+                    )}
                 </Text>
                 {contactNpub ? (
                     <>
                         <Text>
-                            Eine feste Bearbeitungszeit nennen wir nicht — wir könnten sie nicht zusagen. Wenn du nichts
-                            hörst, frag per Nostr-DM nach:
+                            {t(
+                                'Eine feste Bearbeitungszeit nennen wir nicht — wir könnten sie nicht zusagen. Wenn du nichts hörst, frag per Nostr-DM nach:',
+                            )}
                         </Text>
                         <CopyCode value={contactNpub} data-testid="webhook-contact-npub" />
                         <Link
@@ -61,7 +66,7 @@ export default function Webhooks({
                             variant="subtle"
                             className="self-start py-1 text-sm underline underline-offset-4"
                         >
-                            Profil auf njump öffnen
+                            {t('Profil auf njump öffnen')}
                         </Link>
                     </>
                 ) : null}
@@ -69,10 +74,11 @@ export default function Webhooks({
 
             {typeof plainTextSecret === 'string' && plainTextSecret !== dismissed ? (
                 <Callout variant="success" data-testid="webhook-plain-text-secret">
-                    <Callout.Heading>Dein neues Webhook-Secret</Callout.Heading>
+                    <Callout.Heading>{t('Dein neues Webhook-Secret')}</Callout.Heading>
                     <Callout.Text>
-                        Kopiere das Secret jetzt. Ohne aktivierte Anzeige (siehe unten) wird es dir nur dieses eine Mal
-                        gezeigt.
+                        {t(
+                            'Kopiere das Secret jetzt. Ohne aktivierte Anzeige (siehe unten) wird es dir nur dieses eine Mal gezeigt.',
+                        )}
                     </Callout.Text>
                     <CopyCode value={plainTextSecret} />
                     <Button
@@ -81,7 +87,7 @@ export default function Webhooks({
                         className="self-start"
                         onClick={() => setDismissed(plainTextSecret)}
                     >
-                        Verstanden
+                        {t('Verstanden')}
                     </Button>
                 </Callout>
             ) : null}
@@ -96,9 +102,9 @@ export default function Webhooks({
                 <Input
                     name="url"
                     type="url"
-                    label="Ziel-URL"
+                    label={t('Ziel-URL')}
                     placeholder="https://example.com/webhooks/einundzwanzig"
-                    description="Muss https sein und öffentlich erreichbar (kein localhost, kein privates Netz)."
+                    description={t('Muss https sein und öffentlich erreichbar (kein localhost, kein privates Netz).')}
                     value={form.data.url}
                     onValueChange={(value) => form.setData('url', String(value))}
                     error={errors.url}
@@ -110,8 +116,10 @@ export default function Webhooks({
                     error={errors.resources ?? errors['resources.0'] ?? errors['resources.1']}
                 />
                 <Switch
-                    label="Secret dauerhaft abrufbar machen"
-                    description="Standardmäßig wird das Secret nur einmal direkt nach dem Erstellen angezeigt. Aktiviert, kannst du es jederzeit in der Liste unten wieder einsehen."
+                    label={t('Secret dauerhaft abrufbar machen')}
+                    description={t(
+                        'Standardmäßig wird das Secret nur einmal direkt nach dem Erstellen angezeigt. Aktiviert, kannst du es jederzeit in der Liste unten wieder einsehen.',
+                    )}
                     checked={form.data.reveal_secret}
                     onCheckedChange={(checked) => form.setData('reveal_secret', checked)}
                     data-testid="webhook-reveal-secret-field"
@@ -123,15 +131,15 @@ export default function Webhooks({
                     className="self-start"
                     loading={form.processing}
                 >
-                    Webhook erstellen
+                    {t('Webhook erstellen')}
                 </Button>
             </form>
 
             <Heading level={3} size="lg">
-                Deine Webhooks
+                {t('Deine Webhooks')}
             </Heading>
             {subscriptions.length === 0 ? (
-                <EmptyState>Du hast noch keine Webhook-Subscription erstellt.</EmptyState>
+                <EmptyState>{t('Du hast noch keine Webhook-Subscription erstellt.')}</EmptyState>
             ) : (
                 <ul className="flex flex-col gap-4">
                     {subscriptions.map((subscription) => (
@@ -167,17 +175,19 @@ function ResourceChoice({
     onChange: (resources: string[]) => void;
     error?: string;
 }) {
+    const { t } = useTranslator();
     return (
-        <Checkbox.Group label="Ressourcen" value={value} onValueChange={onChange} error={error}>
+        <Checkbox.Group label={t('Ressourcen')} value={value} onValueChange={onChange} error={error}>
             {allowed.map((resource) => (
-                <Checkbox key={resource} value={resource} label={resourceLabel(resource)} />
+                <Checkbox key={resource} value={resource} label={resourceLabel(resource, t)} />
             ))}
         </Checkbox.Group>
     );
 }
 
 function SubscriptionRow({ subscription, onEdit }: { subscription: WebhookSubscriptionRow; onEdit: () => void }) {
-    const badge = statusBadge[subscription.status];
+    const { t } = useTranslator();
+    const badge = statusBadge(t)[subscription.status];
     const options = { preserveScroll: true };
 
     return (
@@ -186,7 +196,7 @@ function SubscriptionRow({ subscription, onEdit }: { subscription: WebhookSubscr
                 <div className="min-w-0">
                     <p className="truncate font-mono text-sm text-ink">{subscription.url}</p>
                     <p className="mt-1 text-xs text-ink-muted">
-                        {subscription.resources.map(resourceLabel).join(', ')}
+                        {subscription.resources.map((resource) => resourceLabel(resource, t)).join(', ')}
                     </p>
                 </div>
                 <Badge
@@ -201,7 +211,7 @@ function SubscriptionRow({ subscription, onEdit }: { subscription: WebhookSubscr
             {subscription.secret !== null ? <CopyCode value={subscription.secret} /> : null}
             <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm" icon={PencilIcon} onClick={onEdit}>
-                    Bearbeiten
+                    {t('Bearbeiten')}
                 </Button>
                 {subscription.status !== 'pending' ? (
                     <Button
@@ -210,17 +220,19 @@ function SubscriptionRow({ subscription, onEdit }: { subscription: WebhookSubscr
                         icon={subscription.active ? PauseIcon : PlayIcon}
                         onClick={() => router.put(subscription.activityUrl, {}, options)}
                     >
-                        {subscription.active ? 'Pausieren' : 'Fortsetzen'}
+                        {subscription.active ? t('Pausieren') : t('Fortsetzen')}
                     </Button>
                 ) : null}
-                <Tooltip content="Löschen">
+                <Tooltip content={t('Löschen')}>
                     <Button
                         variant="danger"
                         size="sm"
                         icon={TrashIcon}
-                        aria-label="Webhook löschen"
+                        aria-label={t('Webhook löschen')}
                         onClick={() => {
-                            const question = `Webhook wirklich löschen? Zustellungen an ${subscription.url} stoppen sofort.`;
+                            const question = t('Webhook wirklich löschen? Zustellungen an :url stoppen sofort.', {
+                                url: subscription.url,
+                            });
                             if (window.confirm(question)) router.delete(subscription.updateUrl, options);
                         }}
                     />
@@ -239,6 +251,7 @@ function EditForm({
     allowed: string[];
     onClose: () => void;
 }) {
+    const { t } = useTranslator();
     const form = useForm({
         url: subscription.url,
         resources: subscription.resources,
@@ -257,7 +270,7 @@ function EditForm({
             <Input
                 name="url"
                 type="url"
-                label="Ziel-URL"
+                label={t('Ziel-URL')}
                 value={form.data.url}
                 onValueChange={(value) => form.setData('url', String(value))}
                 error={errors.url}
@@ -269,16 +282,16 @@ function EditForm({
                 error={errors.resources ?? errors['resources.0'] ?? errors['resources.1']}
             />
             <Switch
-                label="Secret dauerhaft abrufbar machen"
+                label={t('Secret dauerhaft abrufbar machen')}
                 checked={form.data.reveal_secret}
                 onCheckedChange={(checked) => form.setData('reveal_secret', checked)}
             />
             <div className="flex items-center gap-2">
                 <Button type="submit" variant="primary" size="sm" loading={form.processing}>
-                    Speichern
+                    {t('Speichern')}
                 </Button>
                 <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-                    Abbrechen
+                    {t('Abbrechen')}
                 </Button>
             </div>
         </form>

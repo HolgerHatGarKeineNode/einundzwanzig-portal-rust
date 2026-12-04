@@ -189,7 +189,7 @@ async fn fresh_resource(id: i64) -> laravel::Result<CityResource> {
 /// `City::resolveOrCreate`: an OSM reference finds its city or creates it, and so does a confirmed
 /// duplicate. Otherwise exactly one same-named city in the country is the answer, several are a
 /// `422`, and a name that exists in another country needs the reference or the confirmation.
-async fn resolve_or_create(fields: &CityFields, user: &User) -> laravel::Result<(City, bool)> {
+pub(crate) async fn resolve_or_create(fields: &CityFields, user: &User) -> laravel::Result<(City, bool)> {
     let name = php::trim(fields.name.as_deref().unwrap_or_default()).to_owned();
     let osm_type = fields
         .osm_type
@@ -259,7 +259,7 @@ async fn describe(cities: &[City]) -> laravel::Result<String> {
 }
 
 /// `City::disambiguationLabel`: `#id`, the region code if any, and the point to four decimals.
-async fn disambiguation_label(city: &City) -> laravel::Result<String> {
+pub(crate) async fn disambiguation_label(city: &City) -> laravel::Result<String> {
     let mut parts = vec![format!("#{}", city.id)];
     if let Some(region) = region_code(city).await? {
         parts.push(region);

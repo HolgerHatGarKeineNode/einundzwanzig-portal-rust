@@ -8,6 +8,7 @@ import { Plate } from '@/components/plate';
 import { RegionChooser } from '@/components/portal/region-chooser';
 import { SeoHead } from '@/components/portal/seo-head';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { WelcomeProps } from '@/types/pages/misc';
 
 /**
@@ -29,6 +30,7 @@ export default function Welcome({
     countryUrls,
     regionChooser,
 }: WelcomeProps) {
+    const { t } = useTranslator();
     const { country, langCountry } = useShared();
 
     return (
@@ -40,7 +42,7 @@ export default function Welcome({
                         <div className="flex flex-col gap-8 lg:my-auto">
                             <Link href="/" className="self-center rounded-xl">
                                 <AppMark className="size-16 rounded-xl text-3xl! lg:size-24 lg:rounded-2xl lg:text-5xl!" />
-                                <span className="sr-only">EINUNDZWANZIG</span>
+                                <span className="sr-only">{t('EINUNDZWANZIG')}</span>
                             </Link>
 
                             <Heading
@@ -48,15 +50,15 @@ export default function Welcome({
                                 size="xl"
                                 className="text-center font-display text-4xl font-bold tracking-display"
                             >
-                                Bitcoin Meetups
+                                {t('Bitcoin Meetups')}
                             </Heading>
 
-                            <nav aria-label="Einstieg" className="flex flex-col gap-3">
+                            <nav aria-label={t('Getting started')} className="flex flex-col gap-3">
                                 <Button href={meetupsUrl} variant="primary" icon={UserGroupIcon} className="w-full">
-                                    Alle Meetups anzeigen
+                                    {t('Alle Meetups anzeigen')}
                                 </Button>
                                 <Button href={mapUrl} variant="filled" icon={MapIcon} className="w-full">
-                                    Kartenansicht öffnen
+                                    {t('Kartenansicht öffnen')}
                                 </Button>
                                 <Button
                                     href={dashboardUrl}
@@ -64,14 +66,14 @@ export default function Welcome({
                                     icon={ArrowRightStartOnRectangleIcon}
                                     className="w-full"
                                 >
-                                    Login
+                                    {t('Login')}
                                 </Button>
                             </nav>
                         </div>
 
                         <div className="flex flex-col gap-4 border-t border-line pt-6">
                             <Select
-                                label="Sprache wählen"
+                                label={t('Sprache wählen')}
                                 value={langCountry}
                                 onValueChange={(value) => {
                                     const url = languages.find((language) => language.value === value)?.url;
@@ -85,8 +87,8 @@ export default function Welcome({
                                 ))}
                             </Select>
                             <Combobox
-                                label="Land"
-                                placeholder="Wähle dein Land..."
+                                label={t('Country')}
+                                placeholder={t('Wähle dein Land...')}
                                 value={country}
                                 onValueChange={(code) => {
                                     if (code && countryUrls[code]) router.visit(countryUrls[code]);
@@ -104,16 +106,16 @@ export default function Welcome({
                 </main>
 
                 <section
-                    aria-label="Verbinde dich mit Bitcoinern in deiner Nähe"
+                    aria-label={t('Verbinde dich mit Bitcoinern in deiner Nähe')}
                     className="hero-dusk order-first flex flex-col justify-between gap-12 px-6 pt-8 pb-12 sm:px-10 sm:pt-10 lg:order-none lg:m-4 lg:flex-1 lg:rounded-plate lg:p-16"
                 >
                     <div className="flex max-w-2xl flex-col gap-4 sm:gap-6">
                         <p className="font-display text-3xl font-bold tracking-display text-white sm:text-4xl xl:text-5xl">
-                            Verbinde dich mit Bitcoinern in deiner Nähe
+                            {t('Verbinde dich mit Bitcoinern in deiner Nähe')}
                         </p>
                         <div className="flex flex-col gap-1">
-                            <p className="text-xl font-semibold text-white">Bitcoin Meetups</p>
-                            <p className="text-lg text-zinc-300">Finde deine lokale Community</p>
+                            <p className="text-xl font-semibold text-white">{t('Bitcoin Meetups')}</p>
+                            <p className="text-lg text-zinc-300">{t('Finde deine lokale Community')}</p>
                         </div>
                     </div>
 
@@ -124,9 +126,9 @@ export default function Welcome({
                         >
                             <Plate domain="meetups" live className="size-14 shrink-0 rounded-xl" />
                             <span className="flex min-w-0 flex-col gap-1">
-                                <span className="font-semibold">Alle Meetups</span>
+                                <span className="font-semibold">{t('Alle Meetups')}</span>
                                 <span className="text-sm text-ink-muted underline-offset-4 group-hover:underline">
-                                    Termine, Kontakte und Kalender
+                                    {t('Dates, contacts and calendar')}
                                 </span>
                             </span>
                         </Link>
@@ -136,9 +138,9 @@ export default function Welcome({
                         >
                             <Plate domain="map" live className="size-14 shrink-0 rounded-xl" />
                             <span className="flex min-w-0 flex-col gap-1">
-                                <span className="font-semibold">Meetups auf der Karte</span>
+                                <span className="font-semibold">{t('Meetups on the map')}</span>
                                 <span className="text-sm text-ink-muted underline-offset-4 group-hover:underline">
-                                    Finde das nächste in deiner Nähe
+                                    {t('Find the next one near you')}
                                 </span>
                             </span>
                         </Link>

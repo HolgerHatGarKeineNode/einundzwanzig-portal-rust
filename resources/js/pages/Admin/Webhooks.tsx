@@ -7,10 +7,12 @@ import { EmptyState } from '@/components/portal/empty-state';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { AdminWebhookRow, AdminWebhooksProps } from '@/types/pages/admin';
 
 /** `admin.webhooks`: new webhook subscriptions stay inactive until a board member approves them here. */
 export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksProps) {
+    const { t } = useTranslator();
     const { status } = useShared();
     const [busy, setBusy] = useState<string | null>(null);
     const send = (key: string, method: 'post' | 'delete', url: string) =>
@@ -26,17 +28,21 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
                 <PlateHeader
                     domain="board"
-                    title="Webhook-Freigaben"
-                    description="Neue Webhook-Subscriptions bleiben inaktiv, bis ein Vorstandsmitglied sie hier freischaltet."
+                    title={t('Webhook-Freigaben')}
+                    description={t(
+                        'Neue Webhook-Subscriptions bleiben inaktiv, bis ein Vorstandsmitglied sie hier freischaltet.',
+                    )}
                 />
                 {status ? <Callout variant="success">{status}</Callout> : null}
 
                 <section className="flex flex-col gap-4">
                     <Heading level={2} size="lg">
-                        {`Wartet auf Freigabe (${pending.length})`}
+                        {t('Wartet auf Freigabe (:count)', { count: pending.length })}
                     </Heading>
                     {pending.length === 0 ? (
-                        <EmptyState data-testid="admin-webhooks-pending-empty">Keine offenen Anfragen.</EmptyState>
+                        <EmptyState data-testid="admin-webhooks-pending-empty">
+                            {t('Keine offenen Anfragen.')}
+                        </EmptyState>
                     ) : (
                         <ul className="flex flex-col gap-4" data-testid="admin-webhooks-pending-list">
                             {pending.map((subscription) => (
@@ -45,7 +51,11 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
                                     subscription={subscription}
                                     details={
                                         subscription.requestedAt !== null ? (
-                                            <Detail>{`Angefragt am ${asDateTime(subscription.requestedAt)}`}</Detail>
+                                            <Detail>
+                                                {t('Angefragt am :date', {
+                                                    date: asDateTime(subscription.requestedAt),
+                                                })}
+                                            </Detail>
                                         ) : null
                                     }
                                     actions={
@@ -59,15 +69,16 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
                                                 }
                                                 data-testid={`approve-${subscription.id}`}
                                             >
-                                                Freigeben
+                                                {t('Freigeben')}
                                             </Button>
                                             <Button
                                                 variant="danger"
                                                 size="sm"
                                                 disabled={busy === `reject-${subscription.id}`}
                                                 onClick={() => {
-                                                    const question =
-                                                        'Diese Anfrage ablehnen? Die Ablehnung lässt sich hier nicht wieder aufheben.';
+                                                    const question = t(
+                                                        'Diese Anfrage ablehnen? Die Ablehnung lässt sich hier nicht wieder aufheben.',
+                                                    );
                                                     if (window.confirm(question))
                                                         send(
                                                             `reject-${subscription.id}`,
@@ -77,7 +88,7 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
                                                 }}
                                                 data-testid={`reject-${subscription.id}`}
                                             >
-                                                Ablehnen
+                                                {t('Ablehnen')}
                                             </Button>
                                         </>
                                     }
@@ -89,10 +100,10 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
 
                 <section className="flex flex-col gap-4">
                     <Heading level={2} size="lg">
-                        {`Freigeschaltet (${approved.length})`}
+                        {t('Freigeschaltet (:count)', { count: approved.length })}
                     </Heading>
                     {approved.length === 0 ? (
-                        <EmptyState>Noch keine Subscription freigeschaltet.</EmptyState>
+                        <EmptyState>{t('Noch keine Subscription freigeschaltet.')}</EmptyState>
                     ) : (
                         <ul className="flex flex-col gap-4" data-testid="admin-webhooks-approved-list">
                             {approved.map((subscription) => (
@@ -125,7 +136,7 @@ export default function AdminWebhooks({ seo, pending, approved }: AdminWebhooksP
                                             }
                                             data-testid={`revoke-${subscription.id}`}
                                         >
-                                            Zurückziehen
+                                            {t('Zurückziehen')}
                                         </Button>
                                     }
                                 />
@@ -149,11 +160,12 @@ function Row({
     actions: ReactNode;
     infoTestId?: string;
 }) {
+    const { t } = useTranslator();
     return (
         <li className="flex items-start justify-between gap-4 rounded-plate border border-line bg-surface-raised p-4">
             <div className="min-w-0" data-testid={infoTestId}>
                 <p className="truncate font-mono text-sm text-ink">{subscription.url}</p>
-                <Detail>{`Besitzer: ${subscription.owner}`}</Detail>
+                <Detail>{`${t('Besitzer')}: ${subscription.owner}`}</Detail>
                 <Detail>{subscription.resources.join(', ')}</Detail>
                 {details}
             </div>

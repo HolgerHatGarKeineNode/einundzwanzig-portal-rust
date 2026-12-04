@@ -2,6 +2,7 @@ import { Button, Heading, Text } from '@fluxui-dev/react';
 import { Head } from '@inertiajs/react';
 
 import { AuthShell } from '@/layouts/auth-shell';
+import { useTranslator } from '@/lib/translation';
 import type { MobileNostrLaunchProps } from '@/types/pages/auth';
 
 /**
@@ -10,6 +11,7 @@ import type { MobileNostrLaunchProps } from '@/types/pages/auth';
  * for the web flow. Browsers dispatch the intent only from a user gesture, hence the button.
  */
 export default function MobileNostrLaunch({ k1, callbackUrl }: MobileNostrLaunchProps) {
+    const { t } = useTranslator();
     const launchSigner = () => {
         const event = {
             kind: 22242,
@@ -32,15 +34,15 @@ export default function MobileNostrLaunch({ k1, callbackUrl }: MobileNostrLaunch
 
     return (
         <AuthShell>
-            <Head title="Anmeldung mit Nostr — EINUNDZWANZIG" />
+            <Head title={`${t('Anmeldung mit Nostr')} — EINUNDZWANZIG`} />
             <Heading level={1} size="xl" className="text-center">
-                Anmeldung mit Nostr
+                {t('Anmeldung mit Nostr')}
             </Heading>
             <Text className="text-center">
-                Tippe auf den Button, um die Anmeldung mit deinem Nostr-Signer (z. B. Amber) zu signieren.
+                {t('Tippe auf den Button, um die Anmeldung mit deinem Nostr-Signer (z. B. Amber) zu signieren.')}
             </Text>
             <Button variant="primary" className="w-full" onClick={launchSigner}>
-                Mit Amber signieren
+                {t('Mit Amber signieren')}
             </Button>
         </AuthShell>
     );

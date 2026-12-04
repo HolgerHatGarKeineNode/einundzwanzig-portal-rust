@@ -179,59 +179,59 @@
     },
     {
       "route": "GET|HEAD mcp",
-      "reason": "MCP JSON-RPC transport; covered by the MCP scope (strategy 1.3 MCP: initialize per protocol version, tools/list, 6 scenarios per tool), phase MCP."
+      "reason": "MCP JSON-RPC transport; write parity scope mcp-oauth (lib/mcp_scenarios.py: protocol methods, tools/list per role, every tool with six calls), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "DELETE mcp",
-      "reason": "MCP JSON-RPC transport; covered by the MCP scope (strategy 1.3 MCP: initialize per protocol version, tools/list, 6 scenarios per tool), phase MCP."
+      "reason": "MCP JSON-RPC transport; write parity scope mcp-oauth (lib/mcp_scenarios.py: protocol methods, tools/list per role, every tool with six calls), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST mcp",
-      "reason": "MCP JSON-RPC transport; covered by the MCP scope (strategy 1.3 MCP: initialize per protocol version, tools/list, 6 scenarios per tool), phase MCP."
+      "reason": "MCP JSON-RPC transport; write parity scope mcp-oauth (lib/mcp_scenarios.py: protocol methods, tools/list per role, every tool with six calls), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "GET|HEAD oauth/authorize",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST oauth/authorize",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "DELETE oauth/authorize",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "GET|HEAD oauth/device",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "GET|HEAD oauth/device/authorize",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST oauth/device/authorize",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "DELETE oauth/device/authorize",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST oauth/device/code",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST oauth/register",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST oauth/token",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "route": "POST oauth/token/refresh",
-      "reason": "OAuth 2.1 / Passport flow; needs Passport keys, client fixtures and token scenarios (strategy 1.6), user/tokens + MCP phases."
+      "reason": "OAuth 2.1 / Passport flow in a browser session with CSRF, PKCE and Passport keys; write parity scope mcp-oauth (lib/mcp_scenarios.py oauth-*), run.sh --write --scope mcp-oauth."
     },
     {
       "routes": [
@@ -368,13 +368,9 @@
     },
     {
       "routes": [
-        "GET|HEAD .well-known/oauth-authorization-server",
-        "GET|HEAD .well-known/oauth-authorization-server/{path}",
-        "GET|HEAD .well-known/oauth-protected-resource",
-        "GET|HEAD .well-known/oauth-protected-resource/{path}",
         "GET|HEAD docs/api.json"
       ],
-      "reason": "MCP/OAuth decision in P6 (owner, console 2026-12-02): OAuth discovery documents and the Scramble OpenAPI document leave the P4 corpus. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
+      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
     }
   ]
 }

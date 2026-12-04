@@ -4,6 +4,7 @@ import { CheckIcon, XMarkIcon } from '@fluxui-dev/react/icons';
 import type { ReactNode } from 'react';
 
 import { cx } from '@/lib/cx';
+import { useTranslator } from '@/lib/translation';
 
 import { Option, type OptionItem, optionsFrom } from './options';
 import { controlClasses, emptyClasses, inputClasses, optionClasses, popupClasses } from './styles';
@@ -34,10 +35,12 @@ function PillboxRoot({
     value,
     defaultValue,
     onValueChange,
-    empty = 'Keine Treffer',
+    empty,
     className,
     children,
 }: PillboxProps) {
+    const { t } = useTranslator();
+    empty ??= t('Keine Treffer.');
     const items = optionsFrom(children);
     const pick = (values: string[] | undefined) =>
         values === undefined ? undefined : items.filter((item) => values.includes(item.value));
@@ -66,7 +69,7 @@ function PillboxRoot({
                         {(selected: OptionItem[]) => (
                             <BaseCombobox.Chips
                                 className="flex w-full flex-wrap items-center gap-1"
-                                aria-label={selected.length > 0 ? 'Ausgewählt' : undefined}
+                                aria-label={selected.length > 0 ? t('Selected') : undefined}
                             >
                                 {selected.map((item) => (
                                     <BaseCombobox.Chip
@@ -76,7 +79,7 @@ function PillboxRoot({
                                     >
                                         {item.label}
                                         <BaseCombobox.ChipRemove
-                                            aria-label={`${item.label} entfernen`}
+                                            aria-label={t('Remove :name', { name: item.label })}
                                             className="flex size-6 items-center justify-center rounded text-ink-muted hover:text-ink"
                                         >
                                             <XMarkIcon variant="micro" />

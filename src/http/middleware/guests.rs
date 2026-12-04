@@ -17,6 +17,12 @@ pub async fn redirect_guests(auth: Auth<User>, request: Request, next: Next) -> 
         return Ok(next.run(request).await);
     }
 
+    to_login(&request)
+}
+
+/// `redirect()->guest(route('login'))` for an unauthenticated request, or `401` when it expects
+/// JSON.
+pub fn to_login(request: &Request) -> laravel::Result<Response> {
     if request.expects_json() {
         return Err(laravel::abort_with(401, "Unauthenticated."));
     }

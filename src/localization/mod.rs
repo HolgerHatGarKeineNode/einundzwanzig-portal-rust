@@ -7,6 +7,7 @@
 //! where `SetApiLocale` switched the translator to English and left the app locale alone.
 
 mod domain;
+pub mod frontend;
 pub mod languages;
 
 use std::collections::HashMap;
@@ -108,7 +109,7 @@ async fn translator(config: Section<Localization>) -> laravel::Result<Translator
     })
 }
 
-fn parse<T: serde::de::DeserializeOwned>(path: &str) -> laravel::Result<Option<T>> {
+pub(crate) fn parse<T: serde::de::DeserializeOwned>(path: &str) -> laravel::Result<Option<T>> {
     let Some(bytes) = LANG.get(path) else {
         return Ok(None);
     };
@@ -126,13 +127,27 @@ impl Translator {
             return Some(line.as_str()).filter(|line| !line.is_empty());
         }
 
+        self.group_line(locale, key)
+            .or_else(|| self.group_line(&self.fallback_locale, key))
+    }
+
+    /// Laravel's `Translator::hasForLocale`: the locale's JSON file lists the key (even with an empty line), or one
+    /// of its group files has it.
+    pub fn has(&self, locale: &str, key: &str) -> bool {
+        self.sentences.get(locale).is_some_and(|lines| lines.contains_key(key))
+            || self.group_line(locale, key).is_some()
+    }
+
+    pub fn fallback_locale(&self) -> &str {
+        &self.fallback_locale
+    }
+
+    fn group_line(&self, locale: &str, key: &str) -> Option<&str> {
         let (group, item) = key.split_once('.')?;
-        [locale, self.fallback_locale.as_str()].into_iter().find_map(|locale| {
-            let lines = self.groups.get(locale)?.get(group)?;
-            item.split('.')
-                .try_fold(lines, |value, segment| value.get(segment))?
-                .as_str()
-        })
+        let lines = self.groups.get(locale)?.get(group)?;
+        item.split('.')
+            .try_fold(lines, |value, segment| value.get(segment))?
+            .as_str()
     }
 }
 

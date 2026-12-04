@@ -180,8 +180,13 @@ def build(sql, today: dt.date, extras=None):
         b.add(f"changes?{name}", route, _q("/api/changes", params))
     b.header_variants("changes", route, "/api/changes")
 
-    # OAuth discovery documents (.well-known/oauth-*) and /docs/api.json are not in the corpus:
-    # owner decision 2026-12-02, "MCP/OAuth decision in P6" (exclusions.json).
+    # OAuth discovery documents (laravel/mcp's Registrar::oauthRoutes): P6 ports MCP and its OAuth server, so they
+    # are back in the corpus. /docs/api.json stays out (exclusions.json).
+    for doc in ("oauth-protected-resource", "oauth-authorization-server"):
+        b.add(f"well-known:{doc}", f"GET|HEAD .well-known/{doc}", f"/.well-known/{doc}")
+        b.add(f"well-known:{doc}#html", f"GET|HEAD .well-known/{doc}", f"/.well-known/{doc}", {"Accept": "text/html"})
+        for path in ("mcp", "mcp/nested"):
+            b.add(f"well-known:{doc}/{path}", f"GET|HEAD .well-known/{doc}/{{path}}", f"/.well-known/{doc}/{path}")
 
     # --- legacy redirects, anonymous ------------------------------------------
     country = one("select code from countries order by id limit 1")

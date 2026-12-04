@@ -24,6 +24,7 @@ import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 import type { FormLeader, MeetupFormProps, MeetupFormValues } from '@/types/pages/meetup-form';
 
 type SavedValues = MeetupFormValues & { logo: File | null; rateLimit?: never };
@@ -43,6 +44,7 @@ export default function MeetupForm({
     leaderStatus,
     urls,
 }: MeetupFormProps) {
+    const { t } = useTranslator();
     const { status } = useShared();
     const form = useForm<SavedValues>({ ...initial, logo: null });
     const { data, setData, errors, processing } = form;
@@ -64,7 +66,7 @@ export default function MeetupForm({
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
                 <Heading level={1} size="xl">
-                    {meetup ? `Meetup bearbeiten: ${meetup.name}` : 'Neues Meetup erstellen'}
+                    {meetup ? `${t('Meetup bearbeiten')}: ${meetup.name}` : t('Neues Meetup erstellen')}
                 </Heading>
 
                 <form
@@ -75,7 +77,7 @@ export default function MeetupForm({
                     }}
                 >
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Grundlegende Informationen</Legend>
+                        <Legend>{t('Grundlegende Informationen')}</Legend>
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <div className="flex flex-col gap-3">
                                 {meetup?.logo ? (
@@ -86,26 +88,26 @@ export default function MeetupForm({
                                     />
                                 ) : null}
                                 <FileUpload
-                                    label="Logo"
+                                    label={t('Logo')}
                                     accept="image/jpeg,image/png,image/webp,image/avif"
-                                    text="JPEG, PNG, WebP oder AVIF, höchstens 5 MB und 4000 × 4000 Pixel"
+                                    text={t('JPEG, PNG, WebP or AVIF, at most 5 MB and 4000 × 4000 pixels')}
                                     onChange={(files) => setData('logo', files[0] ?? null)}
                                 />
                                 {errors.logo ? <Field.Error message={errors.logo} /> : null}
                             </div>
                             {meetup ? (
                                 <Input
-                                    label="ID"
-                                    descriptionTrailing="System-generierte ID (nur lesbar)"
+                                    label={t('ID')}
+                                    descriptionTrailing={t('System-generierte ID (nur lesbar)')}
                                     value={String(meetup.id)}
                                     disabled
                                 />
                             ) : null}
                             <Input
-                                label="Name"
+                                label={t('Name')}
                                 badge="*"
                                 required
-                                descriptionTrailing="Der Anzeigename für dieses Meetup"
+                                descriptionTrailing={t('Der Anzeigename für dieses Meetup')}
                                 value={data.name}
                                 onChange={(change) => setData('name', change.target.value)}
                                 error={errors.name}
@@ -119,13 +121,13 @@ export default function MeetupForm({
                                         icon={PlusIcon}
                                         onClick={() => setCityDialog(true)}
                                     >
-                                        Stadt hinzufügen
+                                        {t('Stadt hinzufügen')}
                                     </Button>
                                 </div>
                                 <Combobox
-                                    label={meetup ? 'Stadt' : 'Stadt *'}
-                                    description="Die nächstgrößte Stadt oder Ort"
-                                    placeholder="Stadt auswählen"
+                                    label={meetup ? t('Stadt') : `${t('Stadt')} *`}
+                                    description={t('Die nächstgrößte Stadt oder Ort')}
+                                    placeholder={t('Stadt auswählen')}
                                     value={data.city_id}
                                     onValueChange={(id) => setData('city_id', id)}
                                 >
@@ -138,15 +140,15 @@ export default function MeetupForm({
                                 {errors.city_id ? <Field.Error message={errors.city_id} /> : null}
                             </div>
                             <Switch
-                                label="Auf Karte sichtbar"
-                                description="Soll dieses Meetup auf der Karte angezeigt werden?"
+                                label={t('Auf Karte sichtbar')}
+                                description={t('Soll dieses Meetup auf der Karte angezeigt werden?')}
                                 checked={data.visible_on_map}
                                 onCheckedChange={(checked) => setData('visible_on_map', checked)}
                             />
                         </div>
                         <Textarea
-                            label="Einführung"
-                            descriptionTrailing="Kurze Beschreibung des Meetups"
+                            label={t('Einführung')}
+                            descriptionTrailing={t('Kurze Beschreibung des Meetups')}
                             rows={4}
                             value={text('intro')}
                             onChange={(change) => setText('intro', change.target.value)}
@@ -155,75 +157,75 @@ export default function MeetupForm({
                     </Fieldset>
 
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Links & Soziale Medien</Legend>
+                        <Legend>{t('Links & Soziale Medien')}</Legend>
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <TextField
                                 form={form}
                                 name="webpage"
-                                label="Webseite"
+                                label={t('Webseite')}
                                 type="url"
                                 placeholder="https://example.com"
-                                description="Offizielle Webseite oder Landingpage"
+                                description={t('Offizielle Webseite oder Landingpage')}
                             />
                             <TextField
                                 form={form}
                                 name="telegram_link"
-                                label="Telegram Link"
+                                label={t('Telegram Link')}
                                 type="url"
                                 placeholder="https://t.me/gruppenname"
-                                description="Link zur Telegram-Gruppe oder zum Kanal"
+                                description={t('Link zur Telegram-Gruppe oder zum Kanal')}
                             />
                             <TextField
                                 form={form}
                                 name="twitter_username"
-                                label="Twitter Benutzername"
+                                label={t('Twitter Benutzername')}
                                 placeholder="benutzername"
-                                description="Twitter-Handle ohne @ Symbol"
+                                description={t('Twitter-Handle ohne @ Symbol')}
                             />
                             <TextField
                                 form={form}
                                 name="matrix_group"
-                                label="Matrix Gruppe"
+                                label={t('Matrix Gruppe')}
                                 placeholder="#gruppe:matrix.org"
-                                description="Matrix-Raum Bezeichner oder Link"
+                                description={t('Matrix-Raum Bezeichner oder Link')}
                             />
                             <TextField
                                 form={form}
                                 name="nostr"
-                                label="Nostr"
+                                label={t('Nostr')}
                                 placeholder="npub..."
-                                description="Nostr öffentlicher Schlüssel oder Bezeichner"
+                                description={t('Nostr öffentlicher Schlüssel oder Bezeichner')}
                             />
                         </div>
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <TextField
                                 form={form}
                                 name="simplex"
-                                label="SimpleX"
-                                description="SimpleX Chat Kontaktinformationen"
+                                label={t('SimpleX')}
+                                description={t('SimpleX Chat Kontaktinformationen')}
                             />
                             <TextField
                                 form={form}
                                 name="signal"
-                                label="Signal"
-                                description="Signal Kontakt- oder Gruppeninformationen"
+                                label={t('Signal')}
+                                description={t('Signal Kontakt- oder Gruppeninformationen')}
                             />
                         </div>
                     </Fieldset>
 
                     <Fieldset disabled={processing} className="flex flex-col gap-6">
-                        <Legend>Zusätzliche Informationen</Legend>
+                        <Legend>{t('Zusätzliche Informationen')}</Legend>
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                             <Select
-                                label="Gemeinschaft"
-                                descriptionTrailing="Gemeinschafts- oder Organisationsname"
+                                label={t('Gemeinschaft')}
+                                descriptionTrailing={t('Gemeinschafts- oder Organisationsname')}
                                 value={text('community')}
                                 onValueChange={(value) => setData('community', value || null)}
                                 error={errors.community}
                             >
-                                <option value="">Keine</option>
-                                <option value="einundzwanzig">EINUNDZWANZIG Community</option>
-                                <option value="bitcoin">Allgemeine Bitcoin Community</option>
+                                <option value="">{t('Keine')}</option>
+                                <option value="einundzwanzig">{t('EINUNDZWANZIG Community')}</option>
+                                <option value="bitcoin">{t('Allgemeine Bitcoin Community')}</option>
                             </Select>
                         </div>
                     </Fieldset>
@@ -231,18 +233,22 @@ export default function MeetupForm({
                     {meetup ? (
                         <>
                             <Fieldset disabled={processing} className="flex flex-col gap-6">
-                                <Legend>Anmeldung & Sichtbarkeit</Legend>
+                                <Legend>{t('Anmeldung & Sichtbarkeit')}</Legend>
                                 <div className="flex flex-col gap-5 rounded-xl border border-line p-4">
                                     <Switch
-                                        label="Anmeldung (RSVP) aktivieren"
-                                        description="Besucher können sich für Termine an- oder abmelden („Ich komme“ / „Vielleicht“)."
+                                        label={t('Anmeldung (RSVP) aktivieren')}
+                                        description={t(
+                                            'Besucher können sich für Termine an- oder abmelden („Ich komme“ / „Vielleicht“).',
+                                        )}
                                         checked={data.rsvp_enabled}
                                         onCheckedChange={(checked) => setData('rsvp_enabled', checked)}
                                     />
                                     <div data-testid="attendees-public-block">
                                         <Switch
-                                            label="Teilnehmerliste öffentlich zeigen"
-                                            description="Aus: Zu-/Absagen und Zähler bleiben öffentlich verborgen. Du und weitere Leader seht sie weiterhin."
+                                            label={t('Teilnehmerliste öffentlich zeigen')}
+                                            description={t(
+                                                'Aus: Zu-/Absagen und Zähler bleiben öffentlich verborgen. Du und weitere Leader seht sie weiterhin.',
+                                            )}
                                             checked={data.attendees_public}
                                             disabled={!data.rsvp_enabled}
                                             onCheckedChange={(checked) => setData('attendees_public', checked)}
@@ -252,8 +258,9 @@ export default function MeetupForm({
                                                 className="mt-2 text-sm text-ink-muted"
                                                 data-testid="attendees-public-hint"
                                             >
-                                                Schalte zuerst die Anmeldung ein — ohne sie gibt es keine
-                                                Teilnehmerliste, die sich zeigen ließe.
+                                                {t(
+                                                    'Schalte zuerst die Anmeldung ein — ohne sie gibt es keine Teilnehmerliste, die sich zeigen ließe.',
+                                                )}
                                             </p>
                                         )}
                                     </div>
@@ -261,11 +268,13 @@ export default function MeetupForm({
                             </Fieldset>
 
                             <Fieldset disabled={processing} className="flex flex-col gap-6">
-                                <Legend>Nostr-Veröffentlichung</Legend>
+                                <Legend>{t('Nostr-Veröffentlichung')}</Legend>
                                 <div className="flex flex-col gap-4 rounded-xl border border-line p-4">
                                     <Switch
-                                        label="Meetup und Termine auf Nostr veröffentlichen"
-                                        description="Aus: Es werden keine Nostr-Kalender-Events für dieses Meetup gesendet. An: Meetup und kommende Termine werden nach und nach als NIP-52-Kalender-Events an die konfigurierten Relays veröffentlicht — meist innerhalb weniger Minuten, öffentlich und für jeden Nostr-Client sichtbar."
+                                        label={t('Meetup und Termine auf Nostr veröffentlichen')}
+                                        description={t(
+                                            'Aus: Es werden keine Nostr-Kalender-Events für dieses Meetup gesendet. An: Meetup und kommende Termine werden nach und nach als NIP-52-Kalender-Events an die konfigurierten Relays veröffentlicht — meist innerhalb weniger Minuten, öffentlich und für jeden Nostr-Client sichtbar.',
+                                        )}
                                         checked={data.nostr_publishing_enabled}
                                         onCheckedChange={(checked) => setData('nostr_publishing_enabled', checked)}
                                     />
@@ -276,23 +285,23 @@ export default function MeetupForm({
                             </Fieldset>
 
                             <Fieldset className="flex flex-col gap-6">
-                                <Legend>Systeminformationen</Legend>
+                                <Legend>{t('Systeminformationen')}</Legend>
                                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                                     <Input
-                                        label="Erstellt von"
-                                        descriptionTrailing="Ersteller des Meetups"
-                                        value={meetup.creatorName ?? 'Unbekannt'}
+                                        label={t('Erstellt von')}
+                                        descriptionTrailing={t('Ersteller des Meetups')}
+                                        value={meetup.creatorName ?? t('Unbekannt')}
                                         disabled
                                     />
                                     <Input
-                                        label="Erstellt am"
-                                        descriptionTrailing="Wann dieses Meetup erstellt wurde"
+                                        label={t('Erstellt am')}
+                                        descriptionTrailing={t('Wann dieses Meetup erstellt wurde')}
                                         value={meetup.createdAt ? asDateTime(meetup.createdAt) : ''}
                                         disabled
                                     />
                                     <Input
-                                        label="Aktualisiert am"
-                                        descriptionTrailing="Letzte Änderungszeit"
+                                        label={t('Aktualisiert am')}
+                                        descriptionTrailing={t('Letzte Änderungszeit')}
                                         value={meetup.updatedAt ? asDateTime(meetup.updatedAt) : ''}
                                         disabled
                                     />
@@ -303,14 +312,14 @@ export default function MeetupForm({
 
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
                         <Button variant="ghost" type="button" onClick={() => history.back()}>
-                            Abbrechen
+                            {t('Abbrechen')}
                         </Button>
                         <div className="flex flex-wrap items-center gap-4">
                             {status ? <Text className="font-medium text-success-content">{status}</Text> : null}
                             {rateLimit ? <Text className="font-medium text-danger-content">{rateLimit}</Text> : null}
-                            {processing ? <Text className="text-sm">Wird gespeichert…</Text> : null}
+                            {processing ? <Text className="text-sm">{t('Wird gespeichert…')}</Text> : null}
                             <Button variant="primary" type="submit">
-                                {meetup ? 'Meetup aktualisieren' : 'Meetup erstellen'}
+                                {meetup ? t('Meetup aktualisieren') : t('Meetup erstellen')}
                             </Button>
                         </div>
                     </div>
@@ -351,19 +360,22 @@ function TextField({ form, name, label, description, type = 'text', placeholder 
 
 /** "Leader verwalten": appoint by npub, revoke anyone but the creator. */
 function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: string | null; url: string }) {
+    const { t } = useTranslator();
     const form = useForm({ leaderNpub: '' });
 
     return (
         <Fieldset className="mt-2 flex flex-col gap-6 border-t border-line pt-10">
-            <Legend>Leader verwalten</Legend>
-            <Callout icon={InformationCircleIcon} color="amber" heading="Was ist ein Leader?">
+            <Legend>{t('Leader verwalten')}</Legend>
+            <Callout icon={InformationCircleIcon} color="amber" heading={t('Was ist ein Leader?')}>
                 <Callout.Text>
-                    Leader dürfen dieses Meetup bearbeiten und selbst weitere Leader einsetzen. Setze nur Personen ein,
-                    denen du vertraust.
+                    {t(
+                        'Leader dürfen dieses Meetup bearbeiten und selbst weitere Leader einsetzen. Setze nur Personen ein, denen du vertraust.',
+                    )}
                 </Callout.Text>
                 <Callout.Text>
-                    Frag die Person nach ihrem Nostr-Schlüssel (npub). Sie findet ihn in ihrer Nostr-App oder in ihrem
-                    Portal-Profil — er beginnt mit „npub1…“.
+                    {t(
+                        'Frag die Person nach ihrem Nostr-Schlüssel (npub). Sie findet ihn in ihrer Nostr-App oder in ihrem Portal-Profil — er beginnt mit „npub1…“.',
+                    )}
                 </Callout.Text>
             </Callout>
             <form
@@ -378,7 +390,7 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
             >
                 <div className="flex-1">
                     <Input
-                        label="npub der Person"
+                        label={t('npub der Person')}
                         placeholder="npub1…"
                         value={form.data.leaderNpub}
                         onChange={(change) => form.setData('leaderNpub', change.target.value)}
@@ -386,12 +398,12 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
                     />
                 </div>
                 <Button type="submit" variant="primary" icon={UserPlusIcon} disabled={form.processing}>
-                    Als Leader einsetzen
+                    {t('Als Leader einsetzen')}
                 </Button>
             </form>
             {status ? <Text className="font-medium text-success-content">{status}</Text> : null}
             <div className="flex flex-col gap-2">
-                <Text className="font-medium">Aktuelle Leader</Text>
+                <Text className="font-medium">{t('Aktuelle Leader')}</Text>
                 {leaders.map((leader) => (
                     <div key={leader.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
                         <EntityAvatar src={leader.avatar} domain="identity" className="size-8 rounded-full" />
@@ -403,7 +415,7 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
                         </div>
                         {leader.isCreator ? (
                             <Badge color="amber" icon={StarIcon}>
-                                Ersteller
+                                {t('Ersteller')}
                             </Badge>
                         ) : (
                             <Button
@@ -414,7 +426,10 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
                                 onClick={() => {
                                     if (
                                         confirm(
-                                            `${leader.name} die Leader-Rolle entziehen? Die Person bleibt Mitglied, kann das Meetup aber nicht mehr bearbeiten.`,
+                                            t(
+                                                ':name die Leader-Rolle entziehen? Die Person bleibt Mitglied, kann das Meetup aber nicht mehr bearbeiten.',
+                                                { name: leader.name },
+                                            ),
                                         )
                                     )
                                         router.delete(`${url}/${leader.id}`, {
@@ -422,7 +437,7 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
                                         });
                                 }}
                             >
-                                Entziehen
+                                {t('Entziehen')}
                             </Button>
                         )}
                     </div>
@@ -441,6 +456,7 @@ type CityDialogProps = {
 
 /** "Stadt hinzufügen": a city by name, country and coordinates; a same-named one needs a confirmation. */
 function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
+    const { t } = useTranslator();
     const form = useForm({
         newCityName: '',
         newCityCountryId: null as string | null,
@@ -467,22 +483,22 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                 }}
             >
                 <div>
-                    <Heading size="lg">Stadt hinzufügen</Heading>
-                    <Text className="mt-2">Füge eine neue Stadt zur Datenbank hinzu.</Text>
+                    <Heading size="lg">{t('Stadt hinzufügen')}</Heading>
+                    <Text className="mt-2">{t('Füge eine neue Stadt zur Datenbank hinzu.')}</Text>
                 </div>
                 <div className="flex flex-col gap-3">
                     <Input
-                        label="Stadtname"
+                        label={t('Stadtname')}
                         badge="*"
                         required
-                        placeholder="z.B. Berlin"
+                        placeholder={t('z.B. Berlin')}
                         value={data.newCityName}
                         onChange={(change) => setData('newCityName', change.target.value)}
                         error={errors.newCityName}
                     />
                     {errors.newCityName || data.confirmDuplicateCity ? (
                         <Checkbox
-                            label="Trotzdem als weiteren Ort gleichen Namens anlegen"
+                            label={t('Trotzdem als weiteren Ort gleichen Namens anlegen')}
                             checked={data.confirmDuplicateCity}
                             onCheckedChange={(checked) => setData('confirmDuplicateCity', checked === true)}
                         />
@@ -490,8 +506,8 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                 </div>
                 <div className="flex flex-col gap-2">
                     <Combobox
-                        label="Land *"
-                        placeholder="Land auswählen"
+                        label={`${t('Land')} *`}
+                        placeholder={t('Land auswählen')}
                         value={data.newCityCountryId}
                         onValueChange={(id) => setData('newCityCountryId', id)}
                     >
@@ -507,7 +523,7 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                     <Input
                         type="number"
                         step="0.000001"
-                        label="Breitengrad"
+                        label={t('Breitengrad')}
                         badge="*"
                         required
                         placeholder="52.520008"
@@ -518,7 +534,7 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                     <Input
                         type="number"
                         step="0.000001"
-                        label="Längengrad"
+                        label={t('Längengrad')}
                         badge="*"
                         required
                         placeholder="13.404954"
@@ -529,10 +545,10 @@ function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
                 </div>
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                        Abbrechen
+                        {t('Abbrechen')}
                     </Button>
                     <Button type="submit" variant="primary" disabled={processing}>
-                        Stadt erstellen
+                        {t('Stadt erstellen')}
                     </Button>
                 </div>
             </form>

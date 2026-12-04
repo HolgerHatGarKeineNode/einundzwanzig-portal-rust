@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { useShared } from '@/lib/shared';
+import { useTranslator } from '@/lib/translation';
 
 /**
  * The old action cell offered "Log in" to guests only; a signed-in viewer without rights sees an empty cell. Parity
@@ -8,6 +9,7 @@ import { useShared } from '@/lib/shared';
  * accent only on hover, where it no longer repeats down the column as the loudest thing in the table.
  */
 export function GuestLogin() {
+    const { t } = useTranslator();
     const { auth, loginUrl } = useShared();
     if (auth.user) return null;
 
@@ -16,7 +18,7 @@ export function GuestLogin() {
             href={loginUrl}
             className="inline-flex min-h-11 items-center rounded-sm text-sm text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-accent-content"
         >
-            Anmelden
+            {t('Log in')}
         </Link>
     );
 }

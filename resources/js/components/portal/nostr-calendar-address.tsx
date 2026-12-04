@@ -1,6 +1,7 @@
 import { Heading } from '@fluxui-dev/react';
 
 import { PlateSwatch } from '@/components/plate';
+import { useTranslator } from '@/lib/translation';
 import type { NostrCalendarAddress as Address } from '@/types/pages/shared';
 
 import { CopyCode } from './copy-code';
@@ -11,6 +12,7 @@ import { CopyCode } from './copy-code';
  * Nostr is the portal's identity layer, so both headings carry the identity plate (lantern-dusk) as a swatch.
  */
 export function NostrCalendarAddress({ address }: { address: Address }) {
+    const { t } = useTranslator();
     if (address === null) return null;
 
     if (address.state === 'pending') {
@@ -18,15 +20,16 @@ export function NostrCalendarAddress({ address }: { address: Address }) {
             <div data-testid="nostr-calendar-address-pending" className="col-span-full flex flex-col gap-1">
                 <Heading level={3} size="base" className="flex items-center gap-2">
                     <PlateSwatch domain="identity" />
-                    Nostr (NIP-52)
+                    {t('Nostr (NIP-52)')}
                 </Heading>
                 <p className="text-sm text-ink-muted">
-                    Noch nicht auf Nostr veröffentlicht — hier erscheint die NIP-52-Adresse, sobald der Eintrag gesendet
-                    wurde.
+                    {t(
+                        'Noch nicht auf Nostr veröffentlicht — hier erscheint die NIP-52-Adresse, sobald der Eintrag gesendet wurde.',
+                    )}
                 </p>
                 {address.targetRelays.length > 0 ? (
                     <p className="text-sm text-ink-muted">
-                        Ziel-Relays: <span className="wrap-anywhere">{address.targetRelays.join(' · ')}</span>
+                        {t('Ziel-Relays:')} <span className="wrap-anywhere">{address.targetRelays.join(' · ')}</span>
                     </p>
                 ) : null}
             </div>
@@ -41,11 +44,11 @@ export function NostrCalendarAddress({ address }: { address: Address }) {
         >
             <Heading level={3} size="base" className="flex items-center gap-2">
                 <PlateSwatch domain="identity" />
-                {address.kind === 31924 ? 'Nostr-Kalender (NIP-52)' : 'Nostr-Termin (NIP-52)'}
+                {address.kind === 31924 ? t('Nostr-Kalender (NIP-52)') : t('Nostr-Termin (NIP-52)')}
             </Heading>
             <CopyCode value={address.naddr} />
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
-                <span>Ansehen bei</span>
+                <span>{t('Ansehen bei')}</span>
                 {address.viewers.map((viewer) => (
                     <a
                         key={viewer.url}
@@ -60,7 +63,7 @@ export function NostrCalendarAddress({ address }: { address: Address }) {
             </div>
             {address.relays.length > 0 ? (
                 <p className="text-sm text-ink-muted">
-                    Veröffentlicht an: <span className="wrap-anywhere">{address.relays.join(' · ')}</span>
+                    {t('Veröffentlicht an:')} <span className="wrap-anywhere">{address.relays.join(' · ')}</span>
                 </p>
             ) : null}
         </div>

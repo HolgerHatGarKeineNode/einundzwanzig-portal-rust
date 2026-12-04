@@ -2,6 +2,8 @@ import { Button, Callout, Field, Input } from '@fluxui-dev/react';
 import { MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
 import { useState } from 'react';
 
+import { useTranslator } from '@/lib/translation';
+
 /** The columns a chosen place carries onwards, as the old picker's `$place`. Empty when nothing is chosen. */
 export type OsmPickerPlace = {
     osm_type?: 'node' | 'way' | 'relation' | null;
@@ -37,13 +39,12 @@ type Props = {
  * hands the chosen one's columns to `onChange`. The search runs on the server, which identifies itself to Nominatim,
  * caches and keeps to its one request per second.
  */
-export function OsmPlacePicker({
-    value,
-    onChange,
-    countryCode = null,
-    label = 'Ort auf der Karte',
-    description = 'Optional. Ein Kartenort macht das Event auffindbar; für „wird noch bekannt gegeben" reicht das Textfeld.',
-}: Props) {
+export function OsmPlacePicker({ value, onChange, countryCode = null, label, description }: Props) {
+    const { t } = useTranslator();
+    label ??= t('Ort auf der Karte');
+    description ??= t(
+        'Optional. Ein Kartenort macht das Event auffindbar; für „wird noch bekannt gegeben" reicht das Textfeld.',
+    );
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Hit[]>([]);
     const [searched, setSearched] = useState(false);
@@ -109,7 +110,7 @@ export function OsmPlacePicker({
                         onClick={() => onChange({})}
                         data-testid="osm-clear"
                     >
-                        Entfernen
+                        {t('Entfernen')}
                     </Button>
                 </div>
             ) : (
@@ -118,7 +119,7 @@ export function OsmPlacePicker({
                         <Input
                             icon={MagnifyingGlassIcon}
                             aria-label={label}
-                            placeholder="z.B. Café Mustermann, Hauptstr. 1"
+                            placeholder={t('z.B. Café Mustermann, Hauptstr. 1')}
                             value={query}
                             onValueChange={(next) => setQuery(String(next))}
                             onKeyDown={(event) => {
@@ -134,7 +135,7 @@ export function OsmPlacePicker({
                             onClick={() => void search()}
                             data-testid="osm-search"
                         >
-                            Suchen
+                            {t('Suchen')}
                         </Button>
                     </div>
 
@@ -156,7 +157,7 @@ export function OsmPlacePicker({
                     ) : searched && !searching ? (
                         <Callout className="mt-2" data-testid="osm-empty">
                             <Callout.Text>
-                                Nichts gefunden. Trag den Ort einfach als Text ein — das Feld darunter genügt.
+                                {t('Nichts gefunden. Trag den Ort einfach als Text ein — das Feld darunter genügt.')}
                             </Callout.Text>
                         </Callout>
                     ) : null}

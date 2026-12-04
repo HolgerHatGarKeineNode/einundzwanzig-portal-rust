@@ -9,7 +9,8 @@ import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { Panel } from '@/components/portal/section';
 import { Sparkline } from '@/components/portal/sparkline';
 import { PublicPage } from '@/layouts/public-page';
-import { asDateTime, choice, fromNow } from '@/lib/format';
+import { asDateTime, fromNow } from '@/lib/format';
+import { useTranslator } from '@/lib/translation';
 import type { Activity, DashboardProps, MyMeetup } from '@/types/pages/dashboard';
 import type { LocalMoment } from '@/types/pages/shared';
 
@@ -32,13 +33,14 @@ export default function Dashboard({
     activities,
     now,
 }: DashboardProps) {
+    const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
-            <PlateHeader domain="dashboard" title="Dashboard" />
+            <PlateHeader domain="dashboard" title={t('Dashboard')} />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <Panel title="Meine nächsten Meetup Termine">
+                <Panel title={t('Meine nächsten Meetup Termine')}>
                     {upcomingEvents.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-events">Keine bevorstehenden Termine</EmptyState>
+                        <EmptyState data-testid="dashboard-no-events">{t('Keine bevorstehenden Termine')}</EmptyState>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line">
                             {upcomingEvents.map((event) => (
@@ -65,10 +67,10 @@ export default function Dashboard({
                         </ul>
                     )}
                 </Panel>
-                <Panel title="Meine Meetups">
+                <Panel title={t('Meine Meetups')}>
                     <Combobox
-                        placeholder="Meetup hinzufügen..."
-                        aria-label="Meetup hinzufügen..."
+                        placeholder={t('Meetup hinzufügen...')}
+                        aria-label={t('Meetup hinzufügen...')}
                         value={null}
                         onValueChange={(id) => {
                             if (id !== null)
@@ -91,7 +93,7 @@ export default function Dashboard({
                         ))}
                     </Combobox>
                     {myMeetups.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-meetups">Keine Meetups zugeordnet</EmptyState>
+                        <EmptyState data-testid="dashboard-no-meetups">{t('Keine Meetups zugeordnet')}</EmptyState>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line">
                             {myMeetups.map((meetup) => (
@@ -100,12 +102,12 @@ export default function Dashboard({
                         </ul>
                     )}
                 </Panel>
-                <Panel title="Top Länder">
+                <Panel title={t('Top Länder')}>
                     <p className="text-sm text-ink-muted" data-testid="dashboard-top-countries-subtitle">
-                        Länder mit den meisten Usern
+                        {t('Länder mit den meisten Usern')}
                     </p>
                     {topCountries.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-top-countries">Keine Daten verfügbar</EmptyState>
+                        <EmptyState data-testid="dashboard-no-top-countries">{t('Keine Daten verfügbar')}</EmptyState>
                     ) : (
                         <ol className="flex flex-col divide-y divide-line">
                             {topCountries.map((country) => (
@@ -115,23 +117,26 @@ export default function Dashboard({
                                         {country.name}
                                     </Link>
                                     {country.sparkline.length > 1 ? (
-                                        <Sparkline points={country.sparkline} label={`Wachstum ${country.name}`} />
+                                        <Sparkline
+                                            points={country.sparkline}
+                                            label={t('Growth of :name', { name: country.name })}
+                                        />
                                     ) : null}
                                     <span
                                         className="text-sm text-ink-muted"
                                         data-testid="dashboard-top-country-members"
                                     >
-                                        {choice(country.user_count, ':count Nutzer', ':count Nutzer')}
+                                        {tChoice(':count Nutzer|:count Nutzer', country.user_count)}
                                     </span>
                                 </li>
                             ))}
                         </ol>
                     )}
                 </Panel>
-                <Panel title="Top Meetups">
-                    <p className="text-sm text-ink-muted">Meetups mit den meisten Usern</p>
+                <Panel title={t('Top Meetups')}>
+                    <p className="text-sm text-ink-muted">{t('Meetups mit den meisten Usern')}</p>
                     {topMeetups.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-top-meetups">Keine Daten verfügbar</EmptyState>
+                        <EmptyState data-testid="dashboard-no-top-meetups">{t('Keine Daten verfügbar')}</EmptyState>
                     ) : (
                         <ol className="flex flex-col divide-y divide-line">
                             {topMeetups.map((meetup) => (
@@ -145,19 +150,22 @@ export default function Dashboard({
                                     <Link href={meetup.url} className="min-w-0 flex-1 truncate font-medium text-ink">
                                         {meetup.name}
                                     </Link>
-                                    <Sparkline points={meetup.sparkline} label={`Wachstum ${meetup.name}`} />
+                                    <Sparkline
+                                        points={meetup.sparkline}
+                                        label={t('Growth of :name', { name: meetup.name })}
+                                    />
                                     <span className="text-sm text-ink-muted">
-                                        {choice(meetup.users_count, ':count Nutzer', ':count Nutzer')}
+                                        {tChoice(':count Nutzer|:count Nutzer', meetup.users_count)}
                                     </span>
                                 </li>
                             ))}
                         </ol>
                     )}
                 </Panel>
-                <Panel title="Aktivitäten" className="lg:col-span-2">
-                    <p className="text-sm text-ink-muted">Neue Meetups und Termine</p>
+                <Panel title={t('Aktivitäten')} className="lg:col-span-2">
+                    <p className="text-sm text-ink-muted">{t('Neue Meetups und Termine')}</p>
                     {activities.length === 0 ? (
-                        <EmptyState data-testid="dashboard-no-activities">Keine Aktivitäten</EmptyState>
+                        <EmptyState data-testid="dashboard-no-activities">{t('Keine Aktivitäten')}</EmptyState>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line">
                             {activities.map((activity) => (
@@ -172,6 +180,7 @@ export default function Dashboard({
 }
 
 function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: string }) {
+    const { t } = useTranslator();
     const modal = `remove-meetup-${meetup.id}`;
 
     return (
@@ -190,7 +199,7 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
                     {meetup.city}
                     {meetup.is_active ? null : (
                         <Badge size="sm" color="zinc">
-                            Inaktiv
+                            {t('Inaktiv')}
                         </Badge>
                     )}
                 </span>
@@ -201,7 +210,7 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
                     variant="ghost"
                     icon={PlusIcon}
                     href={meetup.create_event_url}
-                    aria-label="Termin anlegen"
+                    aria-label={t('Create date')}
                 />
             ) : null}
             {meetup.edit_url !== null ? (
@@ -210,7 +219,7 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
                     variant="ghost"
                     icon={PencilSquareIcon}
                     href={meetup.edit_url}
-                    aria-label="Bearbeiten"
+                    aria-label={t('Bearbeiten')}
                 />
             ) : null}
             <Modal.Trigger name={modal}>
@@ -218,26 +227,26 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
                     size="sm"
                     variant="ghost"
                     icon={TrashIcon}
-                    aria-label={`"${meetup.name}" aus deinen Meetups entfernen`}
+                    aria-label={t('Remove ":name" from your meetups', { name: meetup.name })}
                 />
             </Modal.Trigger>
             <Modal name={modal} className="min-w-88">
                 <div className="flex flex-col gap-6">
                     <div>
-                        <Heading size="lg">Meetup entfernen?</Heading>
+                        <Heading size="lg">{t('Meetup entfernen?')}</Heading>
                         <Text className="mt-2">
-                            {`Möchtest du "${meetup.name}" aus deinen Meetups entfernen?`}
+                            {`${t('Möchtest du')} "${meetup.name}" ${t('aus deinen Meetups entfernen?')}`}
                             <br />
-                            Du kannst es jederzeit wieder hinzufügen.
+                            {t('Du kannst es jederzeit wieder hinzufügen.')}
                         </Text>
                     </div>
                     <div className="flex justify-end gap-2">
                         <Modal.Close>
-                            <Button variant="ghost">Abbrechen</Button>
+                            <Button variant="ghost">{t('Abbrechen')}</Button>
                         </Modal.Close>
                         <Modal.Close>
                             <Button variant="danger" onClick={() => router.delete(removeUrl, { preserveScroll: true })}>
-                                Entfernen
+                                {t('Entfernen')}
                             </Button>
                         </Modal.Close>
                     </div>
@@ -248,7 +257,8 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
 }
 
 function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }) {
-    const when = activity.created_at !== null ? fromNow(activity.created_at, now) : null;
+    const { t, locale } = useTranslator();
+    const when = activity.created_at !== null ? fromNow(activity.created_at, now, locale) : null;
 
     return (
         <li className="flex items-center gap-3 py-3">
@@ -258,7 +268,7 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                     <>
                         <span className="flex items-center gap-2">
                             <Badge size="sm" color="green">
-                                Neues Meetup
+                                {t('Neues Meetup')}
                             </Badge>
                             <Link
                                 href={activity.url}
@@ -277,7 +287,7 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                     <>
                         <span className="flex items-center gap-2">
                             <Badge size="sm" color="blue">
-                                Neuer Termin
+                                {t('Neuer Termin')}
                             </Badge>
                             <Link href={activity.url} className="truncate font-medium text-ink">
                                 {activity.meetup_name}

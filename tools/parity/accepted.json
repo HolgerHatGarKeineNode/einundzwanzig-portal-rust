@@ -1,5 +1,5 @@
 {
-  "_doc": "Owner-approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD of owner approval). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted. write_entries: the same for --write (never --write-selftest/--write-mutation-probe), one scenario at a time: scenario (exact id), where, reason, approved; with step, where is that step's response part (status | header:<name> | body | target), without step the difference's own where (db:<table>, broadcast, webhook, queue:<part>). Optional: kind, path (absent = any; a DB row matches by column), left / right. An entry whose scenario ran with 0 hits is stale and fails the run; an entry naming an unknown scenario stops the run.",
+  "_doc": "Approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD the deviation was approved; the reason must say who approved it: the owner or the console). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted. write_entries: the same for --write (never --write-selftest/--write-mutation-probe), one scenario at a time: scenario (exact id), where, reason, approved (as above); with step, where is that step's response part (status | header:<name> | body | target), without step the difference's own where (db:<table>, broadcast, webhook, queue:<part>). Optional: kind, path (absent = any; a DB row matches by column), left / right. An entry whose scenario ran with 0 hits is stale and fails the run; an entry naming an unknown scenario stops the run.",
   "entries": [
     {
       "route": "GET|HEAD api/user",
@@ -291,6 +291,194 @@
       "right": "Parity Annex",
       "reason": "console decision 2026-12-03: framework TrimStrings, kept; OLD behaviour revisited in P8",
       "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest",
+      "where": "header:set-cookie",
+      "path": "",
+      "left": [
+        "XSRF-TOKEN=<session>; expires=<date>; max-age=<n>; path=/; samesite=lax",
+        "einundzwanzig_app_session=<session>; expires=<date>; max-age=<n>; path=/; httponly; samesite=lax"
+      ],
+      "right": [
+        "XSRF-TOKEN=<session>; samesite=lax; path=/; max-age=<n>",
+        "einundzwanzig_app_session=<session>; httponly; samesite=lax; path=/; max-age=<n>"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest",
+      "where": "header:vary",
+      "path": "",
+      "left": null,
+      "right": [
+        "X-Inertia"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest",
+      "where": "header:x-content-type-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "nosniff"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest",
+      "where": "header:x-frame-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "SAMEORIGIN"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest-browser",
+      "where": "header:set-cookie",
+      "path": "",
+      "left": [
+        "XSRF-TOKEN=<session>; expires=<date>; max-age=<n>; path=/; samesite=lax",
+        "einundzwanzig_app_session=<session>; expires=<date>; max-age=<n>; path=/; httponly; samesite=lax"
+      ],
+      "right": [
+        "XSRF-TOKEN=<session>; samesite=lax; path=/; max-age=<n>",
+        "einundzwanzig_app_session=<session>; httponly; samesite=lax; path=/; max-age=<n>"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest-browser",
+      "where": "header:vary",
+      "path": "",
+      "left": null,
+      "right": [
+        "X-Inertia"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest-browser",
+      "where": "header:x-content-type-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "nosniff"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest-browser",
+      "where": "header:x-frame-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "SAMEORIGIN"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-transient-token",
+      "step": "guest",
+      "where": "header:set-cookie",
+      "path": "",
+      "left": [
+        "einundzwanzig_app_session=<session>; expires=<date>; max-age=<n>; path=/; httponly; samesite=lax"
+      ],
+      "right": [
+        "einundzwanzig_app_session=<session>; httponly; samesite=lax; path=/; max-age=<n>"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-transient-token",
+      "step": "guest",
+      "where": "header:x-content-type-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "nosniff"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-transient-token",
+      "step": "guest",
+      "where": "header:x-frame-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "SAMEORIGIN"
+      ],
+      "reason": "Console extension of owner decision 2026-12-02 (web-stack headers) to OAuth web routes: decided by the console on 2026-12-03, not approved by the owner. The 2026-12-02 decision (read entries for set-cookie, vary, x-content-type-options and x-frame-options: framework web-stack headers on every web response; the security headers are an improvement) is extended here to the OAuth web routes, which the read corpus does not reach: a guest on GET oauth/authorize (401 JSON or 302 to login) and on POST oauth/token/refresh (419). NEW's web stack writes the session cookies without Expires and adds Vary: X-Inertia, nosniff and SAMEORIGIN; Max-Age stays compared. Pinned to the measured values of run 20261203T172008Z-write.",
+      "approved": "2026-12-03"
+    },
+    {
+      "scenario": "mcp-oauth:tool-create-course-event",
+      "step": "not-mine",
+      "where": "body",
+      "path": "$.result.content[0].text",
+      "right": "\"Nur der Ersteller des Kurses oder ein Super-Admin darf Kurs-Events f\u00fcr diesen Kurs anlegen.\"",
+      "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
+      "approved": "2026-12-04"
+    },
+    {
+      "scenario": "mcp-oauth:tool-create-course-event",
+      "step": "not-mine",
+      "where": "body",
+      "path": "$.result.isError",
+      "left": "false",
+      "right": "true",
+      "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
+      "approved": "2026-12-04"
+    },
+    {
+      "scenario": "mcp-oauth:tool-create-course-event",
+      "where": "db:course_events",
+      "kind": "inserted-count",
+      "left": 4,
+      "right": 3,
+      "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
+      "approved": "2026-12-04"
+    },
+    {
+      "scenario": "mcp-oauth:tool-create-course-event",
+      "where": "db:api_changes",
+      "kind": "inserted-count",
+      "left": 4,
+      "right": 3,
+      "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
+      "approved": "2026-12-04"
+    },
+    {
+      "scenario": "mcp-oauth:tool-create-course-event",
+      "where": "broadcast",
+      "kind": "count",
+      "left": 4,
+      "right": 3,
+      "reason": "Console decision 2026-12-04 (deliberate deviation, OLD authorization gap fixed, handed over by the console after the p6-mcp review): create-course-event-tool with an explicit course_id by a user who does not own that course. OLD's CreateCourseEventTool asks only CourseEventPolicy::create, so it adds the date to the foreign course with its api_changes row and broadcast; NEW asks CourseEventPolicy::create_for_course on the target course, as the REST store does (course-events:store-foreign-course), and answers an MCP error without writing. The step runs last, so no later id shifts. Pinned to the measured values of run 20261203T232031Z-write. Listed for P8.",
+      "approved": "2026-12-04"
     }
   ]
 }

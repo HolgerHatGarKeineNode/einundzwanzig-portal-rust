@@ -25,11 +25,6 @@ export function limit(value: string, max: number): string {
     return `${chars.slice(0, max).join('').trimEnd()}...`;
 }
 
-/** `trans_choice('one|many', n)` with the German rule: exactly 1 takes the first form, everything else the second. */
-export function choice(count: number, one: string, many: string): string {
-    return (count === 1 ? one : many).replace(':count', String(count));
-}
-
 /** `number_format($n)`: thousands separated by a comma, no decimals. */
 export function numberFormat(value: number): string {
     return Math.round(value)
@@ -43,13 +38,12 @@ export function shortName(name: string): string {
     return chars.length > 20 ? `${chars.slice(0, 4).join('')}...${chars.slice(-3).join('')}` : name;
 }
 
-const relative = new Intl.RelativeTimeFormat('de', { numeric: 'always' });
-
 /**
- * Carbon's `diffForHumans()` in German against the server's `now`, so server and client agree: the largest whole
+ * Carbon's `diffForHumans()` in the locale against the server's `now`, so server and client agree: the largest whole
  * unit, `vor 3 Tagen`. Months and years count 30.4 and 365 days rather than calendar months.
  */
-export function fromNow(moment: LocalMoment, now: LocalMoment): string {
+export function fromNow(moment: LocalMoment, now: LocalMoment, locale: string): string {
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
     const seconds = Math.round((Date.parse(moment.iso) - Date.parse(now.iso)) / 1000);
     const units: [Intl.RelativeTimeFormatUnit, number][] = [
         ['year', 31_536_000],

@@ -499,6 +499,65 @@ and delete by the creator), `meetups:dashboard-my-meetups`, `settings:api-tokens
 (too short, created, duplicate in another case), `admin:webhooks` (403 without board, approve, reject,
 revoke two subscriptions created through the API), `navigation:lang-country-switch` (`visit` steps).
 
+### MCP and OAuth (`mcp-oauth`)
+
+`lib/mcp_scenarios.py` holds the domain: the JSON-RPC protocol (initialize, notifications, ping, the
+lists, unknown methods and tools, 401, GET/DELETE 405), at least six `tools/call` steps per tool of
+`src/mcp/tools.json` (owner, stranger, missing and wrong arguments, unauthenticated; the super-admin
+tools also as a non-admin, and the forbidden fields `password` and `remember_token`), and the OAuth
+server (registration, authorization code with PKCE, consent and deny, the error paths, token errors,
+the device grant, the transient `laravel_token` cookie, and tokens OLD issued used on the other side).
+
+Step keys beyond the plain HTTP step:
+
+- `mcp: true`: the body is JSON-RPC; each `result.content[].text` that is JSON is parsed in place
+  before the comparison (`response-mcp-text`), so the timestamp and random-key rules reach into tool
+  results. A reference descends into such a text: `{step:create:result.content.0.text.id}`.
+- `headers`: extra request headers, applied last (e.g. `Accept: application/json, text/event-stream`).
+- `bearer`: a reference to a token an earlier step issued (`{step:token:access_token}`), sent as
+  `Authorization: Bearer`.
+- `random_headers`: response headers compared by presence, not value (`mcp-session-id`,
+  `response-random-headers`).
+- `random_target`: the resolved request target may carry a client an earlier step registered; its
+  uuid or 80-hex id becomes `<random>` before the targets are compared (`response-random-target`).
+- A tool result that is a QueryException text (`Anlegen fehlgeschlagen: SQLSTATE[...] (Connection:
+  pgsql, ... SQL: ...)`) names the clone database and binds the side's own timestamps; the database
+  becomes `<database>` and a timestamp inside the side's window `<now>` (`response-mcp-query-exception`).
+- A JSON body string that is exactly one reference becomes the referenced value with its JSON type;
+  a reference inside a longer string is substituted as text.
+
+Semantic kinds (both sides run the same flow, compared as a synthetic JSON outcome):
+
+- `oauth` (`as`, `client`, `redirect_uri`, `action` approve/deny/device-approve/device-deny, optional `exchange`,
+  `tamper`, `query`): GET `/oauth/authorize` with PKCE S256 and scope `mcp:use`, read the consent
+  tokens (OLD: the Blade form's `_token`/`auth_token`; NEW: the Inertia props `csrfToken`/`authToken`),
+  post the answer (`_method=DELETE` for deny). With `exchange`: the code goes to `/oauth/token`, the
+  access token calls `/mcp`, the refresh token is redeemed, the new token calls `/mcp`, the old one
+  must be refused, and the used refresh token is replayed (refused). Compared: statuses, what the
+  consent page shows (client name, scope descriptions, a 16-hex SHA-256 prefix of the signed-in email
+  and whether it reads as an address rather than ciphertext; the address itself never lands in a
+  report), the redirect with the code masked (`<code>`), token responses with tokens masked
+  (`<token>`) and `expires_in` in whole minutes, and the MCP results.
+- `oauth-old-token` (`mcp`): needs the scenario key `old_issued_token` (`as`, `redirect_uri`). Before the
+  clones are compared, OLD runs on a fourth clone of its own, registers a client and issues an access
+  and refresh token for the label; that client's `oauth_*` rows are copied into the reference and
+  both side clones and the fourth clone is dropped. The step then sends `mcp` with OLD's access
+  token, redeems OLD's refresh token, sends `mcp` with the new and with the old access token, and
+  replays the refresh token. The tokens are held in memory only, never reported.
+- `transient` (`as`, `mcp` the JSON-RPC request): POST `/oauth/token/refresh` in the user's session, then `/mcp` with the
+  `laravel_token` cookie: with the session's XSRF token, without a CSRF header, and with a wrong one.
+
+DB state: the 80-hex ids of `oauth_auth_codes`, `oauth_access_tokens`, `oauth_refresh_tokens` and
+`oauth_device_codes` and the uuid of `oauth_clients` are random; such rows pair by content, not by
+key, and differing keys are no `id-allocation` (`db-oauth-random`). `access_token_id` of a refresh
+token and a device `user_code` are random columns. Expiry columns become `<now+Ns>` when they are
+the side's window plus the Passport lifetime (access 8 h, refresh 14 d, codes 600 s).
+
+Both apps need the same Passport key pair: the storage roots link OLD's `storage/oauth-private.key`
+and `oauth-public.key` read-only into OLD's and NEW's per-side storage; the keys are never read by
+the harness and never printed. The well-known metadata documents are read-mode corpus entries
+(`lib/corpus.py`).
+
 ### NEW mapping (`write-new-mapping.json`)
 
 The NEW side of semantic steps. `null` (or a missing step) means NEW has not implemented it: the
@@ -576,6 +635,9 @@ NEW migrate step, NEW queue summary, `PARITY_NEW_ROOT`, per-side storage and its
 upload temp names, file comparison, random-on-insert names and the test keys with PHP-verified
 vectors (`test_write_followups.py`), the session driver, Livewire and Inertia page parsing, semantic
 outcomes and the NEW mapping gate (`test_semantic.py`), and run rotation (`test_rotation.py`).
+The MCP/OAuth scope: references into tool results, typed body references, bearer and step headers,
+MCP text expansion, random headers, the masked OAuth outcomes, the random-key pairing and expiry
+normalization of the `oauth_*` tables, and the six-calls-per-tool coverage (`test_mcp_oauth.py`).
 
 ## Reports and data
 
@@ -593,13 +655,14 @@ also go to stderr.
 
 ## Files you edit
 
-- `accepted.json`: owner-approved differences. Each entry has `route` (glob over the
+- `accepted.json`: approved differences. Each entry has `route` (glob over the
   route-list key, e.g. `GET|HEAD api/user`, or a list of globs when one decision covers several
   routes; then every glob the corpus exercises needs its own hit, else the entry is stale and
   the report names the idle globs in `stale_routes`), `where` (`status`, `header:<name>` or `body`),
   `path` (JSONPath or ICS/image path; `[*]` = any array index or ICS key such as `VEVENT[<uid>]`,
-  never a quoted JSON key), `reason`, and `approved` (YYYY-MM-DD). Two optional
-  fields narrow an entry: `when` (request headers, glob or `null` for absent) and `left`/`right`
+  never a quoted JSON key), `reason` (saying who approved the deviation: the owner or the
+  console), and `approved` (YYYY-MM-DD the deviation was approved). Two optional fields narrow
+  an entry: `when` (request headers, glob or `null` for absent) and `left`/`right`
   (exact reported values). An entry is *exercised* when the run's corpus holds a request it
   applies to. An exercised entry with 0 hits is stale and fails `--read`. An entry the corpus
   never reaches is listed as unexercised and does not fail the run. Set-Cookie differences come in two
