@@ -120,12 +120,12 @@ function Row({ course }: { course: CourseRow }) {
             <Table.Cell>
                 <div className="flex flex-col items-start gap-2">
                     {course.edit_url ? (
-                        <Button href={course.edit_url} size="sm" variant="filled" icon={PencilIcon}>
+                        <Button href={course.edit_url} size="sm" icon={PencilIcon}>
                             {t('Bearbeiten')}
                         </Button>
                     ) : null}
                     {course.create_event_url ? (
-                        <Button href={course.create_event_url} size="sm" variant="filled" icon={CalendarIcon}>
+                        <Button href={course.create_event_url} size="sm" icon={CalendarIcon}>
                             {t('Neues Event erstellen')}
                         </Button>
                     ) : null}

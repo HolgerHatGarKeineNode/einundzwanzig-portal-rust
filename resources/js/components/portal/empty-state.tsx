@@ -56,7 +56,7 @@ export function ResetSearch() {
     const { url } = usePage();
 
     return (
-        <Button href={url.split('?')[0]} variant="filled" icon={XMarkIcon}>
+        <Button href={url.split('?')[0]} icon={XMarkIcon}>
             {t('Reset search')}
         </Button>
     );

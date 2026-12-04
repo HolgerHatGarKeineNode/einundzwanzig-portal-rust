@@ -98,7 +98,7 @@ function Row({ city }: { city: CityRow }) {
             <Table.Cell>{city.created_by ? limit(city.created_by, 30) : null}</Table.Cell>
             <Table.Cell>
                 {city.edit_url ? (
-                    <Button href={city.edit_url} size="sm" variant="filled" icon={PencilIcon}>
+                    <Button href={city.edit_url} size="sm" icon={PencilIcon}>
                         {t('Edit')}
                     </Button>
                 ) : (

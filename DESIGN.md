@@ -19,7 +19,8 @@ https://einundzwanzig.space/ (owner, 2026-12-04: "cleaner look wie bei https://e
   the next date's), marks the current sidebar item and draws the 2 px top edge of the calendar leaf. Nothing else is coloured, except status (§2).
 - **One icon set:** Heroicons outline at 20 px (1.5 px stroke), the solid variant only for the current nav item.
   Channels (Telegram, X, Matrix, Signal, SimpleX) use their brand marks (`portal/brand-icons.tsx`, Simple Icons, CC0);
-  Nostr has no Simple Icons mark and keeps the bolt.
+  Nostr has no common mark and the bolt means Lightning, so Nostr is the word "nostr" in the same 44 px target. Every
+  icon-only link carries a Flux `Tooltip` with the channel name (hover and focus) besides its aria-label.
 - **Symbols are icons.** Every domain has one Heroicon (`@fluxui-dev/react/icons`, `design/domains.ts`), after the old
   sidebar's mapping; the sidebar, headings, badges and avatar placeholders show it. A colour patch never stands in for
   a symbol.
@@ -52,7 +53,7 @@ ratio; `zinc-100` is einundzwanzig.space's `#f2f2f2`.
 | `surface-sunken` | zinc-100 | zinc-950 | code, date chips, wells |
 | `sidebar` | white | zinc-950 | app sidebar and mobile header (`bg-(--color-sidebar)`) |
 | `ink` | zinc-950 | zinc-50 | primary text |
-| `ink-muted` | zinc-600 | zinc-300 | secondary text, meta, sidebar items (7.57 / 10.19 on `sidebar`, AAA), select chevron |
+| `ink-muted` | zinc-600 | zinc-300 | secondary text, meta, sidebar items (7.57 / 10.19 on `sidebar`, AAA), select chevron (Heroicons micro chevron-up-down, 16 px, 12 px from the edge, as the combobox's) |
 | `ink-subtle` | zinc-500 | zinc-400 | tertiary: sidebar section labels (5.10 / 6.18) |
 | `ink-placeholder` | zinc-500 | `#b4b4b4` | input placeholders and an unchosen select (5.10 on white; ≥4.99 dark, off the ramp because zinc-400 gives 4.10) |
 | `line` | zinc-200 | zinc-700 | hairline borders, dividers |
@@ -144,7 +145,7 @@ All in `resources/js/components/`. Prefer these over new markup.
   KI-Assistent). Titles are never framed.
 - **`IdentityBand`** — avatar + title + subtitle for detail pages (meetup, course), actions in the title row; no card.
 - **`EntityAvatar`** — the entity's image on the sunken surface; underneath it, and alone when there is no image, the
-  domain's icon in `ink-muted` (40 % of the tile, 16 px minimum). A broken image removes itself and shows the icon,
+  domain's icon in `ink-muted` (40 % of the tile, 20 px minimum box, so the outline glyph inks about 13 px). A broken image removes itself and shows the icon,
   never a white box or a broken glyph.
 - **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the time and the Series tag (the h3; the date is
   in it as `sr-only` text, since the leaf already shows it), body, footer actions, all on the
@@ -170,7 +171,8 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **`RankBar`** (`Dashboard.tsx`) — ranking rows: name and count (tabular, right) on one line, below a full-width
   4 px bar in `ink-muted` on `surface-sunken`, one scale per list. Decorative (`aria-hidden`); the number is the data.
 - **`Wordmark`** (`wordmark.tsx`) — OLD's EIN/UND/ZWAN/ZIG asset (`public/img/einundzwanzig-square.svg`) inlined,
-  letters in `currentColor`. Welcome only; below ~64 px it is illegible, so the sidebar keeps the 21 mark.
+  letters in `currentColor`. Welcome at 96-112 px; the sidebar and mobile header at 40/36 px, as OLD's shell header
+  shows it (OLD: 20 px on a dark tile for de-DE). The 21 tile remains only on the auth shell, docs and KI-Assistent.
 - **`Callout`** (`portal/callout.tsx`) — import this, not Flux's: `variant` success / warning / danger map to
   `.callout-success` / `.callout-warn` / `.callout-danger` (portal.css): ink body text on the `-soft` fill, heading,
   edge and icon in the status colour. `secondary` and the default stay on the themed zinc ramp.
@@ -184,7 +186,9 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **`Section` / `Panel`** — section: h2 `text-2xl font-bold tracking-display` with optional actions; panel: solid card
   `p-6 gap-4`, h3 `text-lg font-bold`.
 - **Buttons** — Flux `Button`. One `variant="primary"` (accent fill, zinc-950 text, 8.16:1) per view region; the rest
-  `filled`/`outline`/`ghost`. On the event page that one is "Ich komme", always primary; its state is `aria-pressed`.
+  one secondary variant, `outline` (Flux's default, border `line-control` >=4.7:1), and `ghost` for quiet tertiary
+  actions; never `filled` (a grey fill on a white card is 1.1:1 for the shape). The one exception is a state: the
+  pressed "Vielleicht" on the event page fills. On the event page that one is "Ich komme", always primary; its state is `aria-pressed`.
 - **Guest "Anmelden" in table rows** — kept per row for parity with the old index views, but quiet: `ink-muted`,
   hairline underline, accent only on hover, 44px tall.
 - **Links in text** — `text-ink underline underline-offset-4`, hover decoration `accent-content`.
@@ -200,6 +204,8 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **Radius:** `--radius-card` 1rem (`rounded-card`) for cards and bands; controls `rounded-md`/`rounded-lg`; nested radius = outer
   minus padding.
 - **App shell:** 18rem sidebar painted full height by `.app-canvas` (the sidebar colour does not end at the viewport).
+  Inside it only the nav scrolls (`flex-1 min-h-0 overflow-y-auto`); the footer with the appearance switch and the
+  account row is pinned (`shrink-0 border-t`), so the account row is in view at 1280x800.
   Content width from `PublicPage`: `width="list"` (default) caps at `max-w-7xl` (1280 px), `width="wide"` runs the
   full width of Main (map).
 - **Event page:** the source order is the reading order — band (h1 = meetup name, the date as its lead line, said

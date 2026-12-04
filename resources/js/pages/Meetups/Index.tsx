@@ -184,12 +184,12 @@ function Row({ meetup, actions }: { meetup: MeetupRow; actions: boolean }) {
                 <Table.Cell>
                     <div className="flex flex-col items-start gap-2">
                         {meetup.edit_url ? (
-                            <Button href={meetup.edit_url} size="sm" variant="filled" icon={PencilIcon}>
+                            <Button href={meetup.edit_url} size="sm" icon={PencilIcon}>
                                 {t('Bearbeiten')}
                             </Button>
                         ) : null}
                         {meetup.create_event_url ? (
-                            <Button href={meetup.create_event_url} size="sm" variant="filled" icon={CalendarIcon}>
+                            <Button href={meetup.create_event_url} size="sm" icon={CalendarIcon}>
                                 {t('Neues Event erstellen')}
                             </Button>
                         ) : null}

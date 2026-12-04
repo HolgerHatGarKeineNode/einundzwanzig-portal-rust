@@ -133,7 +133,7 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
             </Table.Cell>
             <Table.Cell>
                 {lecturer.edit_url ? (
-                    <Button href={lecturer.edit_url} size="sm" variant="filled" icon={PencilIcon}>
+                    <Button href={lecturer.edit_url} size="sm" icon={PencilIcon}>
                         {t('Bearbeiten')}
                     </Button>
                 ) : (

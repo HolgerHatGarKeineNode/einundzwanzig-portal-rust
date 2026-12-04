@@ -14,7 +14,7 @@ type Props = {
 /**
  * A logo or portrait. Without an image, the domain's icon stands on the calm sunken surface; the icon also sits
  * under a real image, so a slow or broken one shows the symbol, never a white box or a broken glyph. The icon scales
- * with the tile (40 % of its width, 16px at least). Decorative, as the name always follows.
+ * with the tile (40 % of its width, 20px at least: the 1.5px outline glyph inks about two thirds of its box). Decorative, as the name always follows.
  */
 export function EntityAvatar({ src: given, domain, muted = false, className }: Props) {
     const src = ownPhoto(given);
@@ -29,7 +29,7 @@ export function EntityAvatar({ src: given, domain, muted = false, className }: P
                 className,
             )}
         >
-            <Icon className="size-[max(1rem,40cqi)] text-ink-muted" />
+            <Icon className="size-[max(1.25rem,40cqi)] text-ink-muted" />
             {src ? (
                 <img
                     src={src}

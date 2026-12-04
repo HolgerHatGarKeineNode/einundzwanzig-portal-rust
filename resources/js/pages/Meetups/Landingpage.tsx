@@ -197,7 +197,7 @@ function MeetupEventCard({
             }
             actions={
                 <>
-                    <Button href={event.url} variant={next ? 'primary' : 'filled'} className="flex-1">
+                    <Button href={event.url} variant={next ? 'primary' : 'outline'} className="flex-1">
                         {t('Öffnen/RSVP')}
                     </Button>
                     {event.edit_url ? (
@@ -211,7 +211,7 @@ function MeetupEventCard({
         >
             {event.osm_name || event.location ? (
                 <div className="flex items-start gap-2">
-                    <MapPinIcon variant="micro" className="mt-1 size-4 shrink-0 text-ink-muted" aria-hidden />
+                    <MapPinIcon className="size-5 shrink-0 text-ink-muted" aria-hidden />
                     <OsmPlace place={event} />
                 </div>
             ) : null}
@@ -285,7 +285,7 @@ function ContactButtons({ meetup }: { meetup: MeetupsLandingpageProps['meetup'] 
                         rel="noopener noreferrer"
                         className="flex min-h-11 items-center gap-3 rounded-md font-medium text-ink underline-offset-4 hover:underline"
                     >
-                        <Icon variant="mini" aria-hidden className="size-5 text-ink-muted" />
+                        <Icon aria-hidden className="size-5 text-ink-muted" />
                         {label}
                     </a>
                 </li>

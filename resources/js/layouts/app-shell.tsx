@@ -22,7 +22,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { Callout } from '@/components/portal/callout';
-import { AppMark } from '@/components/app-mark';
+import { Wordmark } from '@/components/wordmark';
 import { AppearanceSwitch } from '@/components/appearance-switch';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
@@ -110,126 +110,136 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                 breakpoint={1024}
                 role="region"
                 aria-label={t('Sidebar')}
-                className="w-72 border-e border-line bg-(--color-sidebar)"
+                className="w-72 border-e border-line bg-(--color-sidebar) lg:h-dvh"
             >
                 <Sidebar.Header>
-                    <Sidebar.Brand href="/welcome" name={t('EINUNDZWANZIG Portal')} logo={<AppMark />} />
+                    <Sidebar.Brand
+                        href="/welcome"
+                        name={t('EINUNDZWANZIG Portal')}
+                        logo={<Wordmark className="size-10" />}
+                        logoClassName="h-10 min-w-10 rounded-none"
+                    />
                     <Sidebar.Collapse className="lg:hidden" tooltip={t('Menü schließen')} />
                 </Sidebar.Header>
 
-                <Sidebar.Nav aria-label={t('Hauptnavigation')}>
-                    <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('App')}</GroupHeading>}>
-                        <NavItem icon={HomeIcon} href={`${c}/dashboard`} current={current === 'dashboard'}>
-                            {t('Dashboard')}
-                        </NavItem>
-                    </Sidebar.Group>
-                    <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Meetups')}</GroupHeading>}>
-                        <NavItem icon={UserGroupIcon} href={`${c}/meetups`} current={current === 'meetups'}>
-                            {t('Meetups')}
-                        </NavItem>
-                        <NavItem icon={UserGroupIcon} href={`${c}/all-meetups`} current={current === 'all-meetups'}>
-                            {t('Alle Meetups')}
-                        </NavItem>
-                        <NavItem icon={MapIcon} href={`${c}/map`} current={current === 'map'}>
-                            {t('Karte')}
-                        </NavItem>
-                        <NavItem icon={MapIcon} href={`${c}/map-world`} current={current === 'map-world'}>
-                            {t('Welt-Karte')}
-                        </NavItem>
-                    </Sidebar.Group>
-                    <Sidebar.Group
-                        className={groupGap}
-                        heading={<GroupHeading>{t('Community & Dienste')}</GroupHeading>}
-                    >
-                        <NavItem icon={ServerIcon} href={`${c}/services`} current={current === 'services'}>
-                            {t('Self Hosted Services')}
-                        </NavItem>
-                    </Sidebar.Group>
-                    <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Kurse')}</GroupHeading>}>
-                        <NavItem icon={AcademicCapIcon} href={`${c}/courses`} current={current === 'courses'}>
-                            {t('Kurse')}
-                        </NavItem>
-                        <NavItem icon={UserIcon} href={`${c}/lecturers`} current={current === 'lecturers'}>
-                            {t('Dozenten')}
-                        </NavItem>
-                    </Sidebar.Group>
-                    <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Diverses')}</GroupHeading>}>
-                        <NavItem icon={BuildingOffice2Icon} href={`${c}/cities`} current={current === 'cities'}>
-                            {t('Städte/Gebiete')}
-                        </NavItem>
-                    </Sidebar.Group>
-                    {/* Findability only: each page checks the same gate itself. */}
-                    {can?.moderateTags ? (
-                        <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Redaktion')}</GroupHeading>}>
-                            <NavItem
-                                icon={TagIcon}
-                                href={`${c}/tags/moderation`}
-                                current={current === 'tags'}
-                                data-testid="sidebar-tags-moderation"
-                            >
-                                {t('Tags verwalten')}
+                {/* Only the nav scrolls; the account row below stays in view on a short screen. */}
+                <div className="-mx-4 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4">
+                    <Sidebar.Nav aria-label={t('Hauptnavigation')}>
+                        <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('App')}</GroupHeading>}>
+                            <NavItem icon={HomeIcon} href={`${c}/dashboard`} current={current === 'dashboard'}>
+                                {t('Dashboard')}
                             </NavItem>
                         </Sidebar.Group>
-                    ) : null}
-                    {can?.reviewWebhooks ? (
-                        <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Vorstand')}</GroupHeading>}>
-                            <NavItem
-                                icon={ShieldCheckIcon}
-                                href={`${c}/admin/webhooks`}
-                                current={current === 'admin'}
-                                data-testid="sidebar-admin-webhooks"
-                            >
-                                {t('Webhook-Freigaben')}
+                        <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Meetups')}</GroupHeading>}>
+                            <NavItem icon={UserGroupIcon} href={`${c}/meetups`} current={current === 'meetups'}>
+                                {t('Meetups')}
+                            </NavItem>
+                            <NavItem icon={UserGroupIcon} href={`${c}/all-meetups`} current={current === 'all-meetups'}>
+                                {t('Alle Meetups')}
+                            </NavItem>
+                            <NavItem icon={MapIcon} href={`${c}/map`} current={current === 'map'}>
+                                {t('Karte')}
+                            </NavItem>
+                            <NavItem icon={MapIcon} href={`${c}/map-world`} current={current === 'map-world'}>
+                                {t('Welt-Karte')}
                             </NavItem>
                         </Sidebar.Group>
+                        <Sidebar.Group
+                            className={groupGap}
+                            heading={<GroupHeading>{t('Community & Dienste')}</GroupHeading>}
+                        >
+                            <NavItem icon={ServerIcon} href={`${c}/services`} current={current === 'services'}>
+                                {t('Self Hosted Services')}
+                            </NavItem>
+                        </Sidebar.Group>
+                        <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Kurse')}</GroupHeading>}>
+                            <NavItem icon={AcademicCapIcon} href={`${c}/courses`} current={current === 'courses'}>
+                                {t('Kurse')}
+                            </NavItem>
+                            <NavItem icon={UserIcon} href={`${c}/lecturers`} current={current === 'lecturers'}>
+                                {t('Dozenten')}
+                            </NavItem>
+                        </Sidebar.Group>
+                        <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Diverses')}</GroupHeading>}>
+                            <NavItem icon={BuildingOffice2Icon} href={`${c}/cities`} current={current === 'cities'}>
+                                {t('Städte/Gebiete')}
+                            </NavItem>
+                        </Sidebar.Group>
+                        {/* Findability only: each page checks the same gate itself. */}
+                        {can?.moderateTags ? (
+                            <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Redaktion')}</GroupHeading>}>
+                                <NavItem
+                                    icon={TagIcon}
+                                    href={`${c}/tags/moderation`}
+                                    current={current === 'tags'}
+                                    data-testid="sidebar-tags-moderation"
+                                >
+                                    {t('Tags verwalten')}
+                                </NavItem>
+                            </Sidebar.Group>
+                        ) : null}
+                        {can?.reviewWebhooks ? (
+                            <Sidebar.Group className={groupGap} heading={<GroupHeading>{t('Vorstand')}</GroupHeading>}>
+                                <NavItem
+                                    icon={ShieldCheckIcon}
+                                    href={`${c}/admin/webhooks`}
+                                    current={current === 'admin'}
+                                    data-testid="sidebar-admin-webhooks"
+                                >
+                                    {t('Webhook-Freigaben')}
+                                </NavItem>
+                            </Sidebar.Group>
+                        ) : null}
+                    </Sidebar.Nav>
+
+                    <div aria-hidden className="mx-3 my-2 border-t border-line" />
+
+                    <Sidebar.Nav aria-label={t('Weitere')}>
+                        <NavItem icon={SparklesIcon} href="/ki-assistent" current={current === 'ki-assistent'}>
+                            {t('KI-Assistent')}
+                        </NavItem>
+                        <NavItem icon={BookOpenIcon} href="/docs/api" current={current === 'docs'}>
+                            {t('API Dokumentation')}
+                        </NavItem>
+                        <NavItem
+                            icon={CodeBracketIcon}
+                            href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-app"
+                            current={false}
+                        >
+                            {t('Repository')}
+                        </NavItem>
+                    </Sidebar.Nav>
+                </div>
+
+                <div className="-mx-4 flex shrink-0 flex-col gap-3 border-t border-line px-4 pt-4">
+                    <AppearanceSwitch />
+
+                    {user ? (
+                        <Dropdown position="top" align="start">
+                            <Dropdown.Trigger>
+                                <Sidebar.Profile name={user.name} avatar={user.avatar ?? undefined} />
+                            </Dropdown.Trigger>
+                            <Dropdown.Menu>
+                                <Dropdown.Item icon={Cog6ToothIcon} href={`${c}/settings/profile`}>
+                                    {t('Settings')}
+                                </Dropdown.Item>
+                                <Dropdown.Separator />
+                                <Dropdown.Item
+                                    icon={ArrowRightStartOnRectangleIcon}
+                                    render={<Link href="/logout" method="post" />}
+                                >
+                                    {t('Log Out')}
+                                </Dropdown.Item>
+                            </Dropdown.Menu>
+                        </Dropdown>
                     ) : null}
-                </Sidebar.Nav>
-
-                <div aria-hidden className="mx-3 my-2 border-t border-line" />
-
-                <Sidebar.Nav aria-label={t('Weitere')}>
-                    <NavItem icon={SparklesIcon} href="/ki-assistent" current={current === 'ki-assistent'}>
-                        {t('KI-Assistent')}
-                    </NavItem>
-                    <NavItem icon={BookOpenIcon} href="/docs/api" current={current === 'docs'}>
-                        {t('API Dokumentation')}
-                    </NavItem>
-                    <NavItem
-                        icon={CodeBracketIcon}
-                        href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-app"
-                        current={false}
-                    >
-                        {t('Repository')}
-                    </NavItem>
-                </Sidebar.Nav>
-
-                <AppearanceSwitch />
-
-                {user ? (
-                    <Dropdown position="top" align="start">
-                        <Dropdown.Trigger>
-                            <Sidebar.Profile name={user.name} avatar={user.avatar ?? undefined} />
-                        </Dropdown.Trigger>
-                        <Dropdown.Menu>
-                            <Dropdown.Item icon={Cog6ToothIcon} href={`${c}/settings/profile`}>
-                                {t('Settings')}
-                            </Dropdown.Item>
-                            <Dropdown.Separator />
-                            <Dropdown.Item
-                                icon={ArrowRightStartOnRectangleIcon}
-                                render={<Link href="/logout" method="post" />}
-                            >
-                                {t('Log Out')}
-                            </Dropdown.Item>
-                        </Dropdown.Menu>
-                    </Dropdown>
-                ) : null}
+                </div>
             </Sidebar>
 
             <Header className="border-b border-line bg-(--color-sidebar) lg:hidden">
                 <Sidebar.Toggle icon={Bars2Icon} inset="left" aria-label={t('Menü öffnen')} data-test="sidebar-open" />
                 <Link href="/welcome" className="ms-1 flex min-w-0 items-center gap-3 rounded-md">
-                    <AppMark />
+                    <Wordmark className="size-9 shrink-0" />
                     <span className="sr-only">{t('EINUNDZWANZIG Portal')}, </span>
                     <span className="truncate font-semibold text-ink">{sectionName(url, t)}</span>
                 </Link>

@@ -1,5 +1,5 @@
 import { Avatar, Button, Heading, Text } from '@fluxui-dev/react';
-import { BoltIcon, GlobeAltIcon, MapPinIcon, PencilIcon } from '@fluxui-dev/react/icons';
+import { GlobeAltIcon, MapPinIcon, PencilIcon } from '@fluxui-dev/react/icons';
 
 import { XBrandIcon } from '@/components/portal/brand-icons';
 import { DateChip } from '@/components/portal/date-chip';
@@ -125,7 +125,7 @@ function CourseEventCard({ event, next }: { event: CourseEvent; next: boolean })
                         href={event.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        variant={next ? 'primary' : 'filled'}
+                        variant={next ? 'primary' : 'outline'}
                         className="flex-1"
                     >
                         {t('Details/Anmelden')}
@@ -161,7 +161,7 @@ function LecturerLinks({ lecturer }: { lecturer: NonNullable<CoursesLandingpageP
         lecturer.twitter_username
             ? { href: `https://twitter.com/${lecturer.twitter_username}`, label: t('Twitter'), icon: XBrandIcon }
             : null,
-        lecturer.nostr ? { href: `https://njump.me/${lecturer.nostr}`, label: t('Nostr'), icon: BoltIcon } : null,
+        lecturer.nostr ? { href: `https://njump.me/${lecturer.nostr}`, label: t('Nostr'), icon: undefined } : null,
     ].filter((link) => link !== null);
 
     if (links.length === 0) return null;

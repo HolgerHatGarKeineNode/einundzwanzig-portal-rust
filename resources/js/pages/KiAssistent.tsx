@@ -344,7 +344,6 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
             >
                 <div className="flex flex-col items-end gap-3">
                     <Button
-                        variant="filled"
                         icon={XMarkIcon}
                         aria-label={t('Schließen')}
                         autoFocus

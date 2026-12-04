@@ -57,7 +57,7 @@ export default function Welcome({
                         <Button href={meetupsUrl} variant="primary" icon={UserGroupIcon}>
                             {t('Alle Meetups anzeigen')}
                         </Button>
-                        <Button href={mapUrl} variant="filled" icon={MapIcon}>
+                        <Button href={mapUrl} icon={MapIcon}>
                             {t('Kartenansicht öffnen')}
                         </Button>
                         <Button href={dashboardUrl} variant="ghost" icon={ArrowRightStartOnRectangleIcon}>
