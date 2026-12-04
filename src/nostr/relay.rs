@@ -305,13 +305,19 @@ async fn query_relay(relay: &str, filter: &Filter, timeout: Duration) -> Vec<Eve
     let mut events = Vec::new();
     let outcome = tokio::time::timeout(
         timeout,
-        read_until_eose(relay, std::slice::from_ref(filter), Checks::Verify, &mut events),
+        read_until_eose(
+            relay,
+            std::slice::from_ref(filter),
+            Checks::Verify,
+            timeout,
+            &mut events,
+        ),
     )
     .await;
     match outcome {
+        Ok(Ok(End::Silent)) | Err(_) => tracing::warn!(relay, "Nostr relay query timed out"),
         Ok(Ok(_)) => {}
         Ok(Err(error)) => tracing::warn!(relay, %error, "Nostr relay query failed"),
-        Err(_) => tracing::warn!(relay, "Nostr relay query timed out"),
     }
 
     events
@@ -337,8 +343,9 @@ impl Read {
 pub const MAX_FILTERS_PER_REQUEST: usize = 40;
 
 /// Ask one relay for the filters, the PHP `NostrRelayReader::read`: one subscription per
-/// [`MAX_FILTERS_PER_REQUEST`] filters, each bounded by `timeout`, and complete only when every
-/// one of them ended with its own `EOSE`.
+/// [`MAX_FILTERS_PER_REQUEST`] filters, and complete only when every one of them ended with its
+/// own `EOSE`. `timeout` is the silence a subscription may keep, as swentel applied it per
+/// receive in the PHP app: a relay that keeps sending is bounded by the filters' `limit`.
 pub async fn read(relay: &str, filters: &[Filter], timeout: Duration) -> Read {
     read_checked(relay, filters, timeout, Checks::Verify).await
 }
@@ -352,12 +359,12 @@ pub async fn read_unverified(relay: &str, filters: &[Filter], timeout: Duration)
 async fn read_checked(relay: &str, filters: &[Filter], timeout: Duration, checks: Checks) -> Read {
     let mut events = Vec::new();
     for chunk in filters.chunks(MAX_FILTERS_PER_REQUEST) {
-        let failure = match tokio::time::timeout(timeout, read_until_eose(relay, chunk, checks, &mut events)).await {
-            Ok(Ok(End::StoredEvents)) => continue,
-            Ok(Ok(End::Closed(message))) => format!("closed: {message}"),
-            Ok(Ok(End::Disconnected)) => "no EOSE for subscription".to_owned(),
-            Ok(Err(error)) => format!("exception: {error}"),
-            Err(_) => format!("exception: no EOSE within {} s", timeout.as_secs()),
+        let failure = match read_until_eose(relay, chunk, checks, timeout, &mut events).await {
+            Ok(End::StoredEvents) => continue,
+            Ok(End::Closed(message)) => format!("closed: {message}"),
+            Ok(End::Disconnected) => "no EOSE for subscription".to_owned(),
+            Ok(End::Silent) => format!("exception: no frame within {} s", timeout.as_secs()),
+            Err(error) => format!("exception: {error}"),
         };
 
         return Read {
@@ -381,23 +388,40 @@ enum End {
     StoredEvents,
     Closed(String),
     Disconnected,
+    /// Nothing arrived for the idle timeout.
+    Silent,
 }
 
 async fn read_until_eose(
     relay: &str,
     filters: &[Filter],
     checks: Checks,
+    idle: Duration,
     events: &mut Vec<Event>,
 ) -> Result<End, RelayError> {
-    let mut socket = connect(relay).await?;
     let subscription = SubscriptionId::generate();
-    socket
-        .send(Message::text(
-            ClientMessage::req(subscription.clone(), filters.to_vec()).as_json(),
-        ))
-        .await?;
+    let opened = tokio::time::timeout(idle, async {
+        let mut socket = connect(relay).await?;
+        socket
+            .send(Message::text(
+                ClientMessage::req(subscription.clone(), filters.to_vec()).as_json(),
+            ))
+            .await?;
+        Ok::<_, RelayError>(socket)
+    })
+    .await;
+    let Ok(socket) = opened else {
+        return Ok(End::Silent);
+    };
+    let mut socket = socket?;
 
-    while let Some(message) = socket.next().await {
+    loop {
+        let Ok(message) = tokio::time::timeout(idle, socket.next()).await else {
+            return Ok(End::Silent);
+        };
+        let Some(message) = message else {
+            break;
+        };
         match relay_message(message?) {
             Some(RelayMessage::Event { subscription_id, event }) if *subscription_id == subscription => match checks {
                 Checks::None => events.push(event.into_owned()),

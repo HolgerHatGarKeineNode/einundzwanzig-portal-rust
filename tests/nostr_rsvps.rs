@@ -10,7 +10,9 @@ mod fake_relay;
 mod log_capture;
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::future::IntoFuture;
+use std::sync::{Arc, LazyLock, Mutex, mpsc};
+use std::time::{Duration, Instant};
 
 use app::models::{
     Attendance, City, Meetup, MeetupEvent, MeetupEventNostrRsvp, MeetupEventRsvpTime, NostrRsvpStatus,
@@ -985,6 +987,85 @@ async fn it_stops_when_its_wall_clock_budget_is_spent_and_advances_no_cursor(app
     }
     // What it did read is stored: the budget bounds the run, it does not throw proven work away.
     assert_eq!(MeetupEventNostrRsvp::query().count().await?, 1);
+
+    Ok(())
+}
+
+rig!(TRICKLE, trickle_app, 1);
+
+#[laravel::test(app = trickle_app)]
+async fn a_relay_that_keeps_sending_is_read_past_the_timeout_it_never_falls_silent_for(
+    app: Application,
+) -> laravel::Result<()> {
+    let event = published_event(&city().await?, true, true).await?;
+    let answers: Vec<Value> = [ATTENDEE, OTHER, FOREIGN]
+        .into_iter()
+        .map(|key| rsvp_to(&coordinate(event.id), key, "rsvp-1", "accepted", unix() - 60))
+        .collect();
+    TRICKLE.relay(0).hold(answers);
+    // Three events and the EOSE, one frame every four seconds: sixteen in all, never fifteen silent.
+    TRICKLE.relay(0).pace(Duration::from_secs(4));
+    let started = Instant::now();
+
+    app.command(INGEST).await.assert_successful();
+
+    assert!(started.elapsed() > Duration::from_secs(15));
+    assert_eq!(stored_rows().await?.len(), 3);
+    assert!(cursor(&TRICKLE.urls()[0]).await?.is_some());
+
+    Ok(())
+}
+
+rig!(OVERLAP, overlap_app, 1);
+
+/// The PHP schedule's `withoutOverlapping()->expiresAt(10)`, through `schedule:run` itself.
+#[laravel::test(app = overlap_app)]
+async fn a_scheduled_ingest_waits_for_the_run_holding_its_lock_but_no_longer_than_ten_minutes(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to(at(1_796_904_300)); // 2026-12-10 12:05:00 UTC
+    published_event(&city().await?, true, true).await?;
+    let relay = OVERLAP.relay(0);
+    let (release, held) = mpsc::channel::<()>();
+    let held = Mutex::new(Some(held));
+    // Only the first REQ waits; the guard is dropped first, or every later REQ would queue behind it.
+    relay.on_req(move || {
+        let first = held.lock().unwrap().take();
+        if let Some(held) = first {
+            let _ = held.recv_timeout(Duration::from_secs(30));
+        }
+    });
+    let ingest_reads = || {
+        relay
+            .requests()
+            .iter()
+            .filter(|filters| filters.iter().any(|filter| filter["kinds"] == json!([31925])))
+            .count()
+    };
+
+    let (_, after_expiry) = tokio::join!(app.command("schedule:run").into_future(), async {
+        tokio::time::timeout(Duration::from_secs(10), async {
+            while ingest_reads() == 0 {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the first run reads");
+
+        // The held read gives up after 15 s of silence, so these runs must end well inside that.
+        app.command("schedule:run").await;
+        assert_eq!(ingest_reads(), 1, "a second run in the same minute");
+        app.travel(5.minutes());
+        app.command("schedule:run").await;
+        assert_eq!(ingest_reads(), 1, "five minutes on, the lock still holds");
+        app.travel(5.minutes());
+        app.command("schedule:run").await;
+        let after_expiry = ingest_reads();
+        release.send(()).unwrap();
+        after_expiry
+    });
+
+    assert!(after_expiry > 1, "ten minutes on, the lock has expired");
 
     Ok(())
 }

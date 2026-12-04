@@ -75,7 +75,7 @@ const CURSOR_CACHE_PREFIX: &str = "nostr:ingest-rsvps:cursor:";
 /// The PHP app keeps the cursor forever; the cache here needs a lifetime, so ten years.
 const CURSOR_LIFETIME_DAYS: i64 = 3650;
 
-/// Per subscription; the PHP `NostrRelayReader::TIMEOUT_SECONDS`.
+/// The silence a subscription may keep, reset by every frame; the PHP `NostrRelayReader::TIMEOUT_SECONDS`.
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Read NIP-52 RSVPs (kind 31925) to the portal's published meetup events from the configured relays and store them for counting.

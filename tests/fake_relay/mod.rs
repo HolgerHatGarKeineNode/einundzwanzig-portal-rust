@@ -42,13 +42,14 @@ struct State {
     refusal: Mutex<String>,
     refused_d_tags: Mutex<Vec<String>>,
     delay: Mutex<Duration>,
+    pace: Mutex<Duration>,
     matching: bool,
     pushed: Mutex<Vec<Value>>,
     hang_up_from: Mutex<Option<usize>>,
     on_req: Mutex<Option<Hook>>,
 }
 
-type Hook = Box<dyn Fn() + Send>;
+type Hook = Arc<dyn Fn() + Send + Sync>;
 
 impl FakeRelay {
     /// A relay serving `events` to every subscription and accepting what is published.
@@ -78,6 +79,7 @@ impl FakeRelay {
             refusal: Mutex::new("blocked: not on the allow list".to_owned()),
             refused_d_tags: Mutex::new(Vec::new()),
             delay: Mutex::new(Duration::ZERO),
+            pace: Mutex::new(Duration::ZERO),
             matching,
             pushed: Mutex::new(Vec::new()),
             hang_up_from: Mutex::new(None),
@@ -121,6 +123,11 @@ impl FakeRelay {
         *self.state.delay.lock().unwrap() = delay;
     }
 
+    /// Wait this long before each frame of an answer to a `REQ`, as a relay trickling its events does.
+    pub fn pace(&self, pace: Duration) {
+        *self.state.pace.lock().unwrap() = pace;
+    }
+
     /// Send these with the next `REQ` whatever its filters ask for, once, as a push arrives once.
     pub fn push_once(&self, events: Vec<Value>) {
         *self.state.pushed.lock().unwrap() = events;
@@ -132,9 +139,10 @@ impl FakeRelay {
         *self.state.hang_up_from.lock().unwrap() = index;
     }
 
-    /// Run `hook` on the relay's thread when a `REQ` arrives, before it is answered.
-    pub fn on_req(&self, hook: impl Fn() + Send + 'static) {
-        *self.state.on_req.lock().unwrap() = Some(Box::new(hook));
+    /// Run `hook` on the relay's thread when a `REQ` arrives, before it is answered; a hook that
+    /// blocks holds only its own connection.
+    pub fn on_req(&self, hook: impl Fn() + Send + Sync + 'static) {
+        *self.state.on_req.lock().unwrap() = Some(Arc::new(hook));
     }
 
     /// The filters of every `REQ`, one list per subscription.
@@ -196,7 +204,8 @@ fn serve(stream: TcpStream, state: &State) {
         };
         match frame[0].as_str() {
             Some("REQ") => {
-                if let Some(hook) = state.on_req.lock().unwrap().as_ref() {
+                let hook = state.on_req.lock().unwrap().clone();
+                if let Some(hook) = hook {
                     hook();
                 }
                 let subscription = &frame[1];
@@ -210,7 +219,9 @@ fn serve(stream: TcpStream, state: &State) {
                     .cloned()
                     .collect();
                 events.append(&mut state.pushed.lock().unwrap());
+                let pace = *state.pace.lock().unwrap();
                 for event in &events {
+                    thread::sleep(pace);
                     if reply(&mut socket, json!(["EVENT", subscription, event])).is_err() {
                         return;
                     }
@@ -228,6 +239,7 @@ fn serve(stream: TcpStream, state: &State) {
                     let _ = socket.flush();
                     return;
                 }
+                thread::sleep(pace);
                 if reply(&mut socket, json!(["EOSE", subscription])).is_err() {
                     return;
                 }

@@ -29,9 +29,9 @@ async fn the_schedule_is_the_php_apps(app: Application) {
     let result = app.command("schedule:list --json").await;
     result.assert_successful();
     let php_entries: Vec<&Value> = PHP_SCHEDULE.iter().collect();
-    // The listing has no field for an overlap guard. This warning stands in for it: it is printed
-    // only when a task takes a lock while the cache keeps locks in one process, as it does in
-    // tests, and the rebroadcast and the RSVP ingest are the PHP entries with `withoutOverlapping`.
+    // The listing has no field for an overlap guard, and its warning about locks kept in one
+    // process is printed as soon as any one task takes a lock, so it pins neither guard below. The
+    // RSVP ingest's lock and its expiry are pinned through `schedule:run` in tests/nostr_rsvps.rs.
     let guarded: Vec<&str> = php_entries
         .iter()
         .filter(|event| event["without_overlapping"] == true)

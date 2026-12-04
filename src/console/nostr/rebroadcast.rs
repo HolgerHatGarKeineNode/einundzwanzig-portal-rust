@@ -30,7 +30,7 @@ const CURSOR_CACHE_PREFIX: &str = "nostr:rebroadcast-calendar:cursor:";
 /// The PHP app keeps the cursor forever; the cache here needs a lifetime, so ten years.
 const CURSOR_LIFETIME_DAYS: i64 = 3650;
 
-/// Per relay; the PHP `NostrRelayReader::TIMEOUT_SECONDS`.
+/// The silence a subscription may keep, reset by every frame; the PHP `NostrRelayReader::TIMEOUT_SECONDS`.
 const READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Send upcoming calendar events to the relays that do not hold them (reads first; dry run without --force).
