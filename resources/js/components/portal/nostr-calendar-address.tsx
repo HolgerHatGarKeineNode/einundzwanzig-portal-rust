@@ -1,6 +1,6 @@
 import { Heading } from '@fluxui-dev/react';
 
-import { PlateSwatch } from '@/components/plate';
+import { DomainIcon } from '@/components/page-header';
 import { useTranslator } from '@/lib/translation';
 import type { NostrCalendarAddress as Address } from '@/types/pages/shared';
 
@@ -9,7 +9,7 @@ import { CopyCode } from './copy-code';
 /**
  * The old `<x-nostr-calendar-address>`, three states: nothing when publishing is off, an explicit "not yet" while it
  * is on and nothing went out (issue #49), and the copyable address with its relays once it exists.
- * Nostr is the portal's identity layer, so both headings carry the identity plate (lantern-dusk) as a swatch.
+ * Nostr is the portal's identity layer, so both headings carry the identity icon.
  */
 export function NostrCalendarAddress({ address }: { address: Address }) {
     const { t } = useTranslator();
@@ -19,7 +19,7 @@ export function NostrCalendarAddress({ address }: { address: Address }) {
         return (
             <div data-testid="nostr-calendar-address-pending" className="col-span-full flex flex-col gap-1">
                 <Heading level={3} size="base" className="flex items-center gap-2">
-                    <PlateSwatch domain="identity" />
+                    <DomainIcon domain="identity" small />
                     {t('Nostr (NIP-52)')}
                 </Heading>
                 <p className="text-sm text-ink-muted">
@@ -43,7 +43,7 @@ export function NostrCalendarAddress({ address }: { address: Address }) {
             className="col-span-full flex min-w-0 flex-col gap-2"
         >
             <Heading level={3} size="base" className="flex items-center gap-2">
-                <PlateSwatch domain="identity" />
+                <DomainIcon domain="identity" small />
                 {address.kind === 31924 ? t('Nostr-Kalender (NIP-52)') : t('Nostr-Termin (NIP-52)')}
             </Heading>
             <CopyCode value={address.naddr} />

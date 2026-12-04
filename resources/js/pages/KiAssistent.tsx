@@ -26,7 +26,7 @@ import step4 from '@/../images/ki-assistent/step-4.png';
 import step5 from '@/../images/ki-assistent/step-5.png';
 import step6 from '@/../images/ki-assistent/step-6.png';
 import { AppMark } from '@/components/app-mark';
-import { bandFrame, ColourPanel, Plate, PlateSwatch } from '@/components/plate';
+import { bandFrame, DomainIcon } from '@/components/page-header';
 import { SeoHead } from '@/components/portal/seo-head';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cx } from '@/lib/cx';
@@ -37,8 +37,8 @@ import type { KiAssistentProps } from '@/types/pages/misc';
 /**
  * `/ki-assistent`: connecting the portal to claude.ai, written for people without technical background. The six
  * steps are the page; everything above them prepares the one thing step 2 needs, the connector address. The old
- * radial glow and the browser-window dots on the screenshots are gone; the assistant plate carries the hero and frames
- * each screenshot instead.
+ * radial glow and the browser-window dots on the screenshots are gone; the hero is a plain raised band and each
+ * screenshot sits in a hairline frame.
  */
 export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, portalUrl }: KiAssistentProps) {
     const { t } = useTranslator();
@@ -92,7 +92,6 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                 <main>
                     <div className="mx-auto max-w-6xl px-4 sm:px-6">
                         <div className={bandFrame}>
-                            <ColourPanel domain="assistant" />
                             <div className="flex max-w-3xl min-w-0 flex-col gap-4 p-6 sm:p-10">
                                 <p className="font-mono text-sm font-semibold text-accent-content">
                                     {t('KI-Assistent')}
@@ -122,7 +121,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                     </div>
 
                     <div className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-16 sm:px-6">
-                        <section className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6 sm:flex-row sm:gap-5 sm:p-8">
+                        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface-raised p-6 sm:flex-row sm:gap-5 sm:p-8">
                             <PuzzlePieceIcon
                                 className="size-7 shrink-0 text-accent-content max-sm:hidden"
                                 aria-hidden
@@ -147,7 +146,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                 {requirements(t).map(({ icon: Icon, text }) => (
                                     <li
                                         key={text}
-                                        className="flex items-center gap-4 rounded-plate border border-line bg-surface-raised p-4"
+                                        className="flex items-center gap-4 rounded-card border border-line bg-surface-raised p-4"
                                     >
                                         <Icon className="size-6 shrink-0 text-accent-content" aria-hidden />
                                         <span className="text-sm font-medium">{text}</span>
@@ -158,7 +157,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
 
                         <section
                             aria-labelledby="connector-address"
-                            className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6 sm:p-8"
+                            className="flex flex-col gap-4 rounded-card border border-line bg-surface-raised p-6 sm:p-8"
                         >
                             <div className="flex flex-col gap-1">
                                 <Heading
@@ -167,7 +166,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                     id="connector-address"
                                     className="flex items-center gap-2 text-xl font-semibold"
                                 >
-                                    <PlateSwatch domain="assistant" />
+                                    <DomainIcon domain="assistant" />
                                     {t('Die Adresse des Connectors')}
                                 </Heading>
                                 <p className="text-sm text-ink-muted">
@@ -230,20 +229,19 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                                 aria-label={t('Screenshot zu Schritt :number vergrößern', {
                                                     number: step.number,
                                                 })}
-                                                className="group relative block w-full cursor-zoom-in overflow-hidden rounded-plate border border-line bg-surface-raised shadow-plate transition-[border-color] duration-(--duration-quick) hover:border-line-strong"
+                                                className="group relative block w-full cursor-zoom-in overflow-hidden rounded-card border border-line bg-surface-raised shadow-raised transition-[border-color] duration-(--duration-quick) hover:border-line-strong"
                                             >
-                                                <Plate domain="assistant" across className="h-1.5" />
                                                 {/*
-                                                 * The plate fills the slot until the lazy screenshot paints over it
-                                                 * (DESIGN.md §7). A failed image is dropped, as EntityAvatar does, so
-                                                 * no broken glyph or alt text sits on the plate; the aspect ratio keeps
-                                                 * the slot's size either way.
+                                                 * The sunken surface fills the slot until the lazy screenshot paints
+                                                 * over it. A failed image is dropped, as EntityAvatar does, so no
+                                                 * broken glyph or alt text shows; the aspect ratio keeps the slot's
+                                                 * size either way.
                                                  */}
                                                 <div
                                                     className="relative"
                                                     style={{ aspectRatio: `${step.width} / ${step.height}` }}
                                                 >
-                                                    <Plate domain="assistant" className="absolute inset-0" />
+                                                    <div className="absolute inset-0 bg-surface-sunken" />
                                                     <img
                                                         src={step.image}
                                                         alt={step.title}
@@ -254,7 +252,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                                                         onError={(event) => event.currentTarget.remove()}
                                                     />
                                                 </div>
-                                                <span className="absolute end-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-plate transition-colors duration-(--duration-quick) group-hover:bg-surface-sunken group-focus-visible:bg-surface-sunken">
+                                                <span className="absolute end-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-surface-raised text-ink shadow-raised transition-colors duration-(--duration-quick) group-hover:bg-surface-sunken group-focus-visible:bg-surface-sunken">
                                                     <MagnifyingGlassPlusIcon className="size-5" aria-hidden />
                                                 </span>
                                             </button>
@@ -266,7 +264,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
 
                         <section
                             aria-labelledby="examples"
-                            className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8"
+                            className="flex flex-col gap-6 rounded-card border border-line bg-surface-raised p-6 sm:p-8"
                         >
                             <div className="flex flex-col gap-2">
                                 <Heading level={2} size="xl" id="examples" className="text-2xl font-bold">
@@ -305,7 +303,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
 
                         <section
                             aria-labelledby="developers"
-                            className="flex flex-col items-start gap-5 rounded-plate border border-line bg-surface-raised p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+                            className="flex flex-col items-start gap-5 rounded-card border border-line bg-surface-raised p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
                         >
                             <div className="flex items-start gap-4">
                                 <CodeBracketIcon className="mt-0.5 size-6 shrink-0 text-ink-muted" aria-hidden />
@@ -358,7 +356,7 @@ export default function KiAssistent({ seo, mcpUrl, languages, apiReferenceUrl, p
                             alt={zoomed.title}
                             width={zoomed.width}
                             height={zoomed.height}
-                            className="h-auto max-h-[85vh] w-auto max-w-[90vw] rounded-lg object-contain shadow-plate"
+                            className="h-auto max-h-[85vh] w-auto max-w-[90vw] rounded-lg object-contain shadow-raised"
                         />
                     ) : null}
                 </div>

@@ -2,7 +2,7 @@ import { Button, Heading, Modal, Text } from '@fluxui-dev/react';
 import { ArrowLeftIcon, PencilIcon, TrashIcon } from '@fluxui-dev/react/icons';
 import { router } from '@inertiajs/react';
 
-import { bandFrame, ColourPanel } from '@/components/plate';
+import { bandFrame } from '@/components/page-header';
 import { EmptyState } from '@/components/portal/empty-state';
 import { detailAside, detailGrid, Panel } from '@/components/portal/section';
 import { ServiceAccess } from '@/components/portal/service-access';
@@ -20,7 +20,6 @@ export default function ServicesLandingpage({ seo, service, editUrl, deleteUrl, 
     return (
         <PublicPage seo={seo}>
             <header className={bandFrame}>
-                <ColourPanel domain="services" />
                 <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-8 lg:px-10">
                     <div className="flex min-w-0 flex-col gap-2">
                         <Heading

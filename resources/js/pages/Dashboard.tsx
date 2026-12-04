@@ -3,7 +3,7 @@ import { CalendarDaysIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@fluxui
 import { Link, router } from '@inertiajs/react';
 
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { PlateHeader, PlateSwatch } from '@/components/plate';
+import { PageHeader, DomainIcon } from '@/components/page-header';
 import { EmptyState } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { Panel } from '@/components/portal/section';
@@ -40,7 +40,7 @@ export default function Dashboard({
     const meetupsList = `/${country}/meetups`;
     return (
         <PublicPage seo={seo}>
-            <PlateHeader domain="dashboard" title={t('Dashboard')} />
+            <PageHeader title={t('Dashboard')} />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <Panel title={t('Meine nächsten Meetup Termine')}>
                     {upcomingEvents.length === 0 ? (
@@ -332,11 +332,7 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                 {activity.type === 'meetup' ? (
                     <>
                         <span className={activityHead}>
-                            <StatusBadge
-                                size="sm"
-                                tone="neutral"
-                                icon={<PlateSwatch domain="meetups" className="size-3" />}
-                            >
+                            <StatusBadge size="sm" tone="neutral" icon={<DomainIcon domain="meetups" small />}>
                                 {t('Neues Meetup')}
                             </StatusBadge>
                             <Link
@@ -355,11 +351,7 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                 ) : (
                     <>
                         <span className={activityHead}>
-                            <StatusBadge
-                                size="sm"
-                                tone="neutral"
-                                icon={<PlateSwatch domain="meetupEvents" className="size-3" />}
-                            >
+                            <StatusBadge size="sm" tone="neutral" icon={<DomainIcon domain="meetupEvents" small />}>
                                 {t('Neuer Termin')}
                             </StatusBadge>
                             <Link href={activity.url} className="min-w-0 font-medium text-ink wrap-anywhere">

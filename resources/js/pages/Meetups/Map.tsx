@@ -1,4 +1,4 @@
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { LeafletMap, MapZoomHint } from '@/components/portal/leaflet-map';
 import { MeetupPopup } from '@/components/portal/meetup-popup';
 import { RegionChooser } from '@/components/portal/region-chooser';
@@ -13,8 +13,7 @@ export default function MeetupsMap({ seo, scope, center, zoom, regionChooser, me
     const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo} width="wide">
-            <PlateHeader
-                domain="map"
+            <PageHeader
                 title={titles(t)[scope]}
                 description={
                     <>

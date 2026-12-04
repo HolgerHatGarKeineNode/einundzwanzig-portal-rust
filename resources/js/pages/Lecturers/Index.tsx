@@ -2,7 +2,7 @@ import { Badge, Button, Table } from '@fluxui-dev/react';
 import { PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 
 import { StatusBadge } from '@/components/portal/status-badge';
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { BandLead } from '@/components/portal/band-lead';
 import { DateChip } from '@/components/portal/date-chip';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
@@ -21,8 +21,7 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
     const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="lecturers"
+            <PageHeader
                 title={t('Dozenten')}
                 description={
                     <BandLead
@@ -111,7 +110,6 @@ function Row({ lecturer }: { lecturer: LecturerRow }) {
                 {lecturer.next_event ? (
                     <div className="flex flex-col items-start gap-1">
                         <DateChip
-                            domain="courseEvents"
                             href={lecturer.next_event.course_url}
                             aria-label={`${lecturer.next_event.course_name}, ${asDateTime(lecturer.next_event.start)}`}
                         >

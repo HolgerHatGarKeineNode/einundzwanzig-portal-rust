@@ -1,7 +1,7 @@
 import { Button, Table } from '@fluxui-dev/react';
 import { PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { BandLead } from '@/components/portal/band-lead';
 import { EmptyState, ResetSearch } from '@/components/portal/empty-state';
 import { GuestLogin } from '@/components/portal/guest-login';
@@ -18,8 +18,7 @@ export default function CitiesIndex({ seo, cities, search, regionName, regionCho
     const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="cities"
+            <PageHeader
                 title={regionName ? t('Cities in :region', { region: regionName }) : t('Cities')}
                 description={
                     <BandLead total={cities.total} label={tChoice('city|cities', cities.total)} search={search}>

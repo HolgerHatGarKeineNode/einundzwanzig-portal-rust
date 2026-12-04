@@ -4,7 +4,6 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import markerUrl from '@/../images/btc_marker.png';
-import { Plate } from '@/components/plate';
 import { cx } from '@/lib/cx';
 import { useTranslator } from '@/lib/translation';
 
@@ -23,7 +22,7 @@ type Props = {
     center: { latitude: number; longitude: number };
     zoom: number;
     markers: MapMarker[];
-    /** Height utilities for the frame; the plate shows through until the tiles arrive. */
+    /** Height utilities for the frame; its sunken surface shows until the tiles arrive. */
     className?: string;
     /** A static map for orientation: no keyboard, no dragging, hidden from assistive tech (the old venue map). */
     still?: boolean;
@@ -43,7 +42,7 @@ type Leaflet = {
 /**
  * The old Leaflet maps (meetups map, location map, venue map) as one React component: OpenStreetMap's German tile
  * server, the BTC marker, no wheel zoom except with Ctrl as before. Leaflet touches `window` on import, so it loads
- * after hydration; the server renders the frame with the map plate, which stays visible as the loading state.
+ * after hydration; the server renders the empty frame on the sunken surface, which stays as the loading state.
  */
 export function LeafletMap({ center, zoom, markers, className, still = false, label, fit = false }: Props) {
     const [leaflet, setLeaflet] = useState<Leaflet | null>(null);
@@ -59,9 +58,9 @@ export function LeafletMap({ center, zoom, markers, className, still = false, la
     }, []);
 
     return (
-        <Plate
-            domain="map"
-            className={cx('relative isolate overflow-hidden rounded-plate shadow-plate', className)}
+        <div
+            aria-hidden={leaflet ? undefined : true}
+            className={cx('relative isolate overflow-hidden rounded-card bg-surface-sunken shadow-raised', className)}
             role={still ? undefined : 'region'}
             aria-label={still ? undefined : label}
             inert={still}
@@ -69,7 +68,7 @@ export function LeafletMap({ center, zoom, markers, className, still = false, la
             {leaflet ? (
                 <LoadedMap leaflet={leaflet} center={center} zoom={zoom} markers={markers} still={still} fit={fit} />
             ) : null}
-        </Plate>
+        </div>
     );
 }
 

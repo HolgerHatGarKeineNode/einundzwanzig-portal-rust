@@ -1,7 +1,7 @@
 # DESIGN.md — EINUNDZWANZIG Portal
 
-Read this before writing UI. Every value here is what ships in `resources/css/theme.css`, `resources/css/plates.css`,
-`resources/css/portal.css`, `resources/js/design/plates.ts` and `resources/js/components/plate.tsx`. If this file and
+Read this before writing UI. Every value here is what ships in `resources/css/theme.css`, `resources/css/portal.css`,
+`resources/js/design/domains.ts` and `resources/js/components/page-header.tsx`. If this file and
 the code disagree, the code is the truth and this file has a bug — fix it in the same change.
 
 Stack: Inertia v3 + React + TypeScript, Tailwind v4, Flux React. Flux themes itself from the Tailwind `zinc` ramp and
@@ -11,28 +11,34 @@ Stack: Inertia v3 + React + TypeScript, Tailwind v4, Flux React. Flux themes its
 
 ## 1. Visual Theme & Atmosphere
 
-A community directory for Bitcoin meetups, courses and self-hosted services: calm, exact, a little warm.
+A community directory for Bitcoin meetups, courses and self-hosted services: calm, exact, clean — after
+https://einundzwanzig.space/ (owner, 2026-12-04: "cleaner look wie bei https://einundzwanzig.space/ selbst").
 
-- **The chrome is quiet.** Neutral zinc surfaces, hairline borders, one orange accent (`#f7931a`, the Bitcoin orange).
-- **Colour lives in twenty landscape gradients ("plates")** — dusk skies, dunes, kelp, moss. Each content domain owns
-  one. They appear as colour fields: a panel beside a page title, a cover strip on a card, a swatch before a label, a
-  fallback under a missing image.
-- **Text never sits on a gradient.** Text sits on solid surfaces; the gradient sits next to it.
+- **The chrome is quiet.** Neutral grey surfaces (white and `#f2f2f2` in light), hairline borders, near-black ink.
+- **One colour: Bitcoin orange (`#f7931a`).** It fills the primary button, marks the current sidebar item, binds the
+  calendar leaf and colours the two link icons on Welcome. Nothing else is coloured, except status (§2).
+- **Symbols are icons.** Every domain has one Heroicon (`@fluxui-dev/react/icons`, `design/domains.ts`), after the old
+  sidebar's mapping; the sidebar, headings, badges and avatar placeholders show it. A colour patch never stands in for
+  a symbol.
+- **No gradients, no textures.** Owner, 2026-12-04: "Dieser Einsatz dieser Farbverlaufs texturen, sieht auch alles
+  Kacke aus. Lieber weglassen". The twenty plates and the texture library are removed; surfaces are solid.
 - **One typeface, Inconsolata**, everywhere — headlines, body, forms, numbers.
-- **No frames, no rims, no textures around things.** A coloured gradient field replaces every decorative border.
 
 ## 2. Color Palette & Roles
 
-### Neutral ramp (`@theme`, cool zinc)
+### Neutral ramp (`@theme`, true neutral grey)
+
+Each step keeps the relative luminance of the slate step it replaced on 2026-12-04, so every contrast pair kept its
+ratio; `zinc-100` is einundzwanzig.space's `#f2f2f2`.
 
 | Token | Hex | Token | Hex |
 |---|---|---|---|
-| zinc-50 | `#f5f6f8` | zinc-500 | `#666e7e` |
-| zinc-100 | `#ebedf1` | zinc-600 | `#4d5464` |
-| zinc-200 | `#d8dce3` | zinc-700 | `#3a404d` |
-| zinc-300 | `#b9c0cb` | zinc-800 | `#262b35` |
-| zinc-400 | `#8c94a3` | zinc-900 | `#191d25` |
-| | | zinc-950 | `#0f1218` |
+| zinc-50 | `#f6f6f6` | zinc-500 | `#6e6e6e` |
+| zinc-100 | `#f2f2f2` | zinc-600 | `#545454` |
+| zinc-200 | `#dcdcdc` | zinc-700 | `#404040` |
+| zinc-300 | `#bfbfbf` | zinc-800 | `#2b2b2b` |
+| zinc-400 | `#949494` | zinc-900 | `#1d1d1d` |
+| | | zinc-950 | `#121212` |
 
 ### Semantic roles — always use these, never a raw zinc step in a component
 
@@ -68,42 +74,26 @@ hue the theme redefines for Flux.
 
 Light and dark ship together; every screen is checked in both (`.dark` on `<html>`, Flux appearance switch).
 
-### The twenty plates and who owns them
+### Domain icons (`design/domains.ts`)
 
-Stops in `plates.css` (`--plate-<name>`), mapping in `plates.ts`. Render through `<Plate domain="…">`,
-`<ColourPanel domain="…">` or `plateClass[plates[domain].plate]` — never hard-code a gradient in a page.
+One Heroicon per domain, after OLD's `components/layouts/app/sidebar.blade.php`. Render it through
+`<DomainIcon domain="…" />` (`page-header.tsx`, 20 px mini; `small` for 16 px micro in badges and small headings) or
+`domainIcons[domain]`; icons are `ink-muted` (≥7:1 on every surface) unless they are the current nav item.
 
-| Domain | Plate | Stops (0 → 100 %) | Where it renders today |
+| Domain | Icon | Domain | Icon |
 |---|---|---|---|
-| hero | kyoto-dusk | `#0a1633 #1e3d6e #8294a8 #ebae7e #e66c27` | Welcome hero (`.hero-dusk`, first stop held) |
-| meetups | autumn-ridge | `#24160f #5d2e1c #a45631 #d38d5c #eac08c` | meetup list band, meetup identity band, nav |
-| meetupEvents | persimmon-haze | `#c4ccd3 #d3beb8 #e0a68f #e28058 #d45530` | event-card covers, calendar leaves, event page band |
-| map | harbor-dawn | `#0f1a30 #263953 #62687c #b28887 #d9ab9e` | map band, map frame while tiles load, nav |
-| cities | fuji-morning | `#f4eae2 #ecc8b8 #c0b7be #7989a7 #3e5079` | cities band, nav |
-| courses | yuzu-grove | `#f3efd2 #e9dea1 #cfc770 #99a454 #5b6e3b` | course list band, course band, avatar fallback, nav |
-| courseEvents | low-tide | `#c8d5c7 #86b1ac #3e767e #173c4a #0a1a24` | course event cards, date-chip swatches |
-| lecturers | moss-light | `#dfe3d3 #a6b79c #5d765d #223225 #090d0a` | lecturer band, portrait fallback, nav |
-| services | tottori-dunes | `#1a2b4a #476285 #b2b4af #cca371 #a9733f` | services band, service page band, nav |
-| dashboard | aurora-field | `#8aaedb #9bc79f #487f48 #0f271a #050807` | dashboard, nav |
-| settings | kelp-forest | `#08130f #15332f #51664d #a5a36e #e3d7a4` | settings layout |
-| identity | lantern-dusk | `#28344f #65637a #c1ac9a #bda6a3 #8e939e` | swatch on every Nostr (NIP-52) block |
-| auth | indigo-hour | `#23284f #403d6e #826897 #dba29e #f4c99e` | auth shell |
-| docs | cedar-smoke | `#1e1a17 #3a312a #685b50 #a09487 #cfc6ba` | API docs band, note-box swatches, nav |
-| assistant | snow-country | `#d6dadf #c7cdd4 #9ba2ac #59606b #252a32` | KI-Assistent band, 6px strip atop each screenshot, connector swatch, nav |
-| editorial | plum-ember | `#2a0e16 #8f302b #bb866c #8cbbc4 #d8d3dc` | Kaninchenbau band and the field behind the embed, "Redaktion" nav swatch (tag moderation) |
-| board | sage-horizon | `#0e1a31 #2b4872 #7c9fc4 #9dbb87 #6f9658` | board area: webhook approvals band (`Admin/Webhooks`), "Vorstand" nav swatch; kept out of the service-type key |
-| empty | moon-haze | `#3a404e #a19d98 #e2d8c7 #747883 #232836` | every empty state tile |
-| clientError | red-horizon | `#0c0b0c #7a2621 #d7585e #eeb0bd #c2c6cd` | 4xx error page field |
-| serverError | shrine-gate | `#10121e #2d1827 #7c2d32 #c57b71 #e2d3ce` | 5xx error page field |
+| dashboard, hero | `HomeIcon` | settings | `Cog6ToothIcon` |
+| meetups | `UserGroupIcon` | identity (Nostr) | `IdentificationIcon` |
+| meetupEvents, courseEvents | `CalendarDaysIcon` | auth | `LockClosedIcon` |
+| map | `MapIcon` | docs | `BookOpenIcon` (Heroicons has no book-open-text) |
+| cities | `BuildingOffice2Icon` | assistant | `SparklesIcon` |
+| courses | `AcademicCapIcon` | editorial | `TagIcon` |
+| lecturers | `UserIcon` | board | `ShieldCheckIcon` |
+| services | `ServerIcon` | empty | `InboxIcon` |
+| clientError, serverError | `ExclamationTriangleIcon` | | |
 
-Every plate is taken; a new domain gets a new one. Two domains never share a plate.
-
-**The one second use: service types.** `serviceTypePlate` (`lib/service-types.ts`) gives each of the ten
-self-hosted-service types a 12px plate chip, picked as the nearest plate to the old enum's hue (amber → persimmon-haze,
-green → aurora-field, cyan → low-tide, violet → indigo-hour, blue → fuji-morning, rose → shrine-gate, pink →
-red-horizon, fuchsia → plum-ember, orange → autumn-ridge, zinc → snow-country). Twenty plates cannot give ten more
-categories colours of their own, so these chips repeat domain plates; that is acceptable only because the chip always
-stands beside its label and never alone (1.4.1).
+The repository link keeps `CodeBracketIcon` (OLD's lucide `folder-git-2` has no Heroicon). Service types carry no
+swatch: the label alone, in ink.
 
 ## 3. Typography Rules
 
@@ -140,28 +130,27 @@ proportional face.
 
 All in `resources/js/components/`. Prefer these over new markup.
 
-- **`PlateHeader`** (`plate.tsx`) — page title band for list pages, forms (create/edit: the entity's domain, e.g.
-  `meetupEvents` on a meetup date form) and the tag moderation (`editorial`). Props `domain, title, description, actions`.
-  Solid `surface-raised` card (`bandFrame`) with the `ColourPanel` on the right from `md` (on top below `md`); h1
+- **`PageHeader`** (`page-header.tsx`) — page title band for list pages, forms and the tag moderation. Props `title,
+  description, actions, form`. One solid `surface-raised` card (`bandFrame`), single column, h1
   `text-3xl sm:text-4xl lg:text-5xl font-bold tracking-display`. List pages pass a `BandLead` as the description:
   the paginator total (it follows the search) plus one line on what the list is — the band never holds a bare h1.
-- **`bandFrame` + `ColourPanel`** (`plate.tsx`) — the building blocks of every title band: `rounded-plate`, `border-line`,
-  `md:min-h-36`, two columns `minmax(0,1fr) | minmax(12rem,40%)`. The panel is `plate-across plate-feather`: the
-  gradient fades into the card (to the left on desktop, upward on mobile). Text always lives in the solid column.
-- **`IdentityBand`** — `bandFrame` + panel + avatar + title for detail pages (meetup, course).
-- **`EntityAvatar`** — always a domain `Plate` with the "21" mark; the image (if any) covers it and removes itself on
-  error. A missing or broken image shows the gradient, never a grey box. The mark scales with the tile (`20cqi`,
-  14 px minimum); a missing lecturer portrait is the 96px moss-light tile, never a silhouette.
-- **`EventCard` + `eventGrid`** — a date card: `plate-live` cover strip (h-16), a `CalendarLeaf` overlapping it, title,
-  body, footer actions. `eventGrid` is `repeat(auto-fill, minmax(min(100%,17rem),1fr))`: a lone card keeps a card's width
+- **`bandFrame`** (`page-header.tsx`) — the frame of every title band: `rounded-card border-line bg-surface-raised`.
+  Nothing decorative beside the text.
+- **`IdentityBand`** — `bandFrame` + avatar + title for detail pages (meetup, course).
+- **`EntityAvatar`** — the entity's image on the sunken surface; underneath it, and alone when there is no image, the
+  domain's icon in `ink-muted` (40 % of the tile, 16 px minimum). A broken image removes itself and shows the icon,
+  never a white box or a broken glyph.
+- **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the date title, body, footer actions, all on the
+  raised surface. `eventGrid` is `repeat(auto-fill, minmax(min(100%,17rem),1fr))`: a lone card keeps a card's width
   instead of stretching across the page, and a short last row leaves its gap at the end, not inside a fixed column.
-- **`CalendarLeaf`** — decorative tear-off leaf (weekday, day, month) with a 2 px plate strip; `aria-hidden`, the date is
-  always also in text.
-- **`DateChip`** — `surface-sunken` chip, mono semibold, with a 24 px plate swatch; hover shifts the fill to `line`.
-- **`EmptyState`** — centred solid card, 112px moon-haze tile with a whole centred disc (a cropped one read as a
-  broken avatar), message, and the next step (`ResetSearch` on an empty search). Inside a `Panel` use `compact`: a
-  sunken row with a 40px tile, the line and a next-step link — never a card in a card. See §8.
-- **Form panels** (`flux-gaps/fieldset.tsx`) — a form is a `PlateHeader form` (h1 `text-3xl sm:text-4xl`, plus a
+- **`CalendarLeaf`** — decorative tear-off leaf (weekday, day, month) bound by an 8 px strip of `accent`;
+  `aria-hidden`, the date is always also in text.
+- **`DateChip`** — `surface-sunken` chip, mono semibold, led by a 16 px `CalendarIcon` in `ink-muted`; hover shifts
+  the fill to `line`.
+- **`EmptyState`** — centred solid card, a 40 px icon in `ink-muted` (`InboxIcon` unless the caller passes `icon`),
+  message, and the next step (`ResetSearch` on an empty search). Inside a `Panel` use `compact`: a sunken row with a
+  24 px icon, the line and a next-step link — never a card in a card. See §8.
+- **Form panels** (`flux-gaps/fieldset.tsx`) — a form is a `PageHeader form` (h1 `text-3xl sm:text-4xl`, plus a
   one-line description through `t()`) followed by raised panels: `<Fieldset panel>` with `<Legend level={2}>` (the
   24px section h2). Fields sit in `formGrid` (two columns from `lg`; a lone last field spans the row). A group with no
   editable control ("Systeminformationen") is a `FormPanel` (`section` + h2), not a fieldset. Switches in a field grid
@@ -169,12 +158,12 @@ All in `resources/js/components/`. Prefer these over new markup.
   action bar: hairline on top, "Abbrechen" left, the primary action right.
 - **`StatusBadge`** (`status-badge.tsx`) — a Flux badge on the roles: `tone` success / warn / danger for states,
   neutral for a plain tag, accent for the one emphasis a list may carry (the meetup's creator). A *category* (new
-  meetup, new date on the dashboard) is a neutral badge with the domain's `PlateSwatch` as its icon.
+  meetup, new date on the dashboard) is a neutral badge with `<DomainIcon small>` as its icon.
 - **`Callout`** (`portal/callout.tsx`) — import this, not Flux's: `variant` success / warning / danger map to
   `.callout-success` / `.callout-warn` / `.callout-danger` (portal.css): ink body text on the `-soft` fill, heading,
   edge and icon in the status colour. `secondary` and the default stay on the themed zinc ramp.
-- **`PlateSwatch`** (`plate.tsx`) — a 16px plate chip before a heading. It replaces every coloured left border: note
-  boxes in the docs, the connector box on KI-Assistent, the Nostr blocks (identity).
+- **`DomainIcon`** (`page-header.tsx`) — the domain's icon before a heading: the connector box on KI-Assistent, the
+  Nostr blocks (identity). Docs note boxes carry their own status icon.
 - **`detailGrid` + `detailAside`** (`section.tsx`) — the detail-page split and its side column, sticky from `lg`
   (`lg:sticky lg:top-8`).
 - **Map** (`leaflet-map.tsx`) — two or more markers cluster (leaflet.markercluster, core CSS only) into a 44px accent
@@ -187,13 +176,14 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **Guest "Anmelden" in table rows** — kept per row for parity with the old index views, but quiet: `ink-muted`,
   hairline underline, accent only on hover, 44px tall.
 - **Links in text** — `text-ink underline underline-offset-4`, hover decoration `accent-content`.
-- **Nav swatches** — `size-5 rounded-md` plate before each sidebar item, domain-coloured.
+- **Nav icons** — the OLD sidebar's Heroicon before each item (Flux `Sidebar.Item icon`); the current item is
+  Flux's accent state.
 
 ## 5. Layout Principles
 
 - **Spacing:** `--spacing` 0.25rem → 4/8 grid. Use steps 1 2 3 4 6 8 12 16 24 (4…96 px). Card padding `p-6`
   (`sm:p-8` for bands), section gaps `gap-8`–`gap-12`.
-- **Radius:** `--radius-plate` 1rem for cards/bands/plates; controls `rounded-md`/`rounded-lg`; nested radius = outer
+- **Radius:** `--radius-card` 1rem (`rounded-card`) for cards and bands; controls `rounded-md`/`rounded-lg`; nested radius = outer
   minus padding.
 - **App shell:** 18rem sidebar painted full height by `.app-canvas` (the sidebar colour does not end at the viewport).
   Content width from `PublicPage`: `width="list"` (default) caps at `max-w-7xl` (1280 px), `width="wide"` runs the
@@ -211,40 +201,38 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **Layouts adapt to item count:** auto-fit grids, not fixed `grid-cols-3`. One item fills its row.
 - **List pages:** band (title + `BandLead` with the total) → toolbar (filters left, search right) → table/cards →
   pagination.
-- **Embeds** (Kaninchenbau): a transparent iframe on the domain plate with a message card behind it, plus a source
-  link below — a blocked or slow embed shows colour and a way out, never a white box.
+- **Embeds** (Kaninchenbau): a transparent iframe on the sunken surface with a message card behind it, plus a source
+  link below — a blocked or slow embed shows a way out, never a white box.
 
 ## 6. Depth & Elevation
 
-- Two levels only: flat (`border-line`) and raised (`shadow-plate`).
-- `--shadow-plate` light `0 1px 2px rgb(15 18 24/.08), 0 8px 24px -8px rgb(15 18 24/.18)`; dark uses black at .4/.6.
+- Two levels only: flat (`border-line`) and raised (`shadow-raised`).
+- `--shadow-raised` light `0 1px 2px rgb(0 0 0/.06), 0 8px 24px -8px rgb(0 0 0/.16)`; dark uses black at .4/.6.
 - In dark mode depth comes mostly from surface steps (900 → 800) and hairlines.
-- Hover on a card: border `line` → `line-strong`, plus `shadow-plate`. No scale-ups on cards.
+- Hover on a card: border `line` → `line-strong`, plus `shadow-raised`. No scale-ups on cards.
 
 ## 7. Do's and Don'ts
 
 **Do**
-- Put the gradient beside the text: `bandFrame` + `ColourPanel`, a cover strip, a swatch.
-- Give every domain its own plate from `plates.ts`.
+- Give a symbol an icon from `design/domains.ts` or `@fluxui-dev/react/icons`, in `ink-muted`.
+- Use orange sparingly: the one primary button of a region, the current nav item, the calendar binding.
 - Use semantic tokens (`bg-surface-raised`, `text-ink-muted`), never raw zinc in pages.
-- Show a gradient under every image slot, so a missing image still reads as designed.
+- Show the domain icon under every image slot, so a missing image still reads as designed.
 - Check both modes and 320 px.
 
 **Don't**
-- **No text on a gradient.** Measured: white fails 4.5:1 on all 20 plates; `ink` fails on 19 (persimmon-haze is the
-  only pass, at 4.59:1). The one exception is the Welcome hero, where `.hero-dusk` holds the first stop (`#0a1633`) as a
-  solid sky behind the claim (white 17.87:1, zinc-300 9.75:1).
-- **No texture frames or rims.** No `p-2`/`p-3` plate around a card or screenshot, no textured border. `plate-<name>`
-  is colour only; the `tx-*` texture utilities are a library kept for the showcase. If ever used, only as a large quiet
-  fill behind a solid card — when in doubt, leave it out.
+- **No gradients and no textures** — not as a panel, a cover strip, a swatch, an accent or a page fill. A colour patch
+  never stands in for an icon.
+- **No icon tiles** — an icon stands on its own in `ink-muted`; it does not get a tinted rounded square behind it.
+- No orange text on a light surface (2.0:1): orange as text is `accent-content`.
 - No second typeface, no `font-sans` switches, no uppercase tracked labels.
 - No glows, coloured shadows, gradient text.
 - No fixed multi-column grids that leave empty columns with few items.
-- No coloured left border (`border-l-4`) on callouts or boxes: a `PlateSwatch` beside the title carries the colour.
+- No coloured left border (`border-l-4`) on callouts or boxes: an icon beside the title carries the meaning.
 
 ## 8. Empty states and missing media
 
-- **Empty list or no results:** `<EmptyState>` — centred card, moon-haze tile, a short bold line ("Keine Kurse
+- **Empty list or no results:** `<EmptyState>` — centred card, a muted icon, a short bold line ("Keine Kurse
   gefunden"), one sentence saying what happens next or what was searched ("Für „x" gibt es keinen Treffer."), and the
   next step (`ResetSearch` after a search).
   Never an empty table, never a bare white area.
@@ -253,49 +241,46 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **Empty table cell:** a muted phrase ("Kein Termin geplant"), not a blank.
 - **Compact empty state:** inside a panel (dashboard), `EmptyState compact` with a next-step link through `t()`
   ("Meetups finden").
-- **Missing image:** `EntityAvatar` / portrait renders the domain plate underneath; `onError` removes the broken `img`.
-- **Image slots** (KI-Assistent screenshots): the domain plate fills the slot while the lazy image loads; the slot
-  keeps its aspect ratio, and a failed image removes itself, so no broken glyph or alt text sits on the plate.
-- **Map before tiles load:** the map frame is the harbor-dawn plate.
+- **Missing image:** `EntityAvatar` / portrait renders the domain icon underneath; `onError` removes the broken `img`.
+- **Image slots** (KI-Assistent screenshots): the sunken surface fills the slot while the lazy image loads; the slot
+  keeps its aspect ratio, and a failed image removes itself, so no broken glyph or alt text shows.
+- **Map before tiles load:** the map frame is the sunken surface.
 - **Error pages:** a message that only repeats the title gives way to a line on what to do next (404, 419, 429, 5xx).
 
 ## 9. Contrast and accessibility targets
 
-- Text ≥ 4.5:1 (aim 7:1 for body), UI edges and focus ≥ 3:1 (WCAG 2.2 AA). Shipped: `ink` on `surface` 17.34 / 15.61,
-  `ink-muted` on `surface` 7.02 / 9.22 (light / dark).
+- Text ≥ 4.5:1 (aim 7:1 for body), UI edges, icons and focus ≥ 3:1 (WCAG 2.2 AA). Shipped: `ink` on `surface`
+  17.33 / 15.60, `ink-muted` on `surface` 7.01 / 9.17 (light / dark).
 - `npm run contrast` (`resources/css/check-contrast.mjs`) must pass; add a pair there for every new fg/bg combination.
 - Focus: `2px solid accent-content`, offset 2 px, on every interactive element (global `:focus-visible`).
 - Targets ≥ 24 px (Leaflet's inactive marker is 24 px; dense areas cluster into 44 px discs), ≥ 40 px for icon
   buttons and pagination, 44 px for icon links below `sm`.
-- Colour never carries meaning alone: dates are always text, the calendar leaf is decorative.
+- Colour never carries meaning alone: dates are always text, the calendar leaf is decorative, icons stand beside
+  their label.
 
 ## 10. Motion
 
-- Tokens: `--duration-quick` 150ms (colour changes), `--duration-base` 250ms (plate shift, card border/shadow), easing
+- Tokens: `--duration-quick` 150ms (colour changes), `--duration-base` 250ms (card border/shadow), easing
   `--ease-out-quart` `cubic-bezier(0.25,1,0.5,1)`.
-- `plate-live` is the one signature motion: the gradient drifts (`background-position` 0 → 100 %) on hover/focus of
-  its card or link.
-- `prefers-reduced-motion: reduce` turns plate transitions off (`plates.css`); use `motion-reduce:transition-none` on
-  anything else that moves.
+- Use `motion-reduce:transition-none` on anything that moves; spinners stop under reduced motion (portal.css).
 - No looping animation, no entrance choreography.
 
 ## 11. Responsive Behavior
 
 - Mobile first; breakpoints `sm` 40rem, `md` 48rem, `lg` 64rem, `2xl` 96rem.
-- Below `md` the `ColourPanel` sits on top of the band (h-20/24) and feathers upward; from `md` it's the right column.
 - Below `lg` the side column stacks after the main column; the sidebar goes off-canvas and the mobile header shows
   the toggle, the 21 mark and the section name.
-- Welcome below `lg`: the dusk band holds only the claim, so the actions start right after it; the two reach/map cards
-  on the dusk appear from `lg`.
+- Welcome below `lg`: the night band (solid `zinc-950`) holds only the claim, so the actions start right after it;
+  the two meetup/map link cards appear from `lg`, grouped with the claim in the panel's centre.
 - Tables use `.table-stack`: rows become cards below 48rem; a cell whose value is a bare number gets `data-label`
   (population), which shows its column name above it. No horizontal scroll at 320 px.
 
 ## 12. Agent Prompt Guide
 
 When building a page here:
-1. Pick the domain from `plates.ts`; never invent a gradient.
-2. Title → `PlateHeader` (list) or `IdentityBand` (detail).
+1. Pick the domain's icon from `design/domains.ts`; never a colour patch, never a gradient.
+2. Title → `PageHeader` (list) or `IdentityBand` (detail).
 3. Content on `surface-raised` cards; side column for contact/links on detail pages.
-4. Every list and every optional section has an `EmptyState`; every image slot has a plate underneath.
+4. Every list and every optional section has an `EmptyState`; every image slot has the domain icon underneath.
 5. Inconsolata only, sizes from §3, tokens from §2.
 6. Run `npm run types:check`, `npm run check`, `npm run contrast`, `npm run build:ssr`; look at 320/1280 in light and dark.

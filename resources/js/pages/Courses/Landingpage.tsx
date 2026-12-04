@@ -26,7 +26,6 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
     return (
         <PublicPage seo={seo}>
             <IdentityBand
-                domain="courses"
                 avatar={<EntityAvatar src={course.logo} domain="courses" className="size-24" />}
                 title={course.name}
                 subtitle={
@@ -71,7 +70,7 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
                         <aside className={detailAside}>
                             <section
                                 aria-labelledby="lecturer-heading"
-                                className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6"
+                                className="flex flex-col gap-4 rounded-card border border-line bg-surface-raised p-6"
                             >
                                 <p className="text-sm font-semibold text-ink-muted">{t('Über den Dozenten')}</p>
                                 <div className="flex items-center gap-4">
@@ -115,7 +114,6 @@ function CourseEventCard({ event }: { event: CourseEvent }) {
     const { t, tChoice } = useTranslator();
     return (
         <EventCard
-            domain="courseEvents"
             start={event.from}
             title={asDate(event.from)}
             actions={
@@ -197,10 +195,10 @@ function CourseFacts({ events }: { events: CourseEvent[] }) {
     return (
         <section
             aria-label={t('Dates at a glance')}
-            className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface-raised p-6"
         >
             <p className="text-sm font-semibold text-ink-muted">{t('Nächster Termin')}</p>
-            <DateChip domain="courseEvents">{`${asDate(next.from)} ${asTime(next.from)}`}</DateChip>
+            <DateChip>{`${asDate(next.from)} ${asTime(next.from)}`}</DateChip>
             {next.city ? <p className="text-sm text-ink-muted">{next.city}</p> : null}
             <p className="text-sm text-ink-muted tabular-nums">
                 {tChoice(':count date planned|:count dates planned', events.length)}

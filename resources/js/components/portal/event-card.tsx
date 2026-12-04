@@ -2,12 +2,9 @@ import { Heading } from '@fluxui-dev/react';
 import type { ReactNode } from 'react';
 
 import { CalendarLeaf } from '@/components/portal/calendar-leaf';
-import { type Domain, plateClass, plates } from '@/design/plates';
-import { cx } from '@/lib/cx';
 import type { LocalMoment } from '@/types/pages/shared';
 
 type Props = {
-    domain: Domain;
     start: LocalMoment;
     /** The date as text: the card's h3, which the leaf only illustrates. */
     title: ReactNode;
@@ -18,16 +15,14 @@ type Props = {
 };
 
 /**
- * A date as a card, shared by meetup and course dates. The domain's gradient is the card's cover; the calendar
- * leaf hangs from it onto the solid card, and everything readable sits on that solid surface. The colour travels
- * when the card is hovered or holds focus, and the edge steps up one line strength; nothing moves.
+ * A date as a card, shared by meetup and course dates: the calendar leaf beside the date, then the facts and the
+ * actions, all on the solid raised surface. On hover or focus the edge steps up one line strength; nothing moves.
  */
-export function EventCard({ domain, start, title, tag, children, actions }: Props) {
+export function EventCard({ start, title, tag, children, actions }: Props) {
     return (
-        <article className="group flex w-full flex-col overflow-hidden rounded-plate border border-line bg-surface-raised transition-[border-color,box-shadow] duration-(--duration-base) ease-(--ease-out-quart) focus-within:border-line-strong hover:border-line-strong hover:shadow-plate">
-            <div aria-hidden className={cx('plate plate-across plate-live h-16', plateClass[plates[domain].plate])} />
-            <div className="-mt-10 flex items-end gap-4 px-5">
-                <CalendarLeaf moment={start} domain={domain} />
+        <article className="group flex w-full flex-col overflow-hidden rounded-card border border-line bg-surface-raised transition-[border-color,box-shadow] duration-(--duration-base) ease-(--ease-out-quart) focus-within:border-line-strong hover:border-line-strong hover:shadow-raised">
+            <div className="flex items-end gap-4 px-5 pt-5">
+                <CalendarLeaf moment={start} />
                 <div className="flex min-w-0 flex-wrap items-center gap-2 pb-1">
                     <Heading level={3} size="lg" className="font-mono text-lg font-bold tabular-nums">
                         {title}

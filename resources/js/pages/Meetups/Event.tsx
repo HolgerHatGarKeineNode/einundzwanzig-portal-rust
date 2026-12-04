@@ -14,7 +14,7 @@ import {
 import { Link, useForm } from '@inertiajs/react';
 
 import { Callout } from '@/components/portal/callout';
-import { bandFrame, ColourPanel } from '@/components/plate';
+import { bandFrame } from '@/components/page-header';
 import { CalendarLeaf } from '@/components/portal/calendar-leaf';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { DateChip } from '@/components/portal/date-chip';
@@ -87,13 +87,9 @@ export default function MeetupsEvent({
              */}
             <div className={eventGrid}>
                 <header className={cx(bandFrame, 'lg:col-start-1')}>
-                    <ColourPanel domain="meetupEvents" />
-                    {/*
-                     * The leaf sits beside the name only where the band is wide and has no colour panel beside it
-                     * (sm to md); elsewhere it stands above, so "Einundzwanzig" (13 characters at 30px) never splits.
-                     */}
-                    <div className="flex min-w-0 flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-8 md:flex-col md:items-start md:gap-4">
-                        <CalendarLeaf moment={event.start} domain="meetupEvents" className="w-20" />
+                    {/* The leaf stands above the name on a phone, so "Einundzwanzig" (13 characters at 30px) never splits. */}
+                    <div className="flex min-w-0 flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
+                        <CalendarLeaf moment={event.start} className="w-20" />
                         <div className="flex min-w-0 flex-col gap-2">
                             {/* The page's subject is the meetup; the date is its lead, said once (2.4.6). */}
                             <Heading
@@ -116,7 +112,7 @@ export default function MeetupsEvent({
                     </div>
                 </header>
 
-                <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8 lg:col-start-1">
+                <div className="flex flex-col gap-6 rounded-card border border-line bg-surface-raised p-6 sm:p-8 lg:col-start-1">
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         {/* The lead line already says date and time; the card adds the zone's UTC offset instead. */}
                         <div className="flex items-start gap-3">
@@ -162,11 +158,7 @@ export default function MeetupsEvent({
                             <EntityAvatar src={meetup.logo} domain="meetups" className="size-20" />
                             <div className="flex min-w-0 flex-col gap-2">
                                 {place ? <Text className="text-ink-muted">{place}</Text> : null}
-                                <DateChip
-                                    domain="meetups"
-                                    href={meetup.url}
-                                    aria-label={t('Go to meetup :name', { name: meetup.name })}
-                                >
+                                <DateChip href={meetup.url} aria-label={t('Go to meetup :name', { name: meetup.name })}>
                                     {t('Go to meetup')}
                                 </DateChip>
                             </div>
@@ -212,7 +204,7 @@ export default function MeetupsEvent({
                 </aside>
 
                 {hasMore ? (
-                    <div className="flex flex-col gap-6 rounded-plate border border-line bg-surface-raised p-6 sm:p-8 lg:col-start-1 [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
+                    <div className="flex flex-col gap-6 rounded-card border border-line bg-surface-raised p-6 sm:p-8 lg:col-start-1 [&>:first-child]:border-t-0 [&>:first-child]:pt-0">
                         {event.description ? (
                             <div className="flex flex-col gap-2 border-t border-line pt-6">
                                 <Heading level={2} size="lg" className="text-lg font-semibold">
@@ -273,7 +265,7 @@ function Rsvp({ rsvpUrl, name, willShowUp, perhapsShowUp }: RsvpProps) {
 
     return (
         <section
-            className="flex flex-col gap-4 rounded-plate border border-line bg-surface-raised p-6 sm:p-8 lg:p-6"
+            className="flex flex-col gap-4 rounded-card border border-line bg-surface-raised p-6 sm:p-8 lg:p-6"
             aria-labelledby="rsvp-heading"
         >
             <Heading level={2} size="lg" id="rsvp-heading" className="text-lg font-semibold">

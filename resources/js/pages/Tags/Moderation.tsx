@@ -3,7 +3,7 @@ import { ChevronDownIcon, ChevronUpIcon, ExclamationTriangleIcon, MagnifyingGlas
 import { router, useForm } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/portal/status-badge';
 import { Callout } from '@/components/portal/callout';
 import { Tab, Tabs } from '@/components/flux-gaps/tabs';
@@ -64,8 +64,7 @@ export default function TagsModeration({
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-                <PlateHeader
-                    domain="editorial"
+                <PageHeader
                     title={t('Tags verwalten')}
                     description={t(
                         'Vorschläge freigeben, Symbole und Beschreibungen pflegen und festlegen, was der Picker im Ruhezustand anbietet.',

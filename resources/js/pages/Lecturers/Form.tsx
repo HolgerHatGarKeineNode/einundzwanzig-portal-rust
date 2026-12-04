@@ -1,7 +1,7 @@
 import { Button, Field, Input, Switch, Text, Textarea } from '@fluxui-dev/react';
 import { useForm } from '@inertiajs/react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { Fieldset, formGrid, FormPanel, Legend } from '@/components/flux-gaps/fieldset';
 import { FileUpload } from '@/components/flux-gaps/file-upload';
 import { PublicPage } from '@/layouts/public-page';
@@ -38,10 +38,9 @@ export default function LecturerForm({ seo, lecturer, form: initial, urls }: Lec
     return (
         <PublicPage seo={seo}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-                <PlateHeader
+                <PageHeader
                     form
                     description={t('Profil, Links und Zahlungswege des Dozenten.')}
-                    domain="lecturers"
                     title={lecturer ? `${t('Dozent bearbeiten')}: ${lecturer.name}` : t('Neuen Dozenten erstellen')}
                 />
 

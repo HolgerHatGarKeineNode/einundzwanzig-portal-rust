@@ -1,11 +1,9 @@
 import { Heading, Text } from '@fluxui-dev/react';
 import type { ReactNode } from 'react';
 
-import { bandFrame, ColourPanel } from '@/components/plate';
-import type { Domain } from '@/design/plates';
+import { bandFrame } from '@/components/page-header';
 
 type Props = {
-    domain: Domain;
     avatar: ReactNode;
     title: ReactNode;
     subtitle?: ReactNode;
@@ -15,13 +13,12 @@ type Props = {
 };
 
 /**
- * The detail template's identity band: the record's logo and name on the raised surface, the domain's gradient as
- * the colour panel beside them. It is the PlateHeader of a record, with room for the logo the old pages led with.
+ * The detail template's identity band: the record's logo and name on the raised surface. It is the PageHeader of a
+ * record, with room for the logo the old pages led with.
  */
-export function IdentityBand({ domain, avatar, title, subtitle, actions, level = 1 }: Props) {
+export function IdentityBand({ avatar, title, subtitle, actions, level = 1 }: Props) {
     return (
         <header className={bandFrame}>
-            <ColourPanel domain={domain} />
             <div className="flex min-w-0 flex-col gap-6 p-6 sm:p-8 lg:px-10">
                 <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
                     {avatar}

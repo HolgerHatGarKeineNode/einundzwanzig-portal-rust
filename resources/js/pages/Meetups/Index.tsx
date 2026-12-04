@@ -3,7 +3,7 @@ import { CalendarIcon, PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 import { Link } from '@inertiajs/react';
 
 import { StatusBadge } from '@/components/portal/status-badge';
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { BandLead } from '@/components/portal/band-lead';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { DateChip } from '@/components/portal/date-chip';
@@ -33,8 +33,7 @@ export default function MeetupsIndex({
     const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="meetups"
+            <PageHeader
                 title={regionName ? t('Meetups in :region', { region: regionName }) : t('Meetups')}
                 description={
                     <BandLead total={meetups.total} label={tChoice('meetup|meetups', meetups.total)} search={search}>
@@ -112,7 +111,7 @@ function Row({ meetup }: { meetup: MeetupRow }) {
         <Table.Row data-testid="meetup-row" data-active={meetup.is_active ? 'true' : 'false'}>
             <Table.Cell variant="strong">
                 <div className="flex items-center gap-4">
-                    <Link href={meetup.url} tabIndex={-1} aria-hidden className="plate-live rounded-lg">
+                    <Link href={meetup.url} tabIndex={-1} aria-hidden className="rounded-lg">
                         <EntityAvatar
                             src={meetup.logo}
                             domain="meetups"
@@ -165,7 +164,6 @@ function Row({ meetup }: { meetup: MeetupRow }) {
                 {meetup.next_event ? (
                     <div className="flex flex-col items-start gap-1">
                         <DateChip
-                            domain="meetupEvents"
                             href={meetup.next_event.url}
                             aria-label={t('Event am :date öffnen', { date: asDateTime(meetup.next_event.start) })}
                         >

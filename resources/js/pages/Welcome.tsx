@@ -4,7 +4,6 @@ import { Link, router } from '@inertiajs/react';
 
 import { AppMark } from '@/components/app-mark';
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { Plate } from '@/components/plate';
 import { RegionChooser } from '@/components/portal/region-chooser';
 import { SeoHead } from '@/components/portal/seo-head';
 import { useShared } from '@/lib/shared';
@@ -13,12 +12,11 @@ import type { WelcomeProps } from '@/types/pages/misc';
 
 /**
  * `/welcome`, the front door. The old split layout stays: what to do on the left, the promise on the right. The
- * Unsplash photo gives way to the hero gradient (kyoto-dusk), which below lg becomes the band the page opens with.
- * The claim sits in white on the gradient's first stop, held as calm sky above the dusk (`.hero-dusk`, portal.css);
- * from lg two solid link cards sit on the dusk at the bottom (the meetup list and the map, each with its domain
- * plate), so the plate is not three quarters empty gradient. The props carry no meetup counts (`countries` is the
- * whole chooser list), so the cards make no numeric claim. Below lg the band is only claim plus a short dusk,
- * so the actions follow early. Meetups is the one primary action; the map follows, the login is the quiet third.
+ * Unsplash photo gives way to a solid night panel (zinc-950, white claim 18.7:1), which below lg becomes the band the
+ * page opens with. From lg two solid link cards follow the claim (the meetup list and the map, each with its sidebar
+ * icon), grouped with it in the panel's centre so no stretch of empty panel opens between them. The props carry no
+ * meetup counts (`countries` is the whole chooser list), so the cards make no numeric claim. Below lg the band is only
+ * the claim, so the actions follow early. Meetups is the one primary action; the map follows, the login is the quiet third.
  */
 export default function Welcome({
     seo,
@@ -107,7 +105,7 @@ export default function Welcome({
 
                 <section
                     aria-label={t('Verbinde dich mit Bitcoinern in deiner Nähe')}
-                    className="hero-dusk order-first flex flex-col justify-between gap-12 px-6 pt-8 pb-12 sm:px-10 sm:pt-10 lg:order-none lg:m-4 lg:flex-1 lg:rounded-plate lg:p-16"
+                    className="order-first flex flex-col justify-center gap-12 bg-zinc-950 px-6 pt-8 pb-12 sm:px-10 sm:pt-10 lg:order-none lg:m-4 lg:flex-1 lg:rounded-card lg:p-16 dark:ring-1 dark:ring-line dark:ring-inset"
                 >
                     <div className="flex max-w-2xl flex-col gap-4 sm:gap-6">
                         <p className="font-display text-3xl font-bold tracking-display text-white sm:text-4xl xl:text-5xl">
@@ -122,9 +120,9 @@ export default function Welcome({
                     <div className="hidden max-w-2xl gap-4 lg:grid xl:grid-cols-2">
                         <Link
                             href={meetupsUrl}
-                            className="group flex items-center gap-4 rounded-plate bg-surface-raised p-6 text-ink shadow-plate"
+                            className="group flex items-center gap-4 rounded-card bg-surface-raised p-6 text-ink shadow-raised"
                         >
-                            <Plate domain="meetups" live className="size-14 shrink-0 rounded-xl" />
+                            <UserGroupIcon aria-hidden className="size-8 shrink-0 text-accent-content" />
                             <span className="flex min-w-0 flex-col gap-1">
                                 <span className="font-semibold">{t('Alle Meetups')}</span>
                                 <span className="text-sm text-ink-muted underline-offset-4 group-hover:underline">
@@ -134,9 +132,9 @@ export default function Welcome({
                         </Link>
                         <Link
                             href={mapUrl}
-                            className="group flex items-center gap-4 rounded-plate bg-surface-raised p-6 text-ink shadow-plate"
+                            className="group flex items-center gap-4 rounded-card bg-surface-raised p-6 text-ink shadow-raised"
                         >
-                            <Plate domain="map" live className="size-14 shrink-0 rounded-xl" />
+                            <MapIcon aria-hidden className="size-8 shrink-0 text-accent-content" />
                             <span className="flex min-w-0 flex-col gap-1">
                                 <span className="font-semibold">{t('Meetups on the map')}</span>
                                 <span className="text-sm text-ink-muted underline-offset-4 group-hover:underline">

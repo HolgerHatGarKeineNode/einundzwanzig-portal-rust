@@ -3,22 +3,24 @@
  * fails when a declared pair drops below WCAG 2.2 AA in either mode, so edit values here, never in components.
  *
  * Flux colours its components with Tailwind's zinc scale, so the neutral ramp below *is* zinc: redefining it is
- * how Flux is themed, the same way Flux for Blade documents changing its base colour. The ramp is a dusk slate
- * (hue ~222deg): the portal's meetups happen in the evening, and a cool slate is the complement of Bitcoin orange.
+ * how Flux is themed, the same way Flux for Blade documents changing its base colour. The ramp is a true neutral
+ * grey, after einundzwanzig.space (owner, 2026-12-04: "cleaner look wie bei https://einundzwanzig.space/"): white
+ * and #f2f2f2 surfaces, near-black ink, and Bitcoin orange as the one colour. Each step keeps the relative
+ * luminance of the slate step it replaced, so the contrast pairs below kept their ratios.
  */
 
 @theme {
-    --color-zinc-50: #f5f6f8;
-    --color-zinc-100: #ebedf1;
-    --color-zinc-200: #d8dce3;
-    --color-zinc-300: #b9c0cb;
-    --color-zinc-400: #8c94a3;
-    --color-zinc-500: #666e7e;
-    --color-zinc-600: #4d5464;
-    --color-zinc-700: #3a404d;
-    --color-zinc-800: #262b35;
-    --color-zinc-900: #191d25;
-    --color-zinc-950: #0f1218;
+    --color-zinc-50: #f6f6f6;
+    --color-zinc-100: #f2f2f2;
+    --color-zinc-200: #dcdcdc;
+    --color-zinc-300: #bfbfbf;
+    --color-zinc-400: #949494;
+    --color-zinc-500: #6e6e6e;
+    --color-zinc-600: #545454;
+    --color-zinc-700: #404040;
+    --color-zinc-800: #2b2b2b;
+    --color-zinc-900: #1d1d1d;
+    --color-zinc-950: #121212;
 
     /*
      * Three Tailwind colours Flux paints with, darkened just enough for AA (measured with axe in both modes):
@@ -62,9 +64,6 @@
     --color-accent-ink: #823c00;
     --color-neutral-ink: var(--color-zinc-700);
 
-    /* Text over a plate always sits on a scrim; its alpha is part of the contrast check. */
-    --color-scrim: rgb(255 255 255 / 0.9);
-
     /*
      * One family, everywhere (owner, 2026-12-02: "Schriftart MUSS auch Inconsolata bleiben immer"). Inconsolata is
      * the old portal's face; Flux reads --font-sans, so body, forms, buttons and badges follow without a class.
@@ -91,9 +90,10 @@
     --leading-display: 1.15;
     --tracking-display: -0.02em;
 
-    --radius-plate: 1rem;
+    /* Cards, bands and panels; controls take rounded-md/rounded-lg. */
+    --radius-card: 1rem;
 
-    --shadow-plate: 0 1px 2px rgb(15 18 24 / 0.08), 0 8px 24px -8px rgb(15 18 24 / 0.18);
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -8px rgb(0 0 0 / 0.16);
 
     --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
     --duration-quick: 150ms;
@@ -129,8 +129,6 @@
         --color-accent-ink: #f9a03c;
         --color-neutral-ink: var(--color-ink-muted);
 
-        --color-scrim: rgb(25 29 37 / 0.92);
-
-        --shadow-plate: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.6);
+        --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -8px rgb(0 0 0 / 0.6);
     }
 }

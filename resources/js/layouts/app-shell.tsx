@@ -1,12 +1,23 @@
 import { Button, Dropdown, Header, Main, Sidebar, Spacer } from '@fluxui-dev/react';
 import {
+    AcademicCapIcon,
     ArrowRightStartOnRectangleIcon,
     Bars2Icon,
+    BookOpenIcon,
+    BuildingOffice2Icon,
     CheckIcon,
     CodeBracketIcon,
     Cog6ToothIcon,
     GlobeEuropeAfricaIcon,
+    HomeIcon,
+    MapIcon,
     MegaphoneIcon,
+    ServerIcon,
+    ShieldCheckIcon,
+    SparklesIcon,
+    TagIcon,
+    UserGroupIcon,
+    UserIcon,
 } from '@fluxui-dev/react/icons';
 import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -14,8 +25,6 @@ import type { ReactNode } from 'react';
 import { Callout } from '@/components/portal/callout';
 import { AppMark } from '@/components/app-mark';
 import { AppearanceSwitch } from '@/components/appearance-switch';
-import { Plate } from '@/components/plate';
-import type { Domain } from '@/design/plates';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
 
@@ -68,7 +77,7 @@ function sectionName(url: string, t: Translate) {
  * The signed-in and public app frame, after the old `components/layouts/app/sidebar.blade.php`: a sidebar that is
  * the mobile navigation as well (off-canvas below 1024 px), a header with the toggle, the mark and the section name
  * below that width, and Main.
- * Each item leads with its domain's plate, so the colour a page header shows is the colour its link wears.
+ * Each item leads with the old sidebar's icon for its section (home, user-group, map, server, academic-cap, …).
  */
 export function AppShell({ children, country = 'de', user = null }: AppShellProps) {
     const { t } = useTranslator();
@@ -95,47 +104,43 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
 
                 <Sidebar.Nav aria-label={t('Hauptnavigation')}>
                     <Sidebar.Group heading={<GroupHeading>{t('App')}</GroupHeading>}>
-                        <Sidebar.Item icon={<NavPlate domain="dashboard" />} href={`${c}/dashboard`}>
+                        <Sidebar.Item icon={HomeIcon} href={`${c}/dashboard`}>
                             {t('Dashboard')}
                         </Sidebar.Item>
                     </Sidebar.Group>
                     <Sidebar.Group heading={<GroupHeading>{t('Meetups')}</GroupHeading>}>
-                        <Sidebar.Item icon={<NavPlate domain="meetups" />} href={`${c}/meetups`}>
+                        <Sidebar.Item icon={UserGroupIcon} href={`${c}/meetups`}>
                             {t('Meetups')}
                         </Sidebar.Item>
                         <Sidebar.Item
-                            icon={<NavPlate domain="meetups" />}
+                            icon={UserGroupIcon}
                             iconTrailing={GlobeEuropeAfricaIcon}
                             href={`${c}/all-meetups`}
                         >
                             {t('Alle Meetups')}
                         </Sidebar.Item>
-                        <Sidebar.Item icon={<NavPlate domain="map" />} href={`${c}/map`}>
+                        <Sidebar.Item icon={MapIcon} href={`${c}/map`}>
                             {t('Karte')}
                         </Sidebar.Item>
-                        <Sidebar.Item
-                            icon={<NavPlate domain="map" />}
-                            iconTrailing={GlobeEuropeAfricaIcon}
-                            href={`${c}/map-world`}
-                        >
+                        <Sidebar.Item icon={MapIcon} iconTrailing={GlobeEuropeAfricaIcon} href={`${c}/map-world`}>
                             {t('Welt-Karte')}
                         </Sidebar.Item>
                     </Sidebar.Group>
                     <Sidebar.Group heading={<GroupHeading>{t('Community & Dienste')}</GroupHeading>}>
-                        <Sidebar.Item icon={<NavPlate domain="services" />} href={`${c}/services`}>
+                        <Sidebar.Item icon={ServerIcon} href={`${c}/services`}>
                             {t('Self Hosted Services')}
                         </Sidebar.Item>
                     </Sidebar.Group>
                     <Sidebar.Group heading={<GroupHeading>{t('Kurse')}</GroupHeading>}>
-                        <Sidebar.Item icon={<NavPlate domain="courses" />} href={`${c}/courses`}>
+                        <Sidebar.Item icon={AcademicCapIcon} href={`${c}/courses`}>
                             {t('Kurse')}
                         </Sidebar.Item>
-                        <Sidebar.Item icon={<NavPlate domain="lecturers" />} href={`${c}/lecturers`}>
+                        <Sidebar.Item icon={UserIcon} href={`${c}/lecturers`}>
                             {t('Dozenten')}
                         </Sidebar.Item>
                     </Sidebar.Group>
                     <Sidebar.Group heading={<GroupHeading>{t('Diverses')}</GroupHeading>}>
-                        <Sidebar.Item icon={<NavPlate domain="cities" />} href={`${c}/cities`}>
+                        <Sidebar.Item icon={BuildingOffice2Icon} href={`${c}/cities`}>
                             {t('Städte/Gebiete')}
                         </Sidebar.Item>
                     </Sidebar.Group>
@@ -143,7 +148,7 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                     {can?.moderateTags ? (
                         <Sidebar.Group heading={<GroupHeading>{t('Redaktion')}</GroupHeading>}>
                             <Sidebar.Item
-                                icon={<NavPlate domain="editorial" />}
+                                icon={TagIcon}
                                 href={`${c}/tags/moderation`}
                                 data-testid="sidebar-tags-moderation"
                             >
@@ -154,7 +159,7 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                     {can?.reviewWebhooks ? (
                         <Sidebar.Group heading={<GroupHeading>{t('Vorstand')}</GroupHeading>}>
                             <Sidebar.Item
-                                icon={<NavPlate domain="board" />}
+                                icon={ShieldCheckIcon}
                                 href={`${c}/admin/webhooks`}
                                 data-testid="sidebar-admin-webhooks"
                             >
@@ -167,10 +172,10 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                 <div aria-hidden className="mx-3 my-2 border-t border-line" />
 
                 <Sidebar.Nav aria-label={t('Weitere')}>
-                    <Sidebar.Item icon={<NavPlate domain="assistant" />} href="/ki-assistent">
+                    <Sidebar.Item icon={SparklesIcon} href="/ki-assistent">
                         {t('KI-Assistent')}
                     </Sidebar.Item>
-                    <Sidebar.Item icon={<NavPlate domain="docs" />} href="/docs/api">
+                    <Sidebar.Item icon={BookOpenIcon} href="/docs/api">
                         {t('API Dokumentation')}
                     </Sidebar.Item>
                     <Sidebar.Item
@@ -227,11 +232,6 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
 /** Flux paints group headings zinc-400, 3.05:1 on white; the muted ink role reaches 7.59:1 and 13:1 in dark. */
 function GroupHeading({ children }: { children: ReactNode }) {
     return <span className="text-ink-muted">{children}</span>;
-}
-
-/** The domain's colour as the item's icon: the colour a page's title band shows is the colour its link wears. */
-function NavPlate({ domain }: { domain: Domain }) {
-    return <Plate domain={domain} className="size-5 shrink-0 rounded-md" />;
 }
 
 /** `meetup-privacy-hint-banner`: shown above every page until the leader dismisses it once. */

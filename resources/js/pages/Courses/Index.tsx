@@ -2,7 +2,7 @@ import { Avatar, Button, Table, Text } from '@fluxui-dev/react';
 import { CalendarIcon, PencilIcon, PlusIcon } from '@fluxui-dev/react/icons';
 import { Link } from '@inertiajs/react';
 
-import { PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { BandLead } from '@/components/portal/band-lead';
 import { DateChip } from '@/components/portal/date-chip';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
@@ -20,8 +20,7 @@ export default function CoursesIndex({ seo, courses, search, createUrl }: Course
     const { t, tChoice } = useTranslator();
     return (
         <PublicPage seo={seo}>
-            <PlateHeader
-                domain="courses"
+            <PageHeader
                 title={t('Kurse')}
                 description={
                     <BandLead total={courses.total} label={tChoice('course|courses', courses.total)} search={search}>
@@ -79,7 +78,7 @@ function Row({ course }: { course: CourseRow }) {
         <Table.Row>
             <Table.Cell variant="strong">
                 <div className="flex items-center gap-4">
-                    <Link href={course.url} tabIndex={-1} aria-hidden className="plate-live rounded-lg">
+                    <Link href={course.url} tabIndex={-1} aria-hidden className="rounded-lg">
                         <EntityAvatar src={course.logo} domain="courses" className="size-16" />
                     </Link>
                     <div className="flex min-w-0 flex-col gap-1">
@@ -113,9 +112,7 @@ function Row({ course }: { course: CourseRow }) {
             </Table.Cell>
             <Table.Cell>
                 {course.next_event ? (
-                    <DateChip domain="courseEvents" href={course.url}>
-                        {asDateTime(course.next_event.start)}
-                    </DateChip>
+                    <DateChip href={course.url}>{asDateTime(course.next_event.start)}</DateChip>
                 ) : (
                     <span className="text-sm text-ink-muted">{t('No date planned')}</span>
                 )}

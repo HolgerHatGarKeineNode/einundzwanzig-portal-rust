@@ -51,7 +51,7 @@
 
     .table-stack [data-flux-row] {
         border: 1px solid var(--color-line);
-        border-radius: var(--radius-plate);
+        border-radius: var(--radius-card);
         background-color: var(--color-surface-raised);
         padding: calc(var(--spacing) * 4);
     }
@@ -179,7 +179,7 @@
 .leaflet-container .leaflet-popup-tip {
     background-color: var(--color-surface-raised);
     color: var(--color-ink);
-    box-shadow: var(--shadow-plate);
+    box-shadow: var(--shadow-raised);
 }
 
 .leaflet-container .leaflet-popup-content-wrapper {
@@ -344,25 +344,6 @@
 }
 
 /*
- * The front door's dusk: the kyoto-dusk stops in their palette order, with the first stop held as a calm night sky
- * the claim can stand on. White on #0a1633 is 18.3:1 and zinc-300 on it 10.5:1; the hold is at least 14rem tall,
- * which is taller than the claim block at every width (it is measured by the polish probe), so no text ever
- * reaches the lighter stops.
- */
-.hero-dusk {
-    background-color: #0a1633;
-    background-image: linear-gradient(
-        180deg,
-        #0a1633 0,
-        #0a1633 max(42%, 14rem),
-        #1e3d6e calc(max(42%, 14rem) + 12%),
-        #8294a8 calc(max(42%, 14rem) + 26%),
-        #ebae7e calc(max(42%, 14rem) + 40%),
-        #e66c27 100%
-    );
-}
-
-/*
  * Marker clusters (leaflet.markercluster): a solid 44px accent disc with the count in ink (8.16:1, check-contrast),
  * ringed in the surface colour so it separates from busy tiles. 44px is the touch target, so dense areas stop failing
  * WCAG 2.5.8. Only the plugin's core CSS is imported; its green/yellow default theme is not.
@@ -379,7 +360,7 @@
     font-variant-numeric: tabular-nums;
     box-shadow:
         0 0 0 3px var(--color-surface-raised),
-        var(--shadow-plate);
+        var(--shadow-raised);
 }
 
 .leaflet-container .map-cluster:focus-visible {

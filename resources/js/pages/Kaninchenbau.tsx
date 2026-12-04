@@ -1,6 +1,6 @@
 import { ArrowTopRightOnSquareIcon } from '@fluxui-dev/react/icons';
 
-import { Plate, PlateHeader } from '@/components/plate';
+import { PageHeader } from '@/components/page-header';
 import { PublicPage } from '@/layouts/public-page';
 import { useTranslator } from '@/lib/translation';
 import type { KaninchenbauProps } from '@/types/pages/misc';
@@ -20,16 +20,14 @@ export default function Kaninchenbau({ seo }: KaninchenbauProps) {
     const { t } = useTranslator();
     return (
         <PublicPage seo={seo} width="wide">
-            <PlateHeader
-                domain="editorial"
+            <PageHeader
                 title={t('Bitcoin - Rabbit Hole')}
                 description={t('The interactive infographic of the Bitcoin rabbit hole: zoom, pan, explore.')}
             />
             <div className="flex flex-col gap-3">
-                <div className="relative isolate h-[80vh] min-h-96 overflow-hidden rounded-plate border border-line bg-surface-sunken">
-                    <Plate domain="editorial" across className="absolute inset-0 -z-10 opacity-90" />
+                <div className="relative isolate h-[80vh] min-h-96 overflow-hidden rounded-card border border-line bg-surface-sunken">
                     <div className="absolute inset-0 -z-10 grid place-items-center p-6">
-                        <div className="flex max-w-md flex-col gap-2 rounded-plate bg-surface-raised p-6 text-ink shadow-plate">
+                        <div className="flex max-w-md flex-col gap-2 rounded-card bg-surface-raised p-6 text-ink shadow-raised">
                             <p className="font-semibold">{t('The infographic is loading')}</p>
                             <p className="text-ink-muted">
                                 {t(

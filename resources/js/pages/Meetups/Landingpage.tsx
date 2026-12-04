@@ -51,7 +51,6 @@ export default function MeetupsLandingpage({
     return (
         <PublicPage seo={seo}>
             <IdentityBand
-                domain="meetups"
                 avatar={<EntityAvatar src={meetup.logo} domain="meetups" className="size-24" />}
                 title={meetup.name}
                 subtitle={place || null}
@@ -177,7 +176,6 @@ function MeetupEventCard({ event }: { event: UpcomingEvent }) {
     const { t, tChoice } = useTranslator();
     return (
         <EventCard
-            domain="meetupEvents"
             start={event.start}
             title={asDate(event.start)}
             tag={
@@ -298,12 +296,10 @@ function NextDate({ event, count }: { event: UpcomingEvent; count: number }) {
     return (
         <section
             aria-label={t('Nächster Termin')}
-            className="flex flex-col gap-3 rounded-plate border border-line bg-surface-raised p-6"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface-raised p-6"
         >
             <p className="text-sm font-semibold text-ink-muted">{t('Nächster Termin')}</p>
-            <DateChip domain="meetupEvents" href={event.url}>
-                {`${asDate(event.start)} ${asTime(event.start)}`}
-            </DateChip>
+            <DateChip href={event.url}>{`${asDate(event.start)} ${asTime(event.start)}`}</DateChip>
             {event.osm_name || event.location ? <OsmPlace place={event} /> : null}
             <p className="text-sm text-ink-muted tabular-nums">
                 {tChoice(':count date planned|:count dates planned', count)}
