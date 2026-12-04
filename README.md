@@ -99,7 +99,7 @@ routes, same database, same behaviour — served by a single Rust binary.
 ### Install
 
 ```bash
-git clone <this-repository> einundzwanzig-portal-rust
+git clone https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust.git
 cd einundzwanzig-portal-rust
 
 cp .env.example .env      # then set DATABASE_URL, REDIS_URL and APP_KEY
@@ -184,7 +184,9 @@ Then tell the maintainers, so the TLS certificate can be extended to your domain
 
 ## Contributing
 
-Issues and pull requests are welcome. Before you open a pull request:
+[Issues](https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust/issues) and
+[pull requests](https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust/pulls) are welcome.
+Before you open a pull request:
 
 1. Read [`AGENTS.md`](AGENTS.md) and match the patterns of the surrounding code.
 2. Add or update tests for the behaviour you change.
@@ -194,7 +196,7 @@ Issues and pull requests are welcome. Before you open a pull request:
 ## Security
 
 Please do **not** open a public issue for a security problem. Report it privately via
-[GitHub Security Advisories](https://github.com/HolgerHatGarKeineNode/einundzwanzig-app/security/advisories/new).
+[GitHub Security Advisories](https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust/security/advisories/new).
 All reports are addressed promptly.
 
 ## License
