@@ -14,7 +14,6 @@ import {
 import { Link, useForm } from '@inertiajs/react';
 
 import { Callout } from '@/components/portal/callout';
-import { bandFrame } from '@/components/page-header';
 import { CalendarLeaf } from '@/components/portal/calendar-leaf';
 import { CalendarStreamPicker } from '@/components/portal/calendar-stream-picker';
 import { DateChip } from '@/components/portal/date-chip';
@@ -24,7 +23,6 @@ import { NostrCalendarAddress } from '@/components/portal/nostr-calendar-address
 import { OsmPlace } from '@/components/portal/osm-place';
 import { Panel } from '@/components/portal/section';
 import { PublicPage } from '@/layouts/public-page';
-import { cx } from '@/lib/cx';
 import { asDate, asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
@@ -86,9 +84,9 @@ export default function MeetupsEvent({
              * all rows (grid placement, not `order`, so focus and screen readers follow what is seen) and sticks.
              */}
             <div className={eventGrid}>
-                <header className={cx(bandFrame, 'lg:col-start-1')}>
+                <header className="min-w-0 lg:col-start-1">
                     {/* The leaf stands above the name on a phone, so "Einundzwanzig" (13 characters at 30px) never splits. */}
-                    <div className="flex min-w-0 flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
+                    <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                         <CalendarLeaf moment={event.start} className="w-20" />
                         <div className="flex min-w-0 flex-col gap-2">
                             {/* The page's subject is the meetup; the date is its lead, said once (2.4.6). */}

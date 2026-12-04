@@ -15,8 +15,11 @@ A community directory for Bitcoin meetups, courses and self-hosted services: cal
 https://einundzwanzig.space/ (owner, 2026-12-04: "cleaner look wie bei https://einundzwanzig.space/ selbst").
 
 - **The chrome is quiet.** Neutral grey surfaces (white and `#f2f2f2` in light), hairline borders, near-black ink.
-- **One colour: Bitcoin orange (`#f7931a`).** It fills the primary button, marks the current sidebar item, binds the
-  calendar leaf and colours the two link icons on Welcome. Nothing else is coloured, except status (§2).
+- **One colour: Bitcoin orange (`#f7931a`).** It fills the primary button (one per view region: on a detail page only
+  the next date's), marks the current sidebar item and draws the 2 px top edge of the calendar leaf. Nothing else is coloured, except status (§2).
+- **One icon set:** Heroicons outline at 20 px (1.5 px stroke), the solid variant only for the current nav item.
+  Channels (Telegram, X, Matrix, Signal, SimpleX) use their brand marks (`portal/brand-icons.tsx`, Simple Icons, CC0);
+  Nostr has no Simple Icons mark and keeps the bolt.
 - **Symbols are icons.** Every domain has one Heroicon (`@fluxui-dev/react/icons`, `design/domains.ts`), after the old
   sidebar's mapping; the sidebar, headings, badges and avatar placeholders show it. A colour patch never stands in for
   a symbol.
@@ -49,7 +52,9 @@ ratio; `zinc-100` is einundzwanzig.space's `#f2f2f2`.
 | `surface-sunken` | zinc-100 | zinc-950 | code, date chips, wells |
 | `sidebar` | white | zinc-950 | app sidebar and mobile header (`bg-(--color-sidebar)`) |
 | `ink` | zinc-950 | zinc-50 | primary text |
-| `ink-muted` | zinc-600 | zinc-300 | secondary text, meta |
+| `ink-muted` | zinc-600 | zinc-300 | secondary text, meta, sidebar items (7.57 / 10.19 on `sidebar`, AAA), select chevron |
+| `ink-subtle` | zinc-500 | zinc-400 | tertiary: sidebar section labels (5.10 / 6.18) |
+| `ink-placeholder` | zinc-500 | `#b4b4b4` | input placeholders and an unchosen select (5.10 on white; ≥4.99 dark, off the ramp because zinc-400 gives 4.10) |
 | `line` | zinc-200 | zinc-700 | hairline borders, dividers |
 | `line-strong` | zinc-500 | zinc-400 | hover border, UI edges that must reach 3:1 |
 | `line-control` | zinc-500 | zinc-300 | form-control borders |
@@ -130,20 +135,22 @@ proportional face.
 
 All in `resources/js/components/`. Prefer these over new markup.
 
-- **`PageHeader`** (`page-header.tsx`) — page title band for list pages, forms and the tag moderation. Props `title,
-  description, actions, form`. One solid `surface-raised` card (`bandFrame`), single column, h1
+- **`PageHeader`** (`page-header.tsx`) — page title for list pages, forms and the tag moderation. Props `title,
+  description, actions, form`. No card: the h1 sits on the page background (`titleRow`), the actions right-aligned in
+  the title row on the baseline from `sm` (`titleActions`), stacked below it on mobile. h1
   `text-3xl sm:text-4xl lg:text-5xl font-bold tracking-display`. List pages pass a `BandLead` as the description:
   the paginator total (it follows the search) plus one line on what the list is — the band never holds a bare h1.
-- **`bandFrame`** (`page-header.tsx`) — the frame of every title band: `rounded-card border-line bg-surface-raised`.
-  Nothing decorative beside the text.
-- **`IdentityBand`** — `bandFrame` + avatar + title for detail pages (meetup, course).
+- **`bandFrame`** (`page-header.tsx`) — `rounded-card border-line bg-surface-raised`, for content boxes (docs,
+  KI-Assistent). Titles are never framed.
+- **`IdentityBand`** — avatar + title + subtitle for detail pages (meetup, course), actions in the title row; no card.
 - **`EntityAvatar`** — the entity's image on the sunken surface; underneath it, and alone when there is no image, the
   domain's icon in `ink-muted` (40 % of the tile, 16 px minimum). A broken image removes itself and shows the icon,
   never a white box or a broken glyph.
-- **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the date title, body, footer actions, all on the
+- **`EventCard` + `eventGrid`** — a date card: `CalendarLeaf` beside the time and the Series tag (the h3; the date is
+  in it as `sr-only` text, since the leaf already shows it), body, footer actions, all on the
   raised surface. `eventGrid` is `repeat(auto-fill, minmax(min(100%,17rem),1fr))`: a lone card keeps a card's width
   instead of stretching across the page, and a short last row leaves its gap at the end, not inside a fixed column.
-- **`CalendarLeaf`** — decorative tear-off leaf (weekday, day, month) bound by an 8 px strip of `accent`;
+- **`CalendarLeaf`** — decorative tear-off leaf (weekday, day, month) with a 2 px `accent` top border;
   `aria-hidden`, the date is always also in text.
 - **`DateChip`** — `surface-sunken` chip, mono semibold, led by a 16 px `CalendarIcon` in `ink-muted`; hover shifts
   the fill to `line`.
@@ -158,7 +165,12 @@ All in `resources/js/components/`. Prefer these over new markup.
   action bar: hairline on top, "Abbrechen" left, the primary action right.
 - **`StatusBadge`** (`status-badge.tsx`) — a Flux badge on the roles: `tone` success / warn / danger for states,
   neutral for a plain tag, accent for the one emphasis a list may carry (the meetup's creator). A *category* (new
-  meetup, new date on the dashboard) is a neutral badge with `<DomainIcon small>` as its icon.
+  meetup, new date on the dashboard) is a neutral text badge; the avatar beside it already carries the symbol. Badge
+  only the non-default state: "Inaktiv" is shown, "Aktiv" never.
+- **`RankBar`** (`Dashboard.tsx`) — ranking rows: name and count (tabular, right) on one line, below a full-width
+  4 px bar in `ink-muted` on `surface-sunken`, one scale per list. Decorative (`aria-hidden`); the number is the data.
+- **`Wordmark`** (`wordmark.tsx`) — OLD's EIN/UND/ZWAN/ZIG asset (`public/img/einundzwanzig-square.svg`) inlined,
+  letters in `currentColor`. Welcome only; below ~64 px it is illegible, so the sidebar keeps the 21 mark.
 - **`Callout`** (`portal/callout.tsx`) — import this, not Flux's: `variant` success / warning / danger map to
   `.callout-success` / `.callout-warn` / `.callout-danger` (portal.css): ink body text on the `-soft` fill, heading,
   edge and icon in the status colour. `secondary` and the default stay on the themed zinc ramp.
@@ -176,8 +188,10 @@ All in `resources/js/components/`. Prefer these over new markup.
 - **Guest "Anmelden" in table rows** — kept per row for parity with the old index views, but quiet: `ink-muted`,
   hairline underline, accent only on hover, 44px tall.
 - **Links in text** — `text-ink underline underline-offset-4`, hover decoration `accent-content`.
-- **Nav icons** — the OLD sidebar's Heroicon before each item (Flux `Sidebar.Item icon`); the current item is
-  Flux's accent state.
+- **Nav** (`app-shell.tsx`, `NavItem`) — the OLD sidebar's Heroicon before each item, outline, solid when current;
+  items in `ink-muted`. The current item follows the route prefix (`/meetup/…` lights "Meetups"). Section labels
+  12 px/600 in `ink-subtle`, 24 px above, 4 px below. Inline contact links (`ContactButtons`) are plain 44 px links
+  flush with the panel heading, not ghost buttons.
 
 ## 5. Layout Principles
 
@@ -270,8 +284,8 @@ All in `resources/js/components/`. Prefer these over new markup.
 - Mobile first; breakpoints `sm` 40rem, `md` 48rem, `lg` 64rem, `2xl` 96rem.
 - Below `lg` the side column stacks after the main column; the sidebar goes off-canvas and the mobile header shows
   the toggle, the 21 mark and the section name.
-- Welcome below `lg`: the night band (solid `zinc-950`) holds only the claim, so the actions start right after it;
-  the two meetup/map link cards appear from `lg`, grouped with the claim in the panel's centre.
+- Welcome: one centred column, max 640 px (`max-w-160`): wordmark, claim, the three actions, then language, country
+  and region below a hairline. No panel, no link tiles.
 - Tables use `.table-stack`: rows become cards below 48rem; a cell whose value is a bare number gets `data-label`
   (population), which shows its column name above it. No horizontal scroll at 320 px.
 

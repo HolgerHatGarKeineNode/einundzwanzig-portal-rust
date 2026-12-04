@@ -13,12 +13,13 @@ type PageHeaderProps = {
 };
 
 /**
- * The page title band: title, one line on what the page holds, and its actions on the solid raised surface. Nothing
- * decorative beside it; the sidebar's icon already names the section.
+ * The page title, on the page surface itself, as einundzwanzig.space sets it: no card around it. Title and the one
+ * line on what the page holds on the left, the page's actions in the same row on the right, aligned to the title's
+ * baseline; below 640px the actions follow underneath.
  */
 export function PageHeader({ title, description, actions, form = false }: PageHeaderProps) {
     return (
-        <header className={cx(bandFrame, 'flex flex-col justify-center gap-5 p-6 sm:p-8 lg:px-10')}>
+        <header className={titleRow}>
             <div className="flex min-w-0 flex-col gap-2">
                 <Heading
                     level={1}
@@ -36,12 +37,18 @@ export function PageHeader({ title, description, actions, form = false }: PageHe
                     </Text>
                 ) : null}
             </div>
-            {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+            {actions ? <div className={titleActions}>{actions}</div> : null}
         </header>
     );
 }
 
-/** The frame of every title band (PageHeader, IdentityBand, the detail and docs heads): one raised card. */
+/** The row a page or record title shares with its actions (PageHeader, IdentityBand, the event page). */
+export const titleRow = 'flex min-w-0 flex-col gap-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8';
+
+/** The actions' end of the title row: right-aligned, wrapping when there are several. */
+export const titleActions = 'flex flex-wrap gap-2 sm:shrink-0 sm:justify-end';
+
+/** A framed content box (the docs and assistant heads, the services intro): one raised card. */
 export const bandFrame = 'min-w-0 rounded-card border border-line bg-surface-raised';
 
 /**

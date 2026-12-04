@@ -1,6 +1,7 @@
 import { Avatar, Button, Heading, Text } from '@fluxui-dev/react';
-import { BoltIcon, ClockIcon, GlobeAltIcon, MapPinIcon, PencilIcon, XMarkIcon } from '@fluxui-dev/react/icons';
+import { BoltIcon, GlobeAltIcon, MapPinIcon, PencilIcon } from '@fluxui-dev/react/icons';
 
+import { XBrandIcon } from '@/components/portal/brand-icons';
 import { DateChip } from '@/components/portal/date-chip';
 import { EmptyState } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
@@ -41,9 +42,9 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
             <Section title={t('Kommende Veranstaltungen')}>
                 {events.length > 0 ? (
                     <ul className={eventGrid}>
-                        {events.map((event) => (
+                        {events.map((event, index) => (
                             <li key={event.id} className="flex">
-                                <CourseEventCard event={event} />
+                                <CourseEventCard event={event} next={index === 0} />
                             </li>
                         ))}
                     </ul>
@@ -110,19 +111,21 @@ export default function CoursesLandingpage({ seo, course, events }: CoursesLandi
     );
 }
 
-function CourseEventCard({ event }: { event: CourseEvent }) {
+/** One course date; only the next one's sign-up is the primary action. */
+function CourseEventCard({ event, next }: { event: CourseEvent; next: boolean }) {
     const { t, tChoice } = useTranslator();
     return (
         <EventCard
             start={event.from}
-            title={asDate(event.from)}
+            date={asDate(event.from)}
+            title={t(':from - :to Uhr', { from: asTime(event.from), to: asTime(event.to) })}
             actions={
                 <>
                     <Button
                         href={event.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        variant="primary"
+                        variant={next ? 'primary' : 'filled'}
                         className="flex-1"
                     >
                         {t('Details/Anmelden')}
@@ -135,10 +138,6 @@ function CourseEventCard({ event }: { event: CourseEvent }) {
                 </>
             }
         >
-            <p className="flex items-center gap-2 font-semibold tabular-nums">
-                <ClockIcon variant="micro" className="size-4 shrink-0 text-ink-muted" aria-hidden />
-                {t(':from - :to Uhr', { from: asTime(event.from), to: asTime(event.to) })}
-            </p>
             {event.osm_name || event.location || event.city ? (
                 <div className="flex items-start gap-2">
                     <MapPinIcon variant="micro" className="mt-1 size-4 shrink-0 text-ink-muted" aria-hidden />
@@ -160,7 +159,7 @@ function LecturerLinks({ lecturer }: { lecturer: NonNullable<CoursesLandingpageP
     const links = [
         lecturer.website ? { href: lecturer.website, label: t('Website'), icon: GlobeAltIcon } : null,
         lecturer.twitter_username
-            ? { href: `https://twitter.com/${lecturer.twitter_username}`, label: t('Twitter'), icon: XMarkIcon }
+            ? { href: `https://twitter.com/${lecturer.twitter_username}`, label: t('Twitter'), icon: XBrandIcon }
             : null,
         lecturer.nostr ? { href: `https://njump.me/${lecturer.nostr}`, label: t('Nostr'), icon: BoltIcon } : null,
     ].filter((link) => link !== null);

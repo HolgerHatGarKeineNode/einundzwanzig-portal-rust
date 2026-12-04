@@ -8,8 +8,8 @@ function shortName(date: Date, locale: string, part: 'weekday' | 'month') {
 }
 
 /**
- * A torn-off calendar leaf: weekday, day and month of a local moment on the solid raised surface, bound by a strip
- * of the one accent, Bitcoin orange, as a wall calendar is. Decorative, because the full date always stands in text beside it.
+ * A torn-off calendar leaf: weekday, day and month of a local moment on the solid raised surface, its top edge a 2px
+ * line of the one accent, Bitcoin orange. Decorative, because the full date always stands in text beside it.
  * The parts come from the ISO string of the moment, so the leaf shows the event's own local day, never the reader's;
  * the names are the locale's short ones.
  */
@@ -22,12 +22,11 @@ export function CalendarLeaf({ moment, className }: { moment: LocalMoment; class
         <span
             aria-hidden
             className={cx(
-                'flex w-16 shrink-0 flex-col overflow-hidden rounded-xl bg-surface-raised text-center shadow-raised ring-1 ring-line',
+                'flex w-16 shrink-0 flex-col overflow-hidden rounded-xl border-t-2 border-accent bg-surface-raised text-center shadow-raised ring-1 ring-line',
                 className,
             )}
         >
-            <span className="h-2 bg-accent" />
-            <span className="pt-1 font-mono text-xs font-semibold text-ink-muted">
+            <span className="pt-1.5 font-mono text-xs font-semibold text-ink-muted">
                 {shortName(date, locale, 'weekday')}
             </span>
             <span className="font-mono text-2xl leading-none font-bold text-ink tabular-nums">{day}</span>

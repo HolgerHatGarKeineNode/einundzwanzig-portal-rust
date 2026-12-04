@@ -37,6 +37,10 @@
     --color-surface-sunken: var(--color-zinc-100);
     --color-ink: var(--color-zinc-950);
     --color-ink-muted: var(--color-zinc-600);
+    /* Placeholder text: a step lighter than muted ink, still 5.10:1 on a white field. */
+    --color-ink-placeholder: var(--color-zinc-500);
+    /* Tertiary labels such as sidebar group headings: 5.10:1 on the white sidebar. */
+    --color-ink-subtle: var(--color-zinc-500);
     --color-line: var(--color-zinc-200);
     --color-line-strong: var(--color-zinc-500);
     /* Form-control borders (fields.css). Own role, because in dark a field is white/10 on a white/10 card. */
@@ -107,6 +111,9 @@
         --color-surface-sunken: var(--color-zinc-950);
         --color-ink: var(--color-zinc-50);
         --color-ink-muted: var(--color-zinc-300);
+        /* Off the ramp on purpose: zinc-400 reaches only 4.10:1 on a field (white/10), zinc-300 is the value ink. */
+        --color-ink-placeholder: #b4b4b4;
+        --color-ink-subtle: var(--color-zinc-400);
         --color-line: var(--color-zinc-700);
         --color-line-strong: var(--color-zinc-400);
         --color-line-control: var(--color-zinc-300);

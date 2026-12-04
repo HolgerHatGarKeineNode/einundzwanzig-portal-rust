@@ -21,6 +21,40 @@
 }
 
 /*
+ * Placeholders take their own role, ink-placeholder (5.10:1 light, 5.00:1 dark on a field over a raised card), where
+ * Flux paints zinc-400 (3.03:1 on white). Unlayered, so it beats Flux's placeholder utilities; disabled fields keep
+ * Flux's dimmer placeholder.
+ */
+:is(input, textarea):not(:disabled)::placeholder {
+    color: var(--color-ink-placeholder);
+}
+
+select[data-flux-select-native]:not(:disabled):has(option[data-flux-select-placeholder]:checked) {
+    color: var(--color-ink-placeholder);
+}
+
+/*
+ * The native select's chevron in the icon role (ink-muted, as the combobox chevron beside it), where Flux draws it
+ * #d4d4d4 (1.48:1 on white). A data URI cannot read a custom property, so the two values are spelled out:
+ * zinc-600 light, zinc-300 dark; hover keeps Flux's darker and white strokes.
+ */
+select[data-flux-select-native] {
+    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23545454' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23545454' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+}
+
+select[data-flux-select-native]:hover:not(:disabled) {
+    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%2327272a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%2327272a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+}
+
+.dark select[data-flux-select-native] {
+    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23bfbfbf' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23bfbfbf' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+}
+
+.dark select[data-flux-select-native]:hover:not(:disabled) {
+    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+}
+
+/*
  * A Flux table becomes a stack of cards below 768px instead of scrolling sideways (WCAG 1.4.10). The header row
  * stays in the accessibility tree, only visually hidden, so the cells keep their column names.
  */

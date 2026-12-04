@@ -3,11 +3,10 @@ import { CalendarDaysIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@fluxui
 import { Link, router } from '@inertiajs/react';
 
 import { Combobox } from '@/components/flux-gaps/combobox';
-import { PageHeader, DomainIcon } from '@/components/page-header';
+import { PageHeader } from '@/components/page-header';
 import { EmptyState } from '@/components/portal/empty-state';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
 import { Panel } from '@/components/portal/section';
-import { Sparkline } from '@/components/portal/sparkline';
 import { StatusBadge } from '@/components/portal/status-badge';
 import { PublicPage } from '@/layouts/public-page';
 import { asDateTime, fromNow } from '@/lib/format';
@@ -41,7 +40,7 @@ export default function Dashboard({
     return (
         <PublicPage seo={seo}>
             <PageHeader title={t('Dashboard')} />
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
                 <Panel title={t('Meine nächsten Meetup Termine')}>
                     {upcomingEvents.length === 0 ? (
                         <EmptyState
@@ -132,7 +131,7 @@ export default function Dashboard({
                         </ul>
                     )}
                 </Panel>
-                <Panel title={t('Top Länder')} className="@container">
+                <Panel title={t('Top Länder')}>
                     <p className="text-sm text-ink-muted" data-testid="dashboard-top-countries-subtitle">
                         {t('Länder mit den meisten Usern')}
                     </p>
@@ -144,26 +143,22 @@ export default function Dashboard({
                         <ol className={rankList}>
                             {topCountries.map((country) => (
                                 <li key={country.code} className={rankRow}>
-                                    <Flag src={country.flag} code={country.code} />
-                                    <Link href={country.url} className={rankName}>
-                                        {country.name}
-                                    </Link>
-                                    {country.sparkline.length > 1 ? (
-                                        <Sparkline
-                                            points={country.sparkline}
-                                            label={t('Growth of :name', { name: country.name })}
-                                            className={rankSpark}
-                                        />
-                                    ) : null}
+                                    <span className="flex min-w-0 items-center gap-2">
+                                        <Flag src={country.flag} code={country.code} />
+                                        <Link href={country.url} className={rankName}>
+                                            {country.name}
+                                        </Link>
+                                    </span>
                                     <span className={rankCount} data-testid="dashboard-top-country-members">
                                         {tChoice(':count Nutzer|:count Nutzer', country.user_count)}
                                     </span>
+                                    <RankBar value={country.user_count} max={topCountries[0].user_count} />
                                 </li>
                             ))}
                         </ol>
                     )}
                 </Panel>
-                <Panel title={t('Top Meetups')} className="@container">
+                <Panel title={t('Top Meetups')}>
                     <p className="text-sm text-ink-muted">{t('Meetups mit den meisten Usern')}</p>
                     {topMeetups.length === 0 ? (
                         <EmptyState compact data-testid="dashboard-no-top-meetups">
@@ -178,23 +173,20 @@ export default function Dashboard({
                                     data-testid="dashboard-top-meetup"
                                     data-active={meetup.is_active ? 'true' : 'false'}
                                 >
-                                    <EntityAvatar
-                                        src={meetup.logo}
-                                        domain="meetups"
-                                        muted={!meetup.is_active}
-                                        className="size-8 rounded-lg"
-                                    />
-                                    <Link href={meetup.url} className={rankName}>
-                                        {meetup.name}
-                                    </Link>
-                                    <Sparkline
-                                        points={meetup.sparkline}
-                                        label={t('Growth of :name', { name: meetup.name })}
-                                        className={rankSpark}
-                                    />
+                                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                        <Link href={meetup.url} className={rankName}>
+                                            {meetup.name}
+                                        </Link>
+                                        {meetup.is_active ? null : (
+                                            <StatusBadge size="sm" tone="neutral">
+                                                {t('Inaktiv')}
+                                            </StatusBadge>
+                                        )}
+                                    </span>
                                     <span className={rankCount}>
                                         {tChoice(':count Nutzer|:count Nutzer', meetup.users_count)}
                                     </span>
+                                    <RankBar value={meetup.users_count} max={topMeetups[0].users_count} />
                                 </li>
                             ))}
                         </ol>
@@ -220,18 +212,23 @@ export default function Dashboard({
 }
 
 /*
- * A ranking list: the rows share one column grid (subgrid), so counts and sparklines line up whatever the locale's
- * count length (Hungarian "598 felhasználó" is 15 characters). The name keeps its full width and wraps. Below a
- * 34rem panel (container query, not the viewport: the panels sit two abreast) the sparkline drops under the name.
+ * A ranking list: name and count on one line, the count right-aligned in tabular figures, and under them a 4px bar
+ * across the full row on one scale for the whole list (the first row is the longest, as the list is ranked). The bar
+ * repeats the number, so it is decorative; it is drawn in muted ink, as orange marks only what can be clicked.
  */
-const rankList =
-    'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 divide-y divide-line @min-[34rem]:grid-cols-[auto_minmax(0,1fr)_auto_auto]';
-const rankRow = 'col-span-full grid grid-cols-subgrid items-center gap-y-1 py-2';
+const rankList = 'flex flex-col divide-y divide-line';
+const rankRow = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3';
 const rankName = 'font-medium text-ink wrap-anywhere';
-const rankSpark =
-    'col-start-2 row-start-2 h-6 w-full max-w-48 @min-[34rem]:col-start-3 @min-[34rem]:row-start-1 @min-[34rem]:h-8 @min-[34rem]:w-24';
-const rankCount =
-    'col-start-3 row-start-1 text-end text-sm whitespace-nowrap text-ink-muted tabular-nums @min-[34rem]:col-start-4';
+const rankCount = 'text-end text-sm whitespace-nowrap text-ink-muted tabular-nums';
+
+function RankBar({ value, max }: { value: number; max: number }) {
+    const share = max > 0 ? Math.max(value / max, 0.01) : 0;
+    return (
+        <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-surface-sunken">
+            <span className="block h-full rounded-full bg-ink-muted" style={{ width: `${share * 100}%` }} />
+        </span>
+    );
+}
 
 function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: string }) {
     const { t } = useTranslator();
@@ -314,7 +311,7 @@ function MyMeetupRow({ meetup, removeUrl }: { meetup: MyMeetup; removeUrl: strin
 const activityHead = 'flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2';
 
 /**
- * One activity: avatar, a category badge with its domain's swatch, the name and a meta line, and the age. Below 40rem
+ * One activity: avatar, a text category badge (the avatar already shows the symbol), the name and a meta line, and the age. Below 40rem
  * the age moves under the text instead of claiming a column the name needs; the name wraps instead of truncating.
  */
 function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }) {
@@ -332,7 +329,7 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                 {activity.type === 'meetup' ? (
                     <>
                         <span className={activityHead}>
-                            <StatusBadge size="sm" tone="neutral" icon={<DomainIcon domain="meetups" small />}>
+                            <StatusBadge size="sm" tone="neutral">
                                 {t('Neues Meetup')}
                             </StatusBadge>
                             <Link
@@ -351,7 +348,7 @@ function ActivityRow({ activity, now }: { activity: Activity; now: LocalMoment }
                 ) : (
                     <>
                         <span className={activityHead}>
-                            <StatusBadge size="sm" tone="neutral" icon={<DomainIcon domain="meetupEvents" small />}>
+                            <StatusBadge size="sm" tone="neutral">
                                 {t('Neuer Termin')}
                             </StatusBadge>
                             <Link href={activity.url} className="min-w-0 font-medium text-ink wrap-anywhere">
