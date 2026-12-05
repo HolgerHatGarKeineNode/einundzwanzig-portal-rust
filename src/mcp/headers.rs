@@ -245,6 +245,9 @@ mod tests {
         assert!(!origin_allowed(Some(b""), app));
         assert!(!origin_allowed(Some(b"null"), app));
         assert!(!origin_allowed(Some(b"ftp://localhost"), app));
+        // A fragment or userinfo marker never moves the host: parse_url reads `evil.com` here.
+        assert!(!origin_allowed(Some(b"http://evil.com#@localhost"), app));
+        assert!(!origin_allowed(Some(b"http://localhost.evil.com"), app));
     }
 
     #[test]

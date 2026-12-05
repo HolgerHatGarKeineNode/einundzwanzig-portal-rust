@@ -48,6 +48,9 @@ async fn a_file_below_public_img_wins_over_the_image_route_only_there(app: Appli
         .assert_ok()
         .assert_header("content-type", "image/jpeg");
 
+    // Only reads: OLD's web server never answered a write with the file.
+    app.post("/img/social.jpg").await.assert_status(405);
+
     // `/img-public` only ever reads stored pictures, as the PHP route did.
     app.get("/img-public/social.jpg").await.assert_not_found();
 }

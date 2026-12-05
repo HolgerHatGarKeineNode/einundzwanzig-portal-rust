@@ -204,6 +204,97 @@
       "right": null,
       "reason": "Owner/console decision 2026-12-02: the native framework health route answers before the middleware stack (laravel-rust docs/routing.md#the-health-route), so NEW sends no Cache-Control where OLD's web middleware sends `no-cache, private`. Pinned on both sides.",
       "approved": "2026-12-02"
+    },
+    {
+      "route": [
+        "GET|HEAD robots.txt",
+        "GET|HEAD img/einundzwanzig.png",
+        "GET|HEAD bitfest/{path}"
+      ],
+      "where": "header:accept-ranges",
+      "path": "",
+      "left": null,
+      "right": [
+        "bytes"
+      ],
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Static file serving, as decided for blade-flags on 2026-12-02: NEW serves public/ itself and sends Accept-Ranges; OLD under the harness's PHP server does not, and in production nginx serves these files. Requests new in corpus ba2cd0d (2026-12-04). Measured in run 20261205T142016Z-read.",
+      "approved": "2026-12-05"
+    },
+    {
+      "route": [
+        "GET|HEAD robots.txt",
+        "GET|HEAD img/einundzwanzig.png",
+        "GET|HEAD bitfest/{path}"
+      ],
+      "where": "header:etag",
+      "path": "",
+      "left": null,
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Same; NEW's ETag is per file (content/mtime), pinned to OLD absent only.",
+      "approved": "2026-12-05"
+    },
+    {
+      "route": [
+        "GET|HEAD robots.txt",
+        "GET|HEAD img/einundzwanzig.png",
+        "GET|HEAD bitfest/{path}"
+      ],
+      "where": "header:last-modified",
+      "path": "",
+      "left": null,
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Same; per-file value, pinned to OLD absent only.",
+      "approved": "2026-12-05"
+    },
+    {
+      "route": "GET|HEAD robots.txt",
+      "where": "header:content-type",
+      "path": "",
+      "left": [
+        "text/plain; charset=UTF-8"
+      ],
+      "right": [
+        "text/plain"
+      ],
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Static file serving: PHP's server appends the default charset, NEW's file server does not.",
+      "approved": "2026-12-05"
+    },
+    {
+      "route": "GET|HEAD bitfest/{path}",
+      "where": "header:content-type",
+      "path": "",
+      "left": [
+        "text/html; charset=UTF-8"
+      ],
+      "right": [
+        "text/html"
+      ],
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Same, bitfest/ and bitfest/index.html.",
+      "approved": "2026-12-05"
+    },
+    {
+      "route": "GET|HEAD bitfest/{path}",
+      "where": "header:content-type",
+      "path": "",
+      "left": [
+        "text/css; charset=UTF-8"
+      ],
+      "right": [
+        "text/css"
+      ],
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Same, the deck's CSS.",
+      "approved": "2026-12-05"
+    },
+    {
+      "route": "GET|HEAD bitfest/{path}",
+      "where": "header:content-type",
+      "path": "",
+      "left": [
+        "application/javascript"
+      ],
+      "right": [
+        "text/javascript"
+      ],
+      "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Same, the deck's JS: NEW uses the current IANA type (RFC 9239).",
+      "approved": "2026-12-05"
     }
   ],
   "write_entries": [
