@@ -2,12 +2,11 @@
 //! ownership checks, for super admins only. Passwords, tokens, roles and the creator stay out of
 //! reach.
 
-use laravel::model::MorphType;
 use serde_json::{Map, Value, json};
 
 use super::{Args, Outcome, ToolError, error, text};
-use crate::mcp::records::{self, Model, Row, SaveError};
-use crate::models::{Media, Meetup, Role, User};
+use crate::mcp::records::{self, Model, SaveError};
+use crate::models::{Role, User};
 
 /// `SuperAdminModels::PROTECTED_ATTRIBUTES`.
 const PROTECTED_ATTRIBUTES: [&str; 14] = [
@@ -121,10 +120,7 @@ pub async fn list_records(args: Args, user: &User) -> Result<Outcome, ToolError>
         .find(|column| names.contains(column))
         .map(|column| format!("\"{column}\" desc"));
 
-    let mut found = records::select(&model.key, &condition, &bindings, order.as_deref(), Some(limit)).await?;
-    if let Some(first) = found.first_mut() {
-        mutator_cache_side_effects(model, first).await?;
-    }
+    let found = records::select(&model.key, &condition, &bindings, order.as_deref(), Some(limit)).await?;
 
     super::json(json!({
         "model": model.basename(),
@@ -150,13 +146,10 @@ pub async fn show_record(args: Args, user: &User) -> Result<Outcome, ToolError> 
                 found.push(records::to_array(model, row)?);
             }
         }
-        if let Some(first) = found.first_mut() {
-            mutator_cache_side_effects(model, first).await?;
-        }
         return super::json(found);
     }
     match records::find(model, &id).await? {
-        Some(row) => super::json(serialized(model, row).await?),
+        Some(row) => super::json(records::to_array(model, row)?),
         None => not_found(model, &id),
     }
 }
@@ -279,34 +272,7 @@ fn not_found(model: &Model, id: &Value) -> Result<Outcome, ToolError> {
 async fn fresh(model: &Model, key: &Value) -> Result<Outcome, ToolError> {
     let row = records::find(model, key).await?.ok_or(ToolError::Internal)?;
 
-    super::json(serialized(model, row).await?)
-}
-
-/// The `toArray()` of the only record a tool serializes.
-async fn serialized(model: &Model, row: Row) -> laravel::Result<Row> {
-    let mut array = records::to_array(model, row)?;
-    mutator_cache_side_effects(model, &mut array).await?;
-
-    Ok(array)
-}
-
-/// The first `toArray()` of a model class in a request builds Eloquent's mutator cache by calling
-/// every `Attribute` method on that very record. `Meetup::logoSquare()` calls `getFirstMedia()`
-/// outside its getter, so the first meetup serialized carries the `media` relation it loaded.
-async fn mutator_cache_side_effects(model: &Model, array: &mut Row) -> laravel::Result<()> {
-    if model.key != "meetup" {
-        return Ok(());
-    }
-    let Some(id) = array.get("id").and_then(Value::as_i64) else {
-        return Ok(());
-    };
-    let media = Media::query()
-        .filter(Media::model_type.eq(MorphType::of::<Meetup>()) & Media::model_id.eq(id))
-        .get()
-        .await?;
-    array.insert("media".to_owned(), super::media_array(&media).await?);
-
-    Ok(())
+    super::json(records::to_array(model, row)?)
 }
 
 fn failed(prefix: &str, failure: SaveError) -> Result<Outcome, ToolError> {

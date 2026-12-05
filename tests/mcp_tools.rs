@@ -341,7 +341,7 @@ async fn super_admin_tools_are_hidden_from_everyone_else(app: Application) -> la
                 "params": {"name": tool, "arguments": arguments},
             }))
             .await;
-        response.assert_ok();
+        response.assert_status(400);
         let body = response.json();
         assert!(body["result"].is_null(), "{tool} answered {body}");
         assert_eq!(body["error"]["code"], -32602, "{tool}");

@@ -63,7 +63,9 @@
         "name"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Create Meetup Tool"
+    }
   },
   {
     "name": "update-meetup-tool",
@@ -138,7 +140,9 @@
       },
       "type": "object"
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Update Meetup Tool"
+    }
   },
   {
     "name": "add-meetup-to-mine-tool",
@@ -157,7 +161,9 @@
       },
       "type": "object"
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Add Meetup To Mine Tool"
+    }
   },
   {
     "name": "list-my-meetups-tool",
@@ -168,6 +174,7 @@
       "properties": {}
     },
     "annotations": {
+      "title": "List My Meetups Tool",
       "readOnlyHint": true
     }
   },
@@ -189,6 +196,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Show My Meetup Tool",
       "readOnlyHint": true
     }
   },
@@ -284,7 +292,9 @@
         "start"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Create Meetup Event Tool"
+    }
   },
   {
     "name": "update-meetup-event-tool",
@@ -382,7 +392,9 @@
         "id"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Update Meetup Event Tool"
+    }
   },
   {
     "name": "list-my-meetup-events-tool",
@@ -393,6 +405,7 @@
       "properties": {}
     },
     "annotations": {
+      "title": "List My Meetup Events Tool",
       "readOnlyHint": true
     }
   },
@@ -413,6 +426,7 @@
       ]
     },
     "annotations": {
+      "title": "Show My Meetup Event Tool",
       "readOnlyHint": true
     }
   },
@@ -484,7 +498,9 @@
         "name"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Create City Tool"
+    }
   },
   {
     "name": "update-city-tool",
@@ -571,7 +587,9 @@
       },
       "type": "object"
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Update City Tool"
+    }
   },
   {
     "name": "list-my-cities-tool",
@@ -582,6 +600,7 @@
       "properties": {}
     },
     "annotations": {
+      "title": "List My Cities Tool",
       "readOnlyHint": true
     }
   },
@@ -603,6 +622,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Show My City Tool",
       "readOnlyHint": true
     }
   },
@@ -670,7 +690,9 @@
         "name"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Create Lecturer Tool"
+    }
   },
   {
     "name": "update-lecturer-tool",
@@ -741,7 +763,9 @@
       },
       "type": "object"
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Update Lecturer Tool"
+    }
   },
   {
     "name": "list-my-lecturers-tool",
@@ -752,6 +776,7 @@
       "properties": {}
     },
     "annotations": {
+      "title": "List My Lecturers Tool",
       "readOnlyHint": true
     }
   },
@@ -773,6 +798,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Show My Lecturer Tool",
       "readOnlyHint": true
     }
   },
@@ -804,7 +830,9 @@
         "name"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Create Course Tool"
+    }
   },
   {
     "name": "update-course-tool",
@@ -839,7 +867,9 @@
       },
       "type": "object"
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Update Course Tool"
+    }
   },
   {
     "name": "list-my-course-events-tool",
@@ -855,6 +885,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "List My Course Events Tool",
       "readOnlyHint": true
     }
   },
@@ -928,7 +959,9 @@
         "link"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Create Course Event Tool"
+    }
   },
   {
     "name": "update-course-event-tool",
@@ -1002,7 +1035,9 @@
         "id"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Update Course Event Tool"
+    }
   },
   {
     "name": "search-meetups-tool",
@@ -1018,6 +1053,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Search Meetups Tool",
       "readOnlyHint": true
     }
   },
@@ -1035,6 +1071,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Search Cities Tool",
       "readOnlyHint": true
     }
   },
@@ -1052,6 +1089,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Search Lecturers Tool",
       "readOnlyHint": true
     }
   },
@@ -1073,6 +1111,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "Search Courses Tool",
       "readOnlyHint": true
     }
   },
@@ -1090,6 +1129,7 @@
       "type": "object"
     },
     "annotations": {
+      "title": "List Countries Tool",
       "readOnlyHint": true
     }
   },
@@ -1102,6 +1142,7 @@
       "properties": {}
     },
     "annotations": {
+      "title": "List Event Tags Tool",
       "readOnlyHint": true
     }
   },
@@ -1114,6 +1155,7 @@
       "properties": {}
     },
     "annotations": {
+      "title": "Super Admin List Models Tool",
       "readOnlyHint": true
     }
   },
@@ -1134,6 +1176,7 @@
       ]
     },
     "annotations": {
+      "title": "Super Admin Describe Model Tool",
       "readOnlyHint": true
     }
   },
@@ -1162,6 +1205,7 @@
       ]
     },
     "annotations": {
+      "title": "Super Admin List Records Tool",
       "readOnlyHint": true
     }
   },
@@ -1187,6 +1231,7 @@
       ]
     },
     "annotations": {
+      "title": "Super Admin Show Record Tool",
       "readOnlyHint": true
     }
   },
@@ -1211,7 +1256,9 @@
         "attributes"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Super Admin Create Record Tool"
+    }
   },
   {
     "name": "super-admin-update-record-tool",
@@ -1239,6 +1286,8 @@
         "attributes"
       ]
     },
-    "annotations": {}
+    "annotations": {
+      "title": "Super Admin Update Record Tool"
+    }
   }
 ]

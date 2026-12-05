@@ -282,6 +282,55 @@
   ]
  },
  {
+  "key": "meetup-event-nostr-rsvp",
+  "class": "App\\Models\\MeetupEventNostrRsvp",
+  "table": "meetup_event_nostr_rsvps",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int",
+   "status": "App\\Enums\\NostrRsvpStatus",
+   "rsvp_created_at": "integer",
+   "user_id": "integer"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
+  "key": "meetup-event-rsvp-time",
+  "class": "App\\Models\\MeetupEventRsvpTime",
+  "table": "meetup_event_rsvp_times",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int",
+   "answered_at": "datetime"
+  },
+  "dates": [],
+  "timestamps": false,
+  "traits": []
+ },
+ {
+  "key": "meetup-slug-redirect",
+  "class": "App\\Models\\MeetupSlugRedirect",
+  "table": "meetup_slug_redirects",
+  "primary_key": "id",
+  "hidden": [],
+  "casts": {
+   "id": "int"
+  },
+  "dates": [
+   "created_at",
+   "updated_at"
+  ],
+  "timestamps": true,
+  "traits": []
+ },
+ {
   "key": "meetup-user",
   "class": "App\\Models\\MeetupUser",
   "table": "meetup_user",
@@ -436,6 +485,7 @@
   "casts": {
    "id": "int",
    "featured": "boolean",
+   "is_commitment": "boolean",
    "approved_at": "datetime",
    "name": "array",
    "slug": "array",

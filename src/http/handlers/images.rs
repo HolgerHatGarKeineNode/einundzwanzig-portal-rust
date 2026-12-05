@@ -1,4 +1,3 @@
-use laravel::http::File;
 use laravel::prelude::*;
 use laravel::storage::{self, NotFound};
 use serde_json::Value;
@@ -21,37 +20,13 @@ pub struct GlideParameters {
     q: Option<Value>,
 }
 
-/// `GET /img/{path}`: a file below `public/img` as it is, since OLD's web server answered those
-/// before the PHP route ran; any other path is a stored picture, as for [`show_stored`].
+/// `GET /img/{path}` and `GET /img-public/{path}`: the PHP app's `ImageController`, a stored
+/// picture resized by its Glide parameters, cached in `storage/app/private/.cache` and kept by
+/// clients for a year. A file below `public/img` never gets here (`public_images_first`).
 pub async fn show(
     Params(path): Params<String>,
     Query(parameters): Query<GlideParameters>,
 ) -> laravel::Result<Response> {
-    let public = laravel::config().app.public_path(format!("img/{path}"));
-    if routable(&path) && public.is_file() {
-        return Ok(File::new(public).into_response());
-    }
-    resized(path, parameters).await
-}
-
-/// `GET /img-public/{path}`: the PHP app's `ImageController`, a stored picture resized by its
-/// Glide parameters, cached in `storage/app/private/.cache` and kept by clients for a year.
-pub async fn show_stored(
-    Params(path): Params<String>,
-    Query(parameters): Query<GlideParameters>,
-) -> laravel::Result<Response> {
-    resized(path, parameters).await
-}
-
-fn routable(path: &str) -> bool {
-    !path.is_empty()
-        && !path.contains("..")
-        && path
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"._-/".contains(&byte))
-}
-
-async fn resized(path: String, parameters: GlideParameters) -> laravel::Result<Response> {
     if !routable(&path) {
         return Err(laravel::abort(404));
     }
@@ -82,6 +57,14 @@ async fn resized(path: String, parameters: GlideParameters) -> laravel::Result<R
     Ok(encoded
         .with_header("content-type", mime)
         .with_header("cache-control", "max-age=31536000, public"))
+}
+
+pub(crate) fn routable(path: &str) -> bool {
+    !path.is_empty()
+        && !path.contains("..")
+        && path
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-/".contains(&byte))
 }
 
 /// The picture at `path` below the configured source root; a missing one is a `404`.

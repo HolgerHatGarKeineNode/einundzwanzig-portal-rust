@@ -1,7 +1,10 @@
-//! `Laravel\Mcp\Server::handle` and its JSON-RPC types (`JsonRpcRequest`, `JsonRpcNotification`,
-//! `JsonRpcResponse`, `JsonRpcException`): which message is a request, which a notification, and
-//! the error each malformed one gets. The PHP classes declare `strict_types`, so a parameter of the
-//! wrong JSON type is a `TypeError`, which the server answers as an internal error.
+//! `Laravel\Mcp\Server::handle` of laravel/mcp 1.2.1 and its JSON-RPC types (`JsonRpcRequest`,
+//! `JsonRpcNotification`, `JsonRpcResponse`, `JsonRpcException`): which message is a request,
+//! which a notification, the error each malformed one gets, and the HTTP status
+//! `HttpTransport::statusCode` gives an error. A request whose `_meta` names the protocol version
+//! or the client capabilities speaks protocol 2026-07-28 (not "legacy"): its `_meta` is checked,
+//! `initialize` and `ping` do not exist for it, and its result carries `resultType`, the cache
+//! hints and the server info.
 
 use base64::Engine;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
@@ -10,8 +13,37 @@ use serde_json::{Map, Value, json};
 use super::tools;
 use crate::models::User;
 
-/// `Server::handle`'s answer to a `Throwable` while `app.debug` is off.
-const INTERNAL_ERROR: &str = "Something went wrong while processing the request.";
+/// `MetaKey::PROTOCOL_VERSION` and `MetaKey::CLIENT_CAPABILITIES`.
+pub const PROTOCOL_VERSION_META: &str = "io.modelcontextprotocol/protocolVersion";
+const CLIENT_CAPABILITIES_META: &str = "io.modelcontextprotocol/clientCapabilities";
+const SERVER_INFO_META: &str = "io.modelcontextprotocol/serverInfo";
+const SUBSCRIPTION_ID_META: &str = "io.modelcontextprotocol/subscriptionId";
+
+/// `Server::$methods`; `initialize` and `ping` only for a legacy request (`implementsMethod`).
+const METHODS: [&str; 12] = [
+    "tools/list",
+    "tools/call",
+    "resources/list",
+    "resources/read",
+    "resources/templates/list",
+    "prompts/list",
+    "prompts/get",
+    "completion/complete",
+    "server/discover",
+    "initialize",
+    "ping",
+    "subscriptions/listen",
+];
+
+/// `Server::CACHEABLE_METHODS`: their modern results carry `#[Cacheable]`'s default hints.
+const CACHEABLE_METHODS: [&str; 6] = [
+    "server/discover",
+    "tools/list",
+    "prompts/list",
+    "resources/list",
+    "resources/templates/list",
+    "resources/read",
+];
 
 /// PHP's `base64_decode($cursor, true)`: the standard alphabet, padding optional.
 const CURSOR_BASE64: GeneralPurpose = GeneralPurpose::new(
@@ -19,12 +51,15 @@ const CURSOR_BASE64: GeneralPurpose = GeneralPurpose::new(
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
 
-/// What the transport sends back: a JSON body (`200`), or nothing for a notification (`202`), and
-/// the `MCP-Session-Id` an `initialize` hands out.
+/// What `HttpTransport::run` sends back.
 #[derive(Debug)]
-pub struct Reply {
-    pub body: Option<String>,
-    pub session_id: Option<String>,
+pub enum Reply {
+    /// A notification: `202` with an empty body.
+    Accepted,
+    /// One JSON-RPC response and its status: `200`, or the status of its error code.
+    Json { body: String, status: u16 },
+    /// A method that yields several messages (`subscriptions/listen`): server-sent events.
+    Stream(Vec<String>),
 }
 
 /// A `JsonRpcException` before the request id is attached.
@@ -49,8 +84,34 @@ impl Failure {
         self
     }
 
-    fn internal() -> Self {
-        Self::new(-32603, INTERNAL_ERROR)
+    fn invalid_params(message: impl Into<String>) -> Self {
+        Self::new(-32602, message)
+    }
+
+    /// `HttpTransport::statusCode`: method not found `404`, internal error `500`, any other `400`.
+    fn status(&self) -> u16 {
+        match self.code {
+            -32601 => 404,
+            -32603 => 500,
+            _ => 400,
+        }
+    }
+}
+
+/// A request that passed `JsonRpcRequest::from`.
+struct Request<'a> {
+    id: &'a Value,
+    method: &'a str,
+    params: &'a Map<String, Value>,
+}
+
+impl Request<'_> {
+    fn is_legacy(&self) -> bool {
+        is_legacy(self.params)
+    }
+
+    fn get(&self, key: &str) -> Option<&Value> {
+        self.params.get(key).filter(|value| !value.is_null())
     }
 }
 
@@ -61,94 +122,114 @@ pub async fn handle(body: &[u8], user: &User) -> laravel::Result<Reply> {
             &Failure::new(-32700, "Parse error: Invalid JSON was received by the server."),
         ));
     };
-
-    // `isset($jsonRequest['id'])`: only an object with a non-null `id` is a request.
-    let request = match &message {
-        Value::Object(map) if map.get("id").is_some_and(|id| !id.is_null()) => map,
-        _ => return Ok(notification(&message).map_or_else(|failure| error(None, &failure), |()| silent())),
+    let Some(fields) = object(&message) else {
+        return Ok(error(
+            None,
+            &Failure::new(-32600, "Invalid Request: The request must be a JSON object."),
+        ));
     };
 
-    let id = request.get("id").cloned().unwrap_or_default();
-    let (method, params) = match parse_request(request) {
-        Ok(parsed) => parsed,
-        Err(failure) => return Ok(error(Some(&id), &failure)),
-    };
-
-    if method == "initialize" {
-        return Ok(match super::initialize(params) {
-            Ok(result) => Reply {
-                body: Some(encode(&json!({ "jsonrpc": "2.0", "id": id, "result": result }))),
-                session_id: Some(laravel::str::uuid().to_string()),
-            },
-            Err(failure) => error(Some(&id), &failure),
+    // `array_key_exists('id', ...)`: an `id` of `null` still makes a request, not a notification.
+    if !fields.contains_key("id") {
+        return Ok(match notification(fields) {
+            Ok(()) => Reply::Accepted,
+            Err(failure) => error(None, &failure),
         });
     }
+    let request = match parse_request(fields) {
+        Ok(request) => request,
+        Err(failure) => return Ok(error(fields.get("id"), &failure)),
+    };
+    let id = Some(request.id);
 
-    Ok(match dispatch(method, params, user).await? {
-        Ok(result) => success(&id, result),
-        Err(failure) => error(Some(&id), &failure),
+    if !request.is_legacy()
+        && let Err(failure) = validate_protocol_meta(request.params)
+    {
+        return Ok(error(id, &failure));
+    }
+    if !METHODS.contains(&request.method) || (!request.is_legacy() && matches!(request.method, "initialize" | "ping")) {
+        return Ok(error(
+            id,
+            &Failure::new(-32601, format!("The method [{}] was not found.", request.method)),
+        ));
+    }
+
+    // `toRequest()` runs for every method, before the method's own checks.
+    let arguments = match request.params.get("arguments") {
+        None => Map::new(),
+        Some(arguments) => match object(arguments) {
+            Some(arguments) => arguments.clone(),
+            None => {
+                return Ok(error(
+                    id,
+                    &Failure::invalid_params("Invalid params: The [arguments] member must be an object."),
+                ));
+            }
+        },
+    };
+
+    if request.method == "subscriptions/listen" {
+        return Ok(listen(&request));
+    }
+
+    Ok(match dispatch(&request, arguments, user).await? {
+        Ok(result) => success(&request, result),
+        Err(failure) => error(id, &failure),
     })
 }
 
 /// `JsonRpcNotification::from`: checked, then dropped without an answer.
-fn notification(message: &Value) -> Result<(), Failure> {
-    let fields = match message {
-        Value::Object(map) => Some(map),
-        // A JSON list is a PHP array without these keys.
-        Value::Array(_) => None,
-        // `from(array $jsonRequest)` given a scalar or `null`.
-        _ => return Err(Failure::internal()),
-    };
-    let field = |key: &str| fields.and_then(|map| map.get(key));
-
-    if field("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+fn notification(fields: &Map<String, Value>) -> Result<(), Failure> {
+    if fields.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
         return Err(Failure::new(
             -32600,
             r#"Invalid Request: Invalid JSON-RPC version. Must be "2.0"."#,
         ));
     }
-    if !field("method").is_some_and(Value::is_string) {
+    if !fields.get("method").is_some_and(Value::is_string) {
         return Err(Failure::new(
             -32600,
             r#"Invalid Request: Invalid or missing "method". Must be a string."#,
         ));
     }
-    match field("params") {
-        None | Some(Value::Null | Value::Object(_) | Value::Array(_)) => Ok(()),
-        Some(_) => Err(Failure::internal()),
+    match fields.get("params") {
+        Some(params) if object(params).is_none() => Err(Failure::invalid_params(
+            "Invalid params: The [params] member must be an object.",
+        )),
+        _ => Ok(()),
     }
 }
 
 /// `JsonRpcRequest::from`, in its order of checks.
-fn parse_request(request: &Map<String, Value>) -> Result<(&str, &Map<String, Value>), Failure> {
+fn parse_request(fields: &Map<String, Value>) -> Result<Request<'_>, Failure> {
     static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
 
-    let id = request.get("id");
-    if !id.is_some_and(|id| id.is_string() || id.is_i64()) {
+    let id = fields.get("id").unwrap_or(&Value::Null);
+    if !(id.is_string() || id.is_i64()) {
         return Err(Failure::new(
             -32600,
             "Invalid Request: The [id] member must be a string, number.",
         ));
     }
-    if request.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+    if fields.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
         return Err(Failure::new(
             -32600,
             "Invalid Request: The [jsonrpc] member must be exactly [2.0].",
         ));
     }
-    let Some(method) = request.get("method").and_then(Value::as_str) else {
+    let Some(method) = fields.get("method").and_then(Value::as_str) else {
         return Err(Failure::new(
             -32600,
             "Invalid Request: The [method] member is required and must be a string.",
         ));
     };
-    let params = match request.get("params") {
+    let params = match fields.get("params") {
         None => &*EMPTY,
         Some(params) => object(params)
-            .ok_or_else(|| Failure::new(-32602, "Invalid params: The [params] member must be an object."))?,
+            .ok_or_else(|| Failure::invalid_params("Invalid params: The [params] member must be an object."))?,
     };
 
-    Ok((method, params))
+    Ok(Request { id, method, params })
 }
 
 /// `isObject`: a decoded PHP array that is empty or not a list. JSON `[]` and `{}` both decode to
@@ -167,118 +248,238 @@ fn is_list(map: &Map<String, Value>) -> bool {
     map.keys().enumerate().all(|(index, key)| *key == index.to_string())
 }
 
-/// `runMethodHandle` for every method but `initialize`.
-async fn dispatch(method: &str, params: &Map<String, Value>, user: &User) -> laravel::Result<Result<Value, Failure>> {
-    const METHODS: [&str; 9] = [
-        "tools/list",
-        "tools/call",
-        "resources/list",
-        "resources/read",
-        "resources/templates/list",
-        "prompts/list",
-        "prompts/get",
-        "completion/complete",
-        "ping",
-    ];
-    if !METHODS.contains(&method) {
-        return Ok(Err(Failure::new(
-            -32601,
-            format!("The method [{method}] was not found."),
-        )));
+/// `JsonRpcRequest::meta`: `params._meta` when it is an object.
+pub fn meta(params: &Map<String, Value>) -> Option<&Map<String, Value>> {
+    params.get("_meta").and_then(object)
+}
+
+/// `JsonRpcRequest::isLegacy`: `_meta` names neither the protocol version nor the capabilities.
+pub fn is_legacy(params: &Map<String, Value>) -> bool {
+    meta(params)
+        .is_none_or(|meta| !meta.contains_key(PROTOCOL_VERSION_META) && !meta.contains_key(CLIENT_CAPABILITIES_META))
+}
+
+/// `JsonRpcRequest::nameKey`: the parameter the `Mcp-Name` header mirrors.
+pub fn name_key(method: &str) -> Option<&'static str> {
+    match method {
+        "tools/call" | "prompts/get" => Some("name"),
+        "resources/read" => Some("uri"),
+        _ => None,
+    }
+}
+
+/// `Server::validateProtocolMeta`: both members present and well-typed, and a version this
+/// server speaks.
+fn validate_protocol_meta(params: &Map<String, Value>) -> Result<(), Failure> {
+    let empty = Map::new();
+    let meta = meta(params).unwrap_or(&empty);
+
+    let version = meta.get(PROTOCOL_VERSION_META).filter(|value| value.is_string());
+    let capabilities = meta.get(CLIENT_CAPABILITIES_META).and_then(object);
+    for (key, valid) in [
+        (PROTOCOL_VERSION_META, version.is_some()),
+        (CLIENT_CAPABILITIES_META, capabilities.is_some()),
+    ] {
+        if !valid {
+            return Err(Failure::invalid_params(format!(
+                "Invalid params: The request [_meta] is missing the required [{key}] member."
+            )));
+        }
     }
 
-    // `toRequest()` runs for every method, before the method's own checks.
-    let arguments = match params.get("arguments") {
-        None => &Map::new(),
-        Some(arguments) => match object(arguments) {
-            Some(arguments) => arguments,
-            None => {
-                return Ok(Err(Failure::new(
-                    -32602,
-                    "Invalid params: The [arguments] member must be an object.",
-                )));
-            }
-        },
-    };
-    let param = |key: &str| params.get(key).filter(|value| !value.is_null());
+    let requested = version.unwrap_or(&Value::Null);
+    if !super::SERVER_PROTOCOL_VERSIONS
+        .iter()
+        .any(|supported| requested == supported)
+    {
+        return Err(Failure::new(-32022, "Unsupported protocol version")
+            .with_data(json!({ "supported": super::SERVER_PROTOCOL_VERSIONS, "requested": requested })));
+    }
 
-    Ok(match method {
-        "tools/list" => tools::visible(user)
-            .await
-            .map(|tools| paginate(params, "tools", tools))?,
-        "tools/call" => call_tool(param("name"), arguments, user).await?,
-        "resources/list" => paginate(params, "resources", Vec::new()),
-        "resources/templates/list" => paginate(params, "resourceTemplates", Vec::new()),
-        "prompts/list" => paginate(params, "prompts", Vec::new()),
-        "resources/read" => missing_or_unknown(param("uri"), -32002, "uri", "Resource"),
-        "prompts/get" => missing_or_unknown(param("name"), -32602, "name", "Prompt"),
+    Ok(())
+}
+
+/// `runMethodHandle` for every method but `subscriptions/listen`.
+async fn dispatch(
+    request: &Request<'_>,
+    arguments: Map<String, Value>,
+    user: &User,
+) -> laravel::Result<Result<Value, Failure>> {
+    Ok(match request.method {
+        "initialize" => Ok(super::initialize(request.params)),
+        "server/discover" => Ok(super::discover()),
+        "tools/list" => match validate_list(request.params).await? {
+            Ok(()) => paginate(request, "tools", tools::visible(user).await?),
+            Err(failure) => Err(failure),
+        },
+        "resources/list" | "resources/templates/list" | "prompts/list" => match validate_list(request.params).await? {
+            Ok(()) => {
+                let key = match request.method {
+                    "resources/list" => "resources",
+                    "resources/templates/list" => "resourceTemplates",
+                    _ => "prompts",
+                };
+                paginate(request, key, Vec::new())
+            }
+            Err(failure) => Err(failure),
+        },
+        "tools/call" => match validate_string(request.params, "name").await? {
+            Ok(()) => call_tool(request.get("name"), arguments, user).await?,
+            Err(failure) => Err(failure),
+        },
+        "resources/read" => match validate_string(request.params, "uri").await? {
+            Ok(()) => Err(read_resource(request.get("uri"))),
+            Err(failure) => Err(failure),
+        },
+        "prompts/get" => match validate_string(request.params, "name").await? {
+            Ok(()) => Err(match request.get("name").and_then(Value::as_str) {
+                Some(name) if php_truthy(name) => Failure::invalid_params(format!("Prompt [{name}] not found.")),
+                _ => Failure::invalid_params("Missing [name] parameter."),
+            }),
+            Err(failure) => Err(failure),
+        },
         "completion/complete" => Err(Failure::new(-32601, "Server does not support completions capability.")),
         _ => Ok(json!({})),
     })
 }
 
+/// `Listen::handle`: the acknowledgement, then the result, both keyed by the request id.
+fn listen(request: &Request<'_>) -> Reply {
+    let acknowledged = json!({
+        "jsonrpc": "2.0",
+        "method": "notifications/subscriptions/acknowledged",
+        "params": { "_meta": { SUBSCRIPTION_ID_META: request.id }, "notifications": {} },
+    });
+    let result = json!({ "_meta": { SUBSCRIPTION_ID_META: request.id } });
+    let response = json!({ "jsonrpc": "2.0", "id": request.id, "result": decorate(request, result) });
+
+    Reply::Stream(vec![encode(&acknowledged), encode(&response)])
+}
+
 /// `CallTool::handle`: the tool must be one the user may see; its outcome is always a result.
 async fn call_tool(
     name: Option<&Value>,
-    arguments: &Map<String, Value>,
+    arguments: Map<String, Value>,
     user: &User,
 ) -> laravel::Result<Result<Value, Failure>> {
-    let Some(name) = name else {
-        return Ok(Err(Failure::new(-32602, "Missing [name] parameter.")));
+    let Some(Value::String(name)) = name else {
+        return Ok(Err(Failure::invalid_params("Missing [name] parameter.")));
     };
-    let tool = match name {
-        Value::String(name) => tools::find(name, user).await?,
-        _ => None,
-    };
-    let Some(tool) = tool else {
-        // "Tool [{$name}] not found." interpolates the name; an array there is PHP's
-        // "Array to string conversion" warning, which Laravel raises as an exception.
-        return Ok(Err(match php_string(name) {
-            Some(name) => Failure::new(-32602, format!("Tool [{name}] not found.")),
-            None => Failure::internal(),
-        }));
+    let Some(tool) = tools::find(name, user).await? else {
+        return Ok(Err(Failure::invalid_params(format!("Tool [{name}] not found."))));
     };
 
-    let (text, is_error) = tools::call(tool, arguments.clone(), user).await;
+    let (text, is_error) = tools::call(tool, arguments, user).await;
 
     Ok(Ok(
         json!({ "content": [{ "type": "text", "text": text }], "isError": is_error }),
     ))
 }
 
-/// `resolveResource` and `resolvePrompt` on a server with neither: a blank key is missing, any
-/// other is unknown. The `?string` parameter rejects any other JSON type.
-fn missing_or_unknown(value: Option<&Value>, code: i64, key: &str, kind: &str) -> Result<Value, Failure> {
-    match value {
-        None => Err(Failure::new(code, format!("Missing [{key}] parameter."))),
-        Some(Value::String(text)) if text.is_empty() || text == "0" => {
-            Err(Failure::new(code, format!("Missing [{key}] parameter.")))
-        }
-        Some(Value::String(text)) => Err(Failure::new(code, format!("{kind} [{text}] not found."))),
-        Some(_) => Err(Failure::internal()),
+/// `ReadResource::handle` on a server without resources: a falsy uri is missing, any other
+/// unknown; a non-empty string uri rides along as the error's data.
+fn read_resource(uri: Option<&Value>) -> Failure {
+    let uri = uri.and_then(Value::as_str);
+    let failure = match uri {
+        Some(uri) if php_truthy(uri) => Failure::invalid_params(format!("Resource [{uri}] not found.")),
+        _ => Failure::invalid_params("Missing [uri] parameter."),
+    };
+
+    match uri {
+        Some(uri) if !uri.is_empty() => failure.with_data(json!({ "uri": uri })),
+        _ => failure,
     }
 }
 
-/// `CursorPaginator::paginate` with `ServerContext::perPage`: `per_page` must be a PHP int and
-/// `cursor` a string, else the typed signatures throw.
-fn paginate(params: &Map<String, Value>, key: &str, items: Vec<Value>) -> Result<Value, Failure> {
-    let per_page = match params.get("per_page").filter(|value| !value.is_null()) {
-        None => super::PAGE_LENGTH,
-        Some(value) => value.as_i64().ok_or_else(Failure::internal)?.min(super::PAGE_LENGTH),
+/// A PHP string in boolean context: `""` and `"0"` are false.
+fn php_truthy(text: &str) -> bool {
+    !text.is_empty() && text != "0"
+}
+
+/// `$request->validate(['cursor' => ['nullable', 'string'], 'per_page' => ['nullable',
+/// 'integer:strict', 'min:1']])` of the list methods.
+async fn validate_list(params: &Map<String, Value>) -> laravel::Result<Result<(), Failure>> {
+    let mut messages = Vec::new();
+    if let Some(cursor) = params.get("cursor").filter(|value| !value.is_null())
+        && !cursor.is_string()
+    {
+        messages.push(rule_message("validation.string", "cursor", None).await?);
+    }
+    if let Some(per_page) = params.get("per_page").filter(|value| !value.is_null()) {
+        if !per_page.is_i64() {
+            messages.push(rule_message("validation.integer", "per_page", None).await?);
+        }
+        if size(per_page) < 1.0 {
+            messages.push(rule_message("validation.min.numeric", "per_page", Some("1")).await?);
+        }
+    }
+
+    Ok(failed_validation(messages))
+}
+
+/// `$request->validate([$key => ['nullable', 'string']])`.
+async fn validate_string(params: &Map<String, Value>, key: &str) -> laravel::Result<Result<(), Failure>> {
+    let invalid = params
+        .get(key)
+        .is_some_and(|value| !value.is_null() && !value.is_string());
+    let messages = if invalid {
+        vec![rule_message("validation.string", key, None).await?]
+    } else {
+        Vec::new()
     };
-    let offset = match params.get("cursor").filter(|value| !value.is_null()) {
-        None => 0,
-        Some(Value::String(cursor)) => cursor_offset(cursor),
-        Some(_) => return Err(Failure::internal()),
-    };
+
+    Ok(failed_validation(messages))
+}
+
+/// `ValidationMessages::from`: every message, joined by a space, as invalid params.
+fn failed_validation(messages: Vec<String>) -> Result<(), Failure> {
+    if messages.is_empty() {
+        Ok(())
+    } else {
+        Err(Failure::invalid_params(messages.join(" ")))
+    }
+}
+
+/// The validator's message: the rule's line in the app locale, the attribute as Laravel shows a
+/// key without a translation (`per_page` is "per page").
+async fn rule_message(key: &str, attribute: &str, min: Option<&str>) -> laravel::Result<String> {
+    let attribute = attribute.replace('_', " ");
+    let mut replace = vec![("attribute", attribute.as_str())];
+    if let Some(min) = min {
+        replace.push(("min", min));
+    }
+
+    crate::localization::trans_with(key, &replace).await
+}
+
+/// `Validator::getSize` of an attribute with a numeric rule: a numeric value is its number, a list
+/// its length, anything else the length of its string form.
+fn size(value: &Value) -> f64 {
+    if let Some(number) = crate::php::validate::number(Some(value)) {
+        return number;
+    }
+    match value {
+        Value::Array(list) => list.len() as f64,
+        Value::Object(map) => map.len() as f64,
+        Value::String(text) => text.chars().count() as f64,
+        Value::Bool(true) => 1.0,
+        _ => 0.0,
+    }
+}
+
+/// `CursorPaginator::paginate` with `ServerContext::perPage`; validation has made `per_page` a
+/// positive integer and `cursor` a string.
+fn paginate(request: &Request<'_>, key: &str, items: Vec<Value>) -> Result<Value, Failure> {
+    let per_page = request
+        .get("per_page")
+        .and_then(Value::as_i64)
+        .unwrap_or(super::PAGE_LENGTH)
+        .min(super::PAGE_LENGTH);
+    let offset = request.get("cursor").and_then(Value::as_str).map_or(0, cursor_offset);
 
     let count = items.len() as i64;
     let start = offset.min(count);
-    let end = if per_page >= 0 {
-        start.saturating_add(per_page).min(count)
-    } else {
-        (count + per_page).max(start)
-    };
+    let end = start.saturating_add(per_page).min(count);
     let page: Vec<Value> = items
         .into_iter()
         .skip(start as usize)
@@ -348,18 +549,43 @@ fn php_float(value: f64) -> String {
     }
 }
 
-fn success(id: &Value, result: Value) -> Reply {
-    Reply {
-        body: Some(encode(&json!({ "jsonrpc": "2.0", "id": id, "result": result }))),
-        session_id: None,
+/// `Server::send` of a result: a modern request's result gets `resultType`, the cache hints of a
+/// cacheable method and the server info in its `_meta`.
+fn success(request: &Request<'_>, result: Value) -> Reply {
+    let result = decorate(request, result);
+
+    Reply::Json {
+        body: encode(&json!({ "jsonrpc": "2.0", "id": request.id, "result": result })),
+        status: 200,
     }
 }
 
-fn silent() -> Reply {
-    Reply {
-        body: None,
-        session_id: None,
+fn decorate(request: &Request<'_>, result: Value) -> Value {
+    if request.is_legacy() {
+        return result;
     }
+    let mut result = match result {
+        Value::Object(result) => result,
+        _ => Map::new(),
+    };
+    let meta = result.entry("_meta").or_insert_with(|| json!({}));
+    if let Value::Object(meta) = meta {
+        meta.insert(SERVER_INFO_META.to_owned(), super::implementation());
+    }
+
+    let mut decorated = Map::new();
+    decorated.insert("resultType".to_owned(), json!("complete"));
+    let cacheable = CACHEABLE_METHODS.contains(&request.method)
+        && request.get("inputResponses").is_none()
+        && request.get("requestState").is_none();
+    if cacheable {
+        // `#[Cacheable]`'s defaults: no `Cacheable` attribute or hint on `EinundzwanzigServer`.
+        decorated.insert("ttlMs".to_owned(), json!(0));
+        decorated.insert("cacheScope".to_owned(), json!("private"));
+    }
+    decorated.extend(result);
+
+    Value::Object(decorated)
 }
 
 /// `JsonRpcResponse::error`: the id only when it is a string or an integer.
@@ -375,9 +601,9 @@ fn error(id: Option<&Value>, failure: &Failure) -> Reply {
     }
     response.insert("error".to_owned(), error);
 
-    Reply {
-        body: Some(encode(&Value::Object(response))),
-        session_id: None,
+    Reply::Json {
+        body: encode(&Value::Object(response)),
+        status: failure.status(),
     }
 }
 

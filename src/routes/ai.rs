@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use crate::http::guards::McpTokens;
 use crate::http::handlers::mcp;
 use crate::http::handlers::oauth::{authorization_server_metadata, clients, protected_resource_metadata};
-use crate::http::middleware::{default_cache_control, mcp_transport, raw_body};
+use crate::http::middleware::{default_cache_control, mcp_origin, mcp_transport, raw_body};
 
 /// Outside the `web` and `api` groups, but every response still gets Symfony's default
 /// `Cache-Control`, as the PHP app's do.
@@ -34,9 +34,10 @@ pub fn routes(route: &mut Router) {
             route.post("/oauth/register", clients::store).middleware(raw_body);
         });
 
-        route.get("/mcp", mcp::method_not_allowed);
-        route.delete("/mcp", mcp::method_not_allowed);
+        route.get("/mcp", mcp::method_not_allowed).middleware(mcp_origin);
+        route.delete("/mcp", mcp::method_not_allowed).middleware(mcp_origin);
         route.post("/mcp", mcp::store).middleware((
+            mcp_origin,
             raw_body,
             mcp_transport,
             Authenticate::via::<McpTokens>(),
