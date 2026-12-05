@@ -15,6 +15,7 @@ import {
     ServerIcon,
     ShieldCheckIcon,
     SparklesIcon,
+    StarIcon,
     TagIcon,
     UserGroupIcon,
     UserIcon,
@@ -28,6 +29,7 @@ import { AppearanceSwitch } from '@/components/appearance-switch';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useShared } from '@/lib/shared';
 import { type Translate, useTranslator } from '@/lib/translation';
+import type { LedMeetup } from '@/types/pages/shared';
 
 type ShellUser = { name: string; avatar?: string | null; npub?: string | null; shortNpub?: string | null };
 
@@ -88,6 +90,16 @@ const listOf: Record<string, string> = {
 };
 
 /**
+ * The section whose item the URL lights. On the page of a meetup the user leads, that meetup's own item is current
+ * instead, as in the old sidebar, where the list items lit only on the lists: one current item, not two.
+ */
+export function currentSection(url: string, ledMeetups: LedMeetup[]): string | null {
+    if (ledMeetups.some((meetup) => meetup.current)) return null;
+    const segment = sectionOf(url, (key) => key)?.[0];
+    return segment ? (listOf[segment] ?? segment) : null;
+}
+
+/**
  * The signed-in and public app frame, after the old `components/layouts/app/sidebar.blade.php`: a sidebar that is
  * the mobile navigation as well (off-canvas below 1024 px), a header with the toggle, the mark and the section name
  * below that width, and Main.
@@ -101,8 +113,7 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
     const { url } = usePage();
     const shared = useShared();
     const can = shared.auth.can;
-    const segment = sectionOf(url, t)?.[0];
-    const current = segment ? (listOf[segment] ?? segment) : null;
+    const current = currentSection(url, shared.ledMeetups);
     const npub = user?.npub;
 
     return (
@@ -146,6 +157,20 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                             <NavItem icon={MapIcon} href={`${c}/map-world`} current={current === 'map-world'}>
                                 {t('Welt-Karte')}
                             </NavItem>
+                            {/* The meetups the user leads (issue #45): the short name, cut with an ellipsis, the full
+                                name in the title. */}
+                            {shared.ledMeetups.map((meetup) => (
+                                <NavItem
+                                    key={meetup.url}
+                                    icon={StarIcon}
+                                    href={meetup.url}
+                                    current={meetup.current}
+                                    title={meetup.name}
+                                    data-testid="sidebar-my-meetup"
+                                >
+                                    {meetup.short_name}
+                                </NavItem>
+                            ))}
                         </Sidebar.Group>
                         <Sidebar.Group
                             className={groupGap}
@@ -289,6 +314,7 @@ type NavItemProps = {
     href: string;
     current: boolean;
     children: ReactNode;
+    title?: string;
     'data-testid'?: string;
 };
 

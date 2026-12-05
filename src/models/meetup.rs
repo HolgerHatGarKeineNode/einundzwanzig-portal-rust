@@ -180,11 +180,16 @@ impl Meetup {
     /// `short_name`: the name without a leading "Einundzwanzig" for lists where every entry would
     /// repeat the brand. A name that is nothing but the prefix, or has it inside a word, stays.
     pub fn short_name(&self) -> &str {
+        Self::shorten(&self.name)
+    }
+
+    /// [`Meetup::short_name`] for a name read without its model.
+    pub fn shorten(name: &str) -> &str {
         static PREFIX: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"(?i)^einundzwanzig(?:[\s\-–:|·]+)").expect("valid pattern"));
-        match PREFIX.find(&self.name) {
-            Some(prefix) if !crate::php::trim(&self.name[prefix.end()..]).is_empty() => &self.name[prefix.end()..],
-            _ => &self.name,
+        match PREFIX.find(name) {
+            Some(prefix) if !crate::php::trim(&name[prefix.end()..]).is_empty() => &name[prefix.end()..],
+            _ => name,
         }
     }
 

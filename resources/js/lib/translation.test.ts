@@ -174,6 +174,25 @@ describe('frontend keys', () => {
 
         expect(missing).toEqual([]);
     });
+
+    // The PHP app's `LangCodeCoverageTest` (#38): a JSON line has no fallback locale, so a locale without the key shows
+    // the key itself, German for a German key. Every locale carries every key, at least in English; only de.json
+    // leaves a German key's value empty. A choice key may be missing: `trans_choice` then counts it in the fallback
+    // locale by its plural rule (`localeForChoice`), where an English line would count by the locale's own rule.
+    test('every locale file carries the keys of en.json, each with a value', () => {
+        const { choiceKeys } = collectKeys();
+        const en = Object.keys(json('en.json')).filter((key) => !choiceKeys.includes(key));
+        const gaps = readdirSync(lang)
+            .filter((file) => /^[a-z]{2}\.json$/.test(file))
+            .flatMap((file) => {
+                const lines = json(file);
+                return en
+                    .filter((key) => !(key in lines) || (file !== 'de.json' && lines[key] === ''))
+                    .map((key) => `${file}: ${key}`);
+            });
+
+        expect(gaps).toEqual([]);
+    });
 });
 
 describe('untranslated text', () => {

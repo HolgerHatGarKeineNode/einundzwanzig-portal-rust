@@ -114,5 +114,24 @@ async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: A
     assert!(html.contains(r#"id="lightning-login" hidden="""#), "{html}");
     assert!(!html.contains("Lightning-Login anzeigen"), "{html}");
 
+    // `SidebarNavigationEntriesTest`: a led meetup's entry shows the short name and carries the full one as its title.
+    let leader = app::models::User::factory().create().await?;
+    let meetup = laravel::model::create!(app::models::Meetup::factory() { name: "EINUNDZWANZIG WÜRZBURG" }).await?;
+    meetup.leaders().attach(&leader).await?;
+    let html = app
+        .get("/%5Cevil.com/meetups")
+        .acting_as(&leader)
+        .await
+        .assert_ok()
+        .text();
+    let at = html
+        .find(r#"data-testid="sidebar-my-meetup""#)
+        .expect("a led meetup entry");
+    let start = html[..at].rfind("<a ").expect("the entry's link");
+    let end = at + html[at..].find("</a>").expect("the entry's end");
+    let entry = &html[start..end];
+    assert!(entry.contains(r#"title="EINUNDZWANZIG WÜRZBURG""#), "{entry}");
+    assert!(entry.contains(">WÜRZBURG</span>"), "{entry}");
+
     Ok(())
 }

@@ -88,8 +88,21 @@ export type SharedProps = {
     loginUrl: string;
     /** The one-time note to meetup leaders (`meetup-privacy-hint-banner`); `null` once dismissed or for non-leaders. */
     meetupPrivacyHint: { dismissUrl: string } | null;
+    /** The meetups the signed-in user leads, by name, for the sidebar; empty for a guest and a non-leader. */
+    ledMeetups: LedMeetup[];
     /** The lines of `lang/` the frontend uses, for `useTranslator()`; cached by the client per locale. */
     translations: Translations;
+};
+
+/** A meetup the signed-in user leads (`meetup_user.is_leader`), as the old sidebar listed it under "Meetups". */
+export type LedMeetup = {
+    name: string;
+    /** `Meetup::short_name`: the name without a leading "Einundzwanzig"; the sidebar shows it, the title the name. */
+    short_name: string;
+    /** The meetup's page under its own country. */
+    url: string;
+    /** This is the meetup's own page (not one of its dates). */
+    current: boolean;
 };
 
 /** Every public page: its own props plus the SEO head. */

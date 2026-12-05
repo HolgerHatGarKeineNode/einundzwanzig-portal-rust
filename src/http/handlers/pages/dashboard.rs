@@ -154,7 +154,7 @@ fn flag(code: &str) -> String {
 }
 
 /// `route('meetups.landingpage', ...)` under the meetup's own country.
-fn landing_url(code: &str, slug: &str) -> String {
+pub(crate) fn landing_url(code: &str, slug: &str) -> String {
     crate::http::url::to(&format!(
         "{}/meetup/{}",
         php::route_parameter(code),
