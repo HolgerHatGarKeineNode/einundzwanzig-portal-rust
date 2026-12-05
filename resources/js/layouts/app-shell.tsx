@@ -1,4 +1,4 @@
-import { Button, Dropdown, Header, Main, Sidebar, Spacer } from '@fluxui-dev/react';
+import { Button, Dropdown, Header, Main, Sidebar } from '@fluxui-dev/react';
 import {
     AcademicCapIcon,
     ArrowRightEndOnRectangleIcon,
@@ -22,7 +22,7 @@ import {
     UserIcon,
 } from '@fluxui-dev/react/icons';
 import { Link, router, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { Callout } from '@/components/portal/callout';
 import { CountryChooser } from '@/components/portal/country-chooser';
@@ -308,21 +308,29 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                 </div>
             </Sidebar>
 
-            <Header className="border-b border-line bg-(--color-sidebar) lg:hidden">
-                <Sidebar.Toggle icon={Bars2Icon} inset="left" aria-label={t('Menü öffnen')} data-test="sidebar-open" />
-                <Link href="/welcome" className="ms-1 flex min-w-0 items-center gap-3 rounded-md">
-                    <Wordmark className="size-9 shrink-0" />
+            {/* 16px sides and 4px between the controls, so 320px keeps two lines' room for the section name; every
+                control is 44px square. */}
+            <Header className="gap-1 border-b border-line bg-(--color-sidebar) px-4 lg:hidden">
+                <Sidebar.Toggle
+                    icon={Bars2Icon}
+                    inset="left"
+                    aria-label={t('Menü öffnen')}
+                    data-test="sidebar-open"
+                    className="size-11"
+                />
+                <Link href="/welcome" className="flex min-h-11 min-w-0 items-center gap-2 rounded-md">
+                    <Wordmark className="size-8 shrink-0" />
                     <span className="sr-only">{t('EINUNDZWANZIG Portal')}, </span>
-                    <span className="truncate font-semibold text-ink">{sectionName(url, t)}</span>
+                    <SectionTitle name={sectionName(url, t)} />
                 </Link>
-                <Spacer />
-                {/* The old mobile header's quick country chooser. */}
+                {/* The old mobile header's quick country chooser, as flag and code; the sidebar keeps the field. */}
                 <CountryChooser
+                    compact
                     aria-label={t('Land auswählen')}
                     countries={shared.countryOptions}
                     value={country}
                     urlOf={countryUrl}
-                    className="ms-3 w-40 shrink-0"
+                    className="ms-auto shrink-0"
                 />
                 {user ? null : (
                     <Button
@@ -330,7 +338,7 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                         icon={ArrowRightEndOnRectangleIcon}
                         render={<Link href={shared.loginUrl} />}
                         aria-label={t('Log in')}
-                        className="ms-1 shrink-0"
+                        className="-me-2.5 size-11 shrink-0"
                     />
                 )}
             </Header>
@@ -342,6 +350,27 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                 </main>
             </Main>
         </div>
+    );
+}
+
+/**
+ * The section name in the mobile header: up to two lines rather than an ellipsis, so "Self Hosted Services" stays
+ * whole at 320px; a slash is a break point, which "Städte/Gebiete" needs there.
+ */
+function SectionTitle({ name }: { name: string }) {
+    return (
+        <span className="line-clamp-2 leading-tight font-semibold text-ink">
+            {name.split('/').map((part, index) => (
+                <Fragment key={index}>
+                    {index > 0 ? (
+                        <>
+                            /<wbr />
+                        </>
+                    ) : null}
+                    {part}
+                </Fragment>
+            ))}
+        </span>
     );
 }
 

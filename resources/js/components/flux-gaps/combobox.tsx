@@ -7,7 +7,15 @@ import { cx } from '@/lib/cx';
 import { useTranslator } from '@/lib/translation';
 
 import { Option, type OptionItem, optionsFrom } from './options';
-import { controlClasses, emptyClasses, iconButtonClasses, inputClasses, optionClasses, popupClasses } from './styles';
+import {
+    controlClasses,
+    emptyClasses,
+    iconButtonClasses,
+    inputClasses,
+    optionClasses,
+    popupClasses,
+    triggerClasses,
+} from './styles';
 
 type ComboboxProps = {
     label?: ReactNode;
@@ -20,8 +28,14 @@ type ComboboxProps = {
     onValueChange?: (value: string | null) => void;
     empty?: ReactNode;
     className?: string;
-    /** Names the input when there is no visible label, such as in a toolbar. */
+    /** Names the input when there is no visible label, such as in a toolbar; names the button when `trigger` is set. */
     'aria-label'?: string;
+    /**
+     * Renders the closed combobox as a button with this content instead of an input, and moves the search into the
+     * popup, like `<flux:select variant="listbox" searchable>` with a custom `button` slot. There is no clear button:
+     * a value picked this way is always set.
+     */
+    trigger?: ReactNode;
     children: ReactNode;
 };
 
@@ -42,6 +56,7 @@ function ComboboxRoot({
     empty,
     className,
     'aria-label': ariaLabel,
+    trigger,
     children,
 }: ComboboxProps) {
     const { t } = useTranslator();
@@ -71,18 +86,42 @@ function ComboboxRoot({
                 itemToStringLabel={(item) => item.label}
                 itemToStringValue={(item) => item.value}
             >
-                <BaseCombobox.InputGroup className={cx(controlClasses, 'flex h-10 items-center gap-1 ps-3 pe-2')}>
-                    <BaseCombobox.Input placeholder={placeholder} aria-label={ariaLabel} className={inputClasses} />
-                    <BaseCombobox.Clear className={iconButtonClasses} aria-label={t('Clear selection')}>
-                        <XMarkIcon variant="micro" />
-                    </BaseCombobox.Clear>
-                    <BaseCombobox.Trigger className={iconButtonClasses} aria-label={t('Open list')}>
-                        <ChevronUpDownIcon variant="micro" />
+                {trigger ? (
+                    <BaseCombobox.Trigger aria-label={ariaLabel} className={triggerClasses}>
+                        {trigger}
+                        <ChevronUpDownIcon variant="micro" aria-hidden className="shrink-0 text-ink-subtle" />
                     </BaseCombobox.Trigger>
-                </BaseCombobox.InputGroup>
+                ) : (
+                    <BaseCombobox.InputGroup className={cx(controlClasses, 'flex h-10 items-center gap-1 ps-3 pe-2')}>
+                        <BaseCombobox.Input placeholder={placeholder} aria-label={ariaLabel} className={inputClasses} />
+                        <BaseCombobox.Clear className={iconButtonClasses} aria-label={t('Clear selection')}>
+                            <XMarkIcon variant="micro" />
+                        </BaseCombobox.Clear>
+                        <BaseCombobox.Trigger className={iconButtonClasses} aria-label={t('Open list')}>
+                            <ChevronUpDownIcon variant="micro" />
+                        </BaseCombobox.Trigger>
+                    </BaseCombobox.InputGroup>
+                )}
                 <BaseCombobox.Portal>
-                    <BaseCombobox.Positioner sideOffset={4} className="z-50">
-                        <BaseCombobox.Popup className={cx(popupClasses, 'w-(--anchor-width)')}>
+                    <BaseCombobox.Positioner sideOffset={4} align={trigger ? 'end' : undefined} className="z-50">
+                        <BaseCombobox.Popup
+                            className={cx(
+                                popupClasses,
+                                trigger ? 'w-64 max-w-(--available-width)' : 'w-(--anchor-width)',
+                            )}
+                        >
+                            {trigger ? (
+                                // Pinned while the list scrolls under it; the popup's own surface keeps the list out of view.
+                                <div className="sticky top-0 z-10 -mt-[.3125rem] bg-white pt-[.3125rem] pb-1 dark:bg-zinc-700">
+                                    <div className={cx(controlClasses, 'flex h-10 items-center ps-3 pe-2')}>
+                                        <BaseCombobox.Input
+                                            placeholder={placeholder}
+                                            aria-label={placeholder}
+                                            className={inputClasses}
+                                        />
+                                    </div>
+                                </div>
+                            ) : null}
                             <BaseCombobox.Empty className={emptyClasses}>{empty}</BaseCombobox.Empty>
                             <BaseCombobox.List>
                                 {(item: OptionItem) => (
