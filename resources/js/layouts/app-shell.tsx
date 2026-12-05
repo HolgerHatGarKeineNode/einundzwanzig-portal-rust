@@ -231,16 +231,17 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                     <div aria-hidden className="mx-3 my-2 border-t border-line" />
 
                     <Sidebar.Nav aria-label={t('Weitere')}>
-                        <NavItem icon={SparklesIcon} href="/ki-assistent" current={current === 'ki-assistent'}>
+                        <NavItem icon={SparklesIcon} href="/ki-assistent" current={current === 'ki-assistent'} newTab>
                             {t('KI-Assistent')}
                         </NavItem>
-                        <NavItem icon={BookOpenIcon} href="/docs/api" current={current === 'docs'}>
+                        <NavItem icon={BookOpenIcon} href="/docs/api" current={current === 'docs'} newTab>
                             {t('API Dokumentation')}
                         </NavItem>
                         <NavItem
                             icon={CodeBracketIcon}
                             href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust"
                             current={false}
+                            newTab
                         >
                             {t('Repository')}
                         </NavItem>
@@ -390,6 +391,8 @@ type NavItemProps = {
     href: string;
     current: boolean;
     children: ReactNode;
+    /** Opens in a new tab as a plain `<a>`; `/docs/api` is not an Inertia page, so a router visit showed it in a blank modal. */
+    newTab?: boolean;
     title?: string;
     'data-testid'?: string;
 };
@@ -398,11 +401,12 @@ type NavItemProps = {
  * A sidebar link: the section's icon as a 20px outline, filled only on the current item, and the label in muted ink
  * (7.57:1, AAA) in both modes. `current` comes from the section of the URL, so a record's page lights its list.
  */
-function NavItem({ icon: Icon, href, current, children, ...data }: NavItemProps) {
+function NavItem({ icon: Icon, href, current, children, newTab, ...data }: NavItemProps) {
     return (
         <Sidebar.Item
             {...data}
             href={href}
+            {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             current={current}
             icon={<Icon variant={current ? 'solid' : 'outline'} aria-hidden className="size-5 shrink-0" />}
             className="text-ink-muted dark:text-ink-muted"

@@ -30,8 +30,11 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
     router: { visit, delete: vi.fn() },
     usePage: () => ({ url: '/de/by/meetups', props: {} }),
-    // A plain anchor with every attribute the caller (or a Flux `render` merge) hands it, minus Inertia's own options.
-    Link: ({ method: _verb, ...anchor }: { method?: string } & Record<string, unknown>) => <a {...anchor} />,
+    // An anchor with every attribute the caller (or a Flux `render` merge) hands it, minus Inertia's own options, and
+    // marked so a test can tell a router visit from a plain link.
+    Link: ({ method: _verb, ...anchor }: { method?: string } & Record<string, unknown>) => (
+        <a data-router-link {...anchor} />
+    ),
 }));
 vi.mock('@/lib/shared', () => ({
     useShared: () => ({
@@ -156,6 +159,26 @@ test('a guest finds "Log in" in the sidebar footer and in the mobile header', ()
     const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href="/login"]')];
     expect(links.find((link) => link.textContent === 'Log in' && !link.closest('header'))).toBeDefined();
     expect(container.querySelector('header a[href="/login"][aria-label="Log in"]')).toBeTruthy();
+
+    act(() => root.unmount());
+});
+
+// `/docs/api` is no Inertia page: a router visit rendered its HTML in a blank white modal. The owner wants all three
+// "Weitere" links in a new tab.
+test('KI-Assistent, API Dokumentation and Repository open as plain links in a new tab', () => {
+    const { container, root } = renderShell();
+
+    for (const href of [
+        '/ki-assistent',
+        '/docs/api',
+        'https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust',
+    ]) {
+        const link = container.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
+        expect(link, href).toBeTruthy();
+        expect(link!.target).toBe('_blank');
+        expect(link!.rel).toBe('noopener noreferrer');
+        expect(link!.hasAttribute('data-router-link')).toBe(false);
+    }
 
     act(() => root.unmount());
 });

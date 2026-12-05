@@ -46,7 +46,7 @@ export function DocsLayout({
                     </Link>
                     <div className="flex items-center gap-2">
                         {nav}
-                        <Button href={apiReferenceUrl} variant="ghost" size="sm" icon={BookOpenIcon}>
+                        <Button href={apiReferenceUrl} target="_blank" variant="ghost" size="sm" icon={BookOpenIcon}>
                             API reference
                         </Button>
                     </div>
