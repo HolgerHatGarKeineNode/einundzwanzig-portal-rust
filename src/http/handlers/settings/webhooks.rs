@@ -12,7 +12,9 @@ use super::{SettingsNav, settings_url};
 use crate::changes::WEBHOOK_RESOURCES;
 use crate::config::services::ChangeFeedConfig;
 use crate::http::handlers::pages::docs::webhooks::CONTACT_NPUB;
-use crate::http::handlers::webhook_subscriptions::{open, resources, status, text, truthy, validate};
+use crate::http::handlers::webhook_subscriptions::{
+    needs_new_approval, open, resources, status, text, truthy, validate,
+};
 use crate::http::pages::{Seo, Visit, seo};
 use crate::http::requests::input;
 use crate::localization::trans;
@@ -99,21 +101,27 @@ pub async fn store(
     Ok(Redirect::back())
 }
 
-/// `save`: URL, resources and whether the secret stays readable.
+/// `save`: URL, resources and whether the secret stays readable; a new URL waits for the board again.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     Params((_country, id)): Params<(String, i64)>,
+    feed: Section<ChangeFeedConfig>,
     request: Request,
 ) -> laravel::Result<Redirect> {
     let mut subscription = own(&user, id).await?;
     let input = input(&request);
     validate(&input, false).await?;
-    subscription
+    let url = text(&input, "url");
+    let reapprove = needs_new_approval(&subscription, &url, &feed);
+    let mut update = subscription
         .update()
-        .url(text(&input, "url"))
+        .url(url)
         .resources(JsonColumn(resources(&input)))
-        .reveal_secret(truthy(input.get("reveal_secret")))
-        .await?;
+        .reveal_secret(truthy(input.get("reveal_secret")));
+    if reapprove {
+        update = update.approved_at(None::<Timestamp>);
+    }
+    update.await?;
 
     Ok(Redirect::back().with("status", trans("Webhook aktualisiert.").await?))
 }

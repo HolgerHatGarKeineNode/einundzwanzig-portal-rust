@@ -665,7 +665,7 @@ function gaps(resources: string[], requiresApproval: boolean) {
         {
             title: 'The approval gate is manual, and so is re-enabling',
             body: requiresApproval
-                ? 'A new subscription starts `pending` and receives nothing until an operator approves it — portal accounts are cheap (Nostr/LNURL login) and a webhook makes this server POST to an arbitrary URL, so one manual flip per known consumer is the abuse brake. The same holds after an auto-disable: we do not resume by ourselves, the owner does (`PATCH {"active": true}`).'
+                ? 'A new subscription starts `pending` and receives nothing until an operator approves it — portal accounts are cheap (Nostr/LNURL login) and a webhook makes this server POST to an arbitrary URL, so one manual flip per known consumer is the abuse brake. The approval belongs to the URL: changing it sends the subscription back to `pending`. The same holds after an auto-disable: we do not resume by ourselves, the owner does (`PATCH {"active": true}`).'
                 : 'Approval is switched off on this installation, so a new subscription is live immediately. After an auto-disable we still do not resume by ourselves — the owner does (`PATCH {"active": true}`).',
         },
         {

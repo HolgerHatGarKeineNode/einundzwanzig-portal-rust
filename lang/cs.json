@@ -3,6 +3,7 @@
     ":count Anmeldung|:count Anmeldungen": ":count přihlášený|:count přihlášení|:count přihlášených",
     ":count Events erfolgreich erstellt!": "Úspěšně vytvořeno událostí: :count",
     ":count Event|:count Events": ":count událost|:count události|:count událostí",
+    ":count Kurs|:count Kurse": ":count kurz|:count kurzy|:count kurzů",
     ":count Nutzer|:count Nutzer": ":count uživatel|:count uživatelé|:count uživatelů",
     ":count Vielleicht|:count Vielleicht": "Možná: :count|Možná: :count|Možná: :count",
     ":count Zusage|:count Zusagen": ":count účastník|:count účastníci|:count účastníků",

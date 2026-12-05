@@ -84,7 +84,7 @@ export default function LecturersIndex({ seo, lecturers, search, createUrl }: Le
     );
 }
 
-function Row({ lecturer, actions }: { lecturer: LecturerRow; actions: boolean }) {
+export function Row({ lecturer, actions }: { lecturer: LecturerRow; actions: boolean }) {
     const { t, tChoice } = useTranslator();
     return (
         <Table.Row>
@@ -126,7 +126,7 @@ function Row({ lecturer, actions }: { lecturer: LecturerRow; actions: boolean })
                 )}
             </Table.Cell>
             <Table.Cell>
-                <Badge size="sm">{`${lecturer.courses_count} ${t('Kurse')}`}</Badge>
+                <Badge size="sm">{tChoice(':count Kurs|:count Kurse', lecturer.courses_count)}</Badge>
             </Table.Cell>
             <Table.Cell>
                 <ChannelLinks channels={personChannels(lecturer, t)} owner={lecturer.name} />

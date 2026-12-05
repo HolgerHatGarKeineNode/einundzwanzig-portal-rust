@@ -467,6 +467,27 @@ async fn a_user_answers_an_rsvp_and_sees_the_counts_when_public(app: Application
     Ok(())
 }
 
+/// P8 repair: the PHP API listed the stored names as they were, an e-mail address included.
+#[laravel::test]
+async fn the_rsvp_names_never_carry_an_email_address(app: Application) -> laravel::Result<()> {
+    let meetup = create!(Meetup::factory() { rsvp_enabled: true, attendees_public: true }).await?;
+    let event = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        attendees: json!(["id_999|hal@example.com", "anon_x|Hal Finney"]),
+    })
+    .await?;
+    let user = create!(User::factory() { name: "satoshi@example.com" }).await?;
+
+    app.post(format!("/api/meetup-events/{}/rsvp", event.id))
+        .token(token(&user).await?)
+        .json(json!({ "status": "attending" }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "attendee_names": ["Anonymous", "Hal Finney", "Anonymous"] }));
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn rsvp_is_refused_when_the_meetup_switched_it_off(app: Application) -> laravel::Result<()> {
     let meetup = create!(Meetup::factory() { rsvp_enabled: false }).await?;

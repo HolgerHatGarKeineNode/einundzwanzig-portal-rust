@@ -168,3 +168,44 @@ async fn the_service_page_shows_the_entry_and_its_owner_actions(app: Application
 
     Ok(())
 }
+
+const NPUB: &str = "npub1sg6plzptd64u62a878hep2kev88swjh3tw00gjsfl8f237lmu63q0uf63m";
+
+/// P8 repair: the PHP lists printed `user.name`, which can hold an e-mail address or a key.
+#[laravel::test(app = page_shape::app)]
+async fn a_creators_email_address_never_reaches_the_city_and_service_lists(app: Application) -> laravel::Result<()> {
+    let germany = create!(Country::factory() { name: "Deutschland", code: "de" }).await?;
+    let mailed = create!(User::factory() { name: "satoshi@example.com" }).await?;
+    let keyed = create!(User::factory() { name: NPUB }).await?;
+    let mailed_with_npub = create!(User::factory() { name: "ops@example.com", nostr: NPUB }).await?;
+    create!(City::factory() { country: &germany, name: "Aachen", created_by: mailed.id }).await?;
+    create!(City::factory() { country: &germany, name: "Bonn", created_by: keyed.id }).await?;
+    create!(SelfHostedService::factory() { name: "A Relay", slug: "a-relay", created_by: mailed.id }).await?;
+    create!(SelfHostedService::factory() { name: "B Relay", slug: "b-relay", created_by: mailed_with_npub.id }).await?;
+
+    app.get("/de/cities")
+        .await
+        .assert_inertia()
+        .equals("cities.data.0.created_by", Value::Null)
+        .equals("cities.data.1.created_by", "npub1sg6p…f63m");
+    app.get("/de/services")
+        .await
+        .assert_inertia()
+        .equals("services.data.0.created_by", Value::Null)
+        .equals("services.data.1.created_by.name", "npub1sg6p…f63m");
+    app.get("/de/service/a-relay")
+        .await
+        .assert_inertia()
+        .equals("service.created_by", Value::Null);
+    for path in [
+        "/de/cities",
+        "/de/services",
+        "/de/service/a-relay",
+        "/de/service/b-relay",
+    ] {
+        let body = app.get(path).await.text();
+        assert!(!body.contains("@example.com"), "an address reached {path}");
+    }
+
+    Ok(())
+}

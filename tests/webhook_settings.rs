@@ -1,6 +1,7 @@
 use app::models::{User, WebhookSubscription};
 use app::testing::portal_country;
 use laravel::crypt;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 const HOOK: &str = "https://203.0.113.10/hook";
@@ -101,6 +102,53 @@ async fn the_settings_page_creates_edits_pauses_and_deletes_own_webhooks(app: Ap
         .await
         .assert_session_has("status", "Webhook gelöscht.");
     assert_eq!(WebhookSubscription::query().count().await?, 0);
+
+    Ok(())
+}
+
+/// P8-3: the settings form kept the approval for a new URL, as the API did.
+#[laravel::test]
+async fn saving_a_new_url_sends_the_webhook_back_to_the_board(app: Application) -> laravel::Result<()> {
+    portal_country().await?;
+    let owner = User::factory().create().await?;
+    let subscription = create!(WebhookSubscription::factory() {
+        user_id: owner.id,
+        url: HOOK,
+        approved_at: Some(laravel::now()),
+    })
+    .await?;
+    let path = format!("/de/settings/webhooks/{}", subscription.id);
+    let page = app_url("de/settings/webhooks");
+    let save = |url: &'static str| {
+        app.put(&path)
+            .acting_as(&owner)
+            .from(&page)
+            .header("x-inertia", "true")
+            .header("content-type", "application/json")
+            .body(json!({ "url": url, "resources": ["meetup"] }).to_string())
+    };
+
+    save(HOOK).await.assert_redirect_back_without_errors();
+    assert!(
+        WebhookSubscription::find(subscription.id)
+            .await?
+            .unwrap()
+            .approved_at
+            .is_some()
+    );
+
+    save("https://203.0.113.11/hook")
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(
+        WebhookSubscription::find(subscription.id).await?.unwrap().approved_at,
+        None
+    );
+    app.get("/de/settings/webhooks")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("subscriptions.0.status", "pending");
 
     Ok(())
 }
