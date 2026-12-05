@@ -179,9 +179,14 @@ pub fn numeric_ids(selected: Option<&Value>) -> Vec<i64> {
 
 /// PHP's `rawurlencode`: like [`urlencode`], but a space is `%20` and `~` stays as it is.
 pub fn rawurlencode(value: &str) -> String {
-    value
-        .bytes()
-        .map(|byte| match byte {
+    rawurlencode_bytes(value.as_bytes())
+}
+
+/// [`rawurlencode`] of bytes that need not be UTF-8.
+pub fn rawurlencode_bytes(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .map(|&byte| match byte {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (byte as char).to_string(),
             _ => format!("%{byte:02X}"),
         })

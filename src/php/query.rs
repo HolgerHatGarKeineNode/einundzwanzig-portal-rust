@@ -1,6 +1,8 @@
 //! `$request->query()` as a PHP form request sees it: `parse_str` of the query string, after
 //! Laravel's `TrimStrings` and `ConvertEmptyStringsToNull`.
 
+use std::cmp::Ordering;
+
 use serde_json::{Map, Value};
 
 /// PHP's default `max_input_nesting_level`.
@@ -22,7 +24,7 @@ pub fn parse(query: &str) -> Map<String, Value> {
             input.remove(&name);
             continue;
         }
-        insert(&mut input, name, &segments, clean(&decode(value)));
+        insert(&mut input, name, &segments, clean(&decode(value)), false);
     }
 
     input
@@ -31,12 +33,15 @@ pub fn parse(query: &str) -> Map<String, Value> {
 /// Symfony's `Request::getQueryString()`: the parameters as `HeaderUtils::parseQuery` reads them,
 /// names kept as sent and values untrimmed, sorted by name (`ksort`) and rebuilt with
 /// `http_build_query(..., PHP_QUERY_RFC3986)`; `None` for an empty query.
+///
+/// Names and values carry their decoded bytes one char per byte (U+0000 to U+00FF), so an escape
+/// that is not UTF-8 comes back as it was sent, and comparing them compares their bytes.
 pub fn normalize(query: &str) -> Option<String> {
     let mut input = Map::new();
     for pair in query.split('&') {
         let pair = pair.split('\0').next().unwrap_or_default();
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        let key = decode(key);
+        let key = carried(&decode_bytes(key));
         let key = key.split('\0').next().unwrap_or_default().trim_start_matches(' ');
         let (base, brackets) = key.split_at(key.find('[').unwrap_or(key.len()));
         if base.is_empty() {
@@ -50,30 +55,69 @@ pub fn normalize(query: &str) -> Option<String> {
             continue;
         }
         let name = if segments.is_empty() { key } else { base };
-        insert(&mut input, name.to_owned(), &segments, Value::String(decode(value)));
+        let value = Value::String(carried(&decode_bytes(value)));
+        insert(&mut input, name.to_owned(), &segments, value, true);
     }
 
-    let mut pairs: Vec<_> = input.into_iter().collect();
-    // PHP keys a decimal name as an integer, and `ksort` puts integers in numeric order.
-    pairs.sort_by(
-        |(left, _), (right, _)| match (left.parse::<i64>(), right.parse::<i64>()) {
-            (Ok(left), Ok(right)) => left.cmp(&right),
-            _ => left.cmp(right),
-        },
-    );
+    // A binary insertion keeps `ksort`'s stable order and, unlike `sort_by`, cannot panic when PHP's
+    // comparison is not transitive (`9` < `1e1` < `1f` < `9`).
+    let mut sorted: Vec<(String, Value)> = Vec::new();
+    for (key, value) in input {
+        let at = sorted.partition_point(|(other, _)| ksort_order(other, &key) != Ordering::Greater);
+        sorted.insert(at, (key, value));
+    }
     let mut built = Vec::new();
-    for (key, value) in &pairs {
-        build(&super::rawurlencode(key), value, &mut built);
+    for (key, value) in &sorted {
+        build(&encode(key), value, &mut built);
     }
 
     (!built.is_empty()).then(|| built.join("&"))
 }
 
+/// PHP 8's comparison of two array keys: numerically if both are numeric strings, else bytewise.
+fn ksort_order(left: &str, right: &str) -> Ordering {
+    match (numeric(left), numeric(right)) {
+        (Some(_), Some(_)) if let (Ok(left), Ok(right)) = (left.parse::<i64>(), right.parse::<i64>()) => {
+            left.cmp(&right)
+        }
+        (Some(left), Some(right)) => left.partial_cmp(&right).unwrap_or(Ordering::Equal),
+        _ => left.cmp(right),
+    }
+}
+
+/// `is_numeric`: an optionally signed decimal with an optional exponent, whitespace around it allowed.
+fn numeric(key: &str) -> Option<f64> {
+    let number = key.trim_matches([' ', '\t', '\n', '\r', '\x0B', '\x0C']);
+    let unsigned = number.strip_prefix(['+', '-']).unwrap_or(number);
+    let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
+        None => (unsigned, None),
+    };
+    let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let mantissa_ok = (whole.is_empty() || digits(whole))
+        && (fraction.is_empty() || digits(fraction))
+        && (digits(whole) || digits(fraction));
+    let exponent_ok = exponent.is_none_or(|exponent| digits(exponent.strip_prefix(['+', '-']).unwrap_or(exponent)));
+
+    (mantissa_ok && exponent_ok).then(|| number.parse().ok()).flatten()
+}
+
+/// Bytes as chars of the same value, U+0000 to U+00FF.
+fn carried(bytes: &[u8]) -> String {
+    bytes.iter().map(|&byte| char::from(byte)).collect()
+}
+
+/// `rawurlencode` of the bytes a [`carried`] string stands for.
+fn encode(carried: &str) -> String {
+    super::rawurlencode_bytes(&carried.chars().map(|character| character as u8).collect::<Vec<_>>())
+}
+
 /// One parameter as `http_build_query` writes it: `name=value`, a nested key as `name%5Bkey%5D`.
 fn build(prefix: &str, value: &Value, built: &mut Vec<String>) {
-    let child = |key: &str| format!("{prefix}%5B{}%5D", super::rawurlencode(key));
+    let child = |key: &str| format!("{prefix}%5B{}%5D", encode(key));
     match value {
-        Value::String(text) => built.push(format!("{prefix}={}", super::rawurlencode(text))),
+        Value::String(text) => built.push(format!("{prefix}={}", encode(text))),
         Value::Array(items) => {
             for (index, item) in items.iter().enumerate() {
                 build(&child(&index.to_string()), item, built);
@@ -122,22 +166,24 @@ fn key_segments(key: &str) -> Option<(String, Vec<String>, usize)> {
     Some((name, segments, levels))
 }
 
-fn insert(input: &mut Map<String, Value>, name: String, segments: &[String], value: Value) {
+/// `next_free` appends `[]` to a map at its highest integer key plus one, as PHP does; without it
+/// the map's length is the key.
+fn insert(input: &mut Map<String, Value>, name: String, segments: &[String], value: Value, next_free: bool) {
     let Some((first, rest)) = segments.split_first() else {
         input.insert(name, value);
         return;
     };
     let slot = input.entry(name).or_insert(Value::Null);
-    insert_segment(slot, first, rest, value);
+    insert_segment(slot, first, rest, value, next_free);
 }
 
 /// One bracketed segment: `[]`, or a key that continues a list, appends; any other key makes a map.
-fn insert_segment(target: &mut Value, segment: &str, rest: &[String], value: Value) {
+fn insert_segment(target: &mut Value, segment: &str, rest: &[String], value: Value, next_free: bool) {
     if !target.is_array() && !target.is_object() {
         *target = Value::Array(Vec::new());
     }
     let next = |slot: &mut Value| match rest.split_first() {
-        Some((segment, rest)) => insert_segment(slot, segment, rest, value),
+        Some((segment, rest)) => insert_segment(slot, segment, rest, value, next_free),
         None => *slot = value,
     };
 
@@ -157,7 +203,9 @@ fn insert_segment(target: &mut Value, segment: &str, rest: &[String], value: Val
     let Value::Object(map) = target else {
         unreachable!("the target is a map by now")
     };
-    let key = if segment.is_empty() {
+    let key = if segment.is_empty() && next_free {
+        next_free_key(map).to_string()
+    } else if segment.is_empty() {
         map.len().to_string()
     } else {
         segment.to_owned()
@@ -165,8 +213,22 @@ fn insert_segment(target: &mut Value, segment: &str, rest: &[String], value: Val
     next(map.entry(key).or_insert(Value::Null));
 }
 
-/// `urldecode`: `+` is a space and `%XX` a byte; a `%` without two hex digits stays as it is.
+/// PHP's `nNextFreeElement`: one past the highest integer key, negative ones included, else 0.
+fn next_free_key(map: &Map<String, Value>) -> i64 {
+    map.keys()
+        .filter_map(|key| key.parse::<i64>().ok().filter(|number| number.to_string() == *key))
+        .filter_map(|number| number.checked_add(1))
+        .max()
+        .unwrap_or(0)
+}
+
+/// `urldecode`, read as UTF-8 with invalid bytes replaced.
 fn decode(text: &str) -> String {
+    String::from_utf8_lossy(&decode_bytes(text)).into_owned()
+}
+
+/// `urldecode`: `+` is a space and `%XX` a byte; a `%` without two hex digits stays as it is.
+fn decode_bytes(text: &str) -> Vec<u8> {
     let bytes = text.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -183,7 +245,7 @@ fn decode(text: &str) -> String {
         index += 1;
     }
 
-    String::from_utf8_lossy(&decoded).into_owned()
+    decoded
 }
 
 /// `TrimStrings` with `Str::trim`, then `ConvertEmptyStringsToNull`.
@@ -270,6 +332,30 @@ mod tests {
             ("a=1&a=2", "a=2"),
             ("k=v%26w", "k=v%26w"),
             ("%20lead=1&a[b=2", "a%5Bb=2&lead=1"),
+            // Escapes that are not UTF-8 come back as sent.
+            ("q=M%FCnchen", "q=M%FCnchen"),
+            ("q=%FF", "q=%FF"),
+            ("q=%C3", "q=%C3"),
+            ("q=caf%E9&r=%E2%82", "q=caf%E9&r=%E2%82"),
+            ("M%FCnchen=1", "M%FCnchen=1"),
+            // Numeric names in numeric order, anything else bytewise.
+            ("1e1=a&9=b", "9=b&1e1=a"),
+            ("1e1=a&2=b&B=c", "2=b&1e1=a&B=c"),
+            ("10=x&5a=y", "10=x&5a=y"),
+            (".5=a&1=b", ".5=a&1=b"),
+            ("5.=a&4=b", "4=b&5.=a"),
+            ("-1=a&0=b", "-1=a&0=b"),
+            ("0x1A=a&1=b", "0x1A=a&1=b"),
+            ("05=a&4=b", "4=b&05=a"),
+            ("inf=a&1=b", "1=b&inf=a"),
+            // `[]` takes the next free integer key.
+            (
+                "a[]=1&a[]=2&a[5]=3&a[]=4",
+                "a%5B0%5D=1&a%5B1%5D=2&a%5B5%5D=3&a%5B6%5D=4",
+            ),
+            ("a[x]=1&a[]=2", "a%5Bx%5D=1&a%5B0%5D=2"),
+            ("a[-5]=1&a[]=2", "a%5B-5%5D=1&a%5B-4%5D=2"),
+            ("a[05]=1&a[]=2", "a%5B05%5D=1&a%5B0%5D=2"),
         ];
         for (query, normalized) in cases {
             assert_eq!(normalize(query).as_deref(), Some(normalized), "{query}");

@@ -248,6 +248,10 @@ async fn a_retired_slug_is_recorded_and_keeps_its_links_working(app: Application
     app.get("/de/meetup/testovaci-zaznam-z-nostr?utm=a+b")
         .await
         .assert_redirect_to(app_url("de/meetup/einundzwanzig-praha?utm=a%20b"));
+    // A Latin-1 escape is not UTF-8; OLD sends its bytes back unchanged.
+    app.get("/de/meetup/testovaci-zaznam-z-nostr?q=M%FCnchen")
+        .await
+        .assert_redirect_to(app_url("de/meetup/einundzwanzig-praha?q=M%FCnchen"));
     app.get("/de/meetup/einundzwanzig-praha").await.assert_ok();
     // The event page goes by the event's id; its slug segment is never looked up.
     app.get(format!("/de/meetup/testovaci-zaznam-z-nostr/event/{}", event.id))
