@@ -1,5 +1,5 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import { Badge, Field } from '@fluxui-dev/react';
+import { Field } from '@fluxui-dev/react';
 import { CheckIcon, HandRaisedIcon, PlusIcon, XMarkIcon } from '@fluxui-dev/react/icons';
 import { useHttp } from '@inertiajs/react';
 import { useState } from 'react';
@@ -213,7 +213,11 @@ export function TagPicker({
                                                 {option.commitment ? (
                                                     <CommitmentBadge testId={`commitment-badge-${option.id}`} />
                                                 ) : null}
-                                                {option.pending ? <Badge size="sm">{t('in Prüfung')}</Badge> : null}
+                                                {option.pending ? (
+                                                    <StatusBadge size="sm" tone="warn">
+                                                        {t('in Prüfung')}
+                                                    </StatusBadge>
+                                                ) : null}
                                             </span>
                                             {option.substitutedLocale ? (
                                                 <span className="flex items-center gap-1 ps-5 text-xs text-ink-muted">
