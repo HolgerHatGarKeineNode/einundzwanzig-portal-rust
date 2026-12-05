@@ -744,6 +744,7 @@
     "choiceKeys": [
         ":count Anmeldung|:count Anmeldungen",
         ":count Event|:count Events",
+        ":count Kurs|:count Kurse",
         ":count Nutzer|:count Nutzer",
         ":count Vielleicht|:count Vielleicht",
         ":count Zusage|:count Zusagen",

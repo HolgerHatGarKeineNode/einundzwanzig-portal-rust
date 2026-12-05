@@ -48,10 +48,11 @@ pub async fn store(
 }
 
 /// `update`: only the fields sent change; switching a subscription back on clears an automatic
-/// deactivation and its failure count.
+/// deactivation and its failure count, and a new URL waits for the board again.
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     webhook_subscription: WebhookSubscription,
+    feed: Section<ChangeFeedConfig>,
     request: Request,
 ) -> laravel::Result<Json<Value>> {
     authorize(owns(&user, &webhook_subscription).await?)?;
@@ -60,10 +61,17 @@ pub async fn update(
 
     let id = webhook_subscription.id;
     let was_disabled = webhook_subscription.disabled_at.is_some();
+    let url = input.contains_key("url").then(|| text(&input, "url"));
+    let reapprove = url
+        .as_deref()
+        .is_some_and(|url| needs_new_approval(&webhook_subscription, url, &feed));
     let mut subscription = webhook_subscription;
     let mut update = subscription.update();
-    if input.contains_key("url") {
-        update = update.url(text(&input, "url"));
+    if let Some(url) = url {
+        update = update.url(url);
+    }
+    if reapprove {
+        update = update.approved_at(None::<Timestamp>);
     }
     if input.contains_key("resources") {
         update = update.resources(JsonColumn(resources(&input)));
@@ -116,6 +124,12 @@ pub(crate) async fn open(
         .await?;
 
     Ok((subscription, secret))
+}
+
+/// Whether saving `url` sends an approved subscription back to the board: the board approved the
+/// target, not the account, so another URL is a new request. The PHP app kept the approval (P8-3).
+pub(crate) fn needs_new_approval(subscription: &WebhookSubscription, url: &str, feed: &ChangeFeedConfig) -> bool {
+    feed.webhooks_require_approval && url != subscription.url
 }
 
 /// `WebhookSubscriptionPolicy::owns`.

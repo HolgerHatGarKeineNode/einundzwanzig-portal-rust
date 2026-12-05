@@ -64,7 +64,7 @@ pub use self_hosted_service::{
     SelfHostedService, SelfHostedServiceFactory, SelfHostedServicePolicy, SelfHostedServiceType,
 };
 pub use tag::{Tag, TagFactory, Taggable, Tagging};
-pub use user::{User, UserFactory};
+pub use user::{User, UserFactory, display_name};
 pub use webhook::{
     ApiChange, ApiChangeFactory, WebhookDelivery, WebhookDeliveryFactory, WebhookSubscription,
     WebhookSubscriptionFactory,

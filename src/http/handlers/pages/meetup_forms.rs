@@ -206,7 +206,7 @@ pub async fn edit(
             Some(logo) => Some(logo.url().await?),
             None => None,
         },
-        creator_name: meetup.creator.as_ref().map(|creator| creator.name.clone()),
+        creator_name: meetup.creator.as_ref().and_then(User::display_name),
         created_at: meetup.created_at.map(LocalMoment::of),
         updated_at: meetup.updated_at.map(LocalMoment::of),
         // As if publishing were on: the page follows the switch before it is saved.
@@ -306,15 +306,16 @@ pub(super) fn edit_url(country: &str, meetup: &Meetup) -> String {
     url::to(&format!("{country}/meetup-edit/{}", meetup.id))
 }
 
-/// `leaders()` as the edit page lists them: the creator first.
+/// `leaders()` as the edit page lists them: the creator first, each under their display name.
 async fn leader_rows(meetup: &Meetup) -> laravel::Result<Vec<LeaderRow>> {
+    let anonymous = trans("Anonym").await?;
     let mut rows = Vec::new();
     for leader in meetup.leader_list().await? {
         rows.push(LeaderRow {
             avatar: leader.profile_photo_url().await?,
             is_creator: meetup.created_by == Some(leader.id),
             id: leader.id,
-            name: leader.name,
+            name: leader.display_name().unwrap_or_else(|| anonymous.clone()),
             nostr: leader.nostr,
         });
     }

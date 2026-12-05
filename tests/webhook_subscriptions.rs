@@ -135,6 +135,43 @@ async fn the_owner_changes_only_what_they_send_and_resuming_clears_the_failures(
     Ok(())
 }
 
+/// P8-3: the board approves a target, so the PHP app's keeping the approval for a new URL let an approved
+/// subscription deliver anywhere.
+#[laravel::test]
+async fn a_new_url_sends_an_approved_subscription_back_to_the_board(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let subscription = create!(WebhookSubscription::factory() {
+        user_id: owner.id,
+        url: HOOK,
+        approved_at: Some(laravel::now()),
+    })
+    .await?;
+    let path = format!("/api/webhook-subscriptions/{}", subscription.id);
+
+    let same = app
+        .patch(&path)
+        .token(token(&owner).await?)
+        .json(json!({ "url": HOOK, "resources": ["meetup"] }))
+        .await;
+    same.assert_ok();
+    assert_eq!(same.json()["data"]["status"], json!("active"));
+
+    let moved = app
+        .patch(&path)
+        .token(token(&owner).await?)
+        .json(json!({ "url": "https://203.0.113.11/hook" }))
+        .await;
+    moved.assert_ok();
+    assert_eq!(moved.json()["data"]["status"], json!("pending"));
+    let fresh = WebhookSubscription::find(subscription.id).await?.unwrap();
+    assert_eq!(
+        (fresh.url.as_str(), fresh.approved_at),
+        ("https://203.0.113.11/hook", None)
+    );
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn only_the_owner_deletes_a_subscription(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;

@@ -336,7 +336,9 @@ async fn apply(event: &Event) -> laravel::Result<bool> {
         return Ok(false);
     };
 
+    // The PHP job took any set name, so a profile with `"name": ""` blanked the account's (P8).
     if let Some(name) = profile.get("name").and_then(php_scalar)
+        && !name.trim().is_empty()
         && name != user.name
     {
         update!(user { name: name }).await?;

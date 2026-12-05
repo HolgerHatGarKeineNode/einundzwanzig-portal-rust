@@ -256,3 +256,23 @@ async fn leaders_appoint_by_npub_and_never_demote_the_creator(app: Application) 
 
     Ok(())
 }
+
+/// P8 repair: the leader list printed each account's `name`, an e-mail address included.
+#[laravel::test]
+async fn the_leader_list_never_carries_an_email_address(app: Application) -> laravel::Result<()> {
+    let creator = create!(User::factory() { name: "creator@example.com", nostr: npub('c') }).await?;
+    let meetup = created_by(&creator).await?;
+
+    let response = app
+        .get(format!("/api/meetup/{}/leaders", meetup.id))
+        .token(token(&creator).await?)
+        .await;
+    response.assert_ok();
+    let shown = response.json()["data"][0]["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(shown.starts_with("npub1") && shown.contains('…'), "{shown}");
+
+    Ok(())
+}

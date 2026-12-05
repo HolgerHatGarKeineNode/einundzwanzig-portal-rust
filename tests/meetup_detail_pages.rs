@@ -194,6 +194,37 @@ async fn the_event_page_shows_the_answers_and_ignores_the_slug(app: Application)
     Ok(())
 }
 
+/// P8 repair: the PHP page printed each answer's name and the account's `name`, either of which can be
+/// an e-mail address or a key.
+#[laravel::test(app = page_shape::app)]
+async fn the_event_page_never_shows_an_attendees_email_address(app: Application) -> laravel::Result<()> {
+    const NPUB: &str = "npub1sg6plzptd64u62a878hep2kev88swjh3tw00gjsfl8f237lmu63q0uf63m";
+    let meetup = franken(true).await?;
+    let mailed = create!(User::factory() { name: "anna@example.com" }).await?;
+    let event = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(2.days()),
+        attendees: json!([format!("id_{}|anna@example.com", mailed.id), format!("anon_x|{NPUB}")]),
+        might_attendees: json!(["anon_y|gast@example.com"]),
+    })
+    .await?;
+    let path = format!("/de/meetup/franken/event/{}", event.id);
+
+    let page = app.get(&path).await.assert_inertia();
+    page.equals("attendees.0.name", "Anonym")
+        .equals("attendees.0.user.name", "Anonym")
+        .equals("attendees.1.name", "npub1sg6p…f63m")
+        .equals("mightAttendees.0.name", "Anonym");
+    assert!(!app.get(&path).await.text().contains("@example.com"));
+    app.get(format!("/de/meetup/franken/event/{}", event.id))
+        .acting_as(&create!(User::factory() { name: "neu@example.com" }).await?)
+        .await
+        .assert_inertia()
+        .equals("name", "");
+
+    Ok(())
+}
+
 #[laravel::test(app = page_shape::app)]
 async fn the_event_page_prefills_the_viewers_own_answer(app: Application) -> laravel::Result<()> {
     let meetup = franken(false).await?;

@@ -3,6 +3,7 @@
     ":count Anmeldung|:count Anmeldungen": ":count registration|:count registrations",
     ":count Events erfolgreich erstellt!": ":count events successfully created!",
     ":count Event|:count Events": ":count event|:count events",
+    ":count Kurs|:count Kurse": ":count course|:count courses",
     ":count Nutzer|:count Nutzer": ":count user|:count users",
     ":count Vielleicht|:count Vielleicht": ":count maybe|:count maybe",
     ":count Zusage|:count Zusagen": ":count attendee|:count attendees",

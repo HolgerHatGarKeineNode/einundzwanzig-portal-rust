@@ -312,9 +312,9 @@ async fn the_sync_updates_everyone_with_a_pictured_profile(app: Application) -> 
     assert!(user(erin.id).await?.profile_photo_path.is_some());
     // No picture: the PHP job skipped the profile entirely, the name included.
     assert_eq!(user(bob.id).await?.name, "bob");
-    // The PHP quirk kept for parity: an empty name replaces the user's, though the photo is refused.
+    // An empty name is no name: the PHP job blanked the account's with it (P8 repair).
     let dave = user(dave.id).await?;
-    assert_eq!(dave.name, "");
+    assert_eq!(dave.name, "dave");
     assert_eq!(dave.profile_photo_path, None);
 
     Ok(())

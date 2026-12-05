@@ -11,7 +11,9 @@ use laravel::db::{self, col};
 use serde_json::Value;
 
 use super::meetup_event::{list_values, php_string};
-use crate::models::{MeetupEvent, MeetupEventNostrRsvp, MeetupEventRsvpTime, NostrRsvpStatus, RsvpStatus};
+use crate::models::{
+    MeetupEvent, MeetupEventNostrRsvp, MeetupEventRsvpTime, NostrRsvpStatus, RsvpStatus, display_name,
+};
 
 /// The four numbers a list shows of an event, detached from the event they were counted for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -163,13 +165,15 @@ impl<'a> Attendance<'a> {
         self.entries(&self.event.might_attendees, RsvpStatus::Maybe)
     }
 
-    /// The attendees' display names, without their `id_<id>|` prefix.
-    pub fn attendee_names(&self) -> Vec<String> {
+    /// The attendees' names without their `id_<id>|` prefix, as [`display_name`]s: one holding
+    /// an e-mail address reads `anonymous`.
+    pub fn attendee_names(&self, anonymous: &str) -> Vec<String> {
         self.attendee_entries()
             .iter()
             .map(|entry| {
                 let entry = php_string(Some(entry));
-                entry.split_once('|').map_or(entry.clone(), |(_, name)| name.to_owned())
+                let name = entry.split_once('|').map_or(entry.as_str(), |(_, name)| name);
+                display_name(name).unwrap_or_else(|| anonymous.to_owned())
             })
             .collect()
     }

@@ -130,6 +130,14 @@ impl UserCard {
             profile_photo_url: user.profile_photo_url().await?,
         })
     }
+
+    /// Someone else's card, under their display name: never an e-mail address, a key shortened.
+    pub async fn of_other(user: &User, anonymous: &str) -> laravel::Result<Self> {
+        Ok(Self {
+            name: user.display_name().unwrap_or_else(|| anonymous.to_owned()),
+            ..Self::of(user).await?
+        })
+    }
 }
 
 /// The signed-in viewer as the shell's user menu shows them: the card, and the npub to copy.

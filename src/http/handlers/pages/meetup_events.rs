@@ -13,7 +13,8 @@ use super::meetup_parts;
 use crate::config::services::NostrConfig;
 use crate::http::pages::calendar::{self, CalendarStream};
 use crate::http::pages::{self, LocalMoment, OsmPlace, Seo, UserCard, Visit, seo};
-use crate::models::{Attendance, City, Meetup, MeetupEvent, MeetupPolicy, User};
+use crate::localization::trans;
+use crate::models::{Attendance, City, Meetup, MeetupEvent, MeetupPolicy, User, display_name};
 use crate::nostr::address::{self, AddressState};
 
 #[derive(Serialize)]
@@ -97,7 +98,7 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
     let name = own_maybe
         .or(own_yes)
         .map(str::to_owned)
-        .or_else(|| visit.user.as_ref().map(|user| user.name.clone()))
+        .or_else(|| visit.user.as_ref().and_then(User::display_name))
         .unwrap_or_default();
 
     let url = visit.url(&format!("meetup/{}", meetup.slug));
@@ -189,7 +190,9 @@ fn entry_name(entry: &str) -> &str {
 }
 
 /// `mapAttendees()`: guests count as `-1`, users carry their card when the account still exists.
+/// Every name is a display name, so an address typed or stored as a name never reaches the page.
 async fn attendee_cards(list: &[String]) -> laravel::Result<Vec<Attendee>> {
+    let anonymous = trans("Anonym").await?;
     let ids: Vec<i64> = list.iter().map(|entry| attendee_id(entry)).collect();
     let users: HashMap<i64, User> = User::query()
         .filter(User::id.is_in(ids.iter().copied().filter(|id| *id > 0)))
@@ -202,13 +205,13 @@ async fn attendee_cards(list: &[String]) -> laravel::Result<Vec<Attendee>> {
     let mut cards = Vec::with_capacity(list.len());
     for (entry, id) in list.iter().zip(ids) {
         let user = match users.get(&id) {
-            Some(user) => Some(UserCard::of(user).await?),
+            Some(user) => Some(UserCard::of_other(user, &anonymous).await?),
             None => None,
         };
         cards.push(Attendee {
             id,
             user,
-            name: entry_name(entry).to_owned(),
+            name: display_name(entry_name(entry)).unwrap_or_else(|| anonymous.clone()),
         });
     }
     Ok(cards)
