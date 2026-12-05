@@ -417,8 +417,10 @@ OLD's rows in `migrations` stop the schema dump from loading, so only NEW's own 
 run; today that is `2026_12_02_120000_create_queue_tables` (`queue_jobs`, `queue_failed_jobs`,
 `queue_job_batches`, `queue_job_batch_jobs`). A migrate that fails, or leaves one of the four tables
 missing, fails the scenario (`new:migrate`). The left and reference clones stay as they are: the
-queue tables are excluded from the comparison (`dbstate.EXCLUDED`, the same list as the read
-mode's `schema-exclusions.json`, where they are new-only), so the reference hash does not change.
+queue tables are excluded from the comparison (`dbstate.EXCLUDED`), so the reference hash does not
+change. The production dump carries the four tables too (`--schema` reported them as
+`collides-with-old` on 2026-12-05), so `--schema` compares them like any other table and
+`schema-exclusions.json` no longer lists them.
 After the drain, NEW's queue compares like OLD's: pending and failed jobs as (job, queue[, exception
 class]) lists, the job being the payload's `displayName` when NEW sets one, else its `job` type.
 Any other table a side has and the reference lacks is reported (`db:schema`, `extra-tables`).

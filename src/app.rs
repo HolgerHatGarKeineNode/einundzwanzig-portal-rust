@@ -4,7 +4,7 @@ use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
     HandleInertiaRequests, default_cache_control, deny_framing, fallback_methods, localize, php_back_fallback,
-    reject_slashed_country, set_api_locale, set_timezone,
+    public_images_first, reject_slashed_country, set_api_locale, set_timezone,
 };
 use crate::models::User;
 use crate::routes;
@@ -39,6 +39,7 @@ pub fn configure() -> ApplicationBuilder {
                 .trust_proxies(["*"])
                 .trust_hosts(["*"])
                 .remove::<SecurityHeaders>()
+                .append(public_images_first)
                 .web(|web| {
                     // Outermost, so the responses the group's own middleware answers early (a 419
                     // from the CSRF check) carry Symfony's default too.

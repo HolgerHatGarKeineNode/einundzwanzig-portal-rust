@@ -33,9 +33,11 @@ def _ctx_step(ctx, *values):
     return ws._ctx(*values)
 
 
-def _browser(sid, who, method, path, status=200, guest=False, form=None, handoff=False, nostr_event=None):
+def _browser(sid, who, method, path, status=200, guest=False, form=None, handoff=False, nostr_event=None,
+             fallback=False):
+    """fallback: the path is meant to reach the fallback route on both sides, so NEW needs no route of its own."""
     return ws._semantic(sid, "browser", status, **{"as": who}, method=method, path=path, guest=guest, form=form or {},
-                        handoff=handoff, **({"nostr_event": nostr_event} if nostr_event else {}))
+                        handoff=handoff, fallback=fallback, **({"nostr_event": nostr_event} if nostr_event else {}))
 
 
 def _lw(sid, who, page, component, calls, updates=None, status=200, **extra):
@@ -231,9 +233,9 @@ def settings_scenarios(ctx):
                    _lw("dismiss-hint", "owner", link, "meetup-privacy-hint-banner", [["dismiss", []]]),
                    # OLD 593480a (c867e15) removed the password page: /{country}/settings/password falls through
                    # to the GET-only fallback route, for a guest and a signed-in user alike; a PUT finds no verb.
-                   _browser("password-page-guest", None, "GET", "/de/settings/password", status=404),
-                   _browser("password-page", "owner", "GET", "/de/settings/password", status=404),
-                   _browser("password-update", "owner", "PUT", "/de/settings/password", status=405,
+                   _browser("password-page-guest", None, "GET", "/de/settings/password", status=404, fallback=True),
+                   _browser("password-page", "owner", "GET", "/de/settings/password", status=404, fallback=True),
+                   _browser("password-update", "owner", "PUT", "/de/settings/password", status=405, fallback=True,
                             form={"current_password": "parity-old-password", "password": "parity-new-password-1",
                                   "password_confirmation": "parity-new-password-1"})],
          "tables": ["users", "blind_indexes"], "expect": {"broadcasts": "min:0", "webhooks": 0}},

@@ -63,6 +63,12 @@ class Routes(unittest.TestCase):
                               {"id": "l", "kind": "livewire", "method": "LIVEWIRE", "path": ""}]}
         self.assertEqual(write_scenarios.step_requests(scenario), [("GET", "/auth/mobile/signed/k/%7B%7D")])
 
+    def test_a_browser_step_meant_for_the_fallback_needs_no_route(self):
+        scenario = {"steps": [{"id": "gone", "kind": "browser", "method": "PUT", "path": "/de/settings/password",
+                               "fallback": True},
+                              {"id": "page", "kind": "browser", "method": "GET", "path": "/de/settings/profile"}]}
+        self.assertEqual(write_scenarios.step_requests(scenario), [("GET", "/de/settings/profile")])
+
 
 class Reply:
     """A scripted HTTP session: replies by (method, path prefix), records what was sent."""

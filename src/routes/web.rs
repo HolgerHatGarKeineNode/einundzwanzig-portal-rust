@@ -23,7 +23,7 @@ pub fn routes(route: &mut Router) {
     route.get("/error/{code}", error_pages::show);
     route.get("/change_lang_country/{lang_country}", lang_country_switch::show);
     route.get("/img/{*path}", images::show);
-    route.get("/img-public/{*path}", images::show_stored);
+    route.get("/img-public/{*path}", images::show);
     route
         .get("/stream-calendar", meetup_calendars::show)
         .middleware(throttle_calendar);

@@ -756,14 +756,14 @@ def covers(scenario_list):
 def step_requests(scenario):
     """(method, concrete path) of every HTTP step; a reference to an earlier response stands in as id 1. Semantic
     steps (login, livewire) have no route of their own; write-new-mapping.json decides whether NEW can run them.
-    A browser step sends its own request to both apps, so it needs its route; a signed event in its path stands in
-    as "%7B%7D".
+    A browser step sends its own request to both apps, so it needs its route (unless it is marked `fallback`: it
+    expects no route to answer); a signed event in its path stands in as "%7B%7D".
     An "oauth-old-token" step sends its token requests to NEW as they are, so it needs those two routes."""
     requests = []
     for step in scenario["steps"]:
         if step.get("kind") == "oauth-old-token":
             requests += [("POST", "/mcp"), ("POST", "/oauth/token")]
-        elif not step.get("kind") or (step["kind"] == "browser" and step.get("path")):
+        elif not step.get("kind") or (step["kind"] == "browser" and step.get("path") and not step.get("fallback")):
             path = re.sub(r"\{step:[^}]+\}", "1", step["path"]).replace("{nostr-event}", "%7B%7D")
             requests.append((step["method"], path.split("?", 1)[0]))
     return requests

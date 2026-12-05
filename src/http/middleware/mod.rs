@@ -20,7 +20,7 @@ pub use browser_errors::{JsonErrorResponse, html_errors_for_browsers};
 pub use guests::{redirect_authenticated, redirect_guests, to_login};
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use locale::{localize, set_api_locale, set_timezone};
-pub use mcp::mcp_transport;
+pub use mcp::{mcp_origin, mcp_transport};
 pub use pkce::enforce_pkce_s256;
 pub use verein_gate::verein_gate_token;
 
@@ -54,6 +54,27 @@ pub async fn fallback_methods(request: Request, next: Next) -> laravel::Result<R
         format!("The {method} method is not supported for route {path}. Supported methods: GET, HEAD."),
     )
     .with_header("allow", "GET, HEAD"))
+}
+
+/// OLD's web server answers a file below `public/` before PHP runs, so `public/img/*` wins over
+/// the `img/{path}` Glide route and carries no session or security headers. The framework routes
+/// first and serves `public/` only when nothing matched; `/img/` is the one prefix a route shadows,
+/// so only there a file is answered ahead of the router.
+#[middleware]
+pub async fn public_images_first(request: Request, next: Next) -> laravel::Result<Response> {
+    let is_read = request.method() == Method::GET || request.method() == Method::HEAD;
+    let file = request
+        .uri()
+        .path()
+        .strip_prefix("/img/")
+        .filter(|path| is_read && crate::http::handlers::images::routable(path))
+        .map(|path| laravel::config().app.public_path(format!("img/{path}")))
+        .filter(|file| file.is_file());
+
+    Ok(match file {
+        Some(file) => laravel::http::File::new(file).into_response(),
+        None => next.run(request).await,
+    })
 }
 
 /// The paths of `passport.authorizations.*`, `passport.device` and

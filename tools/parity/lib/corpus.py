@@ -28,6 +28,8 @@ from .images import OLD_GLIDE_PARAMS
 
 JSON = {"Accept": "application/json"}
 LONG_SEARCH = "a" * 1000
+# {country:code} segments no country carries: an unused code and a language code (see _country_segments).
+NOT_FOUND_SEGMENTS = {"unknown": "zz", "language-code": "en"}
 # Public in route:list, but the controller aborts with 401 without a user
 # (einundzwanzig-portal app/Http/Controllers/Api/MeetupController.php: abort_unless($user, 401)).
 AUTH_IN_CONTROLLER = {"meetup"}
@@ -202,7 +204,10 @@ def build(sql, today: dt.date, extras=None):
                               ("meetup/overview", "GET|HEAD {country:code}/meetup/overview"),
                               ("meetup/world", "GET|HEAD {country:code}/meetup/world"),
                               ("meetup/meetup-events", "GET|HEAD {country:code}/meetup/meetup-events")):
-            b.add(f"redirect:{{country}}/{suffix}={code_name}", route, f"/{code}/{suffix}", {})
+            # A segment no country carries is OLD's 404 page, a web error page like the fallback's.
+            not_found = code_name in NOT_FOUND_SEGMENTS and suffix != "settings"
+            b.add(f"redirect:{{country}}/{suffix}={code_name}", route, f"/{code}/{suffix}", {},
+                  body="html-redesign" if not_found else "compare")
 
     b.add("redirect:/dashboard", "GET|HEAD dashboard", "/dashboard", {})
     b.add("redirect:/dashboard#json", "GET|HEAD dashboard", "/dashboard")
@@ -221,7 +226,7 @@ def _country_segments(country):
     """The {country:code} segment: a dump code in lower and upper case (OLD resolves both), and since OLD 593480a
     (df01b49, Route::bind('country')) the 404 for a segment no country carries: an unused code and a language code
     (/en/..., the case measured on production). The settings redirect binds no country and still redirects."""
-    segments = [("unknown", "zz"), ("language-code", "en")]
+    segments = list(NOT_FOUND_SEGMENTS.items())
     if country:
         segments = [("first", country), ("upper", country.upper())] + segments
     return segments
@@ -314,7 +319,9 @@ def _public_files(b, bitfest_files):
     b.add("public:bitfest/", route, "/bitfest/", {})
     for name in bitfest_files:
         b.add(f"public:bitfest/{name}", route, f"/bitfest/{quote(name)}", {})
-    b.add("public:bitfest/missing", route, "/bitfest/assets/parity-does-not-exist.js", {}, body="html-redesign")
+    # A file the deck lacks is no static file on either side: both answer it from the fallback route.
+    b.add("public:bitfest/missing", "GET|HEAD {fallbackPlaceholder}", "/bitfest/assets/parity-does-not-exist.js", {},
+          body="html-redesign")
 
 
 def _ics(b, sql, one, country):
