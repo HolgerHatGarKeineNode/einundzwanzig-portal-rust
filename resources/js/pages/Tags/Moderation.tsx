@@ -456,7 +456,7 @@ export function editorFields(
     };
 }
 
-function TagEditor({
+export function TagEditor({
     tag,
     url,
     editLocale,

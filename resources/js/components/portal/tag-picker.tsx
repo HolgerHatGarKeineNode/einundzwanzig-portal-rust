@@ -204,12 +204,12 @@ export function TagPicker({
                                                 <CheckIcon variant="micro" />
                                             </BaseCombobox.ItemIndicator>
                                         </span>
-                                        <span className="flex flex-col">
-                                            <span className="flex items-center gap-2">
+                                        <span className="flex min-w-0 flex-1 flex-col">
+                                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                 <span aria-hidden="true" className="text-xs text-ink-muted">
                                                     {option.featured ? '●' : '○'}
                                                 </span>
-                                                <span>{option.name}</span>
+                                                <span className="min-w-0 wrap-anywhere">{option.name}</span>
                                                 {option.commitment ? (
                                                     <CommitmentBadge testId={`commitment-badge-${option.id}`} />
                                                 ) : null}
