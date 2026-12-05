@@ -78,7 +78,10 @@ async fn a_choice_key_the_locale_lacks_is_counted_in_the_fallback_locale(app: Ap
 async fn the_client_keeps_the_lines_until_the_locale_or_the_lines_change(app: Application) {
     let page = app.get("/welcome").await.assert_inertia();
     let once = &page.page().metadata.once_props;
-    let (key, state) = once.first().expect("translations is a once prop");
+    let (key, state) = once
+        .iter()
+        .find(|(_, state)| state.prop == "translations")
+        .expect("translations is a once prop");
     assert!(key.starts_with("translations.de."), "{key}");
     assert_eq!(state.prop, "translations");
 
@@ -87,7 +90,14 @@ async fn the_client_keeps_the_lines_until_the_locale_or_the_lines_change(app: Ap
         .header("accept-language", "en-GB")
         .await
         .assert_inertia();
-    let english_key = english.page().metadata.once_props.first().expect("once prop").0;
+    let english_key = english
+        .page()
+        .metadata
+        .once_props
+        .iter()
+        .find(|(_, state)| state.prop == "translations")
+        .expect("once prop")
+        .0;
     assert!(english_key.starts_with("translations.en."), "{english_key}");
 
     let visit = |except: &str| {

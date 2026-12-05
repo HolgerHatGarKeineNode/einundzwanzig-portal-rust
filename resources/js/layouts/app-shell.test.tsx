@@ -31,7 +31,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => ({
     router: { visit, delete: vi.fn() },
     usePage: () => ({ url: '/de/by/meetups', props: {} }),
     // A plain anchor with every attribute the caller (or a Flux `render` merge) hands it, minus Inertia's own options.
-    Link: ({ method: _method, ...anchor }: { method?: string } & Record<string, unknown>) => <a {...anchor} />,
+    Link: ({ method: _verb, ...anchor }: { method?: string } & Record<string, unknown>) => <a {...anchor} />,
 }));
 vi.mock('@/lib/shared', () => ({
     useShared: () => ({
@@ -80,22 +80,27 @@ function renderShell(user: { name: string } | null = null) {
 const labelled = (container: HTMLElement, text: string) =>
     [...container.querySelectorAll('label')].find((label) => label.textContent === text);
 
-test('the sidebar carries the country chooser and the language selector under the old headings', () => {
-    const { container, root } = renderShell();
+// The first render loads the Flux combobox and select chunks; under a parallel full run that alone passed 5 s.
+test(
+    'the sidebar carries the country chooser and the language selector under the old headings',
+    { timeout: 20_000 },
+    () => {
+        const { container, root } = renderShell();
 
-    const countryLabel = labelled(container, 'Land auswählen');
-    const languageLabel = labelled(container, 'Sprache wechseln');
-    expect(countryLabel).toBeDefined();
-    expect(languageLabel).toBeDefined();
-    expect(container.querySelector('[role="region"]')?.contains(countryLabel!)).toBe(true);
-    expect(container.querySelector('[role="region"]')?.contains(languageLabel!)).toBe(true);
+        const countryLabel = labelled(container, 'Land auswählen');
+        const languageLabel = labelled(container, 'Sprache wechseln');
+        expect(countryLabel).toBeDefined();
+        expect(languageLabel).toBeDefined();
+        expect(container.querySelector('[role="region"]')?.contains(countryLabel!)).toBe(true);
+        expect(container.querySelector('[role="region"]')?.contains(languageLabel!)).toBe(true);
 
-    const select = container.querySelector<HTMLSelectElement>('select');
-    expect(select?.value).toBe('de-DE');
-    expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(['de-DE', 'de-AT']);
+        const select = container.querySelector<HTMLSelectElement>('select');
+        expect(select?.value).toBe('de-DE');
+        expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(['de-DE', 'de-AT']);
 
-    act(() => root.unmount());
-});
+        act(() => root.unmount());
+    },
+);
 
 test('the mobile header carries the country chooser too', () => {
     const { container, root } = renderShell();
