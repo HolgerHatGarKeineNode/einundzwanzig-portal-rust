@@ -368,9 +368,18 @@
           "name": "Fremdstadt",
           "country_id": "{step:store:data.country_id}",
           "region_id": null,
-          "osmPlace": {},
-          "latitude": 49.65,
-          "longitude": 8.4,
+          "osmPlace": {
+            "osm_type": "relation",
+            "osm_id": 987654321,
+            "osm_name": "Parity Editstadt",
+            "osm_address": "Parity Livewirestadt, Parity-Kreis, Deutschland",
+            "osm_lat": "49.6600000",
+            "osm_lon": "8.4100000",
+            "wikidata": "Q99999998",
+            "wikipedia": "de:Parity Livewirestadt"
+          },
+          "latitude": 49.66,
+          "longitude": 8.41,
           "population": null,
           "population_date": null,
           "confirmDuplicate": false
@@ -385,14 +394,23 @@
           "name": "Parity Editstadt am Rhein",
           "country_id": "{step:store:data.country_id}",
           "region_id": null,
-          "osmPlace": {},
-          "latitude": 49.65,
-          "longitude": 8.4,
+          "osmPlace": {
+            "osm_type": "relation",
+            "osm_id": 987654321,
+            "osm_name": "Parity Editstadt",
+            "osm_address": "Parity Livewirestadt, Parity-Kreis, Deutschland",
+            "osm_lat": "49.6600000",
+            "osm_lon": "8.4100000",
+            "wikidata": "Q99999998",
+            "wikipedia": "de:Parity Livewirestadt"
+          },
+          "latitude": 49.66,
+          "longitude": 8.41,
           "population": 1200,
           "population_date": null,
           "confirmDuplicate": false
         },
-        "writes": "cities: the Inertia edit form puts every field of cities.edit for the city the scenario's API step created (creator = stranger); owner may enrich it but not change identity fields"
+        "writes": "cities: the Inertia edit form puts every field of cities.edit as the page shows them after enrich-osm (the picked place and its coordinates, like OLD's mount()); the creator renames and sets the population"
       }
     },
     "cities:meetup-form-choose-city": {

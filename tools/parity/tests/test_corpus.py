@@ -108,6 +108,14 @@ class Parameters(unittest.TestCase):
                          [("first", "de"), ("upper", "DE"), ("unknown", "zz"), ("language-code", "en")])
         self.assertEqual(corpus._country_segments(None), [("unknown", "zz"), ("language-code", "en")])
 
+    def test_the_unbound_country_404s_are_web_error_pages(self):
+        bodies = {r["id"]: r.get("body", "compare") for r in build() if r["id"].startswith("redirect:{country}/")}
+        self.assertEqual(bodies["redirect:{country}/venues=unknown"], "html-redesign")
+        self.assertEqual(bodies["redirect:{country}/meetup/world=language-code"], "html-redesign")
+        # The settings redirect binds no country and still redirects; a known country still redirects.
+        self.assertEqual(bodies["redirect:{country}/settings=unknown"], "compare")
+        self.assertTrue(all(body == "compare" for rid, body in bodies.items() if rid.endswith(("=first", "=upper"))))
+
     def test_meetup_event_filters_valid_invalid_and_the_month_path(self):
         answers = {"limit 2": [(7,), (9,)]}
         ones = {"min(start)": "2024-01-05", "date_trunc": "2025-03-01", "lower(k.code)": "de",
