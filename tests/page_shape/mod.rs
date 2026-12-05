@@ -35,6 +35,9 @@ pub const SHARED: [&str; 13] = [
     "translations",
 ];
 
+/// The keys `HandleInertiaRequests` shares with signed-in users only.
+const MEMBER_SHARED: [&str; 2] = ["userTimezone", "timezoneOptions"];
+
 /// What the framework adds to every page: validation errors and the native head tags.
 const FRAMEWORK: [&str; 2] = ["errors", "head"];
 
@@ -49,7 +52,7 @@ pub fn assert_matches_fixture(page: &AssertablePage, fixture: &str) {
         serde_json::from_str(&std::fs::read_to_string(&path).expect("fixture")).expect("fixture JSON");
     let props = &page.page().props;
 
-    let is_own = |key: &str| !FRAMEWORK.contains(&key) && !SHARED.contains(&key);
+    let is_own = |key: &str| !FRAMEWORK.contains(&key) && !SHARED.contains(&key) && !MEMBER_SHARED.contains(&key);
     let own: Map<String, Value> = props
         .iter()
         .filter(|(key, _)| is_own(key))

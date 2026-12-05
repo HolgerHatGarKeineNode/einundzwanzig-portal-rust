@@ -26,7 +26,9 @@ import { Fragment, type ReactNode } from 'react';
 
 import { Callout } from '@/components/portal/callout';
 import { CountryChooser } from '@/components/portal/country-chooser';
+import { FlashToast } from '@/components/portal/flash-toast';
 import { LanguageSelect } from '@/components/portal/language-select';
+import { TimezoneChooser } from '@/components/portal/timezone-chooser';
 import { Wordmark } from '@/components/wordmark';
 import { AppearanceSwitch } from '@/components/appearance-switch';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -107,8 +109,9 @@ export function currentSection(url: string, ledMeetups: LedMeetup[]): string | n
  * the mobile navigation as well (off-canvas below 1024 px), a header with the toggle, the mark and the section name
  * below that width, and Main.
  * Each item leads with the old sidebar's icon for its section (home, user-group, map, server, academic-cap, …);
- * the item of the section the URL belongs to is current, a record's page included. The country and language choosers
- * close the sidebar's scrolling part, and the country chooser sits in the mobile header as well, as in the old frame.
+ * the item of the section the URL belongs to is current, a record's page included. The country and language choosers,
+ * and for a signed-in user the timezone chooser, close the sidebar's scrolling part, and the country chooser sits in
+ * the mobile header as well, as in the old frame.
  * A guest finds "Log in" where a member's account menu sits, and as an icon in the mobile header; the old frame
  * offered guests no login in its sidebar at all.
  */
@@ -249,7 +252,8 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
 
                     <div aria-hidden className="mx-3 my-2 border-t border-line" />
 
-                    {/* The old sidebar's "Land auswählen" and "Sprache wechseln", each heading the control's label. */}
+                    {/* The old sidebar's "Land auswählen", "Sprache wechseln" and, signed in only, "Zeitzone", each
+                        heading the control's label. */}
                     <div className="flex flex-col gap-4 px-3 pt-2 pb-4">
                         <CountryChooser
                             label={t('Land auswählen')}
@@ -258,6 +262,14 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                             urlOf={countryUrl}
                         />
                         <LanguageSelect label={t('Sprache wechseln')} languages={shared.languageOptions} />
+                        {shared.userTimezone ? (
+                            <TimezoneChooser
+                                label={t('Zeitzone')}
+                                timezones={shared.timezoneOptions}
+                                value={shared.userTimezone}
+                                url={`${c}/settings/timezone`}
+                            />
+                        ) : null}
                     </div>
                 </div>
 
@@ -343,6 +355,9 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                     />
                 )}
             </Header>
+
+            {/* Here rather than on a page: the sidebar's timezone chooser saves from any of them. */}
+            <FlashToast />
 
             <Main>
                 <main className="flex flex-col gap-8">

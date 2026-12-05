@@ -356,12 +356,20 @@ const SUBMISSIONS: &[Submission] = &[
         "settings-profile",
         &["{updateUrl}"],
     ),
+    // The timezone chooser on the profile page, and in the sidebar under the URL's country.
     submit(
-        "pages/Settings/Profile.tsx",
+        "components/portal/timezone-chooser.tsx",
         "put",
-        "timezoneUrl",
+        "url",
         "settings-profile",
         &["{timezoneUrl}"],
+    ),
+    submit(
+        "components/portal/timezone-chooser.tsx",
+        "put",
+        "url",
+        "settings-profile",
+        &["/de/settings/timezone"],
     ),
     submit(
         "pages/Settings/Profile.tsx",

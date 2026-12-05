@@ -1,11 +1,10 @@
 import { Button, Field, Heading, Input, Modal, Text } from '@fluxui-dev/react';
 import { ClipboardDocumentIcon, KeyIcon } from '@fluxui-dev/react/icons';
-import { router, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 
-import { Combobox } from '@/components/flux-gaps/combobox';
 import { CopyCode } from '@/components/portal/copy-code';
-import { FlashToast } from '@/components/portal/flash-toast';
 import { LanguageSelect } from '@/components/portal/language-select';
+import { TimezoneChooser } from '@/components/portal/timezone-chooser';
 import { SettingsPage } from '@/layouts/settings-page';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useTranslator } from '@/lib/translation';
@@ -32,7 +31,6 @@ export default function Profile({
 
     return (
         <SettingsPage seo={seo} nav={nav} heading={t('Profile')} subheading={t('Update your name and email address')}>
-            <FlashToast />
             <form
                 className="flex flex-col gap-6"
                 onSubmit={(event) => {
@@ -63,21 +61,13 @@ export default function Profile({
             <NostrKey npub={npub} linkIdentityUrl={nav.linkIdentity} />
 
             <div className="flex flex-col gap-2">
-                <Combobox
+                <TimezoneChooser
                     label={t('Zeitzone')}
                     description={t('Wähle deine Zeitzone aus...')}
-                    placeholder={t('Wähle deine Zeitzone...')}
+                    timezones={timezones}
                     value={timezone}
-                    onValueChange={(value) => {
-                        if (value) router.put(timezoneUrl, { timezone: value }, { preserveScroll: true });
-                    }}
-                >
-                    {timezones.map((zone) => (
-                        <Combobox.Option key={zone} value={zone}>
-                            {zone}
-                        </Combobox.Option>
-                    ))}
-                </Combobox>
+                    url={timezoneUrl}
+                />
             </div>
 
             <LanguageSelect languages={languages} />

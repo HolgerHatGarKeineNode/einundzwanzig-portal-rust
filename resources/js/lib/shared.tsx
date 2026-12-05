@@ -31,6 +31,8 @@ export function useShared(): SharedProps {
         languageOptions: merged.languageOptions ?? [],
         countryOptions: merged.countryOptions ?? [],
         countrySwitchUrl: merged.countrySwitchUrl ?? '',
+        userTimezone: merged.userTimezone ?? null,
+        timezoneOptions: merged.timezoneOptions ?? [],
         loginUrl: merged.loginUrl ?? '/login',
         meetupPrivacyHint: merged.meetupPrivacyHint ?? null,
         ledMeetups: merged.ledMeetups ?? [],

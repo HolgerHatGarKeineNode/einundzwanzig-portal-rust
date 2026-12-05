@@ -25,11 +25,14 @@ test("a led meetup's own page lights its item alone", () => {
 });
 
 const visit = vi.hoisted(() => vi.fn());
+const put = vi.hoisted(() => vi.fn());
+// The server shares the timezone chooser with signed-in users only.
+const member = vi.hoisted(() => ({ timezone: null as string | null }));
 
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@inertiajs/react')>()),
-    router: { visit, delete: vi.fn() },
-    usePage: () => ({ url: '/de/by/meetups', props: {} }),
+    router: { visit, put, delete: vi.fn() },
+    usePage: () => ({ url: '/de/by/meetups', props: {}, flash: {} }),
     // An anchor with every attribute the caller (or a Flux `render` merge) hands it, minus Inertia's own options, and
     // marked so a test can tell a router visit from a plain link.
     Link: ({ method: _verb, ...anchor }: { method?: string } & Record<string, unknown>) => (
@@ -53,6 +56,8 @@ vi.mock('@/lib/shared', () => ({
             { code: 'at', name: 'Österreich', flag: '/vendor/blade-flags/country-at.svg' },
         ],
         countrySwitchUrl: '/{country}/meetups',
+        userTimezone: member.timezone,
+        timezoneOptions: member.timezone ? ['Europe/Berlin', 'Europe/Vienna'] : [],
     }),
 }));
 
@@ -64,6 +69,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => {
     document.body.innerHTML = '';
     visit.mockClear();
+    put.mockClear();
+    member.timezone = null;
 });
 
 function renderShell(user: { name: string } | null = null) {
@@ -189,5 +196,36 @@ test('a signed-in member gets the account menu instead of "Log in"', () => {
     expect(container.querySelector('a[href="/login"]')).toBeNull();
     expect(container.textContent).toContain('Satoshi');
 
+    act(() => root.unmount());
+});
+
+// The old sidebar wrapped `livewire:timezone.chooser` in `@if(auth()->check())`.
+test('a guest gets no timezone chooser', () => {
+    const { container, root } = renderShell();
+
+    expect(labelled(container, 'Zeitzone')).toBeUndefined();
+
+    act(() => root.unmount());
+});
+
+test('a signed-in member picks a timezone in the sidebar and it is saved', async () => {
+    member.timezone = 'Europe/Berlin';
+    const { container, root } = renderShell({ name: 'Satoshi' });
+
+    const label = labelled(container, 'Zeitzone');
+    expect(container.querySelector('[role="region"]')?.contains(label!)).toBe(true);
+    const field = label!.parentElement!;
+    expect(field.querySelector<HTMLInputElement>('input[placeholder="Wähle deine Zeitzone..."]')?.value).toBe(
+        'Europe/Berlin',
+    );
+
+    await act(async () => field.querySelector<HTMLButtonElement>('button[aria-label="Open list"]')!.click());
+    const vienna = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (option) => option.textContent === 'Europe/Vienna',
+    );
+    expect(vienna).toBeDefined();
+    await act(async () => vienna!.click());
+
+    expect(put).toHaveBeenCalledWith('/de/settings/timezone', { timezone: 'Europe/Vienna' }, { preserveScroll: true });
     act(() => root.unmount());
 });
