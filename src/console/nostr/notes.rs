@@ -17,7 +17,7 @@ use laravel::time::tz::TimeZone;
 use super::{FAILURE, INVALID, SUCCESS, normalised_meetup_text, normalised_prose, unix_seconds};
 use crate::changes::{self, Action};
 use crate::config::services::NostrConfig;
-use crate::localization;
+use crate::localization::{self, Translator};
 use crate::models::{City, Course, CourseEvent, Meetup, MeetupEvent};
 use crate::nostr::event::{parse_keys, sign};
 use crate::nostr::{Payload, relay};
@@ -53,11 +53,12 @@ async fn publish(
     };
 
     let country = item.country_code();
-    localization::set_locale(if matches!(country.as_str(), "at" | "ch") {
-        "de"
-    } else {
-        &country
-    });
+    let translator = laravel::resolve::<Translator>().await?;
+    let locale = note_locale(&country, translator.fallback_locale());
+    localization::set_locale(&locale);
+    if !translator.has(&locale, item.text_key()) {
+        return Ok(fail_run(console, &format!("No text generated for {model}"), &item));
+    }
     let text = item.text(&country).await?;
 
     if laravel::config().app.env.is_local() {
@@ -70,11 +71,42 @@ async fn publish(
             console.info(format!("Published successfully for {model}"));
             Ok(SUCCESS)
         }
-        Err(reason) => {
-            console.error(format!("Failed to publish for {model}: {reason}"));
-            Ok(FAILURE)
-        }
+        Err(reason) => Ok(fail_run(
+            console,
+            &format!("Failed to publish for {model}: {reason}"),
+            &item,
+        )),
     }
+}
+
+/// The PHP command's `localeForCountry`: German for Austria and Switzerland, Czech for Czechia,
+/// the country's own language where a translation file exists, the fallback language otherwise.
+fn note_locale(country: &str, fallback: &str) -> String {
+    let locale = match country {
+        "at" | "ch" => "de",
+        "cz" => "cs",
+        other => other,
+    };
+
+    match localization::LOCALES.contains(&locale) {
+        true => locale.to_owned(),
+        false => fallback.to_owned(),
+    }
+}
+
+/// `failRun`: the reason on the console and as a warning in the log, which the scheduler's own
+/// output never reaches.
+fn fail_run(console: &mut Console, message: &str, item: &Item) -> u8 {
+    let message = php::trim(message);
+    console.error(message);
+    tracing::warn!(
+        command = "nostr:publish",
+        model = item.class(),
+        id = item.id(),
+        "{message}"
+    );
+
+    FAILURE
 }
 
 /// Sign and send the note; noscl's report lines when at least one relay accepted it.
@@ -166,6 +198,34 @@ impl Item {
         matches!(model, "Course" | "CourseEvent" | "Meetup" | "MeetupEvent")
     }
 
+    /// The PHP model's class name, as the log names it.
+    fn class(&self) -> &'static str {
+        match self {
+            Self::Course(_) => "App\\Models\\Course",
+            Self::CourseEvent(_) => "App\\Models\\CourseEvent",
+            Self::Meetup(_) => "App\\Models\\Meetup",
+            Self::MeetupEvent(_) => "App\\Models\\MeetupEvent",
+        }
+    }
+
+    fn id(&self) -> i64 {
+        match self {
+            Self::Course(course) => course.id,
+            Self::CourseEvent(event) => event.id,
+            Self::Meetup(meetup) => meetup.id,
+            Self::MeetupEvent(event) => event.id,
+        }
+    }
+
+    fn text_key(&self) -> &'static str {
+        match self {
+            Self::Course(_) => "nostr.course_text",
+            Self::CourseEvent(_) => "nostr.course_event_text",
+            Self::Meetup(_) => "nostr.meetup_text",
+            Self::MeetupEvent(_) => "nostr.meetup_event_text",
+        }
+    }
+
     /// Lowercase, because the domain, the timezone and the language are all keyed that way. A
     /// lecturer has no country, so courses always speak German.
     fn country_code(&self) -> String {
@@ -180,21 +240,18 @@ impl Item {
         let url = self.url(country);
         let from = self.from();
         match self {
-            Self::CourseEvent(event) => {
-                let course = &*event.course;
-                course_text("nostr.course_event_text", &from, course, &url).await
-            }
-            Self::Course(course) => course_text("nostr.course_text", &from, course, &url).await,
+            Self::CourseEvent(event) => course_text(self.text_key(), &from, &event.course, &url).await,
+            Self::Course(course) => course_text(self.text_key(), &from, course, &url).await,
             Self::MeetupEvent(event) => {
                 // The event's own title leads the date line, so the translated templates stay as
-                // they are and an untitled event's note keeps its text.
+                // they are and an untitled event's note is unchanged.
                 let start = match event.own_title() {
                     Some(title) => format!("{title} — {}", local_start(event.start, country)),
                     None => local_start(event.start, country),
                 };
                 let location = event.location.as_deref().unwrap_or_default();
                 localization::trans_with(
-                    "nostr.meetup_event_text",
+                    self.text_key(),
                     &[
                         ("from", &from),
                         ("start", &start),
@@ -204,7 +261,7 @@ impl Item {
                 )
                 .await
             }
-            Self::Meetup(_) => localization::trans_with("nostr.meetup_text", &[("from", &from), ("url", &url)]).await,
+            Self::Meetup(_) => localization::trans_with(self.text_key(), &[("from", &from), ("url", &url)]).await,
         }
     }
 

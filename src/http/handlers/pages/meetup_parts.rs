@@ -1,9 +1,11 @@
 //! What the meetup pages show of every meetup alike: its contact links, place, logo and next date.
 
+use std::collections::HashMap;
+
 use laravel::db::Builder;
 use serde::Serialize;
 
-use crate::models::{Meetup, MeetupEvent};
+use crate::models::{AttendanceCounts, Meetup, MeetupEvent};
 
 /// `MeetupLinks`: the contact fields as stored.
 #[derive(Serialize)]
@@ -66,13 +68,21 @@ pub fn upcoming(events: Builder<MeetupEvent>) -> Builder<MeetupEvent> {
         .limit(1)
 }
 
-/// An attendee count where the list rows show one. The PHP accessor hid it as `null` when the
-/// meetup keeps its lists private, which `trans_choice` printed as a bare plural; the contract
-/// wants a number, so a private list counts 0.
-pub fn shown_count(meetup: &Meetup, entries: Option<&serde_json::Value>) -> usize {
-    if meetup.attendees_public {
-        MeetupEvent::count_of(entries)
-    } else {
-        0
+/// The counts of every meetup's `next_event`, by event id.
+pub async fn next_event_counts<'a>(
+    meetups: impl IntoIterator<Item = &'a Meetup>,
+) -> laravel::Result<HashMap<i64, AttendanceCounts>> {
+    let events: Vec<&MeetupEvent> = meetups.into_iter().filter_map(next_event).collect();
+
+    AttendanceCounts::by_event(&events).await
+}
+
+/// The attendee counts where the list rows show them, linked Nostr answers merged in. The PHP
+/// accessor hid them as `null` when the meetup keeps its lists private, which `trans_choice`
+/// printed as a bare plural; the contract wants a number, so a private list counts 0.
+pub fn shown_counts(meetup: &Meetup, event: &MeetupEvent, counts: &HashMap<i64, AttendanceCounts>) -> AttendanceCounts {
+    match meetup.attendees_public {
+        true => counts.get(&event.id).copied().unwrap_or_default(),
+        false => AttendanceCounts::default(),
     }
 }

@@ -1,4 +1,5 @@
 {
+    "+:count via Nostr": "+:count přes Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count přihlášený|:count přihlášení|:count přihlášených",
     ":count Events erfolgreich erstellt!": "Úspěšně vytvořeno událostí: :count",
     ":count Event|:count Events": ":count událost|:count události|:count událostí",
@@ -759,6 +760,17 @@
     "Über den Kurs": "O kurzu",
     "Über uns": "O nás",
     "nur auf :lang vorhanden": "dostupné pouze v :lang",
+    ":count-mal verwendet": "použito :count-krát",
+    ":count× genutzt in den letzten 12 Monaten.": ":count× využito za posledních 12 měsíců.",
+    "Beschreibe im Eventtext, was für Kinder da ist — Spielplatz, Spielecke, Platz.": "Popiš v textu akce, co je tu pro děti — hřiště, koutek pro kreslení, prostor.",
+    "Klebt auf :percent % aller :count Events — als Filter kaum noch brauchbar.": "Visí na :percent % všech :count akcí — jako filtr už téměř nepoužitelné.",
+    "Sprache der Beschreibung": "Jazyk popisu",
+    "Versprechen an Besucher": "Slib návštěvníkům",
+    "zu breit": "příliš široké",
+    "zu selten": "příliš vzácné",
+    "„:names“ gleichzeitig gewählt — prüfe, ob das beabsichtigt ist.": "„:names“ vybrány současně — zkontroluj, zda je to záměr.",
+    "„:names“ gleichzeitig? Das passt nur, wenn das Programm beides bewusst anbietet — prüfe die Format-Tags.": "„:names“ současně? To dává smysl jen, když program nabízí obojí záměrně — zkontroluj tagy formátu.",
+    "„:names“ gleichzeitig? Wähle eine Zielgruppen-Stufe oder beschreibe getrennte Programmteile im Eventtext.": "„:names“ současně? Vyber jednu úroveň cílové skupiny nebo popiš samostatné části programu v textu akce.",
     "Meetups in :region": "Meetupy v :region",
     "Cities in :region": "Města v :region",
     "No meetups in :region yet.": "Zatím žádné meetupy v :region.",
@@ -925,5 +937,8 @@
     "Vollständige Adresse": "Úplná adresa",
     "Wähle einen Ort auf OpenStreetMap. Die Koordinaten setzen wir daraus.": "Vyber místo na OpenStreetMap. Souřadnice z něj nastavíme.",
     "You can add map data to this city": "K této obci můžete přidat mapová data",
-    "Zurücksetzen": "Obnovit"
+    "Zurücksetzen": "Obnovit",
+    "Termine dieses Meetups erscheinen jetzt auf Nostr": "Termíny tohoto meetupu se nyní zobrazují na Nostru",
+    "Sie werden öffentlich als Nostr-Kalendereinträge veröffentlicht, damit Teilnehmer auch mit Nostr zusagen können. Du kannst das in den Meetup-Einstellungen abschalten.": "Jsou veřejně zveřejňovány jako kalendářní záznamy na Nostru, aby se účastníci mohli přihlásit i přes Nostr. V nastavení meetupu to můžeš vypnout.",
+    "Zu den Meetup-Einstellungen": "Do nastavení meetupu"
 }

@@ -497,8 +497,8 @@
                 "start": "2026-06-30 17:30:00"
             },
             "pubkey": "abababababababababababababababababababababababababababababababab",
-            "payload": "[31923,[[\"d\",\"meetup-event-103\"],[\"title\",\"T\"],[\"start\",\"1782840600\"],[\"D\",\"20634\"],[\"start_tzid\",\"America/Indiana/Indianapolis\"],[\"g\",\"dp4dp\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"indianapolis\"],[\"t\",\"indiana\"],[\"t\",\"in-us\"],[\"t\",\"in\"],[\"t\",\"us\"],[\"r\",\"https://legacy.example\"],[\"a\",\"31924:abababababababababababababababababababababababababababababababab:meetup-7\"]],\"x\\u2028y\"]",
-            "fingerprint": "084e29e4712ed3caa476b3ab9375a9cb6a471b4fcd4c0eb2b31e469818716ee3"
+            "payload": "[31923,[[\"d\",\"meetup-event-103\"],[\"title\",\"T\"],[\"start\",\"1782840600\"],[\"D\",\"20634\"],[\"start_tzid\",\"America/Indiana/Indianapolis\"],[\"g\",\"dp4dp\"],[\"t\",\"bitcoin\"],[\"t\",\"meetup\"],[\"t\",\"indianapolis\"],[\"t\",\"indiana\"],[\"t\",\"in-us\"],[\"t\",\"in\"],[\"t\",\"us\"],[\"r\",\"https://legacy.example\"],[\"a\",\"31924:abababababababababababababababababababababababababababababababab:meetup-7\"]],\"x\\ny\"]",
+            "fingerprint": "87cd0eec02bacbe67079ce6ff74707648f731560a39ebad7a262f762acb1139e"
         }
     ]
 }

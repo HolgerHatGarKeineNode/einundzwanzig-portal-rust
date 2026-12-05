@@ -435,6 +435,8 @@ async fn a_user_answers_an_rsvp_and_sees_the_counts_when_public(app: Application
             "attendees": 2,
             "might_attendees": 0,
             "attendee_names": ["Hal", "Satoshi"],
+            "nostr_attendees": 0,
+            "nostr_might_attendees": 0,
         }));
 
     app.post(&path)

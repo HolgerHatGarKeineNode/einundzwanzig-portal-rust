@@ -129,6 +129,8 @@ async fn creating_leads_to_the_edit_form(app: Application) -> laravel::Result<()
         .assert_session_has("status", "Meetup erfolgreich erstellt!");
     assert_eq!(meetup.intro.as_deref(), Some("Stammtisch"));
     assert_eq!(meetup.created_by, Some(creator.id));
+    // The PHP create form has no publishing toggle, so a new meetup publishes by default.
+    assert!(meetup.nostr_publishing_enabled);
     assert!(meetup.is_leader(&creator).await?);
     assert_eq!(
         ApiChange::query()

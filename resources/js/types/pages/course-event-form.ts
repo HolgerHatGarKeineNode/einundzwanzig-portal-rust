@@ -1,4 +1,5 @@
 import type { OsmPickerPlace } from '@/components/portal/osm-place-picker';
+import type { TagPickerOption } from '@/components/portal/tag-picker';
 
 import type { PageProps } from './shared';
 
@@ -25,7 +26,8 @@ export type CourseEventFormProps = PageProps<{
     countries: { id: number; name: string; code: string }[];
     /** The city the "Stadt hinzufügen" flyout just picked or created. */
     createdCityId: number | null;
-    tags: { id: number; name: string }[];
+    tags: TagPickerOption[];
+    tagPicker: { createUrl: string | null; canCreateDirectly: boolean };
     tagsRequiredCountries: string[];
     needsOsmHint: boolean;
     urls: { submit: string; cancel: string; destroy: string | null; cities: string };

@@ -1,5 +1,7 @@
 //! `meetups.index`, `meetups.index-all` and `meetups.index-region`: the meetup list.
 
+use std::collections::HashMap;
+
 use laravel::db;
 use laravel::inertia::{self, Page};
 use laravel::pagination::Paginator;
@@ -10,7 +12,7 @@ use super::meetup_parts::{self, MeetupLinks};
 use crate::http::pages::calendar::{self, CalendarStream};
 use crate::http::pages::choosers::{self, RegionChooser};
 use crate::http::pages::{self, ListQuery, LocalMoment, Seo, Visit, country_is, seo};
-use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy};
+use crate::models::{AttendanceCounts, City, Meetup, MeetupEvent, MeetupPolicy};
 
 const PER_PAGE: u64 = 15;
 
@@ -112,9 +114,10 @@ async fn list(query: ListQuery, request: Request, scope: Scope) -> laravel::Resu
         .paginate(PER_PAGE)
         .await?
         .with_query_string();
+    let counts = meetup_parts::next_event_counts(page.items()).await?;
     let mut rows = Vec::with_capacity(page.items().len());
     for meetup in page.items() {
-        rows.push(row(&visit, &request, meetup).await?);
+        rows.push(row(&visit, &request, meetup, &counts).await?);
     }
     let meetups = pages::with_rows(page, rows);
 
@@ -134,7 +137,12 @@ async fn list(query: ListQuery, request: Request, scope: Scope) -> laravel::Resu
     ))
 }
 
-async fn row(visit: &Visit, request: &Request, meetup: &Meetup) -> laravel::Result<MeetupRow> {
+async fn row(
+    visit: &Visit,
+    request: &Request,
+    meetup: &Meetup,
+    counts: &HashMap<i64, AttendanceCounts>,
+) -> laravel::Result<MeetupRow> {
     let lead_by_me = match &visit.user {
         Some(user) => meetup.is_leader(user).await?,
         None => false,
@@ -142,13 +150,16 @@ async fn row(visit: &Visit, request: &Request, meetup: &Meetup) -> laravel::Resu
     let may_update = request.can(MeetupPolicy::update, meetup).await?;
     let place = meetup_parts::Place::of(meetup);
     let url = visit.url(&format!("meetup/{}", meetup.slug));
-    let next_event = meetup_parts::next_event(meetup).map(|event| NextEvent {
-        id: event.id,
-        url: format!("{url}/event/{}", event.id),
-        start: LocalMoment::of(event.start),
-        title: event.own_title().map(str::to_owned),
-        attendees: meetup_parts::shown_count(meetup, event.attendees.as_ref()),
-        might_attendees: meetup_parts::shown_count(meetup, event.might_attendees.as_ref()),
+    let next_event = meetup_parts::next_event(meetup).map(|event| {
+        let counts = meetup_parts::shown_counts(meetup, event, counts);
+        NextEvent {
+            id: event.id,
+            url: format!("{url}/event/{}", event.id),
+            start: LocalMoment::of(event.start),
+            title: event.own_title().map(str::to_owned),
+            attendees: counts.attendees,
+            might_attendees: counts.might_attendees,
+        }
     });
 
     Ok(MeetupRow {

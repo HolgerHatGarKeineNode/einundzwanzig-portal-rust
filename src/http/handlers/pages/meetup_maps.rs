@@ -1,5 +1,7 @@
 //! `meetups.map`, `meetups.map-world` and `meetups.map-region`: the meetups as map markers.
 
+use std::collections::HashMap;
+
 use laravel::db::{self, col};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
@@ -8,7 +10,7 @@ use serde::Serialize;
 use super::meetup_parts::{self, MeetupLinks};
 use crate::http::pages::choosers::{self, RegionChooser};
 use crate::http::pages::{LocalMoment, OsmPlace, Seo, Visit, country_is, seo};
-use crate::models::{City, Meetup};
+use crate::models::{AttendanceCounts, City, Meetup};
 
 /// Where the PHP map centred a country without coordinates: the middle of Germany.
 const FALLBACK_CENTER: Center = Center {
@@ -106,13 +108,9 @@ async fn map(request: Request, scope: Scope) -> laravel::Result<Page> {
     if let Some(region) = &region {
         meetups = meetups.has_where(Meetup::city, City::region_id.eq(region.id));
     }
-    let markers = meetups
-        .order_by(Meetup::id.asc())
-        .get()
-        .await?
-        .iter()
-        .map(marker)
-        .collect();
+    let meetups = meetups.order_by(Meetup::id.asc()).get().await?;
+    let counts = meetup_parts::next_event_counts(&meetups).await?;
+    let markers = meetups.iter().map(|meetup| marker(meetup, &counts)).collect();
 
     Ok(inertia::render(
         "Meetups/Map",
@@ -132,16 +130,19 @@ async fn map(request: Request, scope: Scope) -> laravel::Result<Page> {
 }
 
 /// The meetup's popup links go to its own country, not the map's.
-fn marker(meetup: &Meetup) -> MapMeetup {
+fn marker(meetup: &Meetup, counts: &HashMap<i64, AttendanceCounts>) -> MapMeetup {
     let city = &*meetup.city;
     let url = crate::http::url::to(&format!("{}/meetup/{}", city.country.code, meetup.slug));
-    let next_event = meetup_parts::next_event(meetup).map(|event| MapEvent {
-        url: format!("{url}/event/{}", event.id),
-        start: LocalMoment::of(event.start),
-        title: event.own_title().map(str::to_owned),
-        attendees: meetup_parts::shown_count(meetup, event.attendees.as_ref()),
-        might_attendees: meetup_parts::shown_count(meetup, event.might_attendees.as_ref()),
-        place: OsmPlace::of_meetup_date(event),
+    let next_event = meetup_parts::next_event(meetup).map(|event| {
+        let counts = meetup_parts::shown_counts(meetup, event, counts);
+        MapEvent {
+            url: format!("{url}/event/{}", event.id),
+            start: LocalMoment::of(event.start),
+            title: event.own_title().map(str::to_owned),
+            attendees: counts.attendees,
+            might_attendees: counts.might_attendees,
+            place: OsmPlace::of_meetup_date(event),
+        }
     });
 
     MapMeetup {

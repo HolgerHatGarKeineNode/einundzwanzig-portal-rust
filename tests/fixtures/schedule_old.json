@@ -25,7 +25,7 @@
     },
     {
         "expression": "*/5 * * * *",
-        "command": "nostr:publish-calendar --model=MeetupEvent",
+        "command": "nostr:publish-calendar --model=MeetupEvent --limit=25",
         "timezone": "UTC",
         "without_overlapping": false,
         "on_one_server": false,
@@ -33,7 +33,7 @@
     },
     {
         "expression": "*/5 * * * *",
-        "command": "nostr:publish-calendar --model=Meetup",
+        "command": "nostr:publish-calendar --model=Meetup --limit=25",
         "timezone": "UTC",
         "without_overlapping": false,
         "on_one_server": false,
@@ -44,6 +44,22 @@
         "command": "nostr:republish-calendar --changed --force --limit=10",
         "timezone": "UTC",
         "without_overlapping": false,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "*/10 * * * *",
+        "command": "nostr:rebroadcast-calendar --force",
+        "timezone": "UTC",
+        "without_overlapping": true,
+        "on_one_server": false,
+        "run_in_background": false
+    },
+    {
+        "expression": "*/5 * * * *",
+        "command": "nostr:ingest-rsvps",
+        "timezone": "UTC",
+        "without_overlapping": true,
         "on_one_server": false,
         "run_in_background": false
     },

@@ -9,7 +9,7 @@ use super::meetup_parts::{self, MeetupLinks};
 use crate::config::services::NostrConfig;
 use crate::http::pages::calendar::{self, CalendarStream};
 use crate::http::pages::{self, LocalMoment, OsmPlace, Seo, Visit, markdown, seo};
-use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy};
+use crate::models::{AttendanceCounts, City, Meetup, MeetupEvent, MeetupPolicy};
 use crate::nostr::address::{self, AddressState};
 
 #[derive(Serialize)]
@@ -21,6 +21,8 @@ struct MeetupsLandingpage {
     lead_by_me: bool,
     edit_url: Option<String>,
     create_event_url: Option<String>,
+    /// The PHP page's notice that the dates go out on Nostr, for those who can switch it off.
+    nostr_publishing_notice: bool,
     calendar: CalendarStream,
 }
 
@@ -54,6 +56,8 @@ struct UpcomingEvent {
     recurrence_group: Option<String>,
     attendees: Option<usize>,
     might_attendees: Option<usize>,
+    nostr_attendees: Option<usize>,
+    nostr_might_attendees: Option<usize>,
     edit_url: Option<String>,
     delete_url: Option<String>,
 }
@@ -91,28 +95,33 @@ pub async fn show(
     let may_update = request.can(MeetupPolicy::update, &meetup).await?;
     // `Meetup::attendeesVisibleTo`.
     let can_see_attendees = meetup.attendees_public || may_update;
-    let count = |entries: Option<&serde_json::Value>| can_see_attendees.then(|| MeetupEvent::count_of(entries));
 
     let dates = MeetupEvent::query()
         .filter(MeetupEvent::meetup_id.eq(meetup.id) & MeetupEvent::start.ge(laravel::now()))
         .order_by(MeetupEvent::start.asc())
         .get()
         .await?;
+    let counts = AttendanceCounts::by_event(&dates.iter().collect::<Vec<_>>()).await?;
     let events = dates
         .iter()
-        .map(|event| UpcomingEvent {
-            place: OsmPlace::of_meetup_date(event),
-            id: event.id,
-            url: visit.url(&format!("meetup/{}/event/{}", meetup.slug, event.id)),
-            start: LocalMoment::of(event.start),
-            title: event.own_title().map(str::to_owned),
-            description: event.description.clone(),
-            recurrence_group: event.recurrence_group.map(|group| group.to_string()),
-            attendees: count(event.attendees.as_ref()),
-            might_attendees: count(event.might_attendees.as_ref()),
-            edit_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}/edit", meetup.id, event.id))),
-            // `deleteEvent` deleted only for `leadByMe`, through the edit form's destroy route here.
-            delete_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}", meetup.id, event.id))),
+        .map(|event| {
+            let counts = counts.get(&event.id).copied().filter(|_| can_see_attendees);
+            UpcomingEvent {
+                place: OsmPlace::of_meetup_date(event),
+                id: event.id,
+                url: visit.url(&format!("meetup/{}/event/{}", meetup.slug, event.id)),
+                start: LocalMoment::of(event.start),
+                title: event.own_title().map(str::to_owned),
+                description: event.description.clone(),
+                recurrence_group: event.recurrence_group.map(|group| group.to_string()),
+                attendees: counts.map(|counts| counts.attendees),
+                might_attendees: counts.map(|counts| counts.might_attendees),
+                nostr_attendees: counts.map(|counts| counts.nostr_attendees),
+                nostr_might_attendees: counts.map(|counts| counts.nostr_might_attendees),
+                edit_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}/edit", meetup.id, event.id))),
+                // `deleteEvent` deleted only for `leadByMe`, through the edit form's destroy route here.
+                delete_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/{}", meetup.id, event.id))),
+            }
         })
         .collect();
 
@@ -148,6 +157,7 @@ pub async fn show(
             lead_by_me,
             edit_url: (lead_by_me || may_update).then(|| visit.url(&format!("meetup-edit/{}", meetup.id))),
             create_event_url: lead_by_me.then(|| visit.url(&format!("meetup/{}/events/create", meetup.id))),
+            nostr_publishing_notice: (lead_by_me || may_update) && meetup.nostr_publishing_enabled,
             calendar: calendar::stream(&visit, Some(meetup.id)).await?,
             meetup: landing,
         },

@@ -11,14 +11,14 @@ use serde_json::{Map, Value, json};
 
 use crate::changes::Action;
 use crate::http::handlers::course_events;
-use crate::http::handlers::pages::meetup_event_forms::{allowed_tags, timezone};
+use crate::http::handlers::pages::meetup_event_forms::{TagPicker, allowed_tags, timezone};
 use crate::http::pages::existing_country;
 use crate::http::pages::{Seo, Visit, seo};
 use crate::http::requests::course_event::CourseEventFields;
 use crate::http::requests::input;
 use crate::http::requests::meetup_event::decimal;
 use crate::http::url;
-use crate::localization::{self, trans};
+use crate::localization::trans;
 use crate::models::{City, Country, Course, CourseEvent, CourseEventPolicy, Tag, User};
 use crate::php::validate::{self, Rule, Validator};
 
@@ -46,12 +46,6 @@ struct FormValues {
     link: Option<String>,
     tag_ids: Vec<i64>,
     osm_place: Value,
-}
-
-#[derive(Serialize)]
-struct Choice {
-    id: i64,
-    name: String,
 }
 
 #[derive(Serialize)]
@@ -257,18 +251,6 @@ async fn render(
     urls: FormUrls,
 ) -> laravel::Result<Page> {
     let visit = Visit::of(request).await?;
-    let locale = localization::locale();
-    let tags: Vec<Choice> = Tag::query()
-        .filter(Tag::kind.eq("meetup_event"))
-        .order_by(Tag::order_column)
-        .get()
-        .await?
-        .iter()
-        .map(|tag| Choice {
-            id: tag.id,
-            name: tag.display_name(&locale).to_owned(),
-        })
-        .collect();
     let cities: Vec<CityOption> = City::query()
         .with(City::country)
         .order_by(City::name)
@@ -309,7 +291,11 @@ async fn render(
             cities => cities,
             countries => countries,
             createdCityId => created_city,
-            tags => tags,
+            tags => crate::tags::options("meetup_event").await?,
+            tagPicker => TagPicker {
+                create_url: url::to("tags"),
+                can_create_directly: crate::tags::can_create_directly(user),
+            },
             tagsRequiredCountries => TAGS_REQUIRED_COUNTRIES,
             needsOsmHint => needs_osm_hint,
             urls => urls,

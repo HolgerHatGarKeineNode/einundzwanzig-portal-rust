@@ -25,7 +25,6 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 
 static SCENARIO: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("fixtures/nostr_publish_scenario.json")).unwrap());
@@ -177,21 +176,15 @@ fn the_php_events_carry_the_ids_and_signatures_they_claim() {
                 &event.content,
             ));
 
-            if event.content.contains(['\u{2028}', '\u{2029}']) {
-                // swentel escaped both separators before hashing, which NIP-01 doesn't; the Rust
-                // app signs the canonical id instead.
-                assert_ne!(canonical, event.id);
-                assert_eq!(swentel_id(&event), event.id);
-            } else {
-                assert_eq!(canonical, event.id);
-                assert!(event.verify(), "event {} does not verify", event.id);
-            }
+            // The PHP app strips U+2028 and U+2029 before signing, so every id is canonical.
+            assert_eq!(canonical, event.id);
+            assert!(event.verify(), "event {} does not verify", event.id);
             assert!(signature_holds(&event), "signature of {}", event.id);
             checked += 1;
         }
     }
 
-    assert_eq!(checked, 18);
+    assert_eq!(checked, 20);
 }
 
 #[laravel::test(app = calendar_app)]
@@ -566,21 +559,6 @@ async fn state() -> laravel::Result<Value> {
     }
 
     Ok(state)
-}
-
-/// swentel's `Sign::serializeEvent`: `json_encode` with unescaped slashes and unicode, which still
-/// escapes U+2028 and U+2029.
-fn swentel_id(event: &Event) -> String {
-    let serialized = app::php::json::encode(&(
-        0,
-        &event.pubkey,
-        event.created_at,
-        event.kind,
-        &event.tags,
-        &event.content,
-    ));
-
-    hex::encode(Sha256::digest(serialized))
 }
 
 fn signature_holds(event: &Event) -> bool {

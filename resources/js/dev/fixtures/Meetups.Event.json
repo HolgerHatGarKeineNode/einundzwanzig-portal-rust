@@ -93,6 +93,8 @@
                 "name": "Gast C."
             }
         ],
+        "nostrAttendees": 3,
+        "nostrMightAttendees": 1,
         "rsvpUrl": "/de/meetup/meetup-1/event/200/rsvp",
         "calendar": {
             "baseUrl": "https://portal.example/stream-calendar",

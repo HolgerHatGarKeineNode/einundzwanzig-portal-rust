@@ -86,15 +86,22 @@ if ((int) $stepIndex === 0) {
     }
 }
 
+/*
+ * Replaces the socket, not the transmitter: each relay answers its n-th offered event with the
+ * step's n-th `accept` entry, as the Rust test's relays do, while the PHP transmitter keeps its own
+ * quorum and refusal bookkeeping. A refusal carries the message the Rust test's relay sends.
+ */
 final class RecordingTransmitter extends App\Support\NostrEventTransmitter
 {
     public array $sent = [];
 
+    private array $offers = [];
+
     public function __construct(private array $answers) {}
 
-    public function transmit(swentel\nostr\Event\Event $event, array $relayUrls): bool
+    public function transmit(swentel\nostr\Event\Event $event, array $relayUrls): App\Support\NostrBroadcastResult
     {
-        $accepted = $this->answers[count($this->sent)] ?? true;
+        $result = parent::transmit($event, $relayUrls);
         $this->sent[] = [
             'event' => [
                 'id' => $event->getId(),
@@ -106,10 +113,19 @@ final class RecordingTransmitter extends App\Support\NostrEventTransmitter
                 'sig' => $event->getSignature(),
             ],
             'relays' => $relayUrls,
-            'accepted' => $accepted,
+            'accepted' => $result->acceptedCount(),
         ];
 
-        return $accepted;
+        return $result;
+    }
+
+    protected function offer(swentel\nostr\Event\Event $event, string $relayUrl): App\Support\NostrRelayAnswer
+    {
+        $offer = $this->offers[$relayUrl] = ($this->offers[$relayUrl] ?? 0) + 1;
+
+        return ($this->answers[$offer - 1] ?? true)
+            ? App\Support\NostrRelayAnswer::accepted($relayUrl)
+            : App\Support\NostrRelayAnswer::refused($relayUrl, 'blocked: not on the allow list');
     }
 }
 

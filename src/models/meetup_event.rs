@@ -92,8 +92,8 @@ impl Hooks for MeetupEvent {
             }
         }
         if let Some(Some(text)) = event.get(MeetupEvent::description) {
-            let clean = crate::php::trim(text).to_owned();
-            event.set(MeetupEvent::description, (!clean.is_empty()).then_some(clean));
+            let clean = crate::php::prose(Some(text.clone()));
+            event.set(MeetupEvent::description, clean);
         }
 
         let links = match (event.get(MeetupEvent::links), event.get(MeetupEvent::link)) {
@@ -114,11 +114,7 @@ impl Hooks for MeetupEvent {
     async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
         self.title = normalised_label(self.title.take());
         self.location = normalised_label(self.location.take());
-        self.description = self
-            .description
-            .take()
-            .map(|text| crate::php::trim(&text).to_owned())
-            .filter(|text| !text.is_empty());
+        self.description = crate::php::prose(self.description.take());
 
         let mut links_changed = changes.has(MeetupEvent::links);
         if links_changed && self.links.is_none() {
@@ -217,24 +213,6 @@ impl MeetupEvent {
         format!("id_{}|", user.id)
     }
 
-    /// `rsvpStatusFor`.
-    pub fn rsvp_status_for(&self, user: &User) -> RsvpStatus {
-        let prefix = Self::rsvp_prefix(user);
-        let holds = |list: &Option<Value>| {
-            list_values(list)
-                .iter()
-                .any(|entry| php_string(Some(entry)).starts_with(&prefix))
-        };
-
-        if holds(&self.attendees) {
-            RsvpStatus::Attending
-        } else if holds(&self.might_attendees) {
-            RsvpStatus::Maybe
-        } else {
-            RsvpStatus::None
-        }
-    }
-
     /// `setRsvpFor`'s new `attendees` and `might_attendees`: the user's entry removed from both,
     /// then added to the list `status` names.
     pub fn rsvp_lists(&self, user: &User, status: RsvpStatus) -> (Value, Value) {
@@ -280,26 +258,6 @@ impl MeetupEvent {
         }
 
         entries.dirty_against(list.as_ref())
-    }
-
-    /// The attendees' display names, without their `id_<id>|` prefix.
-    pub fn attendee_names(&self) -> Vec<String> {
-        list_values(&self.attendees)
-            .iter()
-            .map(|entry| {
-                let entry = php_string(Some(entry));
-                entry.split_once('|').map_or(entry.clone(), |(_, name)| name.to_owned())
-            })
-            .collect()
-    }
-
-    /// PHP's `count($attendees ?? [])`, which counts the keys of an object as well.
-    pub fn count_of(entries: Option<&serde_json::Value>) -> usize {
-        match entries {
-            Some(serde_json::Value::Array(list)) => list.len(),
-            Some(serde_json::Value::Object(map)) => map.len(),
-            _ => 0,
-        }
     }
 
     /// The PHP app's `linkList()`: `links`, or the single `link` before there were several, each
@@ -440,7 +398,7 @@ pub struct EventLink {
 }
 
 /// An RSVP list's entries, which PHP reads alike whether the JSON holds a list or an object.
-fn list_values(list: &Option<Value>) -> Vec<Value> {
+pub(super) fn list_values(list: &Option<Value>) -> Vec<Value> {
     match list {
         Some(Value::Array(values)) => values.clone(),
         Some(Value::Object(map)) => map.values().cloned().collect(),
@@ -449,7 +407,7 @@ fn list_values(list: &Option<Value>) -> Vec<Value> {
 }
 
 /// PHP's `(string)` of a scalar JSON value; `null` and a missing key are blank.
-fn php_string(value: Option<&serde_json::Value>) -> String {
+pub(super) fn php_string(value: Option<&serde_json::Value>) -> String {
     match value {
         Some(serde_json::Value::String(text)) => text.clone(),
         Some(serde_json::Value::Number(number)) => number.to_string(),

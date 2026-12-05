@@ -13,7 +13,7 @@ use super::meetup_parts;
 use crate::config::services::NostrConfig;
 use crate::http::pages::calendar::{self, CalendarStream};
 use crate::http::pages::{self, LocalMoment, OsmPlace, Seo, UserCard, Visit, seo};
-use crate::models::{City, Meetup, MeetupEvent, MeetupPolicy, User};
+use crate::models::{Attendance, City, Meetup, MeetupEvent, MeetupPolicy, User};
 use crate::nostr::address::{self, AddressState};
 
 #[derive(Serialize)]
@@ -30,6 +30,10 @@ struct MeetupsEvent {
     name: String,
     attendees: Vec<Attendee>,
     might_attendees: Vec<Attendee>,
+    /// Nostr RSVPs of keys linked to no account, only counted; 0 when the viewer may not see
+    /// the attendees.
+    nostr_attendees: usize,
+    nostr_might_attendees: usize,
     rsvp_url: String,
     calendar: CalendarStream,
 }
@@ -84,8 +88,10 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
         Some(user) => format!("id_{}|", user.id),
         None => format!("anon_{}|", request.session()?.id()),
     };
-    let attendees = entries(event.attendees.as_ref());
-    let might_attendees = entries(event.might_attendees.as_ref());
+    // The portal lists with the Nostr RSVPs of linked accounts merged in.
+    let attendance = Attendance::of(&event).await?;
+    let attendees = strings(attendance.attendee_entries());
+    let might_attendees = strings(attendance.might_attendee_entries());
     let own_yes = own_answer(&attendees, &identifier);
     let own_maybe = own_answer(&might_attendees, &identifier);
     let name = own_maybe
@@ -121,6 +127,16 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
             } else {
                 Vec::new()
             },
+            nostr_attendees: if can_see_attendees {
+                attendance.nostr_attendees()
+            } else {
+                0
+            },
+            nostr_might_attendees: if can_see_attendees {
+                attendance.nostr_might_attendees()
+            } else {
+                0
+            },
             rsvp_url: format!("{url}/event/{}/rsvp", event.id),
             calendar: calendar::stream(&visit, Some(meetup.id)).await?,
             event: EventDetails {
@@ -152,14 +168,9 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
     ))
 }
 
-/// The stored `id_<user>|name` and `anon_<session>|name` answers, as a list whatever the JSON shape.
-fn entries(list: Option<&serde_json::Value>) -> Vec<String> {
-    let values: Vec<&serde_json::Value> = match list {
-        Some(serde_json::Value::Array(values)) => values.iter().collect(),
-        Some(serde_json::Value::Object(map)) => map.values().collect(),
-        _ => Vec::new(),
-    };
-    values
+/// The `id_<user>|name` and `anon_<session>|name` answers that are text.
+fn strings(entries: Vec<serde_json::Value>) -> Vec<String> {
+    entries
         .into_iter()
         .filter_map(|value| value.as_str().map(str::to_owned))
         .collect()

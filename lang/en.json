@@ -1,4 +1,5 @@
 {
+    "+:count via Nostr": "+:count via Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count registration|:count registrations",
     ":count Events erfolgreich erstellt!": ":count events successfully created!",
     ":count Event|:count Events": ":count event|:count events",
@@ -759,6 +760,17 @@
     "Über den Kurs": "About the course",
     "Über uns": "About us",
     "nur auf :lang vorhanden": "only available in :lang",
+    ":count-mal verwendet": "used :count times",
+    ":count× genutzt in den letzten 12 Monaten.": "Used :count× in the last 12 months.",
+    "Beschreibe im Eventtext, was für Kinder da ist — Spielplatz, Spielecke, Platz.": "Describe in the event text what is there for children — playground, play corner, space.",
+    "Klebt auf :percent % aller :count Events — als Filter kaum noch brauchbar.": "Sticks to more than :percent % of all :count events — barely usable as a filter.",
+    "Sprache der Beschreibung": "Description language",
+    "Versprechen an Besucher": "Promise to visitors",
+    "zu breit": "too broad",
+    "zu selten": "rarely used",
+    "„:names“ gleichzeitig gewählt — prüfe, ob das beabsichtigt ist.": "“:names” selected together — check whether that is intended.",
+    "„:names“ gleichzeitig? Das passt nur, wenn das Programm beides bewusst anbietet — prüfe die Format-Tags.": "“:names” at the same time? That only fits when the programme deliberately offers both — check the format tags.",
+    "„:names“ gleichzeitig? Wähle eine Zielgruppen-Stufe oder beschreibe getrennte Programmteile im Eventtext.": "“:names” at the same time? Pick one audience level, or describe the separate programme parts in the event text.",
     "Meetups in :region": "Meetups in :region",
     "Cities in :region": "Cities in :region",
     "No meetups in :region yet.": "No meetups in :region yet.",
@@ -1012,5 +1024,8 @@
     "Vollständige Adresse": "Full address",
     "Wähle einen Ort auf OpenStreetMap. Die Koordinaten setzen wir daraus.": "Pick a place on OpenStreetMap. We set the coordinates from it.",
     "You can add map data to this city": "You can add map data to this city",
-    "Zurücksetzen": "Reset"
+    "Zurücksetzen": "Reset",
+    "Termine dieses Meetups erscheinen jetzt auf Nostr": "Dates of this meetup now appear on Nostr",
+    "Sie werden öffentlich als Nostr-Kalendereinträge veröffentlicht, damit Teilnehmer auch mit Nostr zusagen können. Du kannst das in den Meetup-Einstellungen abschalten.": "They are published publicly as Nostr calendar entries so people can also RSVP with Nostr. You can switch this off in the meetup settings.",
+    "Zu den Meetup-Einstellungen": "Go to meetup settings"
 }

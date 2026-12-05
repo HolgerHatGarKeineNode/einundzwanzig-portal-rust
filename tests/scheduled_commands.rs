@@ -28,9 +28,17 @@ fn lines(output: &str) -> Vec<&str> {
 async fn the_schedule_is_the_php_apps(app: Application) {
     let result = app.command("schedule:list --json").await;
     result.assert_successful();
-    // Listed only when a task takes a lock while the cache keeps locks in one process, as it does
-    // in tests: no task here overlaps-guards or pins itself to one server, like the PHP entries.
-    result.assert_error_output_missing("keeps its locks in one process");
+    let php_entries: Vec<&Value> = PHP_SCHEDULE.iter().collect();
+    // The listing has no field for an overlap guard, and its warning about locks kept in one
+    // process is printed as soon as any one task takes a lock, so it pins neither guard below. The
+    // RSVP ingest's lock and its expiry are pinned through `schedule:run` in tests/nostr_rsvps.rs.
+    let guarded: Vec<&str> = php_entries
+        .iter()
+        .filter(|event| event["without_overlapping"] == true)
+        .map(|event| event["command"].as_str().unwrap())
+        .collect();
+    assert_eq!(guarded, ["nostr:rebroadcast-calendar --force", "nostr:ingest-rsvps"]);
+    result.assert_error_output_contains("keeps its locks in one process");
 
     let listed: Vec<Value> = serde_json::from_str(result.output().trim()).unwrap();
     let new: Vec<Value> = listed
@@ -45,10 +53,9 @@ async fn the_schedule_is_the_php_apps(app: Application) {
             })
         })
         .collect();
-    let php: Vec<Value> = PHP_SCHEDULE
+    let php: Vec<Value> = php_entries
         .iter()
         .map(|event| {
-            assert_eq!(event["without_overlapping"], false);
             assert_eq!(event["run_in_background"], false);
             json!({
                 "expression": event["expression"],

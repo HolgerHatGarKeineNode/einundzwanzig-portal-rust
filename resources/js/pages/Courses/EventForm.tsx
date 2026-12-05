@@ -7,9 +7,9 @@ import { PageHeader } from '@/components/page-header';
 import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
 import { Fieldset, formGrid, Legend } from '@/components/flux-gaps/fieldset';
-import { Pillbox } from '@/components/flux-gaps/pillbox';
 import { CityDialog } from '@/components/portal/city-dialog';
 import { OsmPlacePicker } from '@/components/portal/osm-place-picker';
+import { TagPicker } from '@/components/portal/tag-picker';
 import { PublicPage } from '@/layouts/public-page';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
@@ -27,6 +27,7 @@ export default function CourseEventForm({
     countries,
     createdCityId,
     tags,
+    tagPicker,
     tagsRequiredCountries,
     needsOsmHint,
     urls,
@@ -187,19 +188,16 @@ export default function CourseEventForm({
                             error={errors.link}
                         />
 
-                        <Pillbox
-                            label={tagsRequired ? `${t('Tags')} *` : t('Tags')}
-                            placeholder={`${t('Tags wählen')} …`}
-                            value={data.tagIds.map(String)}
-                            onValueChange={(ids) => setData('tagIds', ids.map(Number))}
-                        >
-                            {tags.map((tag) => (
-                                <Pillbox.Option key={tag.id} value={String(tag.id)}>
-                                    {tag.name}
-                                </Pillbox.Option>
-                            ))}
-                        </Pillbox>
-                        {errors.tagIds ? <Field.Error message={errors.tagIds} /> : null}
+                        <TagPicker
+                            options={tags}
+                            value={data.tagIds}
+                            onChange={(ids) => setData('tagIds', ids)}
+                            type="meetup_event"
+                            createUrl={tagPicker.createUrl}
+                            canCreateDirectly={tagPicker.canCreateDirectly}
+                            required={tagsRequired}
+                            error={errors.tagIds}
+                        />
                     </Fieldset>
 
                     <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">

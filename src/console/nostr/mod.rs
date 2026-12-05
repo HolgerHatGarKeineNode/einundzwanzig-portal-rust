@@ -1,14 +1,18 @@
 mod nip52;
 mod notes;
+mod rebroadcast;
+mod rsvps;
 mod whoami;
 
 use std::collections::HashMap;
 
 use laravel::console::{Console, command};
+use laravel::db::Condition;
 use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 
+use crate::config::services::NostrConfig;
 use crate::login::nostr_profile::FetchNostrProfile;
 use crate::models::{City, Meetup, MeetupEvent};
 use crate::nostr::{Payload, calendar};
@@ -46,7 +50,8 @@ async fn verify(console: &mut Console) -> laravel::Result<u8> {
         .iter()
         .map(|meetup| (meetup.id, calendar_meetup(meetup)))
         .collect();
-    let event_coordinates = event_coordinates(&events);
+    let horizon = laravel::config().section::<NostrConfig>().horizon_days();
+    let event_coordinates = event_coordinates(&events, horizon);
 
     let mut meetup_tally = Tally::default();
     for meetup in meetups.iter().filter(|meetup| meetup.nostr_coordinate.is_some()) {
@@ -111,10 +116,14 @@ async fn sync_profiles() -> laravel::Result<()> {
     Ok(())
 }
 
-/// The published event coordinates of each meetup, ordered by start as the PHP app lists them.
-fn event_coordinates(events: &[MeetupEvent]) -> HashMap<i64, Vec<String>> {
+/// The published upcoming event coordinates of each meetup, ordered by start as the PHP app lists
+/// them in a calendar.
+fn event_coordinates(events: &[MeetupEvent], horizon_days: i64) -> HashMap<i64, Vec<String>> {
+    let now = laravel::now();
+    let end = (now.clone() + horizon_days.days()).timestamp();
+    let now = now.timestamp();
     let mut by_meetup: HashMap<i64, Vec<&MeetupEvent>> = HashMap::new();
-    for event in events {
+    for event in events.iter().filter(|event| event.start > now && event.start <= end) {
         by_meetup.entry(event.meetup_id).or_default().push(event);
     }
 
@@ -129,6 +138,14 @@ fn event_coordinates(events: &[MeetupEvent]) -> HashMap<i64, Vec<String>> {
             (meetup_id, coordinates)
         })
         .collect()
+}
+
+/// `NostrCalendarHorizon::constrain`: a date after now and no later than the horizon's end.
+fn upcoming(config: &NostrConfig) -> Condition {
+    let now = laravel::now();
+    let end = now.clone() + config.horizon_days().days();
+
+    MeetupEvent::start.gt(now) & MeetupEvent::start.le(end)
 }
 
 fn calendar_meetup(meetup: &Meetup) -> calendar::Meetup {
@@ -191,7 +208,8 @@ fn normalised_meetup_text(meetup: &Meetup) -> (String, Option<String>) {
 /// changed it to nothing, so a stored empty string stays one.
 fn normalised_prose(text: Option<&str>) -> Option<String> {
     let text = text?;
-    let clean = php::trim(text);
+    let clean = php::without_line_separators(text);
+    let clean = php::trim(&clean);
     if clean == text || !clean.is_empty() {
         return Some(clean.to_owned());
     }

@@ -1,4 +1,5 @@
 {
+    "+:count via Nostr": "+:count vía Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count registro|:count registros",
     ":count Events erfolgreich erstellt!": "¡:count eventos creados exitosamente!",
     ":count Event|:count Events": ":count evento|:count eventos",
@@ -759,6 +760,17 @@
     "Über den Kurs": "Sobre el curso",
     "Über uns": "Sobre nosotros",
     "nur auf :lang vorhanden": "solo disponible en :lang",
+    ":count-mal verwendet": "usado :count veces",
+    ":count× genutzt in den letzten 12 Monaten.": ":count× usado en los últimos 12 meses.",
+    "Beschreibe im Eventtext, was für Kinder da ist — Spielplatz, Spielecke, Platz.": "Describe en el texto del evento qué hay para los niños: zona de juegos, espacio para dibujar, sitio.",
+    "Klebt auf :percent % aller :count Events — als Filter kaum noch brauchbar.": "Aparece en el :percent % de los :count eventos — como filtro ya apenas sirve.",
+    "Sprache der Beschreibung": "Idioma de la descripción",
+    "Versprechen an Besucher": "Compromiso con los asistentes",
+    "zu breit": "demasiado amplio",
+    "zu selten": "demasiado raro",
+    "„:names“ gleichzeitig gewählt — prüfe, ob das beabsichtigt ist.": "„:names“ seleccionados a la vez — comprueba si es intencionado.",
+    "„:names“ gleichzeitig? Das passt nur, wenn das Programm beides bewusst anbietet — prüfe die Format-Tags.": "„:names“ a la vez? Solo encaja si el programa ofrece ambos a propósito — revisa las etiquetas de formato.",
+    "„:names“ gleichzeitig? Wähle eine Zielgruppen-Stufe oder beschreibe getrennte Programmteile im Eventtext.": "„:names“ a la vez? Elige un nivel del público o describe partes separadas del programa en el texto del evento.",
     "Meetups in :region": "Meetups en :region",
     "Cities in :region": "Ciudades en :region",
     "No meetups in :region yet.": "Aún no hay meetups en :region.",
@@ -925,5 +937,8 @@
     "Vollständige Adresse": "Dirección completa",
     "Wähle einen Ort auf OpenStreetMap. Die Koordinaten setzen wir daraus.": "Elige un lugar en OpenStreetMap. De ahí tomamos las coordenadas.",
     "You can add map data to this city": "Puedes añadir datos del mapa a esta ciudad",
-    "Zurücksetzen": "Restablecer"
+    "Zurücksetzen": "Restablecer",
+    "Termine dieses Meetups erscheinen jetzt auf Nostr": "Las fechas de este meetup ahora aparecen en Nostr",
+    "Sie werden öffentlich als Nostr-Kalendereinträge veröffentlicht, damit Teilnehmer auch mit Nostr zusagen können. Du kannst das in den Meetup-Einstellungen abschalten.": "Se publican de forma pública como entradas de calendario de Nostr para que los asistentes también puedan confirmar su asistencia con Nostr. Puedes desactivarlo en los ajustes del meetup.",
+    "Zu den Meetup-Einstellungen": "Ir a los ajustes del meetup"
 }

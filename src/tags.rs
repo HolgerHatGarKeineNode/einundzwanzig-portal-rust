@@ -1,21 +1,23 @@
 //! The PHP app's tag vocabulary rules: `config('einundzwanzig.tag_*')`, `TagEditorGate`,
-//! `TagLocales` and the picker's options and inline creation.
+//! `TagLocales`, the picker's options and inline creation, and `TagUsageStats`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
-use laravel::db::Json;
+use laravel::db::{self, Json};
+use laravel::model::Model;
+use laravel::time::{Dates, Timestamp, ToSpan};
 use serde::Serialize;
 
 use crate::config::localization::Localization;
 use crate::localization::LOCALES;
-use crate::models::{Tag, User};
+use crate::models::{Course, CourseEvent, Episode, LibraryItem, MeetupEvent, SelfHostedService, Tag, User};
 
 /// `einundzwanzig.tags.require_approval`, `false` in the PHP config since issue #143: every
 /// signed-in user creates tags outright and every tag is selectable.
 pub const REQUIRE_APPROVAL: bool = false;
 
 /// `einundzwanzig.tag_editors`: who reaches the moderation screen.
-const EDITORS: [&str; 7] = [
+const EDITORS: [&str; 8] = [
     "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6",
     "npub1gvqkjccl9urg93svaw60jqkk3ux8r3ycl5t3rlvc9uzjeu0agfuss8x8qy",
     "npub10t8npnmqhpwx9w8k232kess7gqtdlr6kqjemdzf8jnughwqd0gwsez0924",
@@ -23,6 +25,15 @@ const EDITORS: [&str; 7] = [
     "npub17fqtu2mgf7zueq2kdusgzwr2lqwhgfl2scjsez77ddag2qx8vxaq3vnr8y",
     "npub1v4lgwjv7qfn3t7qjscpsgz9vqvspf6hecdp2ckgp0dz89uqn5slsgrhw3p",
     "npub14r770s5wrqpm8jmzur5arnm9aum9x0wasaxwczael54xhjggl7ws5lygc6",
+    // iBobik, the Czech community's tag editor (issue #149), not a board member.
+    "npub1axq2gs86umcggn6w4sfft9l07l35kp3nm0gj7y7necx3xhwegehse6hyk6",
+];
+
+/// `einundzwanzig.tag_groups`: tags of which two picked together are usually a mistake, matched
+/// by their German name. The picker hints at such a pick and never refuses it.
+const GROUPS: [(&str, &[&str]); 2] = [
+    ("format", &["Vortrag", "Stammtisch"]),
+    ("niveau", &["Einsteiger", "Mittelstufe", "Fortgeschrittene"]),
 ];
 
 /// `TagPolicy::create`: with approval off everyone creates outright, else only tag editors.
@@ -69,11 +80,23 @@ pub struct PickerOption {
     pending: bool,
     substituted_locale: Option<String>,
     aliases: Vec<String>,
+    /// `displayDescription()`, empty when the tag has a description in no locale.
+    description: String,
+    /// The locale the description comes from when the reader's own has none.
+    description_substituted_locale: Option<String>,
+    /// `is_commitment`: the tag is a promise to visitors, not a label.
+    commitment: bool,
+    /// The `GROUPS` the tag belongs to, for the hint at two picks of one group.
+    groups: Vec<&'static str>,
+    /// `showsFamilyHint`: picking it asks what is there for children.
+    family_hint: bool,
 }
 
 impl PickerOption {
     fn of(tag: &Tag, locale: &str) -> Self {
         let display = tag.display_locale(locale);
+        let description_locale = tag.display_description_locale(locale);
+        let german = tag.name.get("de").map(String::as_str);
         Self {
             id: tag.id,
             name: tag.display_name(locale).to_owned(),
@@ -81,6 +104,17 @@ impl PickerOption {
             pending: REQUIRE_APPROVAL && tag.approved_at.is_none(),
             substituted_locale: display.filter(|display| *display != locale).map(str::to_owned),
             aliases: aliases(tag),
+            description: tag.display_description(locale).to_owned(),
+            description_substituted_locale: description_locale
+                .filter(|described| *described != locale)
+                .map(str::to_owned),
+            commitment: tag.is_commitment,
+            groups: GROUPS
+                .iter()
+                .filter(|(_, members)| german.is_some_and(|german| members.contains(&german)))
+                .map(|(group, _)| *group)
+                .collect(),
+            family_hint: tag.is_commitment && german == Some("Familien"),
         }
     }
 }
@@ -169,4 +203,139 @@ fn aliases(tag: &Tag) -> Vec<String> {
         }
     }
     out
+}
+
+/// `TagUsageStats`: how often each tag is used and whether that number is remarkable, for the
+/// moderation screen's badges. The thresholds are display judgements that feed nothing else.
+pub struct UsageStats {
+    usage: HashMap<i64, Usage>,
+    total_events: u64,
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct Usage {
+    /// Taggings across every taggable type.
+    pub total: u64,
+    events: u64,
+    /// Taggings whose model was created inside the last twelve months.
+    pub recent: u64,
+}
+
+impl UsageStats {
+    const TOO_BROAD_RATIO: f64 = 0.80;
+    const TOO_BROAD_MIN_EVENTS: u64 = 5;
+    const TOO_RARE_MAX_RECENT: u64 = 1;
+
+    /// The pivot carries no timestamps, so a tagging is recent when the model it hangs on is; one
+    /// whose model cannot be resolved counts as old.
+    pub async fn load() -> laravel::Result<Self> {
+        let cutoff = twelve_months_ago();
+        let taggings: Vec<(i64, String, i64)> = db::table("taggables")
+            .select(["tag_id", "taggable_type", "taggable_id"])
+            .get()
+            .await?;
+
+        let mut created: HashMap<String, HashMap<i64, Option<Timestamp>>> = HashMap::new();
+        let mut usage: HashMap<i64, Usage> = HashMap::new();
+        for (tag_id, kind, id) in taggings {
+            if !created.contains_key(&kind) {
+                created.insert(kind.clone(), created_at(&kind).await?);
+            }
+            let entry = usage.entry(tag_id).or_default();
+            entry.total += 1;
+            if kind == MeetupEvent::META.morph {
+                entry.events += 1;
+            }
+            if created[&kind]
+                .get(&id)
+                .copied()
+                .flatten()
+                .is_some_and(|at| at >= cutoff)
+            {
+                entry.recent += 1;
+            }
+        }
+
+        Ok(Self {
+            usage,
+            total_events: MeetupEvent::query().count().await?,
+        })
+    }
+
+    pub fn of(&self, tag: &Tag) -> Usage {
+        self.usage.get(&tag.id).copied().unwrap_or_default()
+    }
+
+    /// Strictly more than 80 % of all meetup events, and only from five events on.
+    pub fn is_too_broad(&self, tag: &Tag) -> bool {
+        if tag.kind.as_deref() != Some("meetup_event") || self.total_events < Self::TOO_BROAD_MIN_EVENTS {
+            return false;
+        }
+
+        self.of(tag).events as f64 > Self::TOO_BROAD_RATIO * self.total_events as f64
+    }
+
+    /// Used at all, but at most once in the last twelve months: an unused tag is a plan.
+    pub fn is_too_rare(&self, tag: &Tag) -> bool {
+        let usage = self.of(tag);
+
+        usage.total > 0 && usage.recent <= Self::TOO_RARE_MAX_RECENT
+    }
+
+    pub fn event_share_percent(&self, tag: &Tag) -> u64 {
+        if self.total_events == 0 {
+            return 0;
+        }
+
+        (100.0 * self.of(tag).events as f64 / self.total_events as f64).round() as u64
+    }
+
+    pub fn total_events(&self) -> u64 {
+        self.total_events
+    }
+}
+
+/// Carbon's `now()->subMonths(12)`, which overflows: twelve months before 29 February is 1 March.
+fn twelve_months_ago() -> Timestamp {
+    let now = laravel::now();
+    let before = now.minus(12.months());
+    if now.month() == 2 && now.day() == 29 {
+        return before.plus(1.day()).timestamp();
+    }
+
+    before.timestamp()
+}
+
+/// The `created_at` of every row of a taggable model, by id; nothing for another type.
+async fn created_at(kind: &str) -> laravel::Result<HashMap<i64, Option<Timestamp>>> {
+    let tables = [
+        (Course::META.morph, Course::META.table),
+        (CourseEvent::META.morph, CourseEvent::META.table),
+        (Episode::META.morph, Episode::META.table),
+        (LibraryItem::META.morph, LibraryItem::META.table),
+        (MeetupEvent::META.morph, MeetupEvent::META.table),
+        (SelfHostedService::META.morph, SelfHostedService::META.table),
+    ];
+    let Some((_, table)) = tables.into_iter().find(|(morph, _)| *morph == kind) else {
+        return Ok(HashMap::new());
+    };
+
+    Ok(db::table(table)
+        .select(["id", "created_at"])
+        .get::<(i64, Option<Timestamp>)>()
+        .await?
+        .into_iter()
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EDITORS;
+
+    #[test]
+    fn every_tag_editor_is_a_bech32_npub() {
+        for npub in EDITORS {
+            assert!(npub.starts_with("npub1") && npub.len() == 63, "{npub}");
+        }
+    }
 }
