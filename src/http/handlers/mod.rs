@@ -1,3 +1,4 @@
+pub mod api_docs;
 pub mod auth;
 pub mod btc_map_communities;
 pub mod changes;
