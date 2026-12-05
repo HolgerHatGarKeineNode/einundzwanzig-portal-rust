@@ -91,8 +91,14 @@ export default function Login({
         return () => window.clearInterval(checkErrors);
     }, [checkErrorUrl, k1]);
 
+    // A successful login leaves `signing` set and navigates away without a page load, so the lock is released when the
+    // page unmounts too; held on, it kept every later page from scrolling until a reload.
     useEffect(() => {
-        document.body.style.overflow = signing ? 'hidden' : '';
+        if (!signing) return;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = '';
+        };
     }, [signing]);
 
     const fail = (message: string) => {
