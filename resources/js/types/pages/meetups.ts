@@ -19,6 +19,8 @@ import type {
 export type MeetupRow = MeetupLinks & {
     id: number;
     name: string;
+    /** The name without a leading "Einundzwanzig": the link text; aria-label and title keep `name`. */
+    short_name: string;
     slug: string;
     /** `meetups.landingpage` in the meetup's own country. */
     url: string;
@@ -35,6 +37,8 @@ export type MeetupRow = MeetupLinks & {
         id: number;
         url: string;
         start: LocalMoment;
+        /** The event's own title; null when it has none. */
+        title: string | null;
         /** 0 when the viewer may not see attendees, as the old list counted nothing then. */
         attendees: number;
         might_attendees: number;
@@ -77,6 +81,7 @@ export type MapMeetup = MeetupLinks & {
         | (OsmPlace & {
               url: string;
               start: LocalMoment;
+              title: string | null;
               attendees: number;
               might_attendees: number;
           })
@@ -99,6 +104,8 @@ export type UpcomingEvent = OsmPlace & {
     id: number;
     url: string;
     start: LocalMoment;
+    /** The event's own title; an untitled card keeps the date alone. */
+    title: string | null;
     /** Full text; the card shows the first 100 characters. */
     description: string | null;
     /** Non-null when the date belongs to a series: shows the "Serie" badge. */
@@ -162,6 +169,8 @@ export type MeetupsEventProps = PageProps<{
     event: OsmPlace & {
         id: number;
         start: LocalMoment;
+        /** The event's own title; the page heads an untitled event with the meetup's name. */
+        title: string | null;
         description: string | null;
         link: string | null;
         recurrence_group: string | null;

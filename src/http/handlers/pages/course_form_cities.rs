@@ -1,33 +1,43 @@
-//! The course date form's "Stadt hinzufügen" flyout (`useCity`): a place picked from the
-//! OpenStreetMap search becomes the city of the date, found by name in its country or created.
+//! The course date form's "Stadt hinzufügen" flyout: `searchCity` asks OpenStreetMap for the town,
+//! `useCity` makes a hit the date's city, found by name in its country or created with its OSM
+//! reference.
 
 use laravel::db;
 use laravel::prelude::*;
-use serde_json::Value;
 
-use crate::changes::Action;
+use super::meetup_form_cities::{Found, chosen, found};
+use crate::http::handlers::cities;
 use crate::http::pages::existing_country;
-use crate::http::requests::input;
-use crate::models::{City, CityPolicy, Country, User};
-use crate::php::validate;
+use crate::http::requests::city::{from_place, search_settlements};
+use crate::http::requests::{input, query_input};
+use crate::models::{City, CityPolicy, User};
 
-/// `useCity`: a hit without a name, or a user who may not create cities, changes nothing.
+/// The query must be this long, as `newCityQuery`'s `min:2`; Nominatim is asked from three.
+const MIN_QUERY: i64 = 2;
+
+/// `searchCity`: the settlements for `newCityQuery` in `newCityCountryId`. `search()` is fail-soft
+/// here, so an outage reads as no town.
+pub async fn index(Authenticated(_): Authenticated<User>, request: Request) -> laravel::Result<Json<Found>> {
+    existing_country(&request).await?;
+    let (_, mut search) = search_settlements(&query_input(&request), MIN_QUERY).await?;
+    search.failed = false;
+
+    Ok(Json(found(search)))
+}
+
+/// `useCity($index)`: a hit the search did not return, a hit without a name, or a user who may not
+/// create cities changes nothing.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     existing_country(&request).await?;
     let input = input(&request);
-    let name = input
-        .get("osm_name")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or_default()
-        .to_owned();
-    let country = match validate::integer(input.get("newCityCountryId")) {
-        Some(id) => Country::find(id).await?,
-        None => None,
-    };
-    let (Some(country), false, true) = (country, name.is_empty(), CityPolicy::create(&user)) else {
+    let (country, search) = search_settlements(&input, MIN_QUERY).await?;
+    let Some(hit) = chosen(&input, &search).filter(|_| CityPolicy::create(&user)) else {
         return Ok(Redirect::back());
     };
+    let name = crate::php::trim(hit.osm_name.as_deref().unwrap_or_default());
+    if name.is_empty() {
+        return Ok(Redirect::back());
+    }
 
     let wanted = name.to_lowercase();
     let existing = City::query()
@@ -37,17 +47,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -
         .await?;
     let city = match existing {
         Some(city) => city,
-        None => {
-            let city = City::create()
-                .name(name)
-                .country_id(country.id)
-                .latitude(validate::number(input.get("osm_lat")).unwrap_or_default())
-                .longitude(validate::number(input.get("osm_lon")).unwrap_or_default())
-                .created_by(Some(user.id))
-                .await?;
-            crate::changes::city(&city, Action::Created, Some(user.id)).await?;
-            city
-        }
+        None => cities::create(&from_place(name, country.id, hit), &user).await?,
     };
 
     Ok(Redirect::back().with("created_city_id", city.id))

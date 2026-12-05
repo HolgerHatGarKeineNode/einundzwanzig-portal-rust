@@ -1,89 +1,125 @@
-//! The meetup forms' "Stadt hinzufügen" dialog (`createCity`): a city by name, country and
-//! coordinates. Back on the form, the new city is the one chosen.
+//! The meetup forms' "Stadt hinzufügen" dialog (issue #148): `searchCity` asks OpenStreetMap for the
+//! town, `chooseCity` makes a hit the form's city. Organisers no longer type coordinates.
 
 use laravel::prelude::*;
-use serde_json::Value;
+use serde::Serialize;
+use serde_json::{Map, Value};
 
-use crate::changes::Action;
+use crate::http::handlers::cities;
 use crate::http::pages::existing_country;
-use crate::http::requests::input;
-use crate::localization::{trans, trans_with};
-use crate::models::{City, Country, User};
-use crate::php::validate::{self, Rule, Validator};
+use crate::http::requests::city::{from_place, search_settlements};
+use crate::http::requests::{input, query_input};
+use crate::localization::trans;
+use crate::models::{City, CityPolicy, User};
+use crate::osm::{Place, Search};
+use crate::php::validate::{self, Validator};
 
-/// `createCity` with the create form's rules. The edit form's copy lacked the coordinate range and
-/// the "not both 0" check; both forms get them here.
+/// The query must be this long, as `newCityQuery`'s `min:3`.
+const MIN_QUERY: i64 = 3;
+
+/// One `newCityResults` row as the dialog lists it.
+#[derive(Serialize)]
+pub struct Hit {
+    osm_type: String,
+    osm_id: i64,
+    osm_name: Option<String>,
+    osm_address: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct Found {
+    results: Vec<Hit>,
+    /// `newCityFailed`: OpenStreetMap could not be asked, which is not the same as no town.
+    failed: bool,
+}
+
+/// A same-named city in the country, as the confirmation lists it.
+#[derive(Serialize)]
+struct Duplicate {
+    id: i64,
+    latitude: f64,
+    longitude: f64,
+}
+
+/// `searchCity`: the settlements for `newCityQuery` in `newCityCountryId`.
+pub async fn index(Authenticated(_): Authenticated<User>, request: Request) -> laravel::Result<Json<Found>> {
+    existing_country(&request).await?;
+    let (_, search) = search_settlements(&query_input(&request), MIN_QUERY).await?;
+
+    Ok(Json(found(search)))
+}
+
+/// The hit at the posted `index` of the search; `None` for an index the search did not list.
+pub(super) fn chosen<'a>(input: &Map<String, Value>, search: &'a Search) -> Option<&'a Place> {
+    let index = usize::try_from(validate::integer(input.get("index"))?).ok()?;
+    search.places.get(index)
+}
+
+pub(super) fn found(search: Search) -> Found {
+    let results = search
+        .places
+        .into_iter()
+        .map(|place| Hit {
+            osm_type: place.osm_type,
+            osm_id: place.osm_id,
+            osm_name: place.osm_name,
+            osm_address: place.osm_address,
+        })
+        .collect();
+
+    Found {
+        results,
+        failed: search.failed,
+    }
+}
+
+/// `chooseCity($index)`: the city with the hit's OSM reference is chosen; a name the country already
+/// has waits for `confirmDuplicateCity`; otherwise the hit becomes a new city. Back on the form, the
+/// city is the one chosen.
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     existing_country(&request).await?;
     let input = input(&request);
-    let name = input
-        .get("newCityName")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    let country_id = validate::integer(input.get("newCityCountryId"));
-    let confirmed = match input.get("confirmDuplicateCity") {
-        Some(Value::Bool(flag)) => *flag,
-        Some(Value::String(text)) => text == "1" || text == "true",
-        _ => false,
+    let (country, search) = search_settlements(&input, MIN_QUERY).await?;
+    let Some(hit) = chosen(&input, &search) else {
+        return Ok(Redirect::back());
     };
-
-    let mut validator = Validator::new(&input)
-        .attribute("newCityLatitude", trans("Breitengrad").await?)
-        .attribute("newCityLongitude", trans("Längengrad").await?);
-    use Rule::*;
-    if validator.check("newCityName", &[Required, String, Max(255)]).await?
-        && !confirmed
-        && City::query()
-            .filter(City::name.eq(name.clone()) & City::country_id.eq(country_id.unwrap_or_default()))
-            .exists()
-            .await?
-    {
-        let attribute = validate::attribute_name("newCityName").await?;
-        validator.add(
-            "newCityName",
-            trans_with("validation.unique", &[("attribute", &attribute)]).await?,
-        );
+    if !CityPolicy::create(&user) {
+        let mut validator = Validator::new(&input);
+        validator.add("newCityQuery", trans("Du darfst keine Stadt anlegen.").await?);
+        validator.finish()?;
     }
-    if validator.check("newCityCountryId", &[Required]).await?
-        && !match country_id {
-            Some(id) => Country::find(id).await?.is_some(),
-            None => false,
-        }
-    {
-        let attribute = validate::attribute_name("newCityCountryId").await?;
-        validator.add(
-            "newCityCountryId",
-            trans_with("validation.exists", &[("attribute", &attribute)]).await?,
-        );
-    }
-    validator
-        .check("newCityLatitude", &[Required, Numeric, Between(-90, 90)])
-        .await?;
-    validator
-        .check("newCityLongitude", &[Required, Numeric, Between(-180, 180)])
-        .await?;
-    validator.finish()?;
-
-    let latitude = validate::number(input.get("newCityLatitude")).unwrap_or_default();
-    let longitude = validate::number(input.get("newCityLongitude")).unwrap_or_default();
-    if latitude == 0.0 && longitude == 0.0 {
-        let mut zero = Validator::new(&input);
-        zero.add(
-            "newCityLatitude",
-            trans("Breiten- und Längengrad dürfen nicht beide 0 sein.").await?,
-        );
-        zero.finish()?;
+    let name = crate::php::trim(hit.osm_name.as_deref().unwrap_or_default());
+    if name.is_empty() {
+        return Ok(Redirect::back());
     }
 
-    let city = City::create()
-        .name(name)
-        .country_id(country_id.unwrap_or_default())
-        .latitude(latitude)
-        .longitude(longitude)
-        .created_by(Some(user.id))
+    let same_place = City::query()
+        .filter(City::osm_type.eq(hit.osm_type.clone()) & City::osm_id.eq(hit.osm_id))
+        .first()
         .await?;
-    crate::changes::city(&city, Action::Created, Some(user.id)).await?;
+    if let Some(city) = same_place {
+        return Ok(Redirect::back().with("created_city_id", city.id));
+    }
+
+    let confirmed = matches!(input.get("confirmDuplicateCity"), Some(Value::Bool(true)))
+        || input.get("confirmDuplicateCity").and_then(Value::as_str) == Some("1");
+    let duplicates: Vec<Duplicate> = cities::matching_name(name, Some(country.id))
+        .await?
+        .into_iter()
+        .map(|city| Duplicate {
+            id: city.id,
+            latitude: city.latitude,
+            longitude: city.longitude,
+        })
+        .collect();
+    if !duplicates.is_empty() && !confirmed {
+        return Ok(Redirect::back().with("city_duplicates", duplicates));
+    }
+    if hit.osm_lat.is_none() || hit.osm_lon.is_none() {
+        return Ok(Redirect::back());
+    }
+
+    let city = cities::create(&from_place(name, country.id, hit), &user).await?;
 
     Ok(Redirect::back().with("created_city_id", city.id))
 }

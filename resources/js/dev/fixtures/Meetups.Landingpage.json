@@ -64,6 +64,7 @@
                     "iso": "2026-12-08T19:00:00+01:00",
                     "zone": "CET"
                 },
+                "title": "Einsteigerabend",
                 "description": "Offener Abend. Diesmal mit einem kurzen Vortrag über Lightning-Kanäle.",
                 "recurrence_group": "g1",
                 "attendees": 4,
@@ -85,6 +86,7 @@
                     "iso": "2026-12-15T19:00:00+01:00",
                     "zone": "CET"
                 },
+                "title": null,
                 "description": null,
                 "recurrence_group": "g1",
                 "attendees": 4,
@@ -106,6 +108,7 @@
                     "iso": "2026-12-22T19:00:00+01:00",
                     "zone": "CET"
                 },
+                "title": null,
                 "description": null,
                 "recurrence_group": null,
                 "attendees": null,

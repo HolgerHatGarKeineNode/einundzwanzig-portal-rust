@@ -198,6 +198,16 @@ impl MeetupEvent {
     /// `MeetupEvent::MAX_LINKS`.
     pub const MAX_LINKS: i64 = 5;
 
+    /// The event's own title as the PHP views test it (`$event->title ?: …`): `"0"` and `""` are none.
+    pub fn own_title(&self) -> Option<&str> {
+        crate::php::truthy(self.title.as_deref())
+    }
+
+    /// `displayTitle()`: the event's own title, else its meetup's name.
+    pub fn display_title<'a>(&'a self, meetup: &'a Meetup) -> &'a str {
+        self.own_title().unwrap_or(&meetup.name)
+    }
+
     /// `rsvpPrefixFor`: a signed-in user's entries start with `id_<id>|`.
     fn rsvp_prefix(user: &User) -> String {
         format!("id_{}|", user.id)

@@ -116,3 +116,36 @@ async fn the_dashboard_shows_my_meetups_dates_and_the_rankings(app: Application)
 
     Ok(())
 }
+
+/// Issue #157: both dashboard lists carry an event's own title; `"0"` is none, as PHP reads it.
+#[laravel::test]
+async fn the_dashboard_lists_carry_the_event_title(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let erfurt = meetup("Bitcoin Meetup Erfurt", "erfurt", "de").await?;
+    erfurt.users().attach(&user).await?;
+    create!(MeetupEvent::factory() {
+        meetup: &erfurt,
+        start: laravel::now().plus(7.days()),
+        title: Some("Einsteigerabend"),
+    })
+    .await?;
+    create!(MeetupEvent::factory() {
+        meetup: &erfurt,
+        start: laravel::now().plus(14.days()),
+        title: Some("0"),
+    })
+    .await?;
+
+    app.get("/de/dashboard")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("upcomingEvents.0.title", "Einsteigerabend")
+        .equals("upcomingEvents.1.title", serde_json::Value::Null)
+        .satisfies("activities", |activities: Vec<serde_json::Value>| {
+            activities.iter().any(|activity| activity["title"] == "Einsteigerabend")
+                && activities.iter().all(|activity| activity["title"] != "0")
+        });
+
+    Ok(())
+}

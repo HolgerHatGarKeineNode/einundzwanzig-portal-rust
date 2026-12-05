@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 use super::meetup_event::decimal;
 use crate::localization::{trans, trans_with};
 use crate::models::{City, Country, Region};
+use crate::osm::{self, Place};
 use crate::php::validate::{self, Rule, Validator};
 
 const OSM_TYPES: &[&str] = &["node", "way", "relation"];
@@ -87,7 +88,14 @@ pub async fn validate(input: &Map<String, Value>, rules: Rules, city: Option<&Ci
     let partial: &[Rule] = if rules == Rules::ApiUpdate { &[Sometimes] } else { &[] };
     let with = |list: &[Rule<'static>]| [partial, list].concat();
     let mut validator = Validator::new(input);
-    if !api {
+    // a77ffed: the create form takes its coordinates from the OpenStreetMap pick only.
+    let pick_required = rules == Rules::Form && city.is_none();
+    let no_pick = trans("Wähle einen Ort auf OpenStreetMap. Die Koordinaten setzen wir daraus.").await?;
+    if pick_required {
+        validator = validator
+            .message("osmPlace.osm_id.required", no_pick.clone())
+            .attribute("osmPlace.osm_id", trans("OpenStreetMap").await?);
+    } else if !api {
         validator = validator
             .attribute("latitude", trans("Breitengrad").await?)
             .attribute("longitude", trans("Längengrad").await?);
@@ -140,6 +148,9 @@ pub async fn validate(input: &Map<String, Value>, rules: Rules, city: Option<&Ci
             validator.check("longitude", &[Sometimes, Required, Numeric]).await?;
             validator.check("latitude", &[Sometimes, Required, Numeric]).await?;
         }
+        Rules::Form if pick_required => {
+            validator.check("osmPlace.osm_id", &[Required]).await?;
+        }
         Rules::Form => {
             validator
                 .check("latitude", &[Required, Numeric, Between(-90, 90)])
@@ -185,12 +196,24 @@ pub async fn validate(input: &Map<String, Value>, rules: Rules, city: Option<&Ci
     }
     validator.finish()?;
 
-    let latitude = validate::number(input.get("latitude"));
-    let longitude = validate::number(input.get("longitude"));
+    let (latitude, longitude) = if pick_required {
+        let picked = |key: &str| validate::number(input.get("osmPlace").and_then(|place| place.get(key)));
+        let (Some(latitude), Some(longitude)) = (picked("osm_lat"), picked("osm_lon")) else {
+            let mut unplaced = Validator::new(input);
+            unplaced.add("osmPlace.osm_id", no_pick);
+            return Err(unplaced.finish().expect_err("an error was added"));
+        };
+        (Some(latitude), Some(longitude))
+    } else {
+        (
+            validate::number(input.get("latitude")),
+            validate::number(input.get("longitude")),
+        )
+    };
     if rules == Rules::Form && latitude == Some(0.0) && longitude == Some(0.0) {
         let mut zero = Validator::new(input);
         zero.add(
-            "latitude",
+            "osmPlace.osm_id",
             trans("Breiten- und Längengrad dürfen nicht beide 0 sein.").await?,
         );
         zero.finish()?;
@@ -381,6 +404,57 @@ pub fn identity_changes(city: &City, input: &Map<String, Value>) -> Vec<&'static
             }
         })
         .collect()
+}
+
+/// The city dialogs' `searchCity()`: `newCityCountryId` `required|exists:countries,id` and
+/// `newCityQuery` `required|string|min:<min>`, then OpenStreetMap's settlements for the query in
+/// that country. A pick searches again (from the cache) instead of taking a hit from the browser,
+/// as the PHP components kept their results `#[Locked]`.
+pub async fn search_settlements(input: &Map<String, Value>, min: i64) -> laravel::Result<(Country, osm::Search)> {
+    use Rule::*;
+
+    let mut validator = Validator::new(input);
+    let country = match validate::integer(input.get("newCityCountryId")) {
+        Some(id) => Country::find(id).await?,
+        None => None,
+    };
+    if validator.check("newCityCountryId", &[Required]).await? && country.is_none() {
+        let attribute = validate::attribute_name("newCityCountryId").await?;
+        validator.add(
+            "newCityCountryId",
+            trans_with("validation.exists", &[("attribute", &attribute)]).await?,
+        );
+    }
+    validator.check("newCityQuery", &[Required, String, Min(min)]).await?;
+    validator.finish()?;
+
+    let country = country.expect("validated above");
+    let query = input.get("newCityQuery").and_then(Value::as_str).unwrap_or_default();
+    let search = osm::settlements(query, Some(&country.code)).await?;
+
+    Ok((country, search))
+}
+
+/// A city made from an OpenStreetMap hit: its name, position and every OSM column it brings.
+pub fn from_place(name: &str, country_id: i64, place: &Place) -> CityFields {
+    let coordinate = |value: Option<f64>| Some(value.and_then(|value| decimal(&Value::from(value))));
+
+    CityFields {
+        name: Some(name.to_owned()),
+        country_id: Some(country_id),
+        latitude: place.osm_lat,
+        longitude: place.osm_lon,
+        population: Some(place.population),
+        osm_type: Some(Some(place.osm_type.clone())),
+        osm_id: Some(Some(place.osm_id)),
+        osm_name: Some(place.osm_name.clone()),
+        osm_address: Some(place.osm_address.clone()),
+        osm_lat: coordinate(place.osm_lat),
+        osm_lon: coordinate(place.osm_lon),
+        wikidata: Some(place.wikidata.clone()),
+        wikipedia: Some(place.wikipedia.clone()),
+        ..CityFields::default()
+    }
 }
 
 /// PHP's `(string)` cast of a scalar.

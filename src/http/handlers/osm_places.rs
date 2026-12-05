@@ -13,11 +13,18 @@ const LIMIT: u32 = 5;
 pub struct PlaceSearch {
     q: Option<String>,
     country: Option<String>,
+    required: Option<String>,
 }
 
-pub async fn index(Query(search): Query<PlaceSearch>) -> laravel::Result<Json<Vec<Place>>> {
+/// The city forms ask with `required=1` (a77ffed): the pick is their only source of coordinates,
+/// so an outage answers `503` instead of reading as "nothing found".
+pub async fn index(Query(search): Query<PlaceSearch>) -> laravel::Result<Response> {
     let query = search.q.unwrap_or_default();
-    let places = osm::search(&query, search.country.as_deref(), LIMIT).await?;
+    let found = osm::try_search(&query, search.country.as_deref(), LIMIT, None).await?;
+    let required = search.required.as_deref().is_some_and(|flag| flag == "1");
+    if found.failed && required {
+        return Ok(Json(Vec::<Place>::new()).into_response().with_status(503));
+    }
 
-    Ok(Json(places))
+    Ok(Json(found.places).into_response())
 }

@@ -30,5 +30,5 @@ export type CourseEventFormProps = PageProps<{
     tagPicker: { createUrl: string | null; canCreateDirectly: boolean };
     tagsRequiredCountries: string[];
     needsOsmHint: boolean;
-    urls: { submit: string; cancel: string; destroy: string | null; cities: string; search: string };
+    urls: { submit: string; cancel: string; destroy: string | null; cities: string };
 }>;

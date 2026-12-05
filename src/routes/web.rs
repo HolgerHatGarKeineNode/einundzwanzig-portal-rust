@@ -40,7 +40,7 @@ pub fn routes(route: &mut Router) {
         route.get("/{country}/map", meetup_maps::show);
         route.get("/{country}/map-world", meetup_maps::world);
         route.get("/{country}/{region}/map", meetup_maps::region);
-        route.get("/{country}/meetup/{meetup:slug}", meetup_landing::show);
+        route.get("/{country}/meetup/{slug}", meetup_landing::show);
         route.get("/{country}/meetup/{slug}/event/{meetup_event}", meetup_events::show);
         // The landing page's Livewire RSVP actions, open to guests as they were.
         route.post(
@@ -106,7 +106,8 @@ pub fn routes(route: &mut Router) {
     route.middleware((redirect_guests, known_country)).group(|route| {
         use crate::http::handlers::pages::{
             city_forms, course_event_forms, course_form_cities, course_forms, dashboard_meetups, lecturer_forms,
-            meetup_event_cancellations, meetup_event_forms, meetup_form_cities, meetup_form_leaders, meetup_forms,
+            meetup_event_cancellations, meetup_event_forms, meetup_form_cities, meetup_form_leaders, meetup_form_slugs,
+            meetup_forms,
         };
 
         route.post("/{country}/dashboard/meetups", dashboard_meetups::store);
@@ -115,11 +116,13 @@ pub fn routes(route: &mut Router) {
         route.post("/{country}/meetups", meetup_forms::store);
         route.get("/{country}/meetup-edit/{meetup}", meetup_forms::edit);
         route.put("/{country}/meetups/{meetup}", meetup_forms::update);
+        route.get("/{country}/meetups/{meetup}/slug", meetup_form_slugs::show);
         route.post("/{country}/meetups/{meetup}/leaders", meetup_form_leaders::store);
         route.delete(
             "/{country}/meetups/{meetup}/leaders/{user}",
             meetup_form_leaders::destroy,
         );
+        route.get("/{country}/meetup-cities", meetup_form_cities::index);
         route.post("/{country}/meetup-cities", meetup_form_cities::store);
         route.get("/{country}/city-create", city_forms::create);
         route.post("/{country}/cities", city_forms::store);
@@ -133,6 +136,7 @@ pub fn routes(route: &mut Router) {
         route.post("/{country}/courses", course_forms::store);
         route.get("/{country}/course-edit/{course}", course_forms::edit);
         route.put("/{country}/courses/{course}", course_forms::update);
+        route.get("/{country}/course-cities", course_form_cities::index);
         route.post("/{country}/course-cities", course_form_cities::store);
         route.get("/{country}/course/{course}/events/create", course_event_forms::create);
         route.post("/{country}/course/{course}/events", course_event_forms::store);

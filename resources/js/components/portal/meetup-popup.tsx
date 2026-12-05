@@ -38,6 +38,11 @@ export function MeetupPopup({ meetup }: { meetup: MapMeetup }) {
                     <Separator variant="subtle" />
                     <div className="flex flex-col gap-1 text-sm">
                         <p className="m-0 font-semibold">{t('Nächster Termin')}</p>
+                        {next.title ? (
+                            <p className="m-0 font-medium wrap-anywhere" data-testid="event-title">
+                                {next.title}
+                            </p>
+                        ) : null}
                         <p className="m-0 flex items-center gap-2 font-mono font-semibold tabular-nums">
                             <CalendarIcon variant="micro" className="size-4 shrink-0" />
                             {asDate(next.start)}

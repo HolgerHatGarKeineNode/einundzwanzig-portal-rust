@@ -245,7 +245,7 @@ impl Item {
             Self::MeetupEvent(event) => {
                 // The event's own title leads the date line, so the translated templates stay as
                 // they are and an untitled event's note is unchanged.
-                let start = match php::truthy(event.title.as_deref()) {
+                let start = match event.own_title() {
                     Some(title) => format!("{title} — {}", local_start(event.start, country)),
                     None => local_start(event.start, country),
                 };

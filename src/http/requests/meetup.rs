@@ -1,12 +1,15 @@
 //! The PHP app's `StoreMeetupRequest` and `UpdateMeetupRequest`, and the rules of the
 //! `meetups.create` and `meetups.edit` Livewire forms, which differ from them in places.
 
+use std::sync::LazyLock;
+
 use laravel::db;
 use laravel::http::UploadedFile;
+use regex::Regex;
 use serde_json::{Map, Value};
 
 use crate::localization::{trans, trans_with};
-use crate::models::{City, Meetup};
+use crate::models::{City, Meetup, MeetupSlugRedirect};
 use crate::php::validate::{self, Rule, Validator};
 
 /// Which of the four rule sets a write runs.
@@ -39,6 +42,7 @@ impl Rules {
 #[derive(Clone, Default)]
 pub struct MeetupFields {
     pub name: Option<String>,
+    pub slug: Option<String>,
     pub city_id: Option<i64>,
     pub intro: Option<Option<String>>,
     pub telegram_link: Option<Option<String>>,
@@ -61,7 +65,7 @@ macro_rules! set_meetup_fields {
     ($builder:expr, $fields:expr) => {{
         let fields: &$crate::http::requests::meetup::MeetupFields = $fields;
         let mut builder = $builder;
-        set_meetup_fields!(@each builder, fields, name, city_id, intro, telegram_link, webpage, twitter_username,
+        set_meetup_fields!(@each builder, fields, name, slug, city_id, intro, telegram_link, webpage, twitter_username,
             matrix_group, nostr, simplex, signal, community, github_data, visible_on_map, rsvp_enabled,
             attendees_public, nostr_publishing_enabled);
         builder
@@ -95,6 +99,11 @@ pub async fn validate(
         || input.get("name").is_some_and(Value::is_string)
     {
         unique_name(&mut validator, input.get("name"), rules.ignored()).await?;
+    }
+    if let Rules::FormUpdate(id) = rules
+        && input.contains_key("slug")
+    {
+        check_slug(&mut validator, input, id).await?;
     }
 
     let city_rules: &[Rule] = match rules {
@@ -189,6 +198,79 @@ async fn unique_name(validator: &mut Validator<'_>, name: Option<&Value>, ignore
     Ok(())
 }
 
+/// `updatedSlug()`: the slug the form posts, as `Str::slug` turns it; `None` while it is the
+/// meetup's slug. `slugRules()` leaves that one unchecked, as a slug from before issue #167 may
+/// fail today's format and must not lock its leaders out of saving anything else.
+pub fn changed_slug(input: &Map<String, Value>, current: &str) -> Option<String> {
+    let typed = input.get("slug")?.as_str().unwrap_or_default();
+    if typed == current {
+        return None;
+    }
+    let slug = crate::php::slug::slug(typed);
+
+    (slug != current).then_some(slug)
+}
+
+/// `slugRules()` of a changed slug: `required|string|max:255` and `UniqueMeetupSlug`.
+pub async fn check_slug(
+    validator: &mut Validator<'_>,
+    input: &Map<String, Value>,
+    meetup_id: i64,
+) -> laravel::Result<()> {
+    use Rule::*;
+
+    validator.check("slug", &[Required, String, Max(255)]).await?;
+    if let Some(slug) = input
+        .get("slug")
+        .and_then(Value::as_str)
+        .filter(|slug| !slug.is_empty())
+    {
+        unique_slug(validator, slug, meetup_id).await?;
+    }
+
+    Ok(())
+}
+
+/// `UniqueMeetupSlug`: the URL format, no portal route, and no other meetup's slug, now or before.
+async fn unique_slug(validator: &mut Validator<'_>, slug: &str, meetup_id: i64) -> laravel::Result<()> {
+    static PATTERN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new("^[a-z0-9]+(?:-[a-z0-9]+)*$").expect("valid pattern"));
+    const RESERVED: [&str; 1] = ["meetup-events"];
+
+    let message = if !PATTERN.is_match(slug) {
+        trans("Nur Kleinbuchstaben (a–z), Ziffern und einzelne Bindestriche, ohne Bindestrich am Anfang oder Ende.")
+            .await?
+    } else if RESERVED.contains(&slug) {
+        trans("Diese Adresse ist für das Portal reserviert.").await?
+    } else if let Some(current) = Meetup::query()
+        .filter(Meetup::slug.eq(slug) & Meetup::id.ne(meetup_id))
+        .first()
+        .await?
+    {
+        trans_with(
+            "Diese Adresse gehört bereits zum Meetup :name.",
+            &[("name", &current.name)],
+        )
+        .await?
+    } else if let Some(retired) = MeetupSlugRedirect::query()
+        .filter(MeetupSlugRedirect::slug.eq(slug) & MeetupSlugRedirect::meetup_id.ne(meetup_id))
+        .first()
+        .await?
+    {
+        let name = Meetup::find(retired.meetup_id).await?.map(|meetup| meetup.name);
+        trans_with(
+            "Diese Adresse hat früher das Meetup :name verwendet und leitet noch dorthin weiter.",
+            &[("name", name.as_deref().unwrap_or("?"))],
+        )
+        .await?
+    } else {
+        return Ok(());
+    };
+    validator.add("slug", message);
+
+    Ok(())
+}
+
 /// `exists:cities,id`, with the API's own message. A key that isn't a whole number makes Postgres
 /// fail the query, which the PHP app answers with a `500`; here it fails the rule.
 async fn city_exists(validator: &mut Validator<'_>, input: &Map<String, Value>, rules: Rules) -> laravel::Result<()> {
@@ -227,6 +309,9 @@ fn fields(input: &Map<String, Value>, rules: Rules, flags: &[&str]) -> MeetupFie
 
     MeetupFields {
         name: input.get("name").and_then(Value::as_str).map(str::to_owned),
+        slug: matches!(rules, Rules::FormUpdate(_))
+            .then(|| input.get("slug").and_then(Value::as_str).map(str::to_owned))
+            .flatten(),
         city_id: validate::integer(input.get("city_id")),
         intro: text("intro"),
         telegram_link: text("telegram_link"),

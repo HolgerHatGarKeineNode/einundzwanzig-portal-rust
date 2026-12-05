@@ -44,6 +44,8 @@ struct MeetupRow {
     links: MeetupLinks,
     id: i64,
     name: String,
+    /// The link text; the aria-label and the title keep `name`.
+    short_name: String,
     slug: String,
     url: String,
     logo: Option<String>,
@@ -62,6 +64,8 @@ struct NextEvent {
     id: i64,
     url: String,
     start: LocalMoment,
+    /// The event's own title; the card names the meetup already.
+    title: Option<String>,
     attendees: usize,
     might_attendees: usize,
 }
@@ -152,6 +156,7 @@ async fn row(
             id: event.id,
             url: format!("{url}/event/{}", event.id),
             start: LocalMoment::of(event.start),
+            title: event.own_title().map(str::to_owned),
             attendees: counts.attendees,
             might_attendees: counts.might_attendees,
         }
@@ -161,6 +166,7 @@ async fn row(
         links: MeetupLinks::of(meetup),
         id: meetup.id,
         name: meetup.name.clone(),
+        short_name: meetup.short_name().to_owned(),
         slug: meetup.slug.clone(),
         url,
         logo: pages::thumb(&meetup.logo).await?,

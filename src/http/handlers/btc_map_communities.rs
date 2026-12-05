@@ -12,7 +12,11 @@ pub async fn index() -> laravel::Result<Response> {
 
     // No ORDER BY, as in PHP.
     let meetups = Meetup::query()
-        .with((Meetup::city.with(City::country), Meetup::logo))
+        .with((
+            Meetup::city.with(City::country),
+            Meetup::logo,
+            Meetup::original_slug_redirect,
+        ))
         .filter(Meetup::community.eq("einundzwanzig"))
         .when(production, |query| {
             query.has_where(
@@ -63,7 +67,8 @@ impl Community {
         let city = &*meetup.city;
 
         Self {
-            id: meetup.slug.clone(),
+            // BTC Map keys its communities by this id; a renamed slug would read as a new one.
+            id: meetup.stable_slug().to_owned(),
             tags: CommunityTags {
                 kind: "community",
                 name: meetup.name.clone(),

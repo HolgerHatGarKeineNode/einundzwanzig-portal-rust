@@ -299,6 +299,55 @@ async fn only_a_leader_deletes_a_date_from_the_landing_page(app: Application) ->
     Ok(())
 }
 
+/// Issue #157: the event page heads an event with its own title, else its meetup's name, and the
+/// landing page's cards carry the title of a titled date only. `"0"` is no title (`$event->title ?:`).
+#[laravel::test]
+async fn an_event_goes_by_its_own_title_where_it_has_one(app: Application) -> laravel::Result<()> {
+    let meetup = franken(true).await?;
+    let titled = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(7.days()),
+        title: Some("Einsteigerabend"),
+    })
+    .await?;
+    let untitled = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(14.days()),
+        title: None::<String>,
+    })
+    .await?;
+    let zero = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(21.days()),
+        title: Some("0"),
+    })
+    .await?;
+
+    app.get(format!("/de/meetup/franken/event/{}", titled.id))
+        .await
+        .assert_inertia()
+        .equals("event.title", "Einsteigerabend")
+        .equals("seo.title", "Einsteigerabend");
+    app.get(format!("/de/meetup/franken/event/{}", untitled.id))
+        .await
+        .assert_inertia()
+        .equals("event.title", Value::Null)
+        .equals("seo.title", "Franken");
+    app.get(format!("/de/meetup/franken/event/{}", zero.id))
+        .await
+        .assert_inertia()
+        .equals("event.title", Value::Null)
+        .equals("seo.title", "Franken");
+    app.get("/de/meetup/franken")
+        .await
+        .assert_inertia()
+        .equals("events.0.title", "Einsteigerabend")
+        .equals("events.1.title", Value::Null)
+        .equals("events.2.title", Value::Null);
+
+    Ok(())
+}
+
 /// The PHP page's notice that publishing became the default (NostrPublishingNoticeTest): for whoever
 /// may edit the meetup, and only while publishing is on.
 #[laravel::test(app = page_shape::app)]

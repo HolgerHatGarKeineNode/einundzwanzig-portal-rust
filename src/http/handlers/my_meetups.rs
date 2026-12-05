@@ -70,11 +70,11 @@ pub async fn destroy(
     Ok(Json(json!({ "data": resource(meetup).await? })))
 }
 
+/// A retired slug resolves to its meetup without a redirect, which would turn the POST into a GET.
 async fn find_by_slug(slug: &str) -> laravel::Result<Meetup> {
-    Meetup::query()
-        .filter(Meetup::slug.eq(slug))
-        .first()
+    Meetup::find_by_slug(slug)
         .await?
+        .map(|(meetup, _)| meetup)
         .ok_or_else(|| crate::http::model_not_found("Meetup", slug))
 }
 

@@ -7,6 +7,10 @@
 //! the test and relays on 127.0.0.1, and compares everything except the key, the event id and the
 //! signature: kind, `created_at`, tags and content byte for byte, each output line, the exit code,
 //! and the rows, with every stored fingerprint traced back to the event it was taken from.
+//!
+//! The oracle ran before the PHP app's 7de64b0 (issue #157); since then `NostrTrait::getText` leads
+//! a titled event's date line with its title. The one note that concerns, event 9101's, is amended
+//! by hand to that text instead of re-running the oracle.
 
 mod fake_relay;
 
@@ -115,6 +119,7 @@ static CALENDAR: LazyLock<Rig> = LazyLock::new(Rig::new);
 static REFUSED: LazyLock<Rig> = LazyLock::new(Rig::new);
 static NOTES: LazyLock<Rig> = LazyLock::new(Rig::new);
 static KEYS: LazyLock<Rig> = LazyLock::new(Rig::new);
+static TITLES: LazyLock<Rig> = LazyLock::new(Rig::new);
 
 fn calendar_app() -> Application {
     CALENDAR.keyed_app()
@@ -146,6 +151,10 @@ fn non_hex_app() -> Application {
 
 fn whoami_app() -> Application {
     KEYS.keyed_app()
+}
+
+fn titles_app() -> Application {
+    TITLES.keyed_app()
 }
 
 #[test]
@@ -212,6 +221,45 @@ async fn the_notes_say_what_the_php_app_had_noscl_say(app: Application) -> larav
     assert_eq!(
         status,
         format!("Sent event {id} to '{relay}'.\nSeen {id} on '{relay}'.")
+    );
+
+    Ok(())
+}
+
+/// `NostrTrait::getText` since issue #157: an event's own title leads the date line.
+#[laravel::test(app = titles_app)]
+async fn the_event_title_leads_the_date_line_of_the_note(app: Application) -> laravel::Result<()> {
+    use app::models::{City, Country, Meetup, MeetupEvent};
+    use laravel::model::create;
+
+    app.travel_to("2026-12-01T12:00:00Z".parse::<Timestamp>()?);
+    let country = create!(Country::factory() { code: "de" }).await?;
+    let city = create!(City::factory() { country: &country }).await?;
+    let meetup = create!(Meetup::factory() { city: &city, name: "Bitcoin Meetup Erfurt" }).await?;
+    let start = "2026-12-03T18:30:00Z".parse::<Timestamp>()?;
+    create!(MeetupEvent::factory() { meetup: &meetup, start: start, title: None::<String> }).await?;
+    let note = |index: usize| {
+        TITLES.note_relay.published()[index]["content"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+
+    TITLES.answer(&[true]);
+    app.command_args(["nostr:publish", "--model=MeetupEvent"])
+        .await
+        .assert_successful();
+    assert!(note(0).contains("\n2026-12-03 19:30 (CET)\n"), "{}", note(0));
+
+    create!(MeetupEvent::factory() { meetup: &meetup, start: start, title: Some("Einsteigerabend") }).await?;
+    TITLES.answer(&[true]);
+    app.command_args(["nostr:publish", "--model=MeetupEvent"])
+        .await
+        .assert_successful();
+    assert!(
+        note(1).contains("\nEinsteigerabend — 2026-12-03 19:30 (CET)\n"),
+        "{}",
+        note(1)
     );
 
     Ok(())

@@ -1,5 +1,13 @@
-import { Button, Checkbox, Field, Heading, Input, Modal, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
-import { InformationCircleIcon, PlusIcon, StarIcon, UserMinusIcon, UserPlusIcon } from '@fluxui-dev/react/icons';
+import { Button, Field, Input, Select, Switch, Text, Textarea } from '@fluxui-dev/react';
+import {
+    ArrowPathIcon,
+    ArrowUturnLeftIcon,
+    InformationCircleIcon,
+    PlusIcon,
+    StarIcon,
+    UserMinusIcon,
+    UserPlusIcon,
+} from '@fluxui-dev/react/icons';
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
@@ -7,6 +15,7 @@ import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/portal/status-badge';
 import { Callout } from '@/components/portal/callout';
 import { Combobox } from '@/components/flux-gaps/combobox';
+import { CityDialog } from '@/components/portal/city-dialog';
 import { Fieldset, formGrid, FormPanel, Legend } from '@/components/flux-gaps/fieldset';
 import { FileUpload } from '@/components/flux-gaps/file-upload';
 import { EntityAvatar } from '@/components/portal/entity-avatar';
@@ -15,7 +24,7 @@ import { PublicPage } from '@/layouts/public-page';
 import { asDateTime } from '@/lib/format';
 import { useShared } from '@/lib/shared';
 import { useTranslator } from '@/lib/translation';
-import type { FormLeader, MeetupFormProps, MeetupFormValues } from '@/types/pages/meetup-form';
+import type { FormLeader, MeetupFormProps, MeetupFormValues, SlugField } from '@/types/pages/meetup-form';
 import { requiredMark } from '@/components/portal/required-mark';
 
 type SavedValues = MeetupFormValues & { logo: File | null; rateLimit?: never };
@@ -31,8 +40,10 @@ export default function MeetupForm({
     cities,
     countries,
     createdCityId,
+    cityDuplicates,
     leaders,
     leaderStatus,
+    slug,
     urls,
 }: MeetupFormProps) {
     const { t } = useTranslator();
@@ -40,6 +51,7 @@ export default function MeetupForm({
     const form = useForm<SavedValues>({ ...initial, logo: null });
     const { data, setData, errors, processing } = form;
     const [cityDialog, setCityDialog] = useState(false);
+    const [nameSlug, setNameSlug] = useState(slug?.nameSlug ?? '');
 
     useEffect(() => {
         if (createdCityId !== null) setData('city_id', String(createdCityId));
@@ -105,6 +117,12 @@ export default function MeetupForm({
                                     descriptionTrailing={t('Der Anzeigename für dieses Meetup')}
                                     value={data.name}
                                     onChange={(change) => setData('name', change.target.value)}
+                                    onBlur={() => {
+                                        if (slug)
+                                            void checkSlug(slug.check, data.slug ?? '', data.name).then((found) =>
+                                                setNameSlug(found.name_slug ?? ''),
+                                            );
+                                    }}
                                     error={errors.name}
                                 />
                                 <Switch
@@ -140,6 +158,16 @@ export default function MeetupForm({
                                 {errors.city_id ? <Field.Error message={errors.city_id} /> : null}
                             </div>
                         </div>
+                        {slug ? (
+                            <SlugInput
+                                slug={slug}
+                                value={data.slug ?? ''}
+                                name={data.name}
+                                nameSlug={nameSlug}
+                                error={errors.slug}
+                                onChange={(value) => setData('slug', value)}
+                            />
+                        ) : null}
                         <Textarea
                             label={t('Einführung')}
                             descriptionTrailing={t('Kurze Beschreibung des Meetups')}
@@ -320,7 +348,14 @@ export default function MeetupForm({
                     <Leaders leaders={leaders} status={leaderStatus} url={urls.leaders} />
                 ) : null}
 
-                <CityDialog open={cityDialog} onOpenChange={setCityDialog} countries={countries} url={urls.cities} />
+                <CityDialog
+                    open={cityDialog}
+                    onOpenChange={setCityDialog}
+                    countries={countries}
+                    url={urls.cities}
+                    placeholder={t('z.B. Berlin')}
+                    duplicates={cityDuplicates}
+                />
             </div>
         </PublicPage>
     );
@@ -438,111 +473,115 @@ function Leaders({ leaders, status, url }: { leaders: FormLeader[]; status: stri
     );
 }
 
-type CityDialogProps = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    countries: MeetupFormProps['countries'];
-    url: string;
+type SlugCheck = { slug: string; error: string | null; name_slug: string | null };
+
+/** `updatedSlug()`'s live answer: the slug as the save would store it, and the first message its rules give. */
+async function checkSlug(url: string, slug: string, name?: string): Promise<SlugCheck> {
+    const params = new URLSearchParams(name === undefined ? { slug } : { slug, name });
+    const response = await fetch(`${url}?${params}`, { headers: { Accept: 'application/json' } });
+    return response.ok ? response.json() : { slug, error: null, name_slug: null };
+}
+
+type SlugInputProps = {
+    slug: SlugField;
+    value: string;
+    name: string;
+    nameSlug: string;
+    error: string | undefined;
+    onChange: (value: string) => void;
 };
 
-/** "Stadt hinzufügen": a city by name, country and coordinates; a same-named one needs a confirmation. */
-function CityDialog({ open, onOpenChange, countries, url }: CityDialogProps) {
+/**
+ * Issue #167: the address was frozen at creation, so a test name or a typo stayed in it for good. It is editable now;
+ * every slug the meetup gives up keeps redirecting, which the description says plainly, as the fear of breaking shared
+ * links is why someone would hesitate to fix it. What was typed is normalised and checked on leaving the field.
+ */
+function SlugInput({ slug, value, name, nameSlug, error, onChange }: SlugInputProps) {
     const { t } = useTranslator();
-    const form = useForm({
-        newCityName: '',
-        newCityCountryId: null as string | null,
-        newCityLatitude: '',
-        newCityLongitude: '',
-        confirmDuplicateCity: false,
-    });
-    const { data, setData, errors, processing } = form;
+    const [checked, setChecked] = useState<string | null>(null);
+    const changed = value !== slug.current;
+    const shownError = checked ?? error;
+
+    const check = async (typed: string) => {
+        const found = await checkSlug(slug.check, typed);
+        onChange(found.slug);
+        setChecked(found.error);
+    };
 
     return (
-        <Modal name="add-city" flyout open={open} onOpenChange={onOpenChange}>
-            <form
-                className="flex flex-col gap-6"
-                onSubmit={(submit) => {
-                    submit.preventDefault();
-                    form.post(url, {
-                        preserveScroll: true,
-                        preserveState: true,
-                        onSuccess: () => {
-                            form.reset();
-                            onOpenChange(false);
-                        },
-                    });
-                }}
-            >
-                <div>
-                    <Heading size="lg">{t('Stadt hinzufügen')}</Heading>
-                    <Text className="mt-2">{t('Füge eine neue Stadt zur Datenbank hinzu.')}</Text>
-                </div>
-                <div className="flex flex-col gap-3">
-                    <Input
-                        label={t('Stadtname')}
-                        badge={requiredMark}
-                        required
-                        placeholder={t('z.B. Berlin')}
-                        value={data.newCityName}
-                        onChange={(change) => setData('newCityName', change.target.value)}
-                        error={errors.newCityName}
-                    />
-                    {errors.newCityName || data.confirmDuplicateCity ? (
-                        <Checkbox
-                            label={t('Trotzdem als weiteren Ort gleichen Namens anlegen')}
-                            checked={data.confirmDuplicateCity}
-                            onCheckedChange={(checked) => setData('confirmDuplicateCity', checked === true)}
-                        />
-                    ) : null}
-                </div>
-                <div className="flex flex-col gap-2">
-                    <Combobox
-                        label={`${t('Land')} *`}
-                        placeholder={t('Land auswählen')}
-                        value={data.newCityCountryId}
-                        onValueChange={(id) => setData('newCityCountryId', id)}
+        <div className="flex flex-col gap-3" data-testid="meetup-slug-field">
+            <Input.Group label={t('Adresse (URL)')} error={shownError ?? undefined}>
+                <Input.Group.Prefix>/meetup/</Input.Group.Prefix>
+                <Input
+                    value={value}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-describedby="meetup-slug-preview"
+                    onChange={(change) => onChange(change.target.value)}
+                    onBlur={(blur) => void check(blur.target.value)}
+                />
+            </Input.Group>
+            <p id="meetup-slug-preview" className="text-sm break-all text-ink-muted" data-testid="meetup-slug-preview">
+                {t('Vollständige Adresse')}:{' '}
+                <span className="font-medium text-ink">
+                    {slug.base}
+                    {value}
+                </span>
+            </p>
+            <Text className="text-sm">
+                {t(
+                    'Erlaubt sind Kleinbuchstaben, Ziffern und Bindestriche; Umlaute und Leerzeichen werden beim Verlassen des Feldes umgewandelt. Jede Adresse gibt es nur einmal. Änderst du sie, leitet die bisherige Adresse automatisch weiter — bereits geteilte Links funktionieren weiter.',
+                )}
+            </Text>
+            <div className="flex flex-wrap items-center gap-2">
+                {value !== nameSlug ? (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="filled"
+                        icon={ArrowPathIcon}
+                        data-testid="meetup-slug-from-name"
+                        onClick={() => void check(name)}
                     >
-                        {countries.map((country) => (
-                            <Combobox.Option key={country.id} value={String(country.id)}>
-                                {country.name}
-                            </Combobox.Option>
+                        {t('Aus dem Namen erzeugen')}
+                    </Button>
+                ) : null}
+                {changed ? (
+                    <>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            icon={ArrowUturnLeftIcon}
+                            data-testid="meetup-slug-reset"
+                            onClick={() => {
+                                onChange(slug.current);
+                                setChecked(null);
+                            }}
+                        >
+                            {t('Zurücksetzen')}
+                        </Button>
+                        <Text className="min-w-0 text-sm break-all text-warn" data-testid="meetup-slug-pending">
+                            {t('Noch nicht gespeichert — bisher /meetup/:slug', { slug: slug.current })}
+                        </Text>
+                    </>
+                ) : null}
+            </div>
+            {slug.status ? (
+                <Text className="font-medium text-success" data-testid="meetup-slug-status">
+                    {slug.status}
+                </Text>
+            ) : null}
+            {slug.retired.length > 0 ? (
+                <div className="text-sm text-ink-muted" data-testid="meetup-slug-retired">
+                    {t('Frühere Adressen, die hierher weiterleiten')}:
+                    <ul className="mt-1 list-disc ps-5 break-all">
+                        {slug.retired.map((retired) => (
+                            <li key={retired}>/meetup/{retired}</li>
                         ))}
-                    </Combobox>
-                    {errors.newCityCountryId ? <Field.Error message={errors.newCityCountryId} /> : null}
+                    </ul>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                    <Input
-                        type="number"
-                        step="0.000001"
-                        label={t('Breitengrad')}
-                        badge={requiredMark}
-                        required
-                        placeholder="52.520008"
-                        value={data.newCityLatitude}
-                        onChange={(change) => setData('newCityLatitude', change.target.value)}
-                        error={errors.newCityLatitude}
-                    />
-                    <Input
-                        type="number"
-                        step="0.000001"
-                        label={t('Längengrad')}
-                        badge={requiredMark}
-                        required
-                        placeholder="13.404954"
-                        value={data.newCityLongitude}
-                        onChange={(change) => setData('newCityLongitude', change.target.value)}
-                        error={errors.newCityLongitude}
-                    />
-                </div>
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                        {t('Abbrechen')}
-                    </Button>
-                    <Button type="submit" variant="primary" disabled={processing}>
-                        {t('Stadt erstellen')}
-                    </Button>
-                </div>
-            </form>
-        </Modal>
+            ) : null}
+        </div>
     );
 }

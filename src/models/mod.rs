@@ -44,7 +44,7 @@ pub use course_event::{CourseEvent, CourseEventFactory, CourseEventPolicy};
 pub use lecturer::{Lecturer, LecturerFactory, LecturerPolicy};
 pub use library::{Library, LibraryFactory, LibraryItem, LibraryItemFactory};
 pub use media::{Media, MediaFactory, MediaOwner};
-pub use meetup::{Meetup, MeetupFactory, MeetupPolicy, MeetupUser};
+pub use meetup::{Meetup, MeetupFactory, MeetupPolicy, MeetupSlugRedirect, MeetupUser};
 pub use meetup_event::{
     EventLink, MeetupEvent, MeetupEventFactory, MeetupEventPolicy, RecurrenceType, RsvpStatus, normalise_links,
     with_first_link,

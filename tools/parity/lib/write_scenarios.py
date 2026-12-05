@@ -176,6 +176,12 @@ def _visit(sid, who, path, referer=None, status=302):
     return _semantic(sid, "visit", status, path=path, referer=referer, **{"as": who})
 
 
+def _ctx(*values):
+    """A select whose row carries plan-context values for the NEW mapping ({step:ctx:rows.0.<n>})."""
+    cols = ", ".join("'{}'::text".format(v.replace("'", "''")) if isinstance(v, str) else f"{int(v)}" for v in values)
+    return _semantic("ctx", "sql", sql="select 1", query=f"select {cols}")
+
+
 def _livewire(sid, who, page, component, calls, updates=None, status=200):
     """A Livewire action in `who`'s browser session; calls = [[method, [params]]]. 200 done, 422 validation
     errors, else the HTTP status of the update request."""
@@ -263,7 +269,8 @@ def livewire_scenarios(ctx):
         # The search fills the locked newCityResults, so search and pick go in one request.
         {"id": "cities:meetup-form-choose-city", "domain": "cities",
          "covers": ["livewire:meetups.create::chooseCity", "livewire:meetups.edit::chooseCity"],
-         "steps": [_livewire("search-too-short", "stranger", "/de/meetup-create", "meetups.create", [["searchCity", []]],
+         "steps": [_ctx(ctx["country"], ctx["city_name"], ctx["meetup"]),
+                   _livewire("search-too-short", "stranger", "/de/meetup-create", "meetups.create", [["searchCity", []]],
                              {"newCityCountryId": ctx["country"], "newCityQuery": "Pa"}, status=422),
                    _livewire("create-form", "stranger", "/de/meetup-create", "meetups.create",
                              [["searchCity", []], ["chooseCity", [0]]],
@@ -646,7 +653,8 @@ def scenarios(ctx):
         # creates the city with its OSM reference, and the same name again selects the city it created.
         {"id": "course-events:livewire-add-city", "domain": "course-events",
          "covers": ["livewire:courses.create-edit-events::useCity"],
-         "steps": [_semantic("own-course", "sql",
+         "steps": [_ctx(ctx["country"], ctx["course"]),
+                   _semantic("own-course", "sql",
                              sql=f"update courses set created_by = {ctx['stranger']} where id = {ctx['course']}"),
                    _livewire("search-too-short", "stranger", f"/de/course/{ctx['course']}/events/create",
                              "courses.create-edit-events", [["searchCity", []]],

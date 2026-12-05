@@ -47,12 +47,44 @@ pub struct Place {
 #[error("Nominatim is unavailable")]
 struct Unavailable;
 
+/// `trySearch()`'s answer: the places, and whether Nominatim failed, which an empty answer alone
+/// cannot tell from zero hits.
+pub struct Search {
+    pub places: Vec<Place>,
+    pub failed: bool,
+}
+
 /// `search()`: up to `limit` places for a query of at least three characters, optionally within
-/// one country. A failed lookup yields no places and, unlike the PHP client, is not cached.
+/// one country; an outage reads as no places.
 pub async fn search(query: &str, country: Option<&str>, limit: u32) -> laravel::Result<Vec<Place>> {
+    Ok(try_search(query, country, limit, None).await?.places)
+}
+
+/// The settlements a city dialog offers: Nominatim's `featureType=settlement`, then only
+/// `place` and `boundary` hits, as most European towns are boundary relations (issue #148).
+pub async fn settlements(query: &str, country: Option<&str>) -> laravel::Result<Search> {
+    let mut search = try_search(query, country, 5, Some("settlement")).await?;
+    search
+        .places
+        .retain(|place| matches!(place.category.as_deref(), Some("place" | "boundary")));
+
+    Ok(search)
+}
+
+/// `trySearch()`: answers are cached for 30 days, the empty ones too; a failure is not, so a
+/// later attempt asks again.
+pub async fn try_search(
+    query: &str,
+    country: Option<&str>,
+    limit: u32,
+    feature_type: Option<&str>,
+) -> laravel::Result<Search> {
     let query = crate::php::trim(query);
     if query.chars().count() < 3 {
-        return Ok(Vec::new());
+        return Ok(Search {
+            places: Vec::new(),
+            failed: false,
+        });
     }
 
     let mut params = Map::new();
@@ -64,6 +96,9 @@ pub async fn search(query: &str, country: Option<&str>, limit: u32) -> laravel::
     if let Some(country) = country.filter(|country| !country.is_empty()) {
         params.insert("countrycodes".into(), country.to_lowercase().into());
     }
+    if let Some(feature_type) = feature_type {
+        params.insert("featureType".into(), feature_type.into());
+    }
     let params = Value::Object(params);
     let key = format!("osm:search:{}", hex::encode(Sha256::digest(params.to_string())));
 
@@ -74,8 +109,11 @@ pub async fn search(query: &str, country: Option<&str>, limit: u32) -> laravel::
     .await;
 
     match found {
-        Ok(places) => Ok(places),
-        Err(error) if error.is::<Unavailable>() => Ok(Vec::new()),
+        Ok(places) => Ok(Search { places, failed: false }),
+        Err(error) if error.is::<Unavailable>() => Ok(Search {
+            places: Vec::new(),
+            failed: true,
+        }),
         Err(error) => Err(error),
     }
 }

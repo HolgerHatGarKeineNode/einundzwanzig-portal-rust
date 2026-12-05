@@ -1,5 +1,5 @@
 import { Button, Field, Input } from '@fluxui-dev/react';
-import { MagnifyingGlassIcon } from '@fluxui-dev/react/icons';
+import { MagnifyingGlassIcon, XCircleIcon } from '@fluxui-dev/react/icons';
 import { useState } from 'react';
 
 import { Callout } from '@/components/portal/callout';
@@ -33,6 +33,12 @@ type Props = {
     countryCode?: string | null;
     label?: string;
     description?: string;
+    /**
+     * The city forms (a77ffed): the pick is their only source of coordinates, so an outage says so instead of reading
+     * as "nothing found", and the copy never points to a text field.
+     */
+    required?: boolean;
+    error?: string;
 };
 
 /**
@@ -40,19 +46,29 @@ type Props = {
  * hands the chosen one's columns to `onChange`. The search runs on the server, which identifies itself to Nominatim,
  * caches and keeps to its one request per second.
  */
-export function OsmPlacePicker({ value, onChange, countryCode = null, label, description }: Props) {
+export function OsmPlacePicker({
+    value,
+    onChange,
+    countryCode = null,
+    label,
+    description,
+    required = false,
+    error,
+}: Props) {
     const { t } = useTranslator();
     label ??= t('Ort auf der Karte');
-    description ??= t(
-        'Optional. Ein Kartenort macht das Event auffindbar; für „wird noch bekannt gegeben" reicht das Textfeld.',
-    );
+    description ??= required
+        ? t('Suche den Ort auf OpenStreetMap. Die Koordinaten setzen wir aus dem Treffer.')
+        : t('Optional. Ein Kartenort macht das Event auffindbar; für „wird noch bekannt gegeben" reicht das Textfeld.');
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Hit[]>([]);
     const [searched, setSearched] = useState(false);
     const [searching, setSearching] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     async function search() {
         setSearched(true);
+        setFailed(false);
         if (query.trim().length < 3) {
             setResults([]);
             return;
@@ -60,12 +76,15 @@ export function OsmPlacePicker({ value, onChange, countryCode = null, label, des
 
         const params = new URLSearchParams({ q: query });
         if (countryCode) params.set('country', countryCode);
+        if (required) params.set('required', '1');
         setSearching(true);
         try {
             const response = await fetch(`/osm/search?${params}`, { headers: { Accept: 'application/json' } });
             setResults(response.ok ? ((await response.json()) as Hit[]) : []);
+            setFailed(required && !response.ok);
         } catch {
             setResults([]);
+            setFailed(required);
         } finally {
             setSearching(false);
         }
@@ -86,6 +105,7 @@ export function OsmPlacePicker({ value, onChange, countryCode = null, label, des
         setResults([]);
         setQuery('');
         setSearched(false);
+        setFailed(false);
     }
 
     return (
@@ -108,7 +128,10 @@ export function OsmPlacePicker({ value, onChange, countryCode = null, label, des
                         type="button"
                         size="sm"
                         variant="ghost"
-                        onClick={() => onChange({})}
+                        onClick={() => {
+                            onChange({});
+                            setFailed(false);
+                        }}
                         data-testid="osm-clear"
                     >
                         {t('Entfernen')}
@@ -120,7 +143,7 @@ export function OsmPlacePicker({ value, onChange, countryCode = null, label, des
                         <Input
                             icon={MagnifyingGlassIcon}
                             aria-label={label}
-                            placeholder={t('z.B. Café Mustermann, Hauptstr. 1')}
+                            placeholder={required ? t('z.B. Berlin') : t('z.B. Café Mustermann, Hauptstr. 1')}
                             value={query}
                             onValueChange={(next) => setQuery(String(next))}
                             onKeyDown={(event) => {
@@ -155,16 +178,27 @@ export function OsmPlacePicker({ value, onChange, countryCode = null, label, des
                                 </button>
                             ))}
                         </div>
+                    ) : searched && !searching && failed ? (
+                        <Callout variant="danger" icon={XCircleIcon} className="mt-2" data-testid="osm-unavailable">
+                            <Callout.Text>
+                                {t('OpenStreetMap ist gerade nicht erreichbar. Versuch es später noch einmal.')}
+                            </Callout.Text>
+                        </Callout>
                     ) : searched && !searching ? (
                         <Callout className="mt-2" data-testid="osm-empty">
                             <Callout.Text>
-                                {t('Nichts gefunden. Trag den Ort einfach als Text ein — das Feld darunter genügt.')}
+                                {required
+                                    ? t('Keine Stadt gefunden.')
+                                    : t(
+                                          'Nichts gefunden. Trag den Ort einfach als Text ein — das Feld darunter genügt.',
+                                      )}
                             </Callout.Text>
                         </Callout>
                     ) : null}
                 </>
             )}
 
+            {error ? <Field.Error message={error} /> : null}
             <Field.Description>{description}</Field.Description>
         </Field>
     );

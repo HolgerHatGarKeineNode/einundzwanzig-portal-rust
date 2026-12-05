@@ -55,6 +55,8 @@ struct EventDetails {
     place: OsmPlace,
     id: i64,
     start: LocalMoment,
+    /// The event's own title; the page heads an untitled event with the meetup's name.
+    title: Option<String>,
     description: Option<String>,
     link: Option<String>,
     recurrence_group: Option<String>,
@@ -107,7 +109,7 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
         MeetupsEvent {
             seo: Seo::new(&visit, seo::MEETUPS_LANDINGPAGE)
                 .await?
-                .about(&meetup.name, meetup.intro.as_deref())
+                .about(event.display_title(&meetup), meetup.intro.as_deref())
                 .with_external_image(meetup.logo_url().await?),
             rsvp_enabled: meetup.rsvp_enabled,
             attendees_public: meetup.attendees_public,
@@ -141,6 +143,7 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
                 place: OsmPlace::of_meetup_date(&event),
                 id: event.id,
                 start: LocalMoment::of(event.start),
+                title: event.own_title().map(str::to_owned),
                 description: event.description.clone(),
                 link: event.link.clone(),
                 recurrence_group: event.recurrence_group.map(|group| group.to_string()),
