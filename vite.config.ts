@@ -16,12 +16,14 @@ export default defineConfig({
         singleQuote: true,
         // Backend data, not frontend source: the fixtures are byte-pinned test vectors, so never reformat them.
         // `error_page.html` is the PHP error layout byte for byte; the parity run compares it exactly.
+        // `api_docs.html` is OLD's rendered Scalar page, kept as a verbatim snapshot.
         ignorePatterns: [
             '**/*.md',
             'public/bitfest/**',
             'resources/js/vendor/**',
             'resources/views/**',
             'src/**/*.json',
+            'src/http/handlers/api_docs.html',
             'src/http/middleware/error_page.html',
             'tests/fixtures/**',
             'tools/**',
