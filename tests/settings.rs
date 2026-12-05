@@ -57,6 +57,15 @@ async fn the_profile_saves_the_name_and_a_valid_timezone(app: Application) -> la
         .form([("name", "x".repeat(256))])
         .await
         .assert_redirect_back_with_errors(&["name"]);
+    for blank in ["", "   "] {
+        app.put("/de/settings/profile")
+            .acting_as(&user)
+            .from(&page)
+            .form([("name", blank)])
+            .await
+            .assert_redirect_back_with_errors(&["name"]);
+    }
+    assert_eq!(User::find(user.id).await?.unwrap().name, "Satoshi");
 
     app.put("/de/settings/timezone")
         .acting_as(&user)

@@ -96,15 +96,16 @@ pub(crate) async fn validate_npub(input: &Map<String, Value>, field: &str) -> la
     Ok(value.unwrap_or_default().to_owned())
 }
 
-/// `leaders()` as the controller lists them: the creator first.
+/// `leaders()` as the controller lists them: the creator first, each under their display name.
 async fn leaders(meetup: &Meetup) -> laravel::Result<Vec<Leader>> {
+    let anonymous = trans("Anonym").await?;
     let mut list = Vec::new();
     for leader in meetup.leader_list().await? {
         list.push(Leader {
             avatar: leader.profile_photo_url().await?,
             is_creator: meetup.created_by == Some(leader.id),
             id: leader.id,
-            name: leader.name,
+            name: leader.display_name().unwrap_or_else(|| anonymous.clone()),
             nostr: leader.nostr,
         });
     }

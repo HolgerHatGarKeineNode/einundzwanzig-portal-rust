@@ -20,6 +20,59 @@ async fn role_names(user_id: i64) -> laravel::Result<Arc<Vec<String>>> {
     Ok(Arc::new(user.roles.iter().map(|role| role.name.clone()).collect()))
 }
 
+/// A name as other people may see it. A name is free text and can hold an e-mail address or a
+/// key: one holding an address is not shown at all, an npub or hex public key in it is shortened.
+/// `None` when nothing is left to show.
+pub fn display_name(name: &str) -> Option<String> {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    if words.is_empty() || words.iter().any(|word| is_email(word)) {
+        return None;
+    }
+    if !words.iter().any(|word| is_public_key(word)) {
+        return Some(name.trim().to_owned());
+    }
+
+    Some(
+        words
+            .iter()
+            .map(|word| {
+                if is_public_key(word) {
+                    shorten(word)
+                } else {
+                    (*word).to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" "),
+    )
+}
+
+/// Something before the `@` and a dotted domain after it, whatever punctuation surrounds it.
+fn is_email(word: &str) -> bool {
+    word.split_once('@').is_some_and(|(local, domain)| {
+        !local.is_empty() && domain.split('.').filter(|label| !label.is_empty()).count() >= 2
+    })
+}
+
+fn is_public_key(word: &str) -> bool {
+    let npub = word.starts_with("npub1") && word.len() >= 59 && word.bytes().all(|byte| byte.is_ascii_alphanumeric());
+    let hex = word.len() == 64 && word.bytes().all(|byte| byte.is_ascii_hexdigit());
+
+    npub || hex
+}
+
+/// The first nine characters and the last four: `npub1abcd…wxyz`.
+fn shorten(key: &str) -> String {
+    let chars: Vec<char> = key.chars().collect();
+    let tail = &chars[chars.len().saturating_sub(4)..];
+
+    format!(
+        "{}…{}",
+        chars.iter().take(9).collect::<String>(),
+        tail.iter().collect::<String>()
+    )
+}
+
 /// The morph type spatie's CipherSweet stores in `blind_indexes.indexable_type`.
 const MORPH_TYPE: &str = "App\\Models\\User";
 
@@ -134,14 +187,12 @@ impl User {
 
     /// The npub shortened for tight spaces, such as `npub1abcd…wxyz`.
     pub fn short_npub(&self) -> Option<String> {
-        let chars: Vec<char> = self.npub()?.chars().collect();
-        let tail = &chars[chars.len().saturating_sub(4)..];
+        self.npub().map(shorten)
+    }
 
-        Some(format!(
-            "{}…{}",
-            chars.iter().take(9).collect::<String>(),
-            tail.iter().collect::<String>()
-        ))
+    /// The name other people see: [`display_name`] of the stored one, else the short npub.
+    pub fn display_name(&self) -> Option<String> {
+        display_name(&self.name).or_else(|| self.short_npub())
     }
 
     /// Spatie's `hasRole` for one role name, regardless of guard.
@@ -346,5 +397,43 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::display_name;
+
+    const NPUB: &str = "npub1sg6plzptd64u62a878hep2kev88swjh3tw00gjsfl8f237lmu63q0uf63m";
+    const HEX: &str = "82341f882b6eabcd2ba7f1ef90aad961cf074af15b9ef44a09f9d2a8fbfbe6a2";
+
+    #[test]
+    fn a_plain_name_is_shown_as_it_is() {
+        assert_eq!(display_name("  Satoshi Nakamoto ").as_deref(), Some("Satoshi Nakamoto"));
+        assert_eq!(display_name("@satoshi").as_deref(), Some("@satoshi"));
+        assert_eq!(display_name("foo@localhost").as_deref(), Some("foo@localhost"));
+    }
+
+    #[test]
+    fn a_name_holding_an_email_address_is_never_shown() {
+        for name in ["max@example.com", "Max (max.mustermann@mail.example.de)", "<a@b.io>"] {
+            assert_eq!(display_name(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_public_key_is_shortened() {
+        assert_eq!(display_name(NPUB).as_deref(), Some("npub1sg6p…f63m"));
+        assert_eq!(display_name(HEX).as_deref(), Some("82341f882…e6a2"));
+        assert_eq!(
+            display_name(&format!("Bob {NPUB}")).as_deref(),
+            Some("Bob npub1sg6p…f63m")
+        );
+    }
+
+    #[test]
+    fn a_blank_name_leaves_nothing_to_show() {
+        assert_eq!(display_name(""), None);
+        assert_eq!(display_name(" \t "), None);
     }
 }

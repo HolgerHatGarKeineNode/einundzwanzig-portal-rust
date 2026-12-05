@@ -3,6 +3,7 @@
     ":count Anmeldung|:count Anmeldungen": ":count registratie|:count registraties",
     ":count Events erfolgreich erstellt!": ":count evenementen succesvol aangemaakt!",
     ":count Event|:count Events": ":count evenement|:count evenementen",
+    ":count Kurs|:count Kurse": ":count cursus|:count cursussen",
     ":count Nutzer|:count Nutzer": ":count gebruiker|:count gebruikers",
     ":count Vielleicht|:count Vielleicht": ":count misschien|:count misschien",
     ":count Zusage|:count Zusagen": ":count deelnemer|:count deelnemers",

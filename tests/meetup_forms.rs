@@ -1,7 +1,7 @@
 use app::models::{ApiChange, City, Country, Media, Meetup, User};
 use bech32::{Bech32, Hrp};
 use laravel::http::client::{self, Attachment};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
 use laravel::{queue, storage};
@@ -163,6 +163,29 @@ async fn the_edit_form_is_for_who_may_update(app: Application) -> laravel::Resul
         .equals("leaders.0.id", creator.id)
         .equals("leaders.0.isCreator", true)
         .equals("urls.submit", app_url(&format!("de/meetups/{}", meetup.id)));
+
+    Ok(())
+}
+
+/// P8 repair: the leaders and the creator are shown to every leader, so under their display names.
+#[laravel::test]
+async fn the_edit_form_never_shows_a_leaders_email_address(app: Application) -> laravel::Result<()> {
+    let (_, mut creator, meetup) = german_meetup().await?;
+    let leader = create!(User::factory() { name: "lea@example.com" }).await?;
+    meetup.leaders().attach(&leader).await?;
+    update!(creator {
+        name: "ersteller@example.com"
+    })
+    .await?;
+
+    app.get(format!("/de/meetup-edit/{}", meetup.id))
+        .acting_as(&leader)
+        .await
+        .assert_inertia()
+        .equals("meetup.creatorName", Value::Null)
+        .equals("leaders.0.name", "Anonym")
+        .equals("leaders.1.id", leader.id)
+        .equals("leaders.1.name", "Anonym");
 
     Ok(())
 }

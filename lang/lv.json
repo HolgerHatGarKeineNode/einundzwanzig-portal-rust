@@ -3,6 +3,7 @@
     ":count Anmeldung|:count Anmeldungen": ":count reģistrāciju|:count reģistrācija|:count reģistrācijas",
     ":count Events erfolgreich erstellt!": ":count pasākumi veiksmīgi izveidoti!",
     ":count Event|:count Events": ":count pasākumu|:count pasākums|:count pasākumi",
+    ":count Kurs|:count Kurse": ":count kursu|:count kurss|:count kursi",
     ":count Nutzer|:count Nutzer": ":count lietotāju|:count lietotājs|:count lietotāji",
     ":count Vielleicht|:count Vielleicht": "Varbūt: :count|Varbūt: :count|Varbūt: :count",
     ":count Zusage|:count Zusagen": ":count dalībnieku|:count dalībnieks|:count dalībnieki",

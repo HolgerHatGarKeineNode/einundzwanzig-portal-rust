@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::http::pages::choosers::{self, RegionChooser};
 use crate::http::pages::{self, ListQuery, Seo, Visit, country_is, seo};
-use crate::models::City;
+use crate::models::{City, User};
 
 const PER_PAGE: u64 = 15;
 
@@ -30,6 +30,7 @@ struct CityRow {
     region: Option<String>,
     population: Option<i64>,
     population_date: Option<String>,
+    /// The creator's display name: never an e-mail address, a key shortened.
     created_by: Option<String>,
     edit_url: Option<String>,
 }
@@ -66,7 +67,7 @@ pub async fn index(Query(query): Query<ListQuery>, request: Request) -> laravel:
             region: city.region.as_ref().map(|region| region.name.clone()),
             population: city.population,
             population_date: city.population_date.clone(),
-            created_by: city.creator.as_ref().map(|creator| creator.name.clone()),
+            created_by: city.creator.as_ref().and_then(User::display_name),
             edit_url: visit.signed_in_url(&format!("city-edit/{}", city.id)),
         })
         .collect();

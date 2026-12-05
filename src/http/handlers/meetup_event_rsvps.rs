@@ -5,6 +5,7 @@ use serde_json::{Map, Value};
 use super::meetup_events::{EventOptions, find_event, recalculate_meetup, requested_locale};
 use crate::changes::Action;
 use crate::http::requests::input;
+use crate::localization::trans;
 use crate::models::{Attendance, Meetup, MeetupEvent, MeetupEventRsvpTime, MeetupPolicy, RsvpStatus, User};
 use crate::php::validate::{Rule, Validator};
 
@@ -93,12 +94,13 @@ impl RsvpPayload {
             None => false,
         };
         let attendance = Attendance::of(event).await?;
+        let anonymous = trans("Anonym").await?;
 
         Ok(Self {
             status: attendance.status_for(user.id),
             attendees: visible.then(|| attendance.attendees_count()),
             might_attendees: visible.then(|| attendance.might_attendees_count()),
-            attendee_names: visible.then(|| attendance.attendee_names()),
+            attendee_names: visible.then(|| attendance.attendee_names(&anonymous)),
             nostr_attendees: visible.then(|| attendance.nostr_attendees()),
             nostr_might_attendees: visible.then(|| attendance.nostr_might_attendees()),
         })

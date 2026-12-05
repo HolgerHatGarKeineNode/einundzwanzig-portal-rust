@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::http::pages::{self, LocalMoment, Seo, Visit, seo};
-use crate::models::{SelfHostedService, SelfHostedServicePolicy, SelfHostedServiceType, User};
+use crate::models::{SelfHostedService, SelfHostedServicePolicy, SelfHostedServiceType};
 
 const PER_PAGE: u64 = 15;
 
@@ -179,18 +179,20 @@ impl Access {
     }
 }
 
-/// The creator, unless the entry is anonymous or the account is gone.
+/// The creator, unless the entry is anonymous, the account is gone or its name is nothing to show.
 async fn creator(service: &SelfHostedService) -> laravel::Result<Option<Creator>> {
-    let user: Option<&User> = service.creator.as_ref().filter(|_| !service.anon);
+    let Some(user) = service.creator.as_ref().filter(|_| !service.anon) else {
+        return Ok(None);
+    };
+    let Some(name) = user.display_name() else {
+        return Ok(None);
+    };
 
-    Ok(match user {
-        Some(user) => Some(Creator {
-            name: user.name.clone(),
-            profile_photo_url: user.profile_photo_url().await?,
-            nostr: user.nostr.clone(),
-        }),
-        None => None,
-    })
+    Ok(Some(Creator {
+        name,
+        profile_photo_url: user.profile_photo_url().await?,
+        nostr: user.nostr.clone(),
+    }))
 }
 
 /// `updated_at`, only when it differs from `created_at`, as the second line showed.
