@@ -239,7 +239,7 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                         </NavItem>
                         <NavItem
                             icon={CodeBracketIcon}
-                            href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-app"
+                            href="https://github.com/HolgerHatGarKeineNode/einundzwanzig-portal-rust"
                             current={false}
                         >
                             {t('Repository')}
