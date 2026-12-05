@@ -37,8 +37,9 @@ async fn the_welcome_page_renders_the_landing_props(app: Application) {
 
 #[laravel::test(app = page_shape::app)]
 async fn the_links_follow_the_language_the_visitor_chose(app: Application) {
+    let chosen = app.get("/change_lang_country/en-GB").await;
     app.get("/welcome")
-        .header("accept-language", "en-GB")
+        .with_cookies_from(&chosen)
         .await
         .assert_inertia()
         .equals("meetupsUrl", "http://portal.test/gb/meetups")
@@ -46,4 +47,16 @@ async fn the_links_follow_the_language_the_visitor_chose(app: Application) {
         .equals("seo.title", "Welcome to Bitcoin Meetups")
         .equals("seo.author", "twenty-one")
         .equals("countries.0.name", "Afghanistan");
+}
+
+// Owner decision 2026-12-05: an English browser on the Hungarian portal sees Hungarian.
+#[laravel::test(app = page_shape::app)]
+async fn a_first_visit_shows_the_portal_language_whatever_the_browser_asks_for(app: Application) {
+    app.get("http://portal.huszonegy.world/welcome")
+        .header("accept-language", "en-US,en;q=0.9")
+        .await
+        .assert_inertia()
+        .equals("locale", "hu")
+        .equals("langCountry", "hu-HU")
+        .equals("seo.title", "Üdvözlünk a Bitcoin Meetupoknál");
 }

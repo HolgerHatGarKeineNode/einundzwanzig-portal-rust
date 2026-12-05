@@ -85,23 +85,53 @@ async fn a_first_visit_takes_the_portal_language_without_a_browser_preference(ap
     Ok(())
 }
 
+// Owner decision 2026-12-05: the portal's language beats the browser's, unlike the PHP app.
 #[laravel::test(app = app_with_a_locale_probe)]
-async fn a_first_visit_prefers_the_browser_language(app: Application) -> laravel::Result<()> {
-    app.get("http://portal.einundzwanzig.space/locale-probe")
-        .header("accept-language", "nl-BE,nl;q=0.9")
+async fn a_first_visit_takes_the_portal_language_over_the_browser_language(app: Application) -> laravel::Result<()> {
+    for (host, browser, lang_country, locale) in [
+        ("portal.huszonegy.world", "en-US", "hu-HU", "hu"),
+        ("portal.einundzwanzig.space", "en-US", "de-DE", "de"),
+        ("portal.bitcoindiana.org", "de-DE,de;q=0.9", "en-US", "en"),
+    ] {
+        app.get(format!("http://{host}/locale-probe"))
+            .header("accept-language", browser)
+            .await
+            .assert_ok()
+            .assert_session_has("lang_country", lang_country)
+            .assert_session_has("locale", locale)
+            .assert_json(json!({ "locale": locale, "translator_locale": locale }));
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_a_locale_probe)]
+async fn a_language_chosen_after_the_first_visit_sticks(app: Application) -> laravel::Result<()> {
+    let first = app
+        .get("http://portal.huszonegy.world/locale-probe")
+        .header("accept-language", "en-US")
+        .await;
+    first.assert_json(json!({ "locale": "hu" }));
+    let switched = app
+        .get("http://portal.huszonegy.world/change_lang_country/en-GB")
+        .with_cookies_from(&first)
+        .await;
+    switched.assert_redirect();
+
+    app.get("http://portal.huszonegy.world/locale-probe")
+        .with_cookies_from(&switched)
+        .header("accept-language", "hu-HU")
         .await
-        .assert_session_has("lang_country", "nl-BE")
-        .assert_session_has("locale", "nl")
-        .assert_json(json!({ "locale": "nl" }));
+        .assert_session_has("lang_country", "en-GB")
+        .assert_json(json!({ "locale": "en", "app_name": "HUSZONEGY Portál" }));
 
     Ok(())
 }
 
 #[laravel::test(app = app_with_a_locale_probe)]
 async fn a_stored_choice_is_kept(app: Application) -> laravel::Result<()> {
-    app.get("http://portal.einundzwanzig.space/locale-probe")
+    app.get("http://portal.huszonegy.world/locale-probe")
         .with_session(json!({ "lang_country": "pl-PL", "locale": "pl" }))
-        .header("accept-language", "nl")
         .await
         .assert_session_has("lang_country", "pl-PL")
         .assert_json(json!({ "locale": "pl" }));

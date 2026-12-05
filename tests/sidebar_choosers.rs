@@ -36,8 +36,9 @@ async fn every_page_of_the_frame_shares_both_choosers(app: Application) -> larav
         .equals("countrySwitchUrl", "http://portal.test/{country}/meetups")
         .equals("country", "de");
 
+    let english = app.get("/change_lang_country/en-GB").await;
     app.get("/de/meetups")
-        .header("accept-language", "en-GB")
+        .with_cookies_from(&english)
         .await
         .assert_inertia()
         .contains(

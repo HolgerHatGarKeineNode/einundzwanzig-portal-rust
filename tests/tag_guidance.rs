@@ -55,9 +55,13 @@ async fn led_meetup(code: &str) -> laravel::Result<(User, Meetup)> {
 
 /// The picker options the meetup event form hands its tag picker, by tag id.
 async fn options(app: &Application, leader: &User, meetup: &Meetup, language: &str) -> BTreeMap<i64, Value> {
+    let chosen = app
+        .get(format!("/change_lang_country/{language}"))
+        .acting_as(leader)
+        .await;
     let page = app
         .get(format!("/de/meetup/{}/events/create", meetup.id))
-        .header("accept-language", language)
+        .with_cookies_from(&chosen)
         .acting_as(leader)
         .await
         .assert_inertia();

@@ -89,12 +89,8 @@ async fn server_rendered_pages_have_one_title_and_links_that_stay_on_site(app: A
     assert!(html.contains(">Willkommen bei Bitcoin Meetups</title>"), "{html}");
     assert!(html.contains(r#"<html lang="de">"#), "{html}");
 
-    let html = app
-        .get("/welcome")
-        .header("accept-language", "es-ES")
-        .await
-        .assert_ok()
-        .text();
+    let spanish = app.get("/change_lang_country/es-ES").await;
+    let html = app.get("/welcome").with_cookies_from(&spanish).await.assert_ok().text();
     assert!(html.contains(r#"<html lang="es">"#), "{html}");
 
     // A crafted country is the segment as typed; the navigation must not turn it into a link to
