@@ -30,6 +30,7 @@ export function useShared(): SharedProps {
         langCountry: merged.langCountry ?? 'de-DE',
         loginUrl: merged.loginUrl ?? '/login',
         meetupPrivacyHint: merged.meetupPrivacyHint ?? null,
+        ledMeetups: merged.ledMeetups ?? [],
         translations: merged.translations ?? NO_TRANSLATIONS,
     };
 }
