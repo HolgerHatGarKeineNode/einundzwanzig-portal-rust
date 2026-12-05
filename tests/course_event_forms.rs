@@ -154,3 +154,29 @@ async fn the_link_takes_2048_characters_when_created_or_edited(app: Application)
 
     Ok(())
 }
+
+/// The PHP app's 62cca2a (issue #170): in a country that requires a tag, the form reports the
+/// missing one under the picker instead of seeming to reload.
+#[laravel::test]
+async fn a_date_in_czechia_reports_its_missing_tag(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    create!(Country::factory() { code: "de" }).await?;
+    let czechia = create!(Country::factory() { code: "cz" }).await?;
+    let city = create!(City::factory() { country: &czechia }).await?;
+    let course = create!(Course::factory() { created_by: owner.id }).await?;
+
+    inertia(
+        app.post(format!("/de/course/{}/events", course.id)),
+        json!({
+            "fromDate": "2030-05-06", "fromTime": "18:00", "toDate": "2030-05-06", "toTime": "21:00",
+            "city_id": city.id.to_string(), "location": "VHS", "link": "https://example.org/kurs",
+            "tagIds": [], "osmPlace": {},
+        }),
+    )
+    .acting_as(&owner)
+    .await
+    .assert_invalid_messages(&[("tagIds", "Bitte wähle mindestens einen Tag.")]);
+    assert_eq!(CourseEvent::query().count().await?, 0);
+
+    Ok(())
+}

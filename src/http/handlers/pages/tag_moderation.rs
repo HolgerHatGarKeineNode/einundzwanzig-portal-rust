@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use laravel::auth::Auth;
 use laravel::db::Json;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -11,7 +12,7 @@ use serde_json::Value;
 
 use crate::http::pages::{Seo, Visit, existing_country, seo};
 use crate::http::url;
-use crate::localization::{LOCALES, trans, trans_with};
+use crate::localization::{LOCALES, languages, trans, trans_with};
 use crate::models::{Tag, User};
 use crate::php::validate::{Rule, Validator};
 use crate::tags;
@@ -80,6 +81,9 @@ struct PendingRow {
     #[serde(rename = "type")]
     kind: Option<String>,
     icon: String,
+    commitment: bool,
+    names: BTreeMap<String, String>,
+    descriptions: BTreeMap<String, String>,
     creator: Option<String>,
     created_at: Option<String>,
 }
@@ -97,12 +101,28 @@ struct VocabularyRow {
     names: BTreeMap<String, String>,
     descriptions: BTreeMap<String, String>,
     copied_names: bool,
+    commitment: bool,
+    usage: u64,
+    recent_usage: u64,
+    event_share_percent: u64,
+    too_broad: bool,
+    too_rare: bool,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Page> {
+/// A button of the description's language switch: the flag is the first country the language
+/// selector maps the language to.
+#[derive(Serialize)]
+struct SwitchLanguage {
+    code: &'static str,
+    name: &'static str,
+    flag: Option<String>,
+}
+
+pub async fn index(auth: Auth<User>, request: Request) -> laravel::Result<Page> {
     let country = existing_country(&request).await?;
-    editor(&user)?;
+    editor(&auth).await?;
     let locale = crate::localization::locale();
+    let usage = tags::UsageStats::load().await?;
 
     let pending = Tag::query()
         .filter(Tag::approved_at.is_null())
@@ -116,6 +136,9 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
             name: tag.display_name(&locale).to_owned(),
             kind: tag.kind.clone(),
             icon: tag.icon.clone(),
+            commitment: tag.is_commitment,
+            names: tag.name.0.clone(),
+            descriptions: descriptions(tag),
             creator: (*tag.creator).as_ref().map(|creator| creator.name.clone()),
             created_at: tag.created_at.map(|at| at.to_string()),
         })
@@ -134,19 +157,14 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
             featured: tag.featured,
             order_column: tag.order_column,
             names: tag.name.0.clone(),
-            descriptions: tag
-                .description
-                .as_ref()
-                .map(|descriptions| {
-                    descriptions
-                        .0
-                        .iter()
-                        .filter(|(_, text)| !crate::php::trim(text).is_empty())
-                        .map(|(locale, text)| (locale.clone(), text.clone()))
-                        .collect()
-                })
-                .unwrap_or_default(),
+            descriptions: descriptions(tag),
             copied_names: copied_names(tag),
+            commitment: tag.is_commitment,
+            usage: usage.of(tag).total,
+            recent_usage: usage.of(tag).recent,
+            event_share_percent: usage.event_share_percent(tag),
+            too_broad: usage.is_too_broad(tag),
+            too_rare: usage.is_too_rare(tag),
         })
         .collect::<Vec<_>>();
     let visit = Visit::of(&request).await?;
@@ -161,6 +179,8 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
             vocabulary => vocabulary,
             editLocale => tags::current_locale(),
             locales => LOCALES,
+            languages => switch_languages(),
+            totalEvents => usage.total_events(),
             icons => ICONS.to_vec(),
             reorderStatus => reorder_status,
             baseUrl => url::to(&format!("{country}/tags/moderation")),
@@ -168,11 +188,27 @@ pub async fn index(Authenticated(user): Authenticated<User>, request: Request) -
     ))
 }
 
+/// The locales that carry a description, as `getTranslation('description', $locale, false)` fills
+/// the editor on `edit()` and on a language switch.
+fn descriptions(tag: &Tag) -> BTreeMap<String, String> {
+    tag.description
+        .as_ref()
+        .map(|descriptions| {
+            descriptions
+                .0
+                .iter()
+                .filter(|(_, text)| !crate::php::trim(text).is_empty())
+                .map(|(locale, text)| (locale.clone(), text.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// `save()`: the names per locale (a blank one is forgotten), the icon, and the description in
-/// the editor's locale only.
-pub async fn update(Authenticated(user): Authenticated<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
+/// the editor's `locale` only, the request's tag locale when it names none of the nine.
+pub async fn update(auth: Auth<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
     let back = back(&request).await?;
-    editor(&user)?;
+    editor(&auth).await?;
     let mut tag = tag;
     let input = crate::http::requests::input(&request);
     let names: BTreeMap<String, String> = LOCALES
@@ -220,7 +256,11 @@ pub async fn update(Authenticated(user): Authenticated<User>, tag: Tag, request:
     }
     validator.finish()?;
 
-    let locale = tags::current_locale();
+    let locale = input
+        .get("locale")
+        .and_then(Value::as_str)
+        .filter(|locale| LOCALES.contains(locale))
+        .map_or_else(tags::current_locale, str::to_owned);
     let mut descriptions = tag.description.clone().map(|json| json.0).unwrap_or_default();
     match input.get("description").and_then(Value::as_str).map(str::trim) {
         Some(text) if !text.is_empty() => descriptions.insert(locale, text.to_owned()),
@@ -245,13 +285,9 @@ pub async fn update(Authenticated(user): Authenticated<User>, tag: Tag, request:
 }
 
 /// `reject()`: the suggestion is deleted, its taggings with it.
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    tag: Tag,
-    request: Request,
-) -> laravel::Result<Redirect> {
+pub async fn destroy(auth: Auth<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
     let back = back(&request).await?;
-    editor(&user)?;
+    editor(&auth).await?;
     tag.delete().await?;
 
     Ok(Redirect::to(back).with("status", trans("Tag abgelehnt und entfernt.").await?))
@@ -261,13 +297,9 @@ pub async fn destroy(
 pub mod approval {
     use super::*;
 
-    pub async fn store(
-        Authenticated(user): Authenticated<User>,
-        tag: Tag,
-        request: Request,
-    ) -> laravel::Result<Redirect> {
+    pub async fn store(auth: Auth<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
         let back = back(&request).await?;
-        editor(&user)?;
+        editor(&auth).await?;
         let mut tag = tag;
         tag.update().approved_at(Some(crate::php::date::stored_now()?)).await?;
 
@@ -280,13 +312,9 @@ pub mod approval {
 pub mod featured {
     use super::*;
 
-    pub async fn update(
-        Authenticated(user): Authenticated<User>,
-        tag: Tag,
-        request: Request,
-    ) -> laravel::Result<Redirect> {
+    pub async fn update(auth: Auth<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
         let back = back(&request).await?;
-        editor(&user)?;
+        editor(&auth).await?;
         let input = crate::http::requests::input(&request);
         let featured = crate::php::validate::integer(input.get("featured")) == Some(1);
         let mut tag = tag;
@@ -314,13 +342,9 @@ pub mod featured {
 pub mod position {
     use super::*;
 
-    pub async fn update(
-        Authenticated(user): Authenticated<User>,
-        tag: Tag,
-        request: Request,
-    ) -> laravel::Result<Redirect> {
+    pub async fn update(auth: Auth<User>, tag: Tag, request: Request) -> laravel::Result<Redirect> {
         let back = back(&request).await?;
-        editor(&user)?;
+        editor(&auth).await?;
         if !tag.featured {
             return Ok(Redirect::to(back));
         }
@@ -395,13 +419,35 @@ fn copied_names(tag: &Tag) -> bool {
     names.len() == LOCALES.len() && names.iter().all(|name| *name == names[0])
 }
 
-/// `TagEditorGate` in `mount()` and in every action's policy check.
-fn editor(user: &User) -> laravel::Result<()> {
-    if tags::is_editor(user) {
+/// `TagEditorGate` in `mount()` and in every action's policy check. A guest is refused like any
+/// other non-editor: the PHP page has no `auth` middleware that would send them to the login.
+/// `abort_unless(…, 403)` carries no message, so a JSON client reads `{"message":""}`, not the
+/// reason phrase; the error page shows its help line for an empty message all the same.
+async fn editor(auth: &Auth<User>) -> laravel::Result<()> {
+    if auth.user().await?.as_ref().is_some_and(tags::is_editor) {
         Ok(())
     } else {
-        Err(laravel::abort(403))
+        Err(laravel::abort_with(403, ""))
     }
+}
+
+/// The tag locales, each with the flag of the first country `lang-country` maps it to.
+fn switch_languages() -> Vec<SwitchLanguage> {
+    LOCALES
+        .iter()
+        .map(|code| {
+            let language = languages::find(code);
+            let country = language
+                .and_then(|language| language.countries.first())
+                .and_then(|variant| variant.split_once('-'))
+                .map(|(_, country)| country.to_lowercase());
+            SwitchLanguage {
+                code,
+                name: language.map_or("", |language| language.name),
+                flag: country.map(|country| url::to(&format!("vendor/blade-flags/country-{country}.svg"))),
+            }
+        })
+        .collect()
 }
 
 async fn back(request: &Request) -> laravel::Result<String> {

@@ -182,12 +182,15 @@ pub fn routes(route: &mut Router) {
         route.delete("/{country}/service/{self_hosted_service:slug}", service_forms::destroy);
     });
 
-    // The PHP app's moderation page sits in the optional-country group without `auth`, so its
-    // binder answers before the sign-in check does.
-    route.middleware((known_country, redirect_guests)).group(|route| {
+    route
+        .post("/tags", crate::http::handlers::tags::store)
+        .middleware(redirect_guests);
+
+    // The PHP app's moderation page sits in the optional-country group without `auth`: its binder
+    // answers first, then the editor gate refuses a guest with `403` as any other non-editor.
+    route.middleware(known_country).group(|route| {
         use crate::http::handlers::pages::tag_moderation::{self, approval, featured, position};
 
-        route.post("/tags", crate::http::handlers::tags::store);
         route.get("/{country}/tags/moderation", tag_moderation::index);
         route.put("/{country}/tags/moderation/{tag}", tag_moderation::update);
         route.delete("/{country}/tags/moderation/{tag}", tag_moderation::destroy);

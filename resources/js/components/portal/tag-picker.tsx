@@ -1,12 +1,13 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import { Badge, Field } from '@fluxui-dev/react';
-import { CheckIcon, PlusIcon, XMarkIcon } from '@fluxui-dev/react/icons';
+import { Field } from '@fluxui-dev/react';
+import { CheckIcon, HandRaisedIcon, PlusIcon, XMarkIcon } from '@fluxui-dev/react/icons';
 import { useHttp } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { controlClasses, emptyClasses, inputClasses, optionClasses, popupClasses } from '@/components/flux-gaps/styles';
+import { StatusBadge } from '@/components/portal/status-badge';
 import { cx } from '@/lib/cx';
-import { useTranslator } from '@/lib/translation';
+import { type Translate, useTranslator } from '@/lib/translation';
 
 /** One selectable tag, as the old `tags.picker` listed it. */
 export type TagPickerOption = {
@@ -19,7 +20,60 @@ export type TagPickerOption = {
     substitutedLocale: string | null;
     /** Every locale's name and slug, so a search in any language finds the tag. */
     aliases: string[];
+    /** The reader's description, or the nearest locale's; empty when the tag has none at all. */
+    description: string;
+    /** The locale the description comes from when the reader's own has none. */
+    descriptionSubstitutedLocale: string | null;
+    /** A promise to visitors (issue #149), such as "Familien". */
+    commitment: boolean;
+    /** The `tag_groups` the tag belongs to, by its German name. */
+    groups: string[];
+    /** The Families tag, whose promise the event text has to keep. */
+    familyHint: boolean;
 };
+
+/** The groups with their own phrasing, in the order the PHP config lists them. */
+const GROUP_ORDER = ['format', 'niveau'];
+
+/**
+ * The soft contradiction hints of issue #149: every group the selection holds two or more members of, with the
+ * selected names in option order. A group without its own phrasing gets the generic one rather than silence.
+ */
+export function groupConflicts(selected: TagPickerOption[], t: Translate): { group: string; message: string }[] {
+    const rank = (group: string) => (GROUP_ORDER.includes(group) ? GROUP_ORDER.indexOf(group) : GROUP_ORDER.length);
+    const groups = [...new Set(selected.flatMap((option) => option.groups))].sort((a, b) => rank(a) - rank(b));
+
+    return groups.flatMap((group) => {
+        const members = selected.filter((option) => option.groups.includes(group));
+        if (members.length < 2) return [];
+        const names = members.map((option) => option.name).join(' + ');
+        const message =
+            group === 'format'
+                ? t(
+                      '„:names“ gleichzeitig? Das passt nur, wenn das Programm beides bewusst anbietet — prüfe die Format-Tags.',
+                      { names },
+                  )
+                : group === 'niveau'
+                  ? t(
+                        '„:names“ gleichzeitig? Wähle eine Zielgruppen-Stufe oder beschreibe getrennte Programmteile im Eventtext.',
+                        { names },
+                    )
+                  : t('„:names“ gleichzeitig gewählt — prüfe, ob das beabsichtigt ist.', { names });
+
+        return [{ group, message }];
+    });
+}
+
+/** The read-only mark of a promise to visitors, the same in the picker and on the moderation screen. */
+export function CommitmentBadge({ testId, className }: { testId: string; className?: string }) {
+    const { t } = useTranslator();
+
+    return (
+        <StatusBadge size="sm" tone="neutral" icon={HandRaisedIcon} data-testid={testId} className={className}>
+            {t('Versprechen an Besucher')}
+        </StatusBadge>
+    );
+}
 
 const fold = (text: string) =>
     text
@@ -60,6 +114,7 @@ export function TagPicker({
     const http = useHttp<{ name: string; type: string }, TagPickerOption | null>({ name: '', type });
     const typed = query.trim().replace(/\s+/gu, ' ');
     const selected = options.filter((option) => value.includes(option.id));
+    const explained = selected.filter((option) => option.description !== '');
     const exact = options.some((option) => [option.name, ...option.aliases].some((name) => fold(name) === fold(typed)));
 
     const create = () => {
@@ -89,7 +144,9 @@ export function TagPicker({
                 filter={(option, search) => {
                     const needle = fold(search.trim());
                     if (needle === '') return option.featured;
-                    return [option.name, ...option.aliases].some((name) => fold(name).includes(needle));
+                    return [option.name, ...option.aliases, option.description].some((name) =>
+                        fold(name).includes(needle),
+                    );
                 }}
                 itemToStringLabel={(option) => option.name}
                 itemToStringValue={(option) => String(option.id)}
@@ -147,24 +204,45 @@ export function TagPicker({
                                                 <CheckIcon variant="micro" />
                                             </BaseCombobox.ItemIndicator>
                                         </span>
-                                        <span className="flex flex-col">
-                                            <span className="flex items-center gap-2">
-                                                <span aria-hidden="true" className="text-xs text-ink-muted">
-                                                    {option.featured ? '●' : '○'}
-                                                </span>
-                                                <span>{option.name}</span>
-                                                {option.pending ? <Badge size="sm">{t('in Prüfung')}</Badge> : null}
+                                        {/* The dot stays beside the name's first line; name, badges and description share one text column. */}
+                                        <span className="flex min-w-0 flex-1 items-start gap-2">
+                                            <span
+                                                aria-hidden="true"
+                                                className="shrink-0 text-xs leading-5 text-ink-muted"
+                                            >
+                                                {option.featured ? '●' : '○'}
                                             </span>
-                                            {option.substitutedLocale ? (
-                                                <span className="flex items-center gap-1 ps-5 text-xs text-ink-muted">
-                                                    <span aria-hidden="true">└</span>
-                                                    <span>
-                                                        {t('nur auf :lang vorhanden', {
-                                                            lang: option.substitutedLocale.toUpperCase(),
-                                                        })}
-                                                    </span>
+                                            <span className="flex min-w-0 flex-1 flex-col">
+                                                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                    <span className="min-w-0 wrap-anywhere">{option.name}</span>
+                                                    {option.commitment ? (
+                                                        <CommitmentBadge
+                                                            testId={`commitment-badge-${option.id}`}
+                                                            className="max-w-full whitespace-normal"
+                                                        />
+                                                    ) : null}
+                                                    {option.pending ? (
+                                                        <StatusBadge size="sm" tone="warn">
+                                                            {t('in Prüfung')}
+                                                        </StatusBadge>
+                                                    ) : null}
                                                 </span>
-                                            ) : null}
+                                                {option.substitutedLocale ? (
+                                                    <span className="flex items-center gap-1 text-xs text-ink-muted">
+                                                        <span aria-hidden="true">└</span>
+                                                        <span>
+                                                            {t('nur auf :lang vorhanden', {
+                                                                lang: option.substitutedLocale.toUpperCase(),
+                                                            })}
+                                                        </span>
+                                                    </span>
+                                                ) : null}
+                                                {option.description !== '' ? (
+                                                    <span className="line-clamp-2 text-xs text-ink-muted">
+                                                        {option.description}
+                                                    </span>
+                                                ) : null}
+                                            </span>
                                         </span>
                                     </BaseCombobox.Item>
                                 )}
@@ -192,6 +270,55 @@ export function TagPicker({
                     ? t('Mindestens 1 Tag — in diesem Land erforderlich.')
                     : t('Optional — hilft Besuchern, dein Event zu finden.')}
             </Field.Description>
+            {explained.length > 0 ? (
+                <dl className="flex flex-col gap-2" data-testid="tag-definitions">
+                    {explained.map((option) => (
+                        <div
+                            key={option.id}
+                            className="flex flex-col gap-0.5"
+                            data-testid={`tag-definition-${option.id}`}
+                        >
+                            <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-ink">
+                                {option.name}
+                                {option.commitment ? (
+                                    <CommitmentBadge testId={`definition-commitment-${option.id}`} />
+                                ) : null}
+                            </dt>
+                            <dd className="text-xs leading-relaxed text-ink-muted">
+                                {option.descriptionSubstitutedLocale ? (
+                                    <>
+                                        <span className="me-1" aria-hidden="true">
+                                            └
+                                        </span>
+                                        {`${t('nur auf :lang vorhanden', { lang: option.descriptionSubstitutedLocale.toUpperCase() })}: `}
+                                    </>
+                                ) : null}
+                                {option.description}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : null}
+            <div aria-live="polite">
+                {selected.some((option) => option.familyHint) ? (
+                    <p className="flex items-start gap-1 text-xs text-ink-muted" data-testid="family-hint">
+                        <span aria-hidden="true">└</span>
+                        <span>
+                            {t('Beschreibe im Eventtext, was für Kinder da ist — Spielplatz, Spielecke, Platz.')}
+                        </span>
+                    </p>
+                ) : null}
+                {groupConflicts(selected, t).map(({ group, message }) => (
+                    <p
+                        key={group}
+                        className="flex items-start gap-1 text-xs text-ink-muted"
+                        data-testid={`group-hint-${group}`}
+                    >
+                        <span aria-hidden="true">└</span>
+                        <span>{message}</span>
+                    </p>
+                ))}
+            </div>
             {error ? <Field.Error message={error} /> : null}
         </Field>
     );
