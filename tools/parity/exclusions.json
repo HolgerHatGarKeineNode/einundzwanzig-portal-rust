@@ -351,7 +351,7 @@
     },
     {
       "route": "GET|HEAD docs/api",
-      "reason": "Scramble's HTML viewer for the OpenAPI document; MCP/OAuth decision in P6 (owner, console 2026-12-02), like /docs/api.json."
+      "reason": "Scramble's HTML viewer (Scalar) for the OpenAPI document. NEW serves it since 2026-12-05 (src/http/handlers/api_docs.rs, tests/doc_pages.rs); it stays out of the corpus until the route-pinned web-stack header entries in accepted.json (set-cookie, vary, x-content-type-options, x-frame-options) are extended to it, which is a console/owner approval, like /docs/api.json."
     },
     {
       "route": "GET|HEAD sanctum/csrf-cookie",
@@ -369,7 +369,7 @@
       "routes": [
         "GET|HEAD docs/api.json"
       ],
-      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
+      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. NEW serves a snapshot of OLD 593480a's document since 2026-12-05 (src/http/handlers/api_docs.json); returning it to the corpus needs the same accepted.json header extension as docs/api. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
     }
   ]
 }

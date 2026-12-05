@@ -7,7 +7,7 @@ use crate::http::handlers::pages::{
     meetups, misc, services, welcome,
 };
 use crate::http::handlers::settings::{api_tokens, appearance, identity_proof, link_identity, profile, timezone};
-use crate::http::handlers::{error_pages, images, lang_country_switch, meetup_calendars};
+use crate::http::handlers::{api_docs, error_pages, images, lang_country_switch, meetup_calendars};
 use crate::http::middleware::{known_country, redirect_authenticated, redirect_guests, throttle_calendar};
 use crate::http::redirect_page::RedirectPage;
 use crate::http::url;
@@ -18,6 +18,8 @@ pub fn routes(route: &mut Router) {
     route.get("/welcome", welcome::show);
     route.get("/kaninchenbau", misc::kaninchenbau);
     route.get("/ki-assistent", misc::ki_assistent);
+    route.get("/docs/api", api_docs::ui);
+    route.get("/docs/api.json", api_docs::document);
     route.get("/docs/websockets", docs::websockets);
     route.get("/docs/webhooks", docs::webhooks);
     route.get("/error/{code}", error_pages::show);

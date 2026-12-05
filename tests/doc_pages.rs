@@ -124,3 +124,68 @@ async fn the_rabbit_hole_page_carries_only_its_head(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test(app = behind_a_proxy)]
+async fn the_api_reference_renders_scalar_with_the_document_inline(app: Application) -> laravel::Result<()> {
+    let html = app
+        .get("/docs/api")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "text/html; charset=utf-8")
+        .assert_see_html("<title>EINUNDZWANZIG API</title>")
+        .assert_see_html(r#"<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>"#)
+        .assert_see_html("Scalar.createApiReference('#app', {")
+        .assert_see_html(r#""theme":"laravel""#)
+        .text();
+
+    let document = html
+        .split_once("content: ")
+        .and_then(|(_, rest)| rest.split_once(",\n        ...{"))
+        .map(|(document, _)| document)
+        .expect("the viewer carries the document inline");
+    let document: serde_json::Value = serde_json::from_str(document)?;
+    assert_eq!(document["info"]["title"], "EINUNDZWANZIG API");
+    assert_eq!(document["servers"][1]["url"], "https://portal.example/api");
+
+    // `Authorization: Bearer <your-token>` in the description, escaped as Blade's `@json` does.
+    assert!(html.contains(r"Bearer \u003Cyour-token\u003E"));
+    assert_eq!(html.matches("</script>").count(), 2);
+
+    Ok(())
+}
+
+#[laravel::test(app = behind_a_proxy)]
+async fn the_openapi_document_is_the_php_apps_with_this_hosts_server(app: Application) -> laravel::Result<()> {
+    let document = app
+        .get("/docs/api.json")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "application/json")
+        .json();
+
+    assert_eq!(document["openapi"], "3.1.2");
+    assert_eq!(document["info"]["title"], "EINUNDZWANZIG API");
+    assert_eq!(document["info"]["version"], "2.0.0");
+    assert_eq!(
+        document["servers"],
+        serde_json::json!([
+            { "url": "https://portal.einundzwanzig.space/api", "description": "Production" },
+            { "url": "https://portal.example/api", "description": "Local" },
+        ])
+    );
+    for path in [
+        "/meetups",
+        "/cities",
+        "/changes",
+        "/webhook-subscriptions/{webhookSubscription}",
+    ] {
+        assert!(document["paths"][path].is_object(), "{path} is documented");
+    }
+    assert!(
+        document["info"]["description"]
+            .as_str()
+            .is_some_and(|description| description.contains("[/docs/websockets](/docs/websockets)"))
+    );
+
+    Ok(())
+}
