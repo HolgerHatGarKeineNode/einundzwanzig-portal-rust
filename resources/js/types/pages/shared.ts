@@ -93,6 +93,12 @@ export type SharedProps = {
      * region page leads to the country-wide page, a page without a country segment carries `?country={country}`.
      */
     countrySwitchUrl: string;
+    /**
+     * The sidebar's timezone chooser, for a signed-in user only: the zone this request shows times in (the user's own,
+     * `Europe/Berlin` without one) and `\DateTimeZone::listIdentifiers()`, cached by the client. `null` for a guest.
+     */
+    userTimezone: string | null;
+    timezoneOptions: string[];
     /** Where "Log in" points, with the intended URL already attached. */
     loginUrl: string;
     /** The one-time note to meetup leaders (`meetup-privacy-hint-banner`); `null` once dismissed or for non-leaders. */

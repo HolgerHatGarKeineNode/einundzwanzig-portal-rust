@@ -1,8 +1,8 @@
-//! The sidebar's country chooser and language selector (`livewire:country.chooser`,
-//! `livewire:language.selector` in the old `layouts/app/sidebar.blade.php`), fed by the shared
-//! `countryOptions`, `languageOptions` and `countrySwitchUrl`.
+//! The sidebar's country chooser, language selector and timezone chooser (`livewire:country.chooser`,
+//! `livewire:language.selector`, `livewire:timezone.chooser` in the old `layouts/app/sidebar.blade.php`), fed by
+//! the shared `countryOptions`, `languageOptions`, `countrySwitchUrl`, `userTimezone` and `timezoneOptions`.
 
-use app::models::{City, Country, Meetup, Region};
+use app::models::{City, Country, Meetup, Region, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -135,6 +135,100 @@ async fn choosing_a_language_switches_the_session_and_returns_to_the_page(app: A
         .assert_session_has("lang_country", "de-AT")
         .assert_session_has("locale", "de")
         .assert_session_has("lang_country_chosen", "de-AT");
+
+    Ok(())
+}
+
+/// The old sidebar wrapped the timezone chooser in `@if(auth()->check())`.
+#[laravel::test(app = page_shape::app)]
+async fn a_guest_is_offered_no_timezone_chooser_and_cannot_save_one(app: Application) -> laravel::Result<()> {
+    countries().await?;
+
+    app.get("/de/meetups")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .missing("userTimezone")
+        .missing("timezoneOptions");
+    app.put("/de/settings/timezone")
+        .from("http://portal.test/de/meetups")
+        .form([("timezone", "Europe/Vienna")])
+        .await
+        .assert_status(302)
+        .assert_header("location", "http://portal.test/login");
+
+    Ok(())
+}
+
+/// `DateTimeZone::listIdentifiers()`, with the zone `SetTimezone` chose preselected as `config('app.timezone')` was:
+/// the user's own, `Europe/Berlin` when they have none.
+#[laravel::test(app = page_shape::app)]
+async fn a_member_is_offered_every_php_timezone_with_their_own_selected(app: Application) -> laravel::Result<()> {
+    countries().await?;
+    let traveller = create!(User::factory() { timezone: "America/New_York" }).await?;
+    let unset = create!(User::factory() { timezone: "" }).await?;
+
+    app.get("/de/meetups")
+        .acting_as(&traveller)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("userTimezone", "America/New_York")
+        .has_count("timezoneOptions", 419)
+        .equals("timezoneOptions.0", "Africa/Abidjan")
+        .contains("timezoneOptions", json!("Europe/Vienna"));
+    app.get("/de/meetups")
+        .acting_as(&unset)
+        .await
+        .assert_inertia()
+        .equals("userTimezone", "Europe/Berlin");
+
+    Ok(())
+}
+
+#[laravel::test(app = page_shape::app)]
+async fn choosing_a_timezone_saves_it_and_returns_to_the_page_in_that_zone(app: Application) -> laravel::Result<()> {
+    countries().await?;
+    let user = create!(User::factory() { timezone: "Europe/Berlin" }).await?;
+    let back = "http://portal.test/de/meetups";
+
+    let saved = app
+        .put("/de/settings/timezone")
+        .acting_as(&user)
+        .from(back)
+        .form([("timezone", "Europe/Vienna")])
+        .await;
+    saved.assert_redirect_to(back);
+    let user = User::find(user.id).await?.unwrap();
+    assert_eq!(user.timezone, "Europe/Vienna");
+
+    // The stored zone is what `set_timezone` resolves on the next request.
+    app.get("/de/meetups")
+        .acting_as(&user)
+        .with_cookies_from(&saved)
+        .await
+        .assert_inertia()
+        .flash("toast", "Zeitzone erfolgreich aktualisiert")
+        .equals("userTimezone", "Europe/Vienna");
+
+    Ok(())
+}
+
+/// The old Livewire property stored any string; only an identifier PHP lists is accepted here.
+#[laravel::test(app = page_shape::app)]
+async fn a_timezone_php_does_not_list_is_rejected(app: Application) -> laravel::Result<()> {
+    countries().await?;
+    let user = create!(User::factory() { timezone: "Europe/Berlin" }).await?;
+
+    for invalid in ["Mars/Olympus", "US/Eastern", ""] {
+        app.put("/de/settings/timezone")
+            .acting_as(&user)
+            .from("http://portal.test/de/meetups")
+            .form([("timezone", invalid)])
+            .await
+            .assert_redirect_back_with_errors(&["timezone"]);
+    }
+    assert_eq!(User::find(user.id).await?.unwrap().timezone, "Europe/Berlin");
 
     Ok(())
 }

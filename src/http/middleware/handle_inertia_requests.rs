@@ -28,6 +28,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             ),
             None => (None, None, None, Vec::new()),
         };
+        let signed_in = user.is_some();
         let country = request
             .route("country")
             .map_or_else(|| Domain::current().country, str::to_lowercase);
@@ -52,6 +53,12 @@ impl inertia::Middleware for HandleInertiaRequests {
             languageOptions => inertia::once(async || choosers::languages()),
             countryOptions => inertia::once(choosers::countries).once_as(countries_key),
             countrySwitchUrl => country_switch_url(request),
+            // The sidebar's timezone chooser (`timezone.chooser`), which the old frame rendered for signed-in users
+            // only. Omitted rather than null for a guest: a null would count as cached for the once-prop on sign-in.
+            if signed_in {
+                userTimezone => localization::timezone(),
+                timezoneOptions => inertia::once(async || crate::ics::php_timezones()),
+            }
             translations => inertia::once(async move || Value::clone(&translations.lines)).once_as(translations.cache_key),
             // The intended URL is remembered by `redirect_guests` when a guest opens a protected page.
             loginUrl => crate::http::url::to("login"),
