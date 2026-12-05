@@ -28,3 +28,10 @@ export const emptyClasses = 'px-2 py-1.5 text-sm text-ink-muted empty:hidden';
 export const iconButtonClasses =
     'flex size-6 items-center justify-center rounded-md text-ink-muted hover:bg-zinc-800/5 hover:text-ink ' +
     'dark:hover:bg-white/15';
+
+// A compact closed combobox for toolbars: 44px high (the owner's touch-target floor), Flux's ghost button states.
+export const triggerClasses =
+    'flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold ' +
+    'text-ink-muted hover:bg-zinc-800/5 hover:text-ink data-popup-open:bg-zinc-800/5 dark:hover:bg-white/15 ' +
+    'dark:data-popup-open:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+    'focus-visible:outline-accent-content';

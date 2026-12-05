@@ -102,13 +102,19 @@ test(
     },
 );
 
-test('the mobile header carries the country chooser too', () => {
+// At 390px a field cut "Deutschland" behind its clear button; the header carries a flag-and-code button instead.
+test('the mobile header carries the country chooser as a named button without a clear button', () => {
     const { container, root } = renderShell();
 
-    const header = container.querySelector('header');
-    const input = header?.querySelector<HTMLInputElement>('input[aria-label="Land auswählen"]');
-    expect(input).toBeTruthy();
-    expect(input?.value).toBe('Deutschland');
+    const header = container.querySelector('header')!;
+    const trigger = header.querySelector<HTMLButtonElement>('button[aria-label^="Land auswählen"]');
+    expect(trigger?.getAttribute('aria-label')).toBe('Land auswählen: Deutschland');
+    expect(trigger?.querySelector('img')?.getAttribute('src')).toBe('/vendor/blade-flags/country-de.svg');
+    expect(trigger?.textContent).toBe('de');
+    expect(header.querySelector('[aria-label="Clear selection"]')).toBeNull();
+    expect(header.querySelector('input:not([type="hidden"]):not([aria-hidden="true"])')).toBeNull();
+    // The sidebar keeps the full field with its clear button.
+    expect(container.querySelector('[role="region"] [aria-label="Clear selection"]')).toBeTruthy();
 
     act(() => root.unmount());
 });
@@ -126,14 +132,13 @@ test('picking a language visits its switch URL', () => {
     act(() => root.unmount());
 });
 
-test('picking a country visits the page under that country', async () => {
+test('picking a country in the header visits the page under that country', async () => {
     const { container, root } = renderShell();
-    const input = container.querySelector<HTMLInputElement>('header input[aria-label="Land auswählen"]')!;
+    const trigger = container.querySelector<HTMLButtonElement>('header button[aria-label^="Land auswählen"]')!;
 
-    await act(async () => {
-        input.focus();
-        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    });
+    await act(async () => trigger.click());
+    // The search moved into the popup, named by its placeholder.
+    expect(document.querySelector('input[aria-label="Wähle dein Land..."]')).toBeTruthy();
     const austria = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
         (option) => option.textContent === 'Österreich',
     );
