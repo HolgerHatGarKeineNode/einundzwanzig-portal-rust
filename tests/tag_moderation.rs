@@ -208,6 +208,12 @@ async fn a_guest_is_refused_like_any_non_editor(app: Application) -> laravel::Re
         .assert_inertia()
         .component("Error")
         .equals("error.status", 403);
+    // `abort_unless(…, 403)` carries no message, and a JSON client reads exactly that.
+    app.get("/de/tags/moderation")
+        .header("accept", "application/json")
+        .await
+        .assert_forbidden()
+        .assert_exact_json(json!({ "message": "" }));
     inertia(
         app.put(format!("/de/tags/moderation/{}", tag.id)),
         json!({ "icon": "star", "names": { "de": "Fremd" }, "description": null, "locale": "de" }),
@@ -366,6 +372,54 @@ async fn the_editor_saves_into_the_switched_language(app: Application) -> larave
         .equals("editLocale", "de")
         .equals("vocabulary.0.descriptions.cs", "Český text.")
         .equals("vocabulary.0.descriptions.de", "Eingeschmuggelter Text.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_suggestion_opens_with_its_stored_texts_and_a_save_keeps_the_others(app: Application) -> laravel::Result<()> {
+    let editor = editor().await?;
+    let tag = create!(Tag::factory() {
+        approved_at: None,
+        name: names(&[("de", "Vortrag"), ("en", "Talk"), ("cs", "Přednáška")]),
+        description: Some(names(&[("de", "Deutscher Text."), ("cs", "Český text.")])),
+    })
+    .await?;
+
+    // The editor starts from these, as `edit()` filled `editNames` and `editDescription`.
+    app.get("/de/tags/moderation")
+        .acting_as(&editor)
+        .await
+        .assert_inertia()
+        .equals("pending.0.id", tag.id)
+        .equals("pending.0.names.en", "Talk")
+        .equals("pending.0.names.cs", "Přednáška")
+        .equals("pending.0.descriptions.de", "Deutscher Text.")
+        .equals("pending.0.descriptions.cs", "Český text.");
+
+    // One name retyped, the rest sent back as the editor showed them: nothing else is lost.
+    inertia(
+        app.put(format!("/de/tags/moderation/{}", tag.id)),
+        json!({
+            "icon": "microphone",
+            "names": { "de": "Vortrag", "en": "Talk", "cs": "Přednáška (CZ)" },
+            "description": "Deutscher Text.",
+            "locale": "de",
+        }),
+    )
+    .acting_as(&editor)
+    .await
+    .assert_session_has("status", "Gespeichert.");
+
+    let tag = Tag::find(tag.id).await?.expect("kept");
+    assert_eq!(
+        tag.name.0,
+        names(&[("de", "Vortrag"), ("en", "Talk"), ("cs", "Přednáška (CZ)")]).0
+    );
+    assert_eq!(
+        tag.description.map(|json| json.0),
+        Some(names(&[("de", "Deutscher Text."), ("cs", "Český text.")]).0)
+    );
 
     Ok(())
 }

@@ -5,6 +5,7 @@ import { useHttp } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { controlClasses, emptyClasses, inputClasses, optionClasses, popupClasses } from '@/components/flux-gaps/styles';
+import { StatusBadge } from '@/components/portal/status-badge';
 import { cx } from '@/lib/cx';
 import { type Translate, useTranslator } from '@/lib/translation';
 
@@ -68,9 +69,9 @@ export function CommitmentBadge({ testId }: { testId: string }) {
     const { t } = useTranslator();
 
     return (
-        <Badge size="sm" icon={HandRaisedIcon} data-testid={testId}>
+        <StatusBadge size="sm" tone="neutral" icon={HandRaisedIcon} data-testid={testId}>
             {t('Versprechen an Besucher')}
-        </Badge>
+        </StatusBadge>
     );
 }
 

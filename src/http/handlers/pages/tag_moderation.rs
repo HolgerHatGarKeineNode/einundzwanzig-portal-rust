@@ -82,6 +82,8 @@ struct PendingRow {
     kind: Option<String>,
     icon: String,
     commitment: bool,
+    names: BTreeMap<String, String>,
+    descriptions: BTreeMap<String, String>,
     creator: Option<String>,
     created_at: Option<String>,
 }
@@ -135,6 +137,8 @@ pub async fn index(auth: Auth<User>, request: Request) -> laravel::Result<Page> 
             kind: tag.kind.clone(),
             icon: tag.icon.clone(),
             commitment: tag.is_commitment,
+            names: tag.name.0.clone(),
+            descriptions: descriptions(tag),
             creator: (*tag.creator).as_ref().map(|creator| creator.name.clone()),
             created_at: tag.created_at.map(|at| at.to_string()),
         })
@@ -153,18 +157,7 @@ pub async fn index(auth: Auth<User>, request: Request) -> laravel::Result<Page> 
             featured: tag.featured,
             order_column: tag.order_column,
             names: tag.name.0.clone(),
-            descriptions: tag
-                .description
-                .as_ref()
-                .map(|descriptions| {
-                    descriptions
-                        .0
-                        .iter()
-                        .filter(|(_, text)| !crate::php::trim(text).is_empty())
-                        .map(|(locale, text)| (locale.clone(), text.clone()))
-                        .collect()
-                })
-                .unwrap_or_default(),
+            descriptions: descriptions(tag),
             copied_names: copied_names(tag),
             commitment: tag.is_commitment,
             usage: usage.of(tag).total,
@@ -193,6 +186,22 @@ pub async fn index(auth: Auth<User>, request: Request) -> laravel::Result<Page> 
             baseUrl => url::to(&format!("{country}/tags/moderation")),
         },
     ))
+}
+
+/// The locales that carry a description, as `getTranslation('description', $locale, false)` fills
+/// the editor on `edit()` and on a language switch.
+fn descriptions(tag: &Tag) -> BTreeMap<String, String> {
+    tag.description
+        .as_ref()
+        .map(|descriptions| {
+            descriptions
+                .0
+                .iter()
+                .filter(|(_, text)| !crate::php::trim(text).is_empty())
+                .map(|(locale, text)| (locale.clone(), text.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// `save()`: the names per locale (a blank one is forgotten), the icon, and the description in
@@ -412,11 +421,13 @@ fn copied_names(tag: &Tag) -> bool {
 
 /// `TagEditorGate` in `mount()` and in every action's policy check. A guest is refused like any
 /// other non-editor: the PHP page has no `auth` middleware that would send them to the login.
+/// `abort_unless(…, 403)` carries no message, so a JSON client reads `{"message":""}`, not the
+/// reason phrase; the error page shows its help line for an empty message all the same.
 async fn editor(auth: &Auth<User>) -> laravel::Result<()> {
     if auth.user().await?.as_ref().is_some_and(tags::is_editor) {
         Ok(())
     } else {
-        Err(laravel::abort(403))
+        Err(laravel::abort_with(403, ""))
     }
 }
 

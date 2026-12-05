@@ -439,6 +439,23 @@ function VocabularyRow({
     );
 }
 
+/**
+ * The editor's first values, as `edit()` filled them: the stored name of every locale and the stored description of
+ * the edited language, for a suggestion as for an approved tag, so a save never blanks what it did not show.
+ */
+export function editorFields(
+    tag: Pick<ModerationPendingRow, 'icon' | 'names' | 'descriptions'>,
+    editLocale: string,
+    locales: string[],
+    icons: string[],
+) {
+    return {
+        icon: icons.includes(tag.icon) ? tag.icon : 'tag',
+        description: tag.descriptions[editLocale] ?? '',
+        names: Object.fromEntries(locales.map((locale) => [locale, tag.names[locale] ?? ''])),
+    };
+}
+
 function TagEditor({
     tag,
     url,
@@ -459,12 +476,7 @@ function TagEditor({
     onClose: () => void;
 }) {
     const { t } = useTranslator();
-    const vocabulary = 'names' in tag ? tag : null;
-    const form = useForm({
-        icon: icons.includes(tag.icon) ? tag.icon : 'tag',
-        description: vocabulary?.descriptions[editLocale] ?? '',
-        names: Object.fromEntries(locales.map((locale) => [locale, vocabulary?.names[locale] ?? ''])),
-    });
+    const form = useForm(editorFields(tag, editLocale, locales, icons));
     const { data, setData, errors, processing } = form;
     const missing = locales.filter((locale) => (data.names[locale] ?? '').trim() === '');
     const fieldError = (key: string) => (errors as Record<string, string | undefined>)[key];
@@ -478,7 +490,7 @@ function TagEditor({
                 form.put(url, { preserveScroll: true, onSuccess: onClose });
             }}
         >
-            {vocabulary?.copiedNames ? (
+            {'copiedNames' in tag && tag.copiedNames ? (
                 <Callout variant="warning" data-testid={`copied-names-${tag.id}`}>
                     {t(
                         'Alle Sprachen tragen denselben Namen — vermutlich vom alten Picker kopiert. Lösche die Sprachen, in denen er nicht steht.',
@@ -535,7 +547,7 @@ function TagEditor({
                         data-testid={`locale-button-${language.code}`}
                         onClick={() => {
                             onEditLocaleChange(language.code);
-                            setData('description', vocabulary?.descriptions[language.code] ?? '');
+                            setData('description', tag.descriptions[language.code] ?? '');
                         }}
                         className={cx(
                             'flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs transition-colors',

@@ -8,6 +8,10 @@ export type ModerationPendingRow = {
     icon: string;
     /** A promise to visitors (issue #149), marked read-only. */
     commitment: boolean;
+    /** Every stored name, for the editor to start from. */
+    names: Record<string, string>;
+    /** Only the locales that carry one. */
+    descriptions: Record<string, string>;
     creator: string | null;
     createdAt: string | null;
 };

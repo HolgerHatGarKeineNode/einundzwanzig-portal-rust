@@ -196,6 +196,25 @@ async fn promises_families_and_groups_are_flagged_on_the_options(app: Applicatio
     Ok(())
 }
 
+/// The family hint asks what is there for children, which only a promise to families owes.
+#[laravel::test]
+async fn a_families_tag_without_the_promise_raises_no_family_hint(app: Application) -> laravel::Result<()> {
+    let (leader, meetup) = led_meetup("de").await?;
+    let families = create!(Tag::factory() {
+        kind: "meetup_event",
+        approved_at: Some(laravel::now()),
+        name: translations(&[("de", "Familien"), ("en", "Families")]),
+        is_commitment: false,
+    })
+    .await?;
+
+    let options = options(&app, &leader, &meetup, "de-DE").await;
+    assert_eq!(options[&families.id]["commitment"], false);
+    assert_eq!(options[&families.id]["familyHint"], false);
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn the_course_event_form_offers_the_same_picker(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;

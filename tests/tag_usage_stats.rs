@@ -2,7 +2,7 @@
 //! props: 4 of 5 events is not too broad, 5 of 5 is; nothing is too broad below five events; an
 //! unused tag is never too rare.
 
-use app::models::{City, Country, Meetup, MeetupEvent, Tag, User};
+use app::models::{City, Country, Course, LibraryItem, Meetup, MeetupEvent, Tag, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{Dates, Timestamp, ToSpan};
@@ -51,11 +51,19 @@ async fn moderation(app: &Application, editor: &User, tag: &Tag) -> (Value, Valu
 async fn usages_count_across_every_taggable_type(app: Application) -> laravel::Result<()> {
     let (editor, meetup) = setup().await?;
     let tag = vocabulary_tag("meetup_event").await?;
-    tagged_event(&meetup, &tag, laravel::now().timestamp()).await?;
-    tagged_event(&meetup, &tag, laravel::now().timestamp()).await?;
+    tagged_event(&meetup, &tag, months_ago(14)).await?;
+    let item = create!(LibraryItem::factory() { created_at: Some(months_ago(1)) }).await?;
+    item.tags().attach(&tag).await?;
+    let course = create!(Course::factory() { created_at: Some(months_ago(2)) }).await?;
+    course.tags().attach(&tag).await?;
 
-    let (_, row) = moderation(&app, &editor, &tag).await;
-    assert_eq!(row["usage"], 2);
+    let (props, row) = moderation(&app, &editor, &tag).await;
+    assert_eq!(row["usage"], 3);
+    // The old event is outside the window; the article and the course, inside it, count.
+    assert_eq!(row["recentUsage"], 2);
+    // Only the meetup event weighs in the event share.
+    assert_eq!(props["totalEvents"], 1);
+    assert_eq!(row["eventSharePercent"], 100);
 
     Ok(())
 }
@@ -181,6 +189,23 @@ async fn a_tag_of_another_type_is_never_too_broad(app: Application) -> laravel::
     let (_, row) = moderation(&app, &editor, &tag).await;
     assert_eq!(row["eventSharePercent"], 100);
     assert_eq!(row["tooBroad"], false);
+
+    Ok(())
+}
+
+/// Carbon's `subMonths(12)` from 29 February lands on 1 March, not on the 28th: a usage between
+/// the two is already old.
+#[laravel::test]
+async fn on_29_february_the_window_opens_on_1_march(app: Application) -> laravel::Result<()> {
+    app.travel_to("2028-02-29T12:00:00Z".parse::<Timestamp>()?);
+    let (editor, meetup) = setup().await?;
+    let tag = vocabulary_tag("meetup_event").await?;
+    tagged_event(&meetup, &tag, "2027-02-28T18:00:00Z".parse()?).await?;
+    tagged_event(&meetup, &tag, "2027-03-01T13:00:00Z".parse()?).await?;
+
+    let (_, row) = moderation(&app, &editor, &tag).await;
+    assert_eq!(row["usage"], 2);
+    assert_eq!(row["recentUsage"], 1);
 
     Ok(())
 }
