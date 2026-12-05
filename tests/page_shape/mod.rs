@@ -19,13 +19,16 @@ pub fn app() -> Application {
 const DATA_KEYED: [&str; 2] = ["urls", "countryUrls"];
 
 /// The keys every page shares through `HandleInertiaRequests`.
-pub const SHARED: [&str; 10] = [
+pub const SHARED: [&str; 13] = [
     "appName",
     "status",
     "auth",
     "country",
     "locale",
     "langCountry",
+    "languageOptions",
+    "countryOptions",
+    "countrySwitchUrl",
     "loginUrl",
     "meetupPrivacyHint",
     "ledMeetups",

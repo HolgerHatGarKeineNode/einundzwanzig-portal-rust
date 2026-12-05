@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::http::handlers::meetup_privacy_hint;
 use crate::http::handlers::pages::{dashboard, meetup_landing};
-use crate::http::pages::AuthUser;
+use crate::http::pages::{AuthUser, choosers};
 use crate::localization::{self, Domain, languages::FALLBACK_LANG_COUNTRY};
 use crate::models::{Meetup, User};
 use crate::{board, tags};
@@ -36,6 +36,8 @@ impl inertia::Middleware for HandleInertiaRequests {
             .and_then(|session| session.get::<String>("lang_country"))
             .unwrap_or_else(|| FALLBACK_LANG_COUNTRY.to_owned());
         let translations = localization::frontend::shared().await?;
+        // Country names follow the language, so each language's list is cached by the client on its own.
+        let countries_key = format!("countryOptions.{}", localization::translator_locale());
 
         Ok(props! {
             appName => laravel::config().app.name.clone(),
@@ -46,6 +48,10 @@ impl inertia::Middleware for HandleInertiaRequests {
             country => country,
             locale => localization::locale(),
             langCountry => lang_country,
+            // The sidebar's language and country choosers (`language.selector`, `country.chooser`).
+            languageOptions => inertia::once(async || choosers::languages()),
+            countryOptions => inertia::once(choosers::countries).once_as(countries_key),
+            countrySwitchUrl => country_switch_url(request),
             translations => inertia::once(async move || Value::clone(&translations.lines)).once_as(translations.cache_key),
             // The intended URL is remembered by `redirect_guests` when a guest opens a protected page.
             loginUrl => crate::http::url::to("login"),
@@ -55,6 +61,21 @@ impl inertia::Middleware for HandleInertiaRequests {
     fn error_page(&self) -> Option<&str> {
         Some("Error")
     }
+}
+
+/// `country.chooser`'s redirect with `{country}` where the chosen code goes: the current route under that country.
+/// A region belongs to one country, so a region page leads to the country-wide page (`RegionRoutes::plain`); a route
+/// without a `{country}` segment gets the code as `?country=`, as `redirectRoute` appended a parameter the route
+/// lacks. The query string is dropped: the old redirect rebuilt the URL from the route parameters alone.
+fn country_switch_url(request: &Request) -> String {
+    let path = request.path().trim_start_matches('/');
+    if request.route("country").is_none() {
+        return crate::http::url::to(&format!("{path}?country={{country}}"));
+    }
+    let skipped = if request.route("region").is_some() { 2 } else { 1 };
+    let rest = path.splitn(skipped + 1, '/').nth(skipped).unwrap_or("");
+
+    crate::http::url::to(&format!("{{country}}/{rest}"))
 }
 
 /// A meetup the signed-in user leads, as the sidebar lists it under "Meetups".

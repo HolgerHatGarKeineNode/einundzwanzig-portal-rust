@@ -12,7 +12,14 @@ async fn the_welcome_page_renders_the_landing_props(app: Application) {
         .equals("dashboardUrl", "http://portal.test/de/dashboard")
         .equals("regionChooser", serde_json::Value::Null)
         .equals("countryUrls.at", "http://portal.test/welcome?country=at")
-        .contains("countries", serde_json::json!({ "code": "de", "name": "Deutschland" }))
+        .contains(
+            "countries",
+            serde_json::json!({
+                "code": "de",
+                "name": "Deutschland",
+                "flag": "http://portal.test/vendor/blade-flags/country-de.svg",
+            }),
+        )
         .contains(
             "languages",
             serde_json::json!({ "value": "de-AT", "label": "Deutsch (AT)", "url": "http://portal.test/change_lang_country/de-AT" }),
