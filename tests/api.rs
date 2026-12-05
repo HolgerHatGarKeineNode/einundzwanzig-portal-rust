@@ -1,8 +1,9 @@
-use app::models::{City, Country, Meetup, User};
+use app::models::{City, Country, Meetup, PersonalAccessToken, User};
 use bech32::{Bech32, Hrp};
 use laravel::http::client;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use serde_json::Value;
 
 const GATE_TOKEN: &str = "test-gate-token";
 const MEMBER_HEX: &str = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d";
@@ -35,13 +36,20 @@ async fn an_unknown_api_path_is_a_plain_json_404(app: Application) {
     }
 }
 
+/// The refusal keeps the PHP app's headers, the rate limit included: the token is checked inside
+/// the throttled group.
 #[laravel::test]
-async fn the_retired_meetup_endpoints_refuse_or_are_gone(app: Application) {
+async fn the_meetup_picker_needs_a_token_and_the_ical_endpoint_is_gone(app: Application) {
     app.get("/api/meetup")
         .header("accept", "application/json")
         .await
         .assert_status(401)
-        .assert_json(json!({ "message": "" }));
+        .assert_header("content-type", "application/json")
+        .assert_header("cache-control", "no-cache, private")
+        .assert_header("x-ratelimit-limit", "60")
+        .assert_header("access-control-allow-origin", "*")
+        .assert_header_missing("www-authenticate")
+        .assert_exact_json(json!({ "message": "Unauthenticated." }));
     app.get("/api/meetup/ical")
         .header("accept", "application/json")
         .await
@@ -145,6 +153,118 @@ async fn the_gated_meetups_list_their_association_members(app: Application) -> l
         .await
         .assert_ok()
         .assert_json(json!([{ "id": gated.id, "member_npubs": [npub(LEADER_HEX)] }]));
+
+    Ok(())
+}
+
+async fn token(user: &User) -> laravel::Result<String> {
+    let secret = laravel::str::uuid().to_string();
+    let token = create!(PersonalAccessToken::factory() {
+        tokenable: user,
+        token: PersonalAccessToken::hash(&secret),
+    })
+    .await?;
+
+    Ok(format!("{}|{secret}", token.id))
+}
+
+fn ids(body: &Value) -> Vec<i64> {
+    body.as_array()
+        .map(|items| items.iter().filter_map(|item| item["id"].as_i64()).collect())
+        .unwrap_or_default()
+}
+
+/// The PHP app answered a single or blank `selected` with a 500 (P8 repair); it now selects like a
+/// list of one or none, as the other pickers read it.
+#[laravel::test]
+async fn a_single_or_blank_selected_country_selects_like_a_list(app: Application) -> laravel::Result<()> {
+    let germany = create!(Country::factory() { code: "de", name: "Germany" }).await?;
+    let austria = create!(Country::factory() { code: "at", name: "Austria" }).await?;
+
+    for (query, expected) in [
+        (format!("selected={}", germany.id), vec![germany.id]),
+        ("selected=at".to_owned(), vec![austria.id]),
+        ("selected=".to_owned(), vec![]),
+    ] {
+        let body = app
+            .get(format!("/api/countries?{query}"))
+            .header("accept", "application/json")
+            .await
+            .assert_ok()
+            .json();
+        assert_eq!(ids(&body), expected, "{query}");
+    }
+
+    Ok(())
+}
+
+/// The PHP app let Postgres reject such a key with a 500 (P8 repair).
+#[laravel::test]
+async fn a_course_or_lecturer_key_that_is_no_number_is_not_found(app: Application) {
+    for (path, model) in [("courses", "Course"), ("lecturers", "Lecturer")] {
+        app.get(format!("/api/{path}/not-a-number"))
+            .header("accept", "application/json")
+            .await
+            .assert_not_found()
+            .assert_exact_json(
+                json!({ "message": format!("No query results for model [App\\Models\\{model}] not-a-number") }),
+            );
+    }
+}
+
+/// `GET /api/meetup` refused every caller in the PHP app, its route group had no `auth:sanctum`
+/// (P8 repair). With a token it lists the token user's meetups as the controller meant to.
+#[laravel::test]
+async fn the_meetup_picker_lists_the_token_users_meetups(app: Application) -> laravel::Result<()> {
+    let country = create!(Country::factory() { code: "de", name: "Germany" }).await?;
+    let nuremberg = create!(City::factory() { country: &country, name: "Nürnberg" }).await?;
+    let wuerzburg = create!(City::factory() { country: &country, name: "Würzburg" }).await?;
+    let franken = create!(Meetup::factory() { city: &nuremberg, name: "Franken", slug: "franken" }).await?;
+    let mainfranken = create!(Meetup::factory() { city: &wuerzburg, name: "Mainfranken", slug: "mainfranken" }).await?;
+    let foreign = create!(Meetup::factory() { city: &nuremberg, name: "Fremd", slug: "fremd" }).await?;
+    let user = User::factory().create().await?;
+    franken.users().attach(&user).await?;
+    mainfranken.users().attach(&user).await?;
+    foreign.users().attach(&User::factory().create().await?).await?;
+    let token = token(&user).await?;
+
+    let body = app
+        .get("/api/meetup")
+        .token(&token)
+        .header("accept", "application/json")
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(ids(&body), vec![franken.id, mainfranken.id]);
+    assert_eq!(body[0]["name"], "Franken");
+    assert_eq!(body[0]["slug"], "franken");
+    assert_eq!(body[0]["city_id"], nuremberg.id);
+    assert_eq!(
+        body[0]["profile_image"],
+        format!(
+            "{}/img/domains/de-DE.jpg",
+            laravel::config().app.url.trim_end_matches('/')
+        )
+    );
+    assert_eq!(body[0]["city"]["id"], nuremberg.id);
+    assert_eq!(body[0]["city"]["name"], "Nürnberg");
+    assert_eq!(body[0]["city"]["country"]["code"], "de");
+
+    // A city name matches only among the user's meetups; the PHP query's ungrouped OR let others in.
+    for (query, expected) in [
+        ("search=N%C3%BCrn".to_owned(), vec![franken.id]),
+        (format!("selected[]={}", mainfranken.id), vec![mainfranken.id]),
+        (format!("selected[]={}", foreign.id), vec![]),
+    ] {
+        let body = app
+            .get(format!("/api/meetup?{query}"))
+            .token(&token)
+            .header("accept", "application/json")
+            .await
+            .assert_ok()
+            .json();
+        assert_eq!(ids(&body), expected, "{query}");
+    }
 
     Ok(())
 }

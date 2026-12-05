@@ -35,8 +35,6 @@ pub struct LecturerFields {
     pub lnurl: Option<Option<String>>,
     pub node_id: Option<Option<String>>,
     pub paynym: Option<Option<String>>,
-    /// `team_id` passed validation, but the `lecturers` table has no such column.
-    pub team_id: bool,
 }
 
 /// Sets each column of `LecturerFields` that the request has on a create or update builder.
@@ -91,22 +89,19 @@ pub async fn validate(
     validator.check("lnurl", &with(&[Nullable, String])).await?;
     validator.check("node_id", &with(&[Nullable, String, Max(255)])).await?;
     validator.check("paynym", &with(&[Nullable, String])).await?;
-    let team_checked = match rules {
-        Rules::Form(_) => false,
-        Rules::ApiStore | Rules::ApiUpdate => {
-            let passed = validator.check("team_id", &with(&[Nullable, Integer])).await?;
-            if passed {
-                team_exists(&mut validator, input.get("team_id")).await?;
-            }
-            true
-        }
-    };
+    // The API documents `team_id`, but the `lecturers` table has no such column: a valid one is
+    // checked and then not stored (the PHP app's insert failed on it with a 500).
+    if matches!(rules, Rules::ApiStore | Rules::ApiUpdate)
+        && validator.check("team_id", &with(&[Nullable, Integer])).await?
+    {
+        team_exists(&mut validator, input.get("team_id")).await?;
+    }
     if matches!(rules, Rules::Form(_)) {
         super::upload::validate(&mut validator, "avatar", avatar, false).await?;
     }
     validator.finish()?;
 
-    Ok(fields(input, team_checked))
+    Ok(fields(input))
 }
 
 /// `unique:lecturers,name`: an exact, case-sensitive match, as Postgres compares.
@@ -144,7 +139,7 @@ async fn team_exists(validator: &mut Validator<'_>, value: Option<&Value>) -> la
 }
 
 /// The validated input as column values: `validated()` holds only the fields the rules name.
-fn fields(input: &Map<String, Value>, team_checked: bool) -> LecturerFields {
+fn fields(input: &Map<String, Value>) -> LecturerFields {
     let text = |key: &str| input.get(key).map(|value| value.as_str().map(str::to_owned));
 
     LecturerFields {
@@ -160,7 +155,6 @@ fn fields(input: &Map<String, Value>, team_checked: bool) -> LecturerFields {
         lnurl: text("lnurl"),
         node_id: text("node_id"),
         paynym: text("paynym"),
-        team_id: team_checked && input.contains_key("team_id"),
     }
 }
 

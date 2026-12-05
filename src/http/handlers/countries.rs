@@ -15,12 +15,9 @@ pub struct CountryFilters {
 /// The country picker's options, shaped exactly as the PHP app's `CountryController::index`.
 pub async fn index(Query(filters): Query<CountryFilters>) -> laravel::Result<Json<Vec<CountryResource>>> {
     let like = php::truthy(filters.search.as_deref()).map(|search| format!("%{search}%"));
-    let selected = match filters.selected.present() {
-        None => None,
-        Some(Some(selected @ (Value::Array(_) | Value::Object(_)))) => Some(selected),
-        // `whereIn` takes only an array; PHP fails with a TypeError on a single value.
-        Some(_) => return Err(laravel::abort(500)),
-    };
+    // A single value or a blank `selected` selects like a list of one or none, as the sibling
+    // pickers read it; the PHP app failed on them with a TypeError (500).
+    let selected = filters.selected.present().map(Option::as_ref);
 
     let query = Country::query().order_by(Country::name);
     // The PHP query chains `where … or where` without grouping, so SQL's AND binds the selection
@@ -29,13 +26,13 @@ pub async fn index(Query(filters): Query<CountryFilters>) -> laravel::Result<Jso
         (Some(like), Some(selected)) => query.filter(
             Country::name.like(like.clone())
                 | (Country::code.like(like) & Country::code.is_in(codes(selected)))
-                | Country::id.is_in(php::numeric_ids(Some(selected))),
+                | Country::id.is_in(php::numeric_ids(selected)),
         ),
         (Some(like), None) => query
             .filter(Country::name.like(like.clone()) | Country::code.like(like))
             .limit(10),
         (None, Some(selected)) => {
-            query.filter(Country::code.is_in(codes(selected)) | Country::id.is_in(php::numeric_ids(Some(selected))))
+            query.filter(Country::code.is_in(codes(selected)) | Country::id.is_in(php::numeric_ids(selected)))
         }
         (None, None) => query.limit(10),
     };
@@ -43,11 +40,12 @@ pub async fn index(Query(filters): Query<CountryFilters>) -> laravel::Result<Jso
     Ok(Json(query.get().await?.into_iter().map(CountryResource::new).collect()))
 }
 
-fn codes(selected: &Value) -> Vec<String> {
+fn codes(selected: Option<&Value>) -> Vec<String> {
     let values: Vec<&Value> = match selected {
-        Value::Array(values) => values.iter().collect(),
-        Value::Object(values) => values.values().collect(),
-        value => vec![value],
+        None => Vec::new(),
+        Some(Value::Array(values)) => values.iter().collect(),
+        Some(Value::Object(values)) => values.values().collect(),
+        Some(value) => vec![value],
     };
 
     values

@@ -295,6 +295,62 @@
       ],
       "reason": "Console decision 2026-12-05, live prod nginx measured the same day (robots.txt and bitfest html `charset=utf-8` with etag/last-modified/accept-ranges; css `text/css`; js `application/javascript; charset=utf-8`). After the switch nginx proxies these to NEW and adds `charset=utf-8` (site.conf.rust `charset utf-8;`) to text/html and text/plain, so users get prod's headers; the difference exists only against the PHP server the harness runs OLD on. Same, the deck's JS: NEW uses the current IANA type (RFC 9239).",
       "approved": "2026-12-05"
+    },
+    {
+      "route": "GET|HEAD api/countries",
+      "where": "status",
+      "path": "",
+      "left": 500,
+      "right": 200,
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): a single or blank `selected` selects like a list of one or none, as the sibling pickers (cities, courses, lecturers) read it, instead of OLD's TypeError in array_filter() (app/Http/Controllers/Api/CountryController.php `array_filter($selected, 'is_numeric')`): countries?selected=scalar|mixed|empty.",
+      "approved": "2026-12-01"
+    },
+    {
+      "route": "GET|HEAD api/countries",
+      "where": "body",
+      "path": "$",
+      "left": "{\"message\": \"Server Error\"}",
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): a single or blank `selected` selects like a list of one or none, as the sibling pickers (cities, courses, lecturers) read it, instead of OLD's TypeError in array_filter() (app/Http/Controllers/Api/CountryController.php `array_filter($selected, 'is_numeric')`): countries?selected=scalar|mixed|empty. The body is the selected list instead of the error object.",
+      "approved": "2026-12-01"
+    },
+    {
+      "route": [
+        "GET|HEAD api/courses/{course}",
+        "GET|HEAD api/lecturers/{lecturer}"
+      ],
+      "where": "status",
+      "path": "",
+      "left": 500,
+      "right": 404,
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): a key that isn't a number fails route model binding with Laravel's ModelNotFoundException (404) instead of OLD's 500 from Postgres rejecting it (courses/nonnumeric, lecturers/nonnumeric).",
+      "approved": "2026-12-01"
+    },
+    {
+      "route": "GET|HEAD api/courses/{course}",
+      "where": "body",
+      "path": "$.message",
+      "left": "\"Server Error\"",
+      "right": "\"No query results for model [App\\\\Models\\\\Course] not-a-number\"",
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): a key that isn't a number fails route model binding with Laravel's ModelNotFoundException (404) instead of OLD's 500 from Postgres rejecting it (courses/nonnumeric, lecturers/nonnumeric).",
+      "approved": "2026-12-01"
+    },
+    {
+      "route": "GET|HEAD api/lecturers/{lecturer}",
+      "where": "body",
+      "path": "$.message",
+      "left": "\"Server Error\"",
+      "right": "\"No query results for model [App\\\\Models\\\\Lecturer] not-a-number\"",
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): a key that isn't a number fails route model binding with Laravel's ModelNotFoundException (404) instead of OLD's 500 from Postgres rejecting it (courses/nonnumeric, lecturers/nonnumeric).",
+      "approved": "2026-12-01"
+    },
+    {
+      "route": "GET|HEAD api/meetup",
+      "where": "body",
+      "path": "$.message",
+      "left": "\"\"",
+      "right": "\"Unauthenticated.\"",
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): GET api/meetup takes the API token its OLD route group lacked (routes/api.php `Route::resource('meetup', MeetupController::class)->only(['index'])` outside auth:sanctum, so OLD's `abort_unless($user, 401)` refused every caller); an anonymous caller now gets the token guard's \"Unauthenticated.\" instead of OLD's empty abort message.",
+      "approved": "2026-12-01"
     }
   ],
   "write_entries": [
@@ -693,6 +749,38 @@
       "reason": "Console decision 2026-12-04: follows from the \"fixed early (P8 list)\" decision (plan 2026-12-01T2239): NEW's MergeUserAccounts also repoints the FK tables OLD misses (src/login/merge.rs ADDED_CREATED_BY_TABLES, ADDED_USER_ID_TABLES, ADDED_PIVOT), so its audit row counts them; OLD's row has no such key.",
       "approved": "2026-12-04",
       "approved_by": "console"
+    },
+    {
+      "scenario": "services:livewire-create",
+      "step": "no-url",
+      "where": "status",
+      "left": 200,
+      "right": 422,
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): without any address the service form reports `url_clearnet` \"Mindestens eine URL oder IP muss angegeben werden.\" (OLD's own key and text, app/Livewire/Forms/ServiceForm.php:125) instead of OLD's empty ValidationException, which saved nothing and said nothing.",
+      "approved": "2026-12-01",
+      "approved_by": "owner (P8 repair phase)"
+    },
+    {
+      "scenario": "services:livewire-create",
+      "step": "no-url",
+      "where": "body",
+      "path": "$.errors",
+      "left": "0",
+      "right": "1",
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): without any address the service form reports `url_clearnet` \"Mindestens eine URL oder IP muss angegeben werden.\" (OLD's own key and text, app/Livewire/Forms/ServiceForm.php:125) instead of OLD's empty ValidationException, which saved nothing and said nothing.",
+      "approved": "2026-12-01",
+      "approved_by": "owner (P8 repair phase)"
+    },
+    {
+      "scenario": "services:livewire-create",
+      "step": "no-url",
+      "where": "body",
+      "path": "$.ok",
+      "left": "true",
+      "right": "false",
+      "reason": "P8 repair (owner 2026-12-01: P8 repair phase): without any address the service form reports `url_clearnet` \"Mindestens eine URL oder IP muss angegeben werden.\" (OLD's own key and text, app/Livewire/Forms/ServiceForm.php:125) instead of OLD's empty ValidationException, which saved nothing and said nothing.",
+      "approved": "2026-12-01",
+      "approved_by": "owner (P8 repair phase)"
     }
   ]
 }

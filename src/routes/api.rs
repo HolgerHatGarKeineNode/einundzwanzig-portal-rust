@@ -6,7 +6,7 @@ use crate::http::guards::SanctumTokens;
 use crate::http::handlers::auth::{lightning, mobile_tokens};
 use crate::http::handlers::{
     btc_map_communities, changes, cities, countries, courses, error_pages, lecturers, meetup_event_months,
-    meetup_events, meetup_leaders, meetups, mobile_meetups, nostr_plebs, user, verein_gated_meetups,
+    meetup_events, meetup_leaders, meetup_options, meetups, mobile_meetups, nostr_plebs, user, verein_gated_meetups,
 };
 use crate::http::middleware::{html_errors_for_browsers, verein_gate_token};
 
@@ -14,9 +14,11 @@ pub fn routes(route: &mut Router) {
     route
         .middleware((html_errors_for_browsers, Throttle::per_minute(60)))
         .group(|route| {
-            // The PHP app's `MeetupController`: `index` needs a user the throttled public group never
-            // has, and `ical` was retired with `abort(404)`.
-            route.get("/meetup", async || laravel::abort_with(401, ""));
+            // The PHP app's `MeetupController`: `index` takes the API token its route group lacked,
+            // and `ical` was retired with `abort(404)`.
+            route
+                .get("/meetup", meetup_options::index)
+                .middleware(Authenticate::via::<SanctumTokens>());
             route.get("/meetup/ical", async || laravel::abort_with(404, ""));
             route.get("/cities", cities::index);
             route.get("/countries", countries::index);

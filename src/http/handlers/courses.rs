@@ -113,10 +113,8 @@ impl CourseDetails {
 
 /// The PHP app's `CourseController::show`: the course and its upcoming dates.
 pub async fn show(Params(id): Params<String>) -> laravel::Result<Json<CourseProfile>> {
-    // Implicit route binding as the PHP app answers it: Postgres rejects a key that isn't a
-    // number (500), and a missing row carries Laravel's `ModelNotFoundException` message.
     let Ok(key) = id.parse::<i64>() else {
-        return Err(laravel::abort(500));
+        return Err(crate::http::model_not_found("Course", id));
     };
     let course = Course::query()
         .with((Course::media, Course::lecturer.with(Lecturer::media)))
@@ -291,11 +289,11 @@ pub(crate) async fn save(course: &mut Course, fields: &CourseFields, user: &User
     Ok(())
 }
 
-/// Implicit route binding as the PHP app answers it: Postgres rejects a key that isn't a number
-/// (500), and a missing row carries Laravel's `ModelNotFoundException` message.
+/// Implicit route binding with Laravel's `ModelNotFoundException` message, also for a key that
+/// isn't a number (the PHP app let Postgres reject it with a 500).
 pub(crate) async fn find(id: &str) -> laravel::Result<Course> {
     let Ok(key) = id.parse::<i64>() else {
-        return Err(laravel::abort(500));
+        return Err(crate::http::model_not_found("Course", id));
     };
 
     Course::find(key)

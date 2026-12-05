@@ -98,7 +98,7 @@
           "type": "other",
           "url_clearnet": ""
         },
-        "writes": "nothing (redirect back without errors, P8)"
+        "writes": "nothing (redirect back with the url_clearnet error, P8 repair)"
       },
       "create": {
         "page": "/de/service-create",

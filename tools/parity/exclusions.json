@@ -251,7 +251,6 @@
         "GET|HEAD {country:code}/meetup/meetup-events/l/{event}",
         "GET|HEAD {country:code}/courses",
         "GET|HEAD {country:code}/course/{course}",
-        "GET|HEAD {country:code}/course/{course}/event/{event}",
         "GET|HEAD {country:code}/lecturers",
         "GET|HEAD {country:code}/cities",
         "GET|HEAD {country:code}/services",
@@ -262,6 +261,10 @@
         "GET|HEAD login"
       ],
       "reason": "HTML page (Livewire/Volt/Blade): a redesign (plan: HTML differences are not objected to), compared by page-level checks (P4 pages: Inertia prop tests, entity-set diff vs OLD HTML; P6: redesign gate), not by this response diff."
+    },
+    {
+      "route": "GET|HEAD {country:code}/course/{course}/event/{event}",
+      "reason": "P8 repair (owner 2026-12-01, P8 repair phase: \"Die Fehler als letzte Phase als Reparatur nachreichen.\"): OLD routes it to the Livewire view courses.landingpage-event, which it never had, so OLD answers 500 to every request and nothing links to it; NEW redirects a date of the course to the course landing page and answers 404 to an unknown or a foreign date (src/http/handlers/pages/courses.rs show_event, tests/course_pages.rs a_course_date_link_leads_to_the_course_page). No answer of OLD to compare against."
     },
     {
       "routes": [
@@ -369,7 +372,7 @@
       "routes": [
         "GET|HEAD docs/api.json"
       ],
-      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. NEW serves a snapshot of OLD 593480a's document since 2026-12-05 (src/http/handlers/api_docs.json); returning it to the corpus needs the same accepted.json header extension as docs/api. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
+      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. NEW serves a snapshot of OLD 593480a's document since 2026-12-05 (src/http/handlers/api_docs.json), which since the P8 repair documents GET /meetup with the API token (no `security: []`, 401 example \"Unauthenticated.\"); returning it to the corpus needs the same accepted.json header extension as docs/api. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
     }
   ]
 }

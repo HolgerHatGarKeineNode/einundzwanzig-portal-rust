@@ -1,4 +1,4 @@
-//! `courses.index`, `courses.landingpage` and the broken `courses.landingpage-event`.
+//! `courses.index`, `courses.landingpage` and `courses.landingpage-event`.
 
 use laravel::db;
 use laravel::inertia::{self, Page};
@@ -219,8 +219,15 @@ pub async fn show(mut course: Course, request: Request) -> laravel::Result<Page>
     ))
 }
 
-/// `courses.landingpage-event` points at a view the PHP app never had, so every request to it
-/// failed with a 500; answering the same keeps the route's behaviour until a page exists.
-pub async fn show_event() -> laravel::Result<Page> {
-    Err(laravel::abort(500))
+/// `courses.landingpage-event` pointed at a view the PHP app never had, so every request to it
+/// failed with a 500. A date of the course leads to the landing page, which lists the dates.
+pub async fn show_event(course: Course, request: Request) -> laravel::Result<Redirect> {
+    let event: CourseEvent = request.model("event").await?;
+    if event.course_id != course.id {
+        return Err(crate::http::model_not_found("CourseEvent", event.id));
+    }
+
+    Ok(Redirect::to(
+        Visit::of(&request).await?.url(&format!("course/{}", course.id)),
+    ))
 }
