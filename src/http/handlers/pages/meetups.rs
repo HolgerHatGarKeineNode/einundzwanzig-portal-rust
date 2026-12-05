@@ -146,7 +146,7 @@ async fn row(visit: &Visit, request: &Request, meetup: &Meetup) -> laravel::Resu
         id: event.id,
         url: format!("{url}/event/{}", event.id),
         start: LocalMoment::of(event.start),
-        title: event.title.clone(),
+        title: event.own_title().map(str::to_owned),
         attendees: meetup_parts::shown_count(meetup, event.attendees.as_ref()),
         might_attendees: meetup_parts::shown_count(meetup, event.might_attendees.as_ref()),
     });

@@ -28,6 +28,66 @@ pub fn parse(query: &str) -> Map<String, Value> {
     input
 }
 
+/// Symfony's `Request::getQueryString()`: the parameters as `HeaderUtils::parseQuery` reads them,
+/// names kept as sent and values untrimmed, sorted by name (`ksort`) and rebuilt with
+/// `http_build_query(..., PHP_QUERY_RFC3986)`; `None` for an empty query.
+pub fn normalize(query: &str) -> Option<String> {
+    let mut input = Map::new();
+    for pair in query.split('&') {
+        let pair = pair.split('\0').next().unwrap_or_default();
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        let key = decode(key);
+        let key = key.split('\0').next().unwrap_or_default().trim_start_matches(' ');
+        let (base, brackets) = key.split_at(key.find('[').unwrap_or(key.len()));
+        if base.is_empty() {
+            continue;
+        }
+        let Some((_, segments, levels)) = key_segments(&format!("x{brackets}")) else {
+            continue;
+        };
+        if levels > MAX_NESTING {
+            input.remove(base);
+            continue;
+        }
+        let name = if segments.is_empty() { key } else { base };
+        insert(&mut input, name.to_owned(), &segments, Value::String(decode(value)));
+    }
+
+    let mut pairs: Vec<_> = input.into_iter().collect();
+    // PHP keys a decimal name as an integer, and `ksort` puts integers in numeric order.
+    pairs.sort_by(
+        |(left, _), (right, _)| match (left.parse::<i64>(), right.parse::<i64>()) {
+            (Ok(left), Ok(right)) => left.cmp(&right),
+            _ => left.cmp(right),
+        },
+    );
+    let mut built = Vec::new();
+    for (key, value) in &pairs {
+        build(&super::rawurlencode(key), value, &mut built);
+    }
+
+    (!built.is_empty()).then(|| built.join("&"))
+}
+
+/// One parameter as `http_build_query` writes it: `name=value`, a nested key as `name%5Bkey%5D`.
+fn build(prefix: &str, value: &Value, built: &mut Vec<String>) {
+    let child = |key: &str| format!("{prefix}%5B{}%5D", super::rawurlencode(key));
+    match value {
+        Value::String(text) => built.push(format!("{prefix}={}", super::rawurlencode(text))),
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                build(&child(&index.to_string()), item, built);
+            }
+        }
+        Value::Object(map) => {
+            for (key, item) in map {
+                build(&child(key), item, built);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// PHP's `php_register_variable_ex`: the base name up to the first `[` that is closed, the
 /// bracketed segments after it, and the nesting level it counts, one for every `[` it opens, so
 /// also for a trailing one that is never closed.
@@ -189,6 +249,32 @@ mod tests {
         assert!(!parse(&open(64, "")).contains_key("a"));
         assert!(!parse(&open(64, "x")).contains_key("a"));
         assert_eq!(depth(&parse(&open(63, ""))["a"]), 63);
+    }
+
+    /// `Request::normalizeQueryString` of the same queries, printed by Symfony in OLD's vendor
+    /// under PHP 8.5.
+    #[test]
+    fn a_query_is_normalized_as_symfony_normalizes_it() {
+        let cases = [
+            ("ref=flyer&b=2&a=1", "a=1&b=2&ref=flyer"),
+            ("utm=a+b", "utm=a%20b"),
+            ("utm=a%20b", "utm=a%20b"),
+            ("z=1&a.b=2&a b=3", "a%20b=3&a.b=2&z=1"),
+            (
+                "x[b]=1&x[a]=2&c[]=1&c[]=2",
+                "c%5B0%5D=1&c%5B1%5D=2&x%5Bb%5D=1&x%5Ba%5D=2",
+            ),
+            ("flag&e=", "e=&flag="),
+            ("B=1&a=2&10=x&9=y", "9=y&10=x&B=1&a=2"),
+            ("q=%C3%A4~*", "q=%C3%A4~%2A"),
+            ("a=1&a=2", "a=2"),
+            ("k=v%26w", "k=v%26w"),
+            ("%20lead=1&a[b=2", "a%5Bb=2&lead=1"),
+        ];
+        for (query, normalized) in cases {
+            assert_eq!(normalize(query).as_deref(), Some(normalized), "{query}");
+        }
+        assert_eq!(normalize(""), None);
     }
 
     #[test]

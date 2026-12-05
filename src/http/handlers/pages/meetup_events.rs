@@ -127,7 +127,7 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
                 place: OsmPlace::of_meetup_date(&event),
                 id: event.id,
                 start: LocalMoment::of(event.start),
-                title: event.title.clone(),
+                title: event.own_title().map(str::to_owned),
                 description: event.description.clone(),
                 link: event.link.clone(),
                 recurrence_group: event.recurrence_group.map(|group| group.to_string()),

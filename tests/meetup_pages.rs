@@ -6,7 +6,7 @@ use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
-use serde_json::json;
+use serde_json::{Value, json};
 
 mod page_shape;
 
@@ -412,6 +412,25 @@ async fn the_next_date_is_the_earliest_and_carries_its_title(app: Application) -
         .await
         .assert_inertia()
         .equals("meetups.0.next_event.title", "Einsteigerabend");
+
+    Ok(())
+}
+
+/// The list and the map read a next date titled `"0"` as untitled, as `$event->title ?:` does.
+#[laravel::test]
+async fn a_next_date_titled_zero_is_untitled(app: Application) -> laravel::Result<()> {
+    let world = world().await?;
+    let erfurt = meetup(&world.berlin, "Bitcoin Meetup Erfurt", "erfurt").await?;
+    create!(MeetupEvent::factory() { meetup: &erfurt, start: laravel::now().plus(2.days()), title: Some("0") }).await?;
+
+    app.get("/de/meetups")
+        .await
+        .assert_inertia()
+        .equals("meetups.data.0.next_event.title", Value::Null);
+    app.get("/de/map")
+        .await
+        .assert_inertia()
+        .equals("meetups.0.next_event.title", Value::Null);
 
     Ok(())
 }

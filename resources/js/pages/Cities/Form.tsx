@@ -1,5 +1,5 @@
 import { Button, Checkbox, Field, Input, Select, Text } from '@fluxui-dev/react';
-import { ArrowUpIcon, LockClosedIcon, MapIcon } from '@fluxui-dev/react/icons';
+import { ArrowUpIcon, ExclamationTriangleIcon, LockClosedIcon, MapIcon } from '@fluxui-dev/react/icons';
 import { useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
@@ -106,28 +106,30 @@ export default function CityForm({
                                 error={errors.name}
                             />
                             {!city && duplicateCandidates.length > 0 ? (
-                                <div className="flex flex-col gap-2 rounded-lg border border-warn bg-warn-soft p-4 text-sm text-ink">
-                                    <Text className="font-semibold">
+                                <Callout variant="warning" icon={ExclamationTriangleIcon}>
+                                    <Callout.Heading>
                                         {tChoice(
                                             'Es gibt in diesem Land bereits :count Ort dieses Namens.|Es gibt in diesem Land bereits :count Orte dieses Namens.',
                                             duplicateCandidates.length,
                                         )}
-                                    </Text>
-                                    <ul className="flex flex-col gap-1">
-                                        {duplicateCandidates.map((candidate) => (
-                                            <li key={candidate.id}>
-                                                #{candidate.id}
-                                                {candidate.region ? ` · ${candidate.region}` : ''} ·{' '}
-                                                {candidate.latitude.toFixed(4)} / {candidate.longitude.toFixed(4)}
-                                            </li>
-                                        ))}
-                                    </ul>
+                                    </Callout.Heading>
+                                    <Callout.Text>
+                                        <ul className="flex flex-col gap-1">
+                                            {duplicateCandidates.map((candidate) => (
+                                                <li key={candidate.id}>
+                                                    #{candidate.id}
+                                                    {candidate.region ? ` · ${candidate.region}` : ''} ·{' '}
+                                                    {candidate.latitude.toFixed(4)} / {candidate.longitude.toFixed(4)}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </Callout.Text>
                                     <Checkbox
                                         label={t('Trotzdem als weiteren Ort gleichen Namens anlegen')}
                                         checked={data.confirmDuplicate}
                                         onCheckedChange={(checked) => setData('confirmDuplicate', checked === true)}
                                     />
-                                </div>
+                                </Callout>
                             ) : null}
                             {city && errors.name && canEditIdentity ? (
                                 <Checkbox

@@ -174,21 +174,23 @@ export function CityDialog({ open, onOpenChange, countries, url, placeholder, du
                             ))}
                         </div>
                         {waiting ? (
-                            <div className="flex flex-col gap-2 rounded-lg border border-warn bg-warn-soft p-4 text-sm text-ink">
-                                <Text className="font-semibold">
+                            <Callout variant="warning" icon={ExclamationTriangleIcon}>
+                                <Callout.Heading>
                                     {tChoice(
                                         'Es gibt in diesem Land bereits :count Ort dieses Namens.|Es gibt in diesem Land bereits :count Orte dieses Namens.',
                                         waiting.length,
                                     )}
-                                </Text>
-                                <ul className="flex flex-col gap-1">
-                                    {waiting.map((candidate) => (
-                                        <li key={candidate.id}>
-                                            #{candidate.id} · {candidate.latitude.toFixed(4)} /{' '}
-                                            {candidate.longitude.toFixed(4)}
-                                        </li>
-                                    ))}
-                                </ul>
+                                </Callout.Heading>
+                                <Callout.Text>
+                                    <ul className="flex flex-col gap-1">
+                                        {waiting.map((candidate) => (
+                                            <li key={candidate.id}>
+                                                #{candidate.id} · {candidate.latitude.toFixed(4)} /{' '}
+                                                {candidate.longitude.toFixed(4)}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </Callout.Text>
                                 <Checkbox
                                     label={t('Trotzdem als weiteren Ort gleichen Namens anlegen')}
                                     checked={confirmed}
@@ -204,7 +206,7 @@ export function CityDialog({ open, onOpenChange, countries, url, placeholder, du
                                         {t('Stadt erstellen')}
                                     </Button>
                                 </div>
-                            </div>
+                            </Callout>
                         ) : null}
                     </>
                 ) : searched ? (

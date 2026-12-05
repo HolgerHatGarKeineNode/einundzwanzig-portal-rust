@@ -196,7 +196,7 @@ async fn upcoming_events(user: &User) -> laravel::Result<Vec<UpcomingEvent>> {
             city: meetup.city.name.clone(),
             country: country.name.clone(),
             start: LocalMoment::of(event.start),
-            title: event.title.clone(),
+            title: event.own_title().map(str::to_owned),
         });
     }
 
@@ -469,7 +469,7 @@ async fn activities() -> laravel::Result<Vec<Activity>> {
                 flag: flag(&country.code),
                 country_code: country.code.to_lowercase(),
                 start: LocalMoment::of(event.start),
-                title: event.title.clone(),
+                title: event.own_title().map(str::to_owned),
                 created_at: event.created_at.map(LocalMoment::of),
             },
         ));

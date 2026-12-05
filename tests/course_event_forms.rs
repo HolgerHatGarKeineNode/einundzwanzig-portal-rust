@@ -269,6 +269,37 @@ async fn the_course_flyout_picks_a_same_named_city_in_any_case(app: Application)
     Ok(())
 }
 
+/// `useCity` looks the name up in the dialog's country only: a namesake abroad, older and with the
+/// lower id, is neither picked nor a reason not to create the town.
+#[laravel::test]
+async fn the_course_flyout_looks_for_the_name_in_its_country_only(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "nominatim.openstreetmap.org/search*",
+        json!([nominatim_hit("Lippstadt", "place")]),
+    );
+    let user = User::factory().create().await?;
+    let austria = create!(Country::factory() { code: "at" }).await?;
+    let abroad = create!(City::factory() { country: &austria, name: "Lippstadt" }).await?;
+    let germany = create!(Country::factory() { code: "de" }).await?;
+
+    let created = use_city(&app, &user, &germany, "Lippstadt", 0).await;
+    created.assert_redirect();
+    let city = City::query()
+        .filter(City::country_id.eq(germany.id))
+        .first()
+        .await?
+        .expect("the town is created in the dialog's country");
+    assert_ne!(city.id, abroad.id);
+    created.assert_session_has("created_city_id", city.id);
+
+    use_city(&app, &user, &germany, "lippstadt", 0)
+        .await
+        .assert_session_has("created_city_id", city.id);
+    assert_eq!(City::query().count().await?, 2);
+
+    Ok(())
+}
+
 /// `search()` is fail-soft on this form: an outage reads as no town, and the short query's error
 /// comes before anybody is asked.
 #[laravel::test]

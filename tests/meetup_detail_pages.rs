@@ -300,7 +300,7 @@ async fn only_a_leader_deletes_a_date_from_the_landing_page(app: Application) ->
 }
 
 /// Issue #157: the event page heads an event with its own title, else its meetup's name, and the
-/// landing page's cards carry the title of a titled date only.
+/// landing page's cards carry the title of a titled date only. `"0"` is no title (`$event->title ?:`).
 #[laravel::test]
 async fn an_event_goes_by_its_own_title_where_it_has_one(app: Application) -> laravel::Result<()> {
     let meetup = franken(true).await?;
@@ -316,6 +316,12 @@ async fn an_event_goes_by_its_own_title_where_it_has_one(app: Application) -> la
         title: None::<String>,
     })
     .await?;
+    let zero = create!(MeetupEvent::factory() {
+        meetup: &meetup,
+        start: laravel::now().plus(21.days()),
+        title: Some("0"),
+    })
+    .await?;
 
     app.get(format!("/de/meetup/franken/event/{}", titled.id))
         .await
@@ -327,11 +333,17 @@ async fn an_event_goes_by_its_own_title_where_it_has_one(app: Application) -> la
         .assert_inertia()
         .equals("event.title", Value::Null)
         .equals("seo.title", "Franken");
+    app.get(format!("/de/meetup/franken/event/{}", zero.id))
+        .await
+        .assert_inertia()
+        .equals("event.title", Value::Null)
+        .equals("seo.title", "Franken");
     app.get("/de/meetup/franken")
         .await
         .assert_inertia()
         .equals("events.0.title", "Einsteigerabend")
-        .equals("events.1.title", Value::Null);
+        .equals("events.1.title", Value::Null)
+        .equals("events.2.title", Value::Null);
 
     Ok(())
 }

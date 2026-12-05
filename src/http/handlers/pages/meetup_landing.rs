@@ -59,7 +59,7 @@ struct UpcomingEvent {
 }
 
 /// A slug the meetup gave up answers with a permanent redirect to the same URL under its current
-/// slug, the query string kept.
+/// slug, the query string kept as `getQueryString()` normalizes it.
 pub async fn show(
     Params((_, slug)): Params<(String, String)>,
     nostr: Section<NostrConfig>,
@@ -69,9 +69,7 @@ pub async fn show(
         return Err(crate::http::model_not_found("Meetup", &slug));
     };
     if retired && let Some(path) = current_path(request.path(), &slug, &meetup.slug) {
-        let query = request
-            .uri()
-            .query()
+        let query = crate::php::query::normalize(request.uri().query().unwrap_or_default())
             .map(|query| format!("?{query}"))
             .unwrap_or_default();
         return Ok(Redirect::to(format!("{}{query}", crate::http::url::to(&path)))
@@ -107,7 +105,7 @@ pub async fn show(
             id: event.id,
             url: visit.url(&format!("meetup/{}/event/{}", meetup.slug, event.id)),
             start: LocalMoment::of(event.start),
-            title: event.title.clone(),
+            title: event.own_title().map(str::to_owned),
             description: event.description.clone(),
             recurrence_group: event.recurrence_group.map(|group| group.to_string()),
             attendees: count(event.attendees.as_ref()),
