@@ -65,11 +65,11 @@ export function groupConflicts(selected: TagPickerOption[], t: Translate): { gro
 }
 
 /** The read-only mark of a promise to visitors, the same in the picker and on the moderation screen. */
-export function CommitmentBadge({ testId }: { testId: string }) {
+export function CommitmentBadge({ testId, className }: { testId: string; className?: string }) {
     const { t } = useTranslator();
 
     return (
-        <StatusBadge size="sm" tone="neutral" icon={HandRaisedIcon} data-testid={testId}>
+        <StatusBadge size="sm" tone="neutral" icon={HandRaisedIcon} data-testid={testId} className={className}>
             {t('Versprechen an Besucher')}
         </StatusBadge>
     );
@@ -204,36 +204,45 @@ export function TagPicker({
                                                 <CheckIcon variant="micro" />
                                             </BaseCombobox.ItemIndicator>
                                         </span>
-                                        <span className="flex min-w-0 flex-1 flex-col">
-                                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                                <span aria-hidden="true" className="text-xs text-ink-muted">
-                                                    {option.featured ? '●' : '○'}
+                                        {/* The dot stays beside the name's first line; name, badges and description share one text column. */}
+                                        <span className="flex min-w-0 flex-1 items-start gap-2">
+                                            <span
+                                                aria-hidden="true"
+                                                className="shrink-0 text-xs leading-5 text-ink-muted"
+                                            >
+                                                {option.featured ? '●' : '○'}
+                                            </span>
+                                            <span className="flex min-w-0 flex-1 flex-col">
+                                                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                    <span className="min-w-0 wrap-anywhere">{option.name}</span>
+                                                    {option.commitment ? (
+                                                        <CommitmentBadge
+                                                            testId={`commitment-badge-${option.id}`}
+                                                            className="max-w-full whitespace-normal"
+                                                        />
+                                                    ) : null}
+                                                    {option.pending ? (
+                                                        <StatusBadge size="sm" tone="warn">
+                                                            {t('in Prüfung')}
+                                                        </StatusBadge>
+                                                    ) : null}
                                                 </span>
-                                                <span className="min-w-0 wrap-anywhere">{option.name}</span>
-                                                {option.commitment ? (
-                                                    <CommitmentBadge testId={`commitment-badge-${option.id}`} />
+                                                {option.substitutedLocale ? (
+                                                    <span className="flex items-center gap-1 text-xs text-ink-muted">
+                                                        <span aria-hidden="true">└</span>
+                                                        <span>
+                                                            {t('nur auf :lang vorhanden', {
+                                                                lang: option.substitutedLocale.toUpperCase(),
+                                                            })}
+                                                        </span>
+                                                    </span>
                                                 ) : null}
-                                                {option.pending ? (
-                                                    <StatusBadge size="sm" tone="warn">
-                                                        {t('in Prüfung')}
-                                                    </StatusBadge>
+                                                {option.description !== '' ? (
+                                                    <span className="line-clamp-2 text-xs text-ink-muted">
+                                                        {option.description}
+                                                    </span>
                                                 ) : null}
                                             </span>
-                                            {option.substitutedLocale ? (
-                                                <span className="flex items-center gap-1 ps-5 text-xs text-ink-muted">
-                                                    <span aria-hidden="true">└</span>
-                                                    <span>
-                                                        {t('nur auf :lang vorhanden', {
-                                                            lang: option.substitutedLocale.toUpperCase(),
-                                                        })}
-                                                    </span>
-                                                </span>
-                                            ) : null}
-                                            {option.description !== '' ? (
-                                                <span className="line-clamp-2 ps-5 text-xs text-ink-muted">
-                                                    {option.description}
-                                                </span>
-                                            ) : null}
                                         </span>
                                     </BaseCombobox.Item>
                                 )}

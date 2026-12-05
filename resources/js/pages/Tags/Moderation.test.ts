@@ -84,4 +84,5 @@ test('the language switch reloads the stored description of the chosen language,
 
     act(() => root.unmount());
     container.remove();
-});
+    // The first render imports Flux and React DOM: 11 s measured beside a parallel cargo build.
+}, 20_000);
