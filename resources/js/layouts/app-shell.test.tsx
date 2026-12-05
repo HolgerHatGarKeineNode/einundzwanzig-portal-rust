@@ -1,8 +1,11 @@
-import { expect, test } from 'vitest';
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import type { LedMeetup } from '@/types/pages/shared';
 
-import { currentSection } from './app-shell';
+import { AppShell, currentSection } from './app-shell';
 
 const meetup = (current: boolean): LedMeetup => ({
     name: 'Einundzwanzig Franken',
@@ -19,4 +22,139 @@ test('a meetup page lights the meetup list when the visitor leads no meetup on i
 // The old sidebar lit "Meetups" only on the list; on a led meetup's page only that meetup's own item was current.
 test("a led meetup's own page lights its item alone", () => {
     expect(currentSection('/de/meetup/franken', [meetup(true)])).toBeNull();
+});
+
+const visit = vi.hoisted(() => vi.fn());
+
+vi.mock('@inertiajs/react', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@inertiajs/react')>()),
+    router: { visit, delete: vi.fn() },
+    usePage: () => ({ url: '/de/by/meetups', props: {} }),
+    // A plain anchor with every attribute the caller (or a Flux `render` merge) hands it, minus Inertia's own options.
+    Link: ({ method: _method, ...anchor }: { method?: string } & Record<string, unknown>) => <a {...anchor} />,
+}));
+vi.mock('@/lib/shared', () => ({
+    useShared: () => ({
+        auth: { user: null },
+        ledMeetups: [],
+        meetupPrivacyHint: null,
+        langCountry: 'de-DE',
+        loginUrl: '/login',
+        translations: { locale: 'de', fallbackLocale: 'en', lines: {}, choices: {} },
+        languageOptions: [
+            { value: 'de-DE', label: 'Deutsch (DE)', url: '/change_lang_country/de-DE' },
+            { value: 'de-AT', label: 'Deutsch (AT)', url: '/change_lang_country/de-AT' },
+        ],
+        countryOptions: [
+            { code: 'de', name: 'Deutschland', flag: '/vendor/blade-flags/country-de.svg' },
+            { code: 'at', name: 'Österreich', flag: '/vendor/blade-flags/country-at.svg' },
+        ],
+        countrySwitchUrl: '/{country}/meetups',
+    }),
+}));
+
+declare global {
+    var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+    document.body.innerHTML = '';
+    visit.mockClear();
+});
+
+function renderShell(user: { name: string } | null = null) {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() =>
+        root.render(
+            <AppShell country="de" user={user}>
+                page
+            </AppShell>,
+        ),
+    );
+    return { container, root };
+}
+
+const labelled = (container: HTMLElement, text: string) =>
+    [...container.querySelectorAll('label')].find((label) => label.textContent === text);
+
+test('the sidebar carries the country chooser and the language selector under the old headings', () => {
+    const { container, root } = renderShell();
+
+    const countryLabel = labelled(container, 'Land auswählen');
+    const languageLabel = labelled(container, 'Sprache wechseln');
+    expect(countryLabel).toBeDefined();
+    expect(languageLabel).toBeDefined();
+    expect(container.querySelector('[role="region"]')?.contains(countryLabel!)).toBe(true);
+    expect(container.querySelector('[role="region"]')?.contains(languageLabel!)).toBe(true);
+
+    const select = container.querySelector<HTMLSelectElement>('select');
+    expect(select?.value).toBe('de-DE');
+    expect([...(select?.options ?? [])].map((option) => option.value)).toEqual(['de-DE', 'de-AT']);
+
+    act(() => root.unmount());
+});
+
+test('the mobile header carries the country chooser too', () => {
+    const { container, root } = renderShell();
+
+    const header = container.querySelector('header');
+    const input = header?.querySelector<HTMLInputElement>('input[aria-label="Land auswählen"]');
+    expect(input).toBeTruthy();
+    expect(input?.value).toBe('Deutschland');
+
+    act(() => root.unmount());
+});
+
+test('picking a language visits its switch URL', () => {
+    const { container, root } = renderShell();
+    const select = container.querySelector<HTMLSelectElement>('select')!;
+
+    act(() => {
+        select.value = 'de-AT';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    expect(visit).toHaveBeenCalledWith('/change_lang_country/de-AT');
+    act(() => root.unmount());
+});
+
+test('picking a country visits the page under that country', async () => {
+    const { container, root } = renderShell();
+    const input = container.querySelector<HTMLInputElement>('header input[aria-label="Land auswählen"]')!;
+
+    await act(async () => {
+        input.focus();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    const austria = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (option) => option.textContent === 'Österreich',
+    );
+    expect(austria).toBeDefined();
+    await act(async () => austria!.click());
+
+    expect(visit).toHaveBeenCalledWith('/at/meetups');
+    act(() => root.unmount());
+});
+
+// Not in the old frame, whose sidebar offered guests nothing: the owner asked for a way to log in from the shell.
+test('a guest finds "Log in" in the sidebar footer and in the mobile header', () => {
+    const { container, root } = renderShell();
+
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href="/login"]')];
+    expect(links.find((link) => link.textContent === 'Log in' && !link.closest('header'))).toBeDefined();
+    expect(container.querySelector('header a[href="/login"][aria-label="Log in"]')).toBeTruthy();
+
+    act(() => root.unmount());
+});
+
+test('a signed-in member gets the account menu instead of "Log in"', () => {
+    const { container, root } = renderShell({ name: 'Satoshi' });
+
+    expect(container.querySelector('a[href="/login"]')).toBeNull();
+    expect(container.textContent).toContain('Satoshi');
+
+    act(() => root.unmount());
 });

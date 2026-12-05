@@ -1,6 +1,7 @@
 import { Button, Dropdown, Header, Main, Sidebar, Spacer } from '@fluxui-dev/react';
 import {
     AcademicCapIcon,
+    ArrowRightEndOnRectangleIcon,
     ArrowRightStartOnRectangleIcon,
     Bars2Icon,
     BookOpenIcon,
@@ -24,6 +25,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { Callout } from '@/components/portal/callout';
+import { CountryChooser } from '@/components/portal/country-chooser';
+import { LanguageSelect } from '@/components/portal/language-select';
 import { Wordmark } from '@/components/wordmark';
 import { AppearanceSwitch } from '@/components/appearance-switch';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -104,7 +107,10 @@ export function currentSection(url: string, ledMeetups: LedMeetup[]): string | n
  * the mobile navigation as well (off-canvas below 1024 px), a header with the toggle, the mark and the section name
  * below that width, and Main.
  * Each item leads with the old sidebar's icon for its section (home, user-group, map, server, academic-cap, …);
- * the item of the section the URL belongs to is current, a record's page included.
+ * the item of the section the URL belongs to is current, a record's page included. The country and language choosers
+ * close the sidebar's scrolling part, and the country chooser sits in the mobile header as well, as in the old frame.
+ * A guest finds "Log in" where a member's account menu sits, and as an icon in the mobile header; the old frame
+ * offered guests no login in its sidebar at all.
  */
 export function AppShell({ children, country = 'de', user = null }: AppShellProps) {
     const { t } = useTranslator();
@@ -115,6 +121,8 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
     const can = shared.auth.can;
     const current = currentSection(url, shared.ledMeetups);
     const npub = user?.npub;
+    const countryUrl = (code: string) =>
+        shared.countrySwitchUrl ? shared.countrySwitchUrl.replace('{country}', encodeURIComponent(code)) : undefined;
 
     return (
         <div className="app-canvas min-h-dvh">
@@ -237,6 +245,19 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                             {t('Repository')}
                         </NavItem>
                     </Sidebar.Nav>
+
+                    <div aria-hidden className="mx-3 my-2 border-t border-line" />
+
+                    {/* The old sidebar's "Land auswählen" and "Sprache wechseln", each heading the control's label. */}
+                    <div className="flex flex-col gap-4 px-3 pt-2 pb-4">
+                        <CountryChooser
+                            label={t('Land auswählen')}
+                            countries={shared.countryOptions}
+                            value={country}
+                            urlOf={countryUrl}
+                        />
+                        <LanguageSelect label={t('Sprache wechseln')} languages={shared.languageOptions} />
+                    </div>
                 </div>
 
                 <div className="-mx-4 flex shrink-0 flex-col gap-3 border-t border-line px-4 pt-4">
@@ -274,7 +295,16 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                                 </Dropdown.Item>
                             </Dropdown.Menu>
                         </Dropdown>
-                    ) : null}
+                    ) : (
+                        <Button
+                            variant="primary"
+                            icon={ArrowRightEndOnRectangleIcon}
+                            render={<Link href={shared.loginUrl} />}
+                            className="w-full"
+                        >
+                            {t('Log in')}
+                        </Button>
+                    )}
                 </div>
             </Sidebar>
 
@@ -286,6 +316,23 @@ export function AppShell({ children, country = 'de', user = null }: AppShellProp
                     <span className="truncate font-semibold text-ink">{sectionName(url, t)}</span>
                 </Link>
                 <Spacer />
+                {/* The old mobile header's quick country chooser. */}
+                <CountryChooser
+                    aria-label={t('Land auswählen')}
+                    countries={shared.countryOptions}
+                    value={country}
+                    urlOf={countryUrl}
+                    className="ms-3 w-40 shrink-0"
+                />
+                {user ? null : (
+                    <Button
+                        variant="ghost"
+                        icon={ArrowRightEndOnRectangleIcon}
+                        render={<Link href={shared.loginUrl} />}
+                        aria-label={t('Log in')}
+                        className="ms-1 shrink-0"
+                    />
+                )}
             </Header>
 
             <Main>

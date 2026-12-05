@@ -22,6 +22,7 @@ pub struct LanguageOption {
 pub struct CountryOption {
     pub code: String,
     pub name: String,
+    pub flag: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -60,7 +61,7 @@ pub fn languages() -> Vec<LanguageOption> {
 }
 
 /// `country.chooser`: the WW list with names in the viewer's language, English where the
-/// language has none.
+/// language has none, each with its `blade-flags` flag.
 pub async fn countries() -> laravel::Result<Vec<CountryOption>> {
     let mut options = Vec::new();
     for line in WORLD_COUNTRIES.lines() {
@@ -70,8 +71,10 @@ pub async fn countries() -> laravel::Result<Vec<CountryOption>> {
         let key = format!("countries.{iso}");
         let name = localization::trans(&key).await?;
 
+        let code = iso.to_lowercase();
         options.push(CountryOption {
-            code: iso.to_lowercase(),
+            flag: crate::http::url::to(&format!("vendor/blade-flags/country-{code}.svg")),
+            code,
             name: if name == key { english.to_owned() } else { name },
         });
     }

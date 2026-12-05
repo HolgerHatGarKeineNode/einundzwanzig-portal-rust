@@ -84,6 +84,15 @@ export type SharedProps = {
     locale: string;
     /** `de-DE` style, what the language selector shows as selected. */
     langCountry: string;
+    /** The sidebar's language selector; cached by the client. */
+    languageOptions: LanguageOption[];
+    /** The sidebar's country chooser, names in the viewer's language; cached by the client per language. */
+    countryOptions: CountryOption[];
+    /**
+     * The current page under another country, `{country}` standing for the chosen code (`/{country}/meetups`); a
+     * region page leads to the country-wide page, a page without a country segment carries `?country={country}`.
+     */
+    countrySwitchUrl: string;
     /** Where "Log in" points, with the intended URL already attached. */
     loginUrl: string;
     /** The one-time note to meetup leaders (`meetup-privacy-hint-banner`); `null` once dismissed or for non-leaders. */
@@ -132,6 +141,8 @@ export type CountryOption = {
     /** Lowercase ISO code. */
     code: string;
     name: string;
+    /** The `blade-flags` flag. */
+    flag: string;
 };
 
 export type RegionOption = {

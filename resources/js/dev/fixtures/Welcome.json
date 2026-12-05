@@ -39,19 +39,23 @@
         "countries": [
             {
                 "code": "de",
-                "name": "Deutschland"
+                "name": "Deutschland",
+                "flag": "/vendor/blade-flags/country-de.svg"
             },
             {
                 "code": "at",
-                "name": "Österreich"
+                "name": "Österreich",
+                "flag": "/vendor/blade-flags/country-at.svg"
             },
             {
                 "code": "ch",
-                "name": "Schweiz"
+                "name": "Schweiz",
+                "flag": "/vendor/blade-flags/country-ch.svg"
             },
             {
                 "code": "nl",
-                "name": "Niederlande"
+                "name": "Niederlande",
+                "flag": "/vendor/blade-flags/country-nl.svg"
             }
         ],
         "countryUrls": {

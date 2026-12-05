@@ -2,7 +2,7 @@ import { Button, Heading, Select, Text } from '@fluxui-dev/react';
 import { ArrowRightStartOnRectangleIcon, MapIcon, UserGroupIcon } from '@fluxui-dev/react/icons';
 import { Link, router } from '@inertiajs/react';
 
-import { Combobox } from '@/components/flux-gaps/combobox';
+import { CountryChooser } from '@/components/portal/country-chooser';
 import { RegionChooser } from '@/components/portal/region-chooser';
 import { SeoHead } from '@/components/portal/seo-head';
 import { Wordmark } from '@/components/wordmark';
@@ -83,20 +83,12 @@ export default function Welcome({
                                 </Select.Option>
                             ))}
                         </Select>
-                        <Combobox
+                        <CountryChooser
                             label={t('Country')}
-                            placeholder={t('Wähle dein Land...')}
+                            countries={countries}
                             value={country}
-                            onValueChange={(code) => {
-                                if (code && countryUrls[code]) router.visit(countryUrls[code]);
-                            }}
-                        >
-                            {countries.map((option) => (
-                                <Combobox.Option key={option.code} value={option.code}>
-                                    {option.name}
-                                </Combobox.Option>
-                            ))}
-                        </Combobox>
+                            urlOf={(code) => countryUrls[code]}
+                        />
                         <RegionChooser chooser={regionChooser} className="sm:col-span-2" />
                     </div>
                 </main>

@@ -110,6 +110,8 @@ export const UNTRANSLATED: Record<string, string> = {
     'value: DELETE': 'mcp/authorize.blade.php: the hidden method field of the cancel form, never shown',
     'attribution: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors':
         'meetups/map.blade.php:141: the tile attribution',
+    'shared.countrySwitchUrl.replace(): {country}':
+        'No text: the placeholder the server puts into `countrySwitchUrl` for the chosen country (`country.chooser`)',
 };
 
 /** Prop and object keys whose value is no text on the page. */
