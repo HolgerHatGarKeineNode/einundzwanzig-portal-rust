@@ -1,13 +1,21 @@
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::{Map, Value};
 
 mod page_shape;
 
-/// The `translations` prop of the welcome page for a visitor whose browser asks for `lang_country`.
+/// The language picker's answer to a visitor who chose `lang_country`; its cookies carry the choice.
+async fn choose(app: &Application, lang_country: &str) -> TestResponse {
+    let chosen = app.get(format!("/change_lang_country/{lang_country}")).await;
+    chosen.assert_redirect();
+    chosen
+}
+
+/// The `translations` prop of the welcome page for a visitor who chose `lang_country`.
 async fn translations(app: &Application, lang_country: &str) -> Map<String, Value> {
     let page = app
         .get("/welcome")
-        .header("accept-language", lang_country)
+        .with_cookies_from(&choose(app, lang_country).await)
         .await
         .assert_inertia();
     let Some(Value::Object(translations)) = page.page().props.get("translations") else {
@@ -87,7 +95,7 @@ async fn the_client_keeps_the_lines_until_the_locale_or_the_lines_change(app: Ap
 
     let english = app
         .get("/welcome")
-        .header("accept-language", "en-GB")
+        .with_cookies_from(&choose(&app, "en-GB").await)
         .await
         .assert_inertia();
     let english_key = english
@@ -121,7 +129,7 @@ async fn the_document_language_follows_the_locale(app: Application) {
 
     let spanish = app
         .get("/welcome")
-        .header("accept-language", "es-ES")
+        .with_cookies_from(&choose(&app, "es-ES").await)
         .await
         .assert_ok()
         .text();
