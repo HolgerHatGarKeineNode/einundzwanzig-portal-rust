@@ -12,9 +12,37 @@
 #   docs_checked  framework docs pages read, with the version they belong to
 #   delete_when   the condition under which the bridge can go
 #   cutover       (optional) what the P7 production cutover must do for the bridge to keep working
+#   keywords      (optional) extra search terms for tools/upstream/check, beside the ones it
+#                 derives from replaces/gap/delete_when
+#
+# Header fields read by tools/upstream/registry-check (rule in tools/upstream/README.md):
+#   scope   every file under these paths must be covered by a bridge's `paths` or by an
+#           [[exempt]] table (path, reason) at the end of this file
+#   audit   the modules the P2-R native audit found without a native equivalent, under their
+#           current paths (src/support/ascii.rs -> src/php/ascii.rs, nostr/php.rs ->
+#           src/php/json.rs, services/passport.rs -> src/http/guards/passport.rs, the Sanctum
+#           bearer parsing of gate 3 -> src/http/guards/sanctum.rs); each must be in a bridge
 
 framework = "laravel-rust 0.1.3"
 checked_on = "2026-12-02"
+scope = [
+    "src/php/",
+    "src/ciphersweet.rs",
+    "src/ics/",
+    "src/http/guards/",
+    "src/oauth/",
+    "src/mcp/",
+    "src/nostr/",
+]
+audit = [
+    "src/php/ascii.rs",
+    "src/php/json.rs",
+    "src/nostr/geohash.rs",
+    "src/nostr/timezone.rs",
+    "src/nostr/zones.json",
+    "src/http/guards/passport.rs",
+    "src/http/guards/sanctum.rs",
+]
 
 [[bridge]]
 id = "ciphersweet"
@@ -324,7 +352,7 @@ id = "validation-errors-on-a-plain-redirect"
 paths = ["src/http/handlers/meetup_calendars.rs"]
 replaces = "A FormRequest failing on a GET route: Laravel flashes errors (bag default) and redirects back via url()->previous()"
 gap = "The calendar route validates its query by hand (PHP's array and integer rules on mixed query input), so the framework's InvalidInput response, which goes to a foreign referer too, is not used; the bridge flashes `errors` in the framework's shape so request.errors and Inertia's errors prop read it"
-docs_checked = ["docs/validation.md", "docs/session.md#flash-data", "docs/responses.md#redirecting-back"]
+docs_checked = ["docs/validation.md", "docs/session.md#flash-data", "docs/responses.md#redirects"]
 delete_when = "Query<T> validation reproduces PHP's array and integer rules for mixed input, then the calendar uses a #[laravel::query] struct with rules."
 
 [[bridge]]
@@ -339,7 +367,7 @@ delete_when = "Validation rules can run on loosely typed input (a string rule on
 
 [[bridge]]
 id = "php-form-validator"
-paths = ["src/php/validate.rs", "src/http/requests/meetup_event.rs", "src/http/handlers/pages/meetup_event_forms.rs"]
+paths = ["src/php/validate.rs", "src/php/url_schemes.txt", "src/http/requests/meetup_event.rs", "src/http/handlers/pages/meetup_event_forms.rs"]
 replaces = "Illuminate\\Validation\\Validator as the PHP form requests and the Livewire event form run it: rule order, implicit rules (required, required_with, required_without), wildcard expansion order, custom messages and `Str::snake` attribute names"
 gap = "Typed validation (Valid<T>, #[validate]) parses into typed fields first, so `\"12\"`, a `Y-m-d H:i` date or a value that fails two rules answer differently, and its messages and ordering are not Laravel's lang/validation.php lines"
 docs_checked = ["docs/validation.md"]
@@ -397,3 +425,73 @@ docs_checked = ["docs/filesystem.md", "docs/requests.md#files", "docs/queues.md"
 delete_when = "Never while the media table keeps spatie's layout; the API clients read its URLs."
 
 # --- P5 track B2 (end) ---
+
+# --- P10 registry-check additions (2026-12-06): modules in `scope` that had no entry ---
+
+[[bridge]]
+id = "oauth-server"
+paths = ["src/oauth/", "src/http/handlers/oauth/", "src/routes/passport.rs"]
+replaces = "laravel/passport ^13.7 as the OAuth 2.1 server over league/oauth2-server: /oauth/authorize, /oauth/token (authorization_code with PKCE, refresh_token, client_credentials, device code polling), /oauth/device/code, /oauth/token/refresh transient tokens, dynamic client registration and the .well-known metadata, with defuse/php-encryption for codes and refresh tokens"
+gap = "No OAuth server: authentication.md#request-guards offers the session guard and custom RequestGuard implementations, social-login.md is only the client side of OAuth, and encryption.md has no password-based defuse/php-encryption format"
+docs_checked = ["docs/authentication.md#request-guards", "docs/social-login.md", "docs/encryption.md"]
+delete_when = "laravel-rust ships an OAuth server that reads Passport's tables, keys and encrypted codes, or /oauth/* moves back to PHP for good."
+
+[[bridge]]
+id = "mcp-server"
+paths = ["src/mcp/", "src/http/handlers/mcp.rs", "src/http/middleware/mcp.rs", "src/routes/ai.rs"]
+replaces = "laravel/mcp 1.2.1: EinundzwanzigServer's JSON-RPC 2.0 endpoint (Laravel\\Mcp\\Server::handle), ValidateMcpHeaders and ValidateOrigin, and the PHP app's MCP tools with their verbatim tools/list output"
+gap = "The docs index (documentation.md) lists no MCP server and no page mentions MCP"
+docs_checked = ["docs/documentation.md"]
+delete_when = "laravel-rust ships an MCP server whose tools/list, error codes and transport headers match laravel/mcp 1.2.1, or /mcp moves back to PHP for good."
+keywords = ["MCP", "Model Context Protocol", "JSON-RPC"]
+
+[[bridge]]
+id = "mcp-guard"
+paths = ["src/http/guards/mcp.rs", "src/http/guards/mod.rs"]
+replaces = "the PHP app's `auth:sanctum,api` guard pair plus EnsureMcpScope on /mcp: a Sanctum token first, then a Passport access token or its laravel_token cookie, 403 without the mcp:use scope"
+gap = "No token package; only the session guard and custom RequestGuard implementations, so the two token guards (sanctum-guard, passport-guard) are chained by hand"
+docs_checked = ["docs/authentication.md#request-guards"]
+delete_when = "sanctum-guard and passport-guard are both gone, or laravel-rust offers a guard chain with token scopes."
+
+[[bridge]]
+id = "carbon-date-strings"
+paths = ["src/php/date.rs"]
+replaces = "Carbon's toJSON(), toIso8601String() and format() strings of a UTC date as the PHP API emits them, Eloquent's second-precision now(), and the absolute dates Laravel's `date` rule accepts (strtotime plus date_parse)"
+gap = "A Timestamp serializes as RFC 3339 (`2026-10-05T19:30:00Z`), not Carbon's `.000000Z` form, and timestamps are stored with microsecond precision by default; `format` takes strftime directives, so every Carbon form is spelled out by hand"
+docs_checked = ["docs/time.md#formatting-dates", "docs/time.md#storing-and-serializing-dates", "docs/database.md#time-precision"]
+delete_when = "No API client depends on Carbon's serialized date strings any more (API v3)."
+
+[[bridge]]
+id = "php-parse-str"
+paths = ["src/php/query.rs"]
+replaces = "PHP's parse_str of the query string as `$request->query()` sees it (name mangling of spaces and dots, `name[]` lists, 64-level nesting limit) after TrimStrings and ConvertEmptyStringsToNull, and Symfony's Request::getQueryString() normalisation"
+gap = "Query<T> deserializes the query string into a typed struct (requests.md#query-string-input); there is no PHP-shaped input map with parse_str's name mangling and no normalised query string"
+docs_checked = ["docs/requests.md#query-string-input", "docs/requests.md#retrieving-input"]
+delete_when = "No handler needs PHP's untyped query map or Symfony's normalised query string any more."
+
+# Files in `scope` that are not bridges: code laravel-rust is not expected to ship, so no
+# release can make it obsolete.
+
+[[exempt]]
+path = "src/nostr/mod.rs"
+reason = "Module declarations of the Nostr domain."
+
+[[exempt]]
+path = "src/nostr/calendar.rs"
+reason = "NIP-52 payloads as the PHP NostrCalendarEventFactory builds them: application logic, no framework feature stands behind it."
+
+[[exempt]]
+path = "src/nostr/event.rs"
+reason = "Signing key and event ids/signatures on rust-nostr; Nostr protocol code, not a framework gap."
+
+[[exempt]]
+path = "src/nostr/relay.rs"
+reason = "NIP-01 relay client; its own connection works around nostr-sdk's pool (module doc), not around laravel-rust."
+
+[[exempt]]
+path = "src/nostr/rsvp.rs"
+reason = "Pure fold of NIP-52 RSVPs and deletions: application logic."
+
+[[exempt]]
+path = "src/nostr/topics.rs"
+reason = "The `t` tags of a city: application logic on top of php-str-ascii."
