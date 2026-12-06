@@ -65,6 +65,10 @@ with the framework's behaviour. The API keeps its own (`docs/bridges.toml`, `def
   token it gets `419`, otherwise it gets `404`. `OPTIONS` gets `404`. The PHP portal answered `405` with
   `Allow: GET, HEAD`, and `OPTIONS` with `200`. The `419` keeps `Cache-Control: no-cache, private`.
   Unknown `/api/…` paths keep the `405`.
+- **Write parity calibration.** The write scenario `settings:livewire-profile-page` sends
+  `PUT /de/settings/password`, a path this app does not route. Since the promotion to 3139bbd the
+  reference answers it with the `404` above, so the scenario expects `404`. It expected the PHP
+  portal's `405` until P9 WP4 corrected it (owner decision B1, 2026-12-06).
 - **A `%2F` in the country segment.** It is no longer refused before the route's own middleware. The
   country binder (`known_country`) answers `404` for any code that no country carries, and no code
   holds a slash. One visible change: a guest on a signed-in page with such a segment

@@ -236,7 +236,7 @@ def settings_scenarios(ctx):
                    # to the GET-only fallback route, for a guest and a signed-in user alike; a PUT finds no verb.
                    _browser("password-page-guest", None, "GET", "/de/settings/password", status=404, fallback=True),
                    _browser("password-page", "owner", "GET", "/de/settings/password", status=404, fallback=True),
-                   _browser("password-update", "owner", "PUT", "/de/settings/password", status=405, fallback=True,
+                   _browser("password-update", "owner", "PUT", "/de/settings/password", status=404, fallback=True,
                             form={"current_password": "parity-old-password", "password": "parity-new-password-1",
                                   "password_confirmation": "parity-new-password-1"})],
          "tables": ["users", "blind_indexes"], "expect": {"broadcasts": "min:0", "webhooks": 0}},

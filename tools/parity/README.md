@@ -54,7 +54,10 @@ The bundle directory is only read; it is copied into the store and the manifest 
 else writes there. `--reference-sha` must name a commit of this repository.
 
 After promoting, empty `accepted.json`: the new reference already contains the approved changes, so
-their entries turn stale and fail the next run. Their record stays in `docs/deviations.md`.
+their entries turn stale and fail the next run. Their record stays in `docs/deviations.md`. A promotion
+can also change what a scenario's calibration expects of the reference (P9 WP3 made a `PUT` on an
+unknown web path `404` instead of `405`). So after `--set-reference`, run `--write-selftest` and update
+the expectations it flags as calibration failures.
 
 **Bitfest.** A release bundle leaves `public/bitfest` out on purpose (`rsync --exclude bitfest`), and
 the deploy links the old site's deck in as `public/bitfest`. The harness mirrors that: every side's
