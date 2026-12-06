@@ -11,6 +11,9 @@ use crate::php::validate::{self, Rule, Validator};
 
 const RECURRENCE_TYPES: &[&str] = &["daily", "weekly", "monthly", "yearly", "custom"];
 const OSM_TYPES: &[&str] = &["node", "way", "relation"];
+/// Every 365th day, week or month at most. The PHP app had no bound, so a value past the integer
+/// column failed with a 500, and a weekly series past about a million weeks overflows a date span.
+const MAX_RECURRENCE_INTERVAL: i64 = 365;
 
 /// The columns a write sets: each `Some` when the request has the field, holding its value.
 #[derive(Clone, Default)]
@@ -142,7 +145,10 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
         .check("recurrence_day_position", &rules(&[Nullable, String, Max(255)]))
         .await?;
     validator
-        .check("recurrence_interval", &rules(&[Nullable, Integer, Min(1)]))
+        .check(
+            "recurrence_interval",
+            &rules(&[Nullable, Integer, Min(1), Max(MAX_RECURRENCE_INTERVAL)]),
+        )
         .await?;
     validator
         .check("recurrence_end_date", &rules(&[Nullable, Date, AfterOrEqual("start")]))

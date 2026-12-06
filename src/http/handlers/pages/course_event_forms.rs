@@ -316,11 +316,11 @@ async fn validate(input: &Map<String, Value>, user: &User, course: &Course) -> l
         .message("tagIds.min", tag_message);
 
     validator.check("fromDate", &[Required, Date]).await?;
-    validator.check("fromTime", &[Required]).await?;
+    validator.check("fromTime", &[Required, DateFormat("H:i")]).await?;
     validator
         .check("toDate", &[Required, Date, AfterOrEqual("fromDate")])
         .await?;
-    validator.check("toTime", &[Required]).await?;
+    validator.check("toTime", &[Required, DateFormat("H:i")]).await?;
     let city = match validate::integer(input.get("city_id")) {
         Some(id) => {
             City::query()
@@ -391,9 +391,11 @@ async fn validate(input: &Map<String, Value>, user: &User, course: &Course) -> l
     })
 }
 
-/// `Carbon::createFromFormat('Y-m-d H:i', ..., $timezone)` in UTC.
+/// `Carbon::createFromFormat('Y-m-d H:i', ..., $timezone)` in UTC, of a date the `date` rule
+/// accepted. A time the clock skips moves forward, as Carbon moves it.
 fn local(date: Option<String>, time: Option<String>, zone: &TimeZone) -> Option<Timestamp> {
-    let wall: DateTime = format!("{}T{}", date?, time?).parse().ok()?;
+    let date = crate::php::date::parse(&date?)?.date();
+    let wall: DateTime = format!("{date}T{}", time?).parse().ok()?;
     Some(wall.to_zoned_datetime(zone.clone()).ok()?.timestamp())
 }
 

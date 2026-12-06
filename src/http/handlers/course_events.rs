@@ -88,12 +88,9 @@ pub(crate) async fn save(event: &mut CourseEvent, fields: &CourseEventFields, us
     Ok(())
 }
 
-/// Implicit binding of `{courseEvent}` as the PHP app answers it: a key that isn't a number is a
-/// Postgres error (500), a missing row Laravel's `ModelNotFoundException`.
+/// Implicit binding of `{courseEvent}` with Laravel's `ModelNotFoundException` message.
 pub(crate) async fn find(id: &str) -> laravel::Result<CourseEvent> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(laravel::abort(500));
-    };
+    let key = crate::http::model_key("CourseEvent", id)?;
 
     CourseEvent::find(key)
         .await?

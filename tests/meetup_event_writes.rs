@@ -627,3 +627,67 @@ async fn a_private_webhook_target_is_never_contacted(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_event_key_that_is_no_number_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    // The PHP app let Postgres reject the key with a 500 (P8 repair).
+    app.patch("/api/meetup-events/abc")
+        .token(token(&user).await?)
+        .json(json!({}))
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model [App\\Models\\MeetupEvent] abc" }));
+    app.get("/api/meetup-events/abc/rsvp")
+        .token(token(&user).await?)
+        .await
+        .assert_not_found();
+    app.post("/api/meetup-events/abc/rsvp")
+        .token(token(&user).await?)
+        .json(json!({ "status": "attending" }))
+        .await
+        .assert_not_found();
+    app.get("/api/my-meetup-events/abc")
+        .token(token(&user).await?)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_recurrence_interval_is_at_most_365(app: Application) -> laravel::Result<()> {
+    let leader = User::factory().create().await?;
+    let meetup = led_by(&leader).await?;
+    let series = |interval: serde_json::Value| {
+        json!({
+            "meetup_id": meetup.id,
+            "start": "2030-05-14 19:00",
+            "recurrence_type": "weekly",
+            "recurrence_interval": interval,
+            "recurrence_end_date": "2030-06-04",
+        })
+    };
+
+    // Past the integer column the PHP app failed with a 500, and two million weeks overflowed the
+    // date span of the series here (P8 repair).
+    for interval in [json!(3_000_000_000_i64), json!(2_000_000), json!(366)] {
+        app.post("/api/meetup-events")
+            .token(token(&leader).await?)
+            .json(series(interval))
+            .await
+            .assert_unprocessable()
+            .assert_invalid(&["recurrence_interval"]);
+    }
+    assert_eq!(MeetupEvent::query().count().await?, 0);
+
+    app.post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(series(json!(365)))
+        .await
+        .assert_created();
+    assert_eq!(MeetupEvent::query().count().await?, 1);
+
+    Ok(())
+}

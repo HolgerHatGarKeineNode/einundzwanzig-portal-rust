@@ -153,12 +153,9 @@ pub(crate) async fn save(city: &mut City, fields: &CityFields, user: &User) -> l
     Ok(())
 }
 
-/// Implicit route binding by id, as the PHP app answers it: Postgres rejects a key that isn't a
-/// number (`500`), and a missing row carries Laravel's `ModelNotFoundException` message.
+/// Implicit route binding by id with Laravel's `ModelNotFoundException` message.
 pub(crate) async fn find(id: &str) -> laravel::Result<City> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(laravel::abort(500));
-    };
+    let key = crate::http::model_key("City", id)?;
 
     City::find(key)
         .await?

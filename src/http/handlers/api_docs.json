@@ -975,7 +975,7 @@
         "/meetup": {
             "get": {
                 "operationId": "meetup.index",
-                "description": "Returns the meetups of the signed-in user (id, name, including city/country and profile image),\nsorted alphabetically. Requires an authenticated session (otherwise 401).",
+                "description": "Returns the meetups of the signed-in user (id, name, including city/country and profile image),\nsorted alphabetically. Requires an API token (otherwise 401).",
                 "summary": "List own meetups",
                 "tags": [
                     "Meetups"
@@ -1024,7 +1024,7 @@
                                             "type": "string",
                                             "description": "Error overview.",
                                             "examples": [
-                                                ""
+                                                "Unauthenticated."
                                             ]
                                         }
                                     },
@@ -1054,8 +1054,7 @@
                             }
                         }
                     }
-                },
-                "security": []
+                }
             },
             "post": {
                 "operationId": "meetup.store",
@@ -8488,7 +8487,8 @@
                         "examples": [
                             1
                         ],
-                        "minimum": 1
+                        "minimum": 1,
+                        "maximum": 365
                     },
                     "recurrence_end_date": {
                         "type": [
@@ -9269,7 +9269,8 @@
                         "examples": [
                             1
                         ],
-                        "minimum": 1
+                        "minimum": 1,
+                        "maximum": 365
                     },
                     "recurrence_end_date": {
                         "type": [

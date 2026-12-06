@@ -164,9 +164,38 @@ async fn the_course_page_lists_its_upcoming_dates(app: Application) -> laravel::
         )
         .equals("events.1.edit_url", Value::Null);
     app.get("/de/course/999999").await.assert_not_found();
-    app.get(format!("/de/course/{}/event/{}", course.id, next.id))
+
+    Ok(())
+}
+
+/// The PHP route pointed at a view that never existed, so every request was a 500, and it didn't
+/// scope `{event}` to `{course}` (P8 repair).
+#[laravel::test]
+async fn a_course_date_link_leads_to_the_course_page(app: Application) -> laravel::Result<()> {
+    create!(Country::factory() { code: "de" }).await?;
+    let course = Course::factory().create().await?;
+    let other = Course::factory().create().await?;
+    let event = create!(CourseEvent::factory() { course: &course }).await?;
+
+    app.get(format!("/de/course/{}/event/{}", course.id, event.id))
         .await
-        .assert_server_error();
+        .assert_redirect_to(format!(
+            "{}/de/course/{}",
+            laravel::config().app.url.trim_end_matches('/'),
+            course.id
+        ));
+    app.get(format!("/de/course/{}/event/{}", other.id, event.id))
+        .await
+        .assert_not_found();
+    app.get(format!("/de/course/{}/event/999999999", course.id))
+        .await
+        .assert_not_found();
+    app.get(format!("/de/course/{}/event/abc", course.id))
+        .await
+        .assert_not_found();
+    app.get(format!("/de/course/999999999/event/{}", event.id))
+        .await
+        .assert_not_found();
 
     Ok(())
 }

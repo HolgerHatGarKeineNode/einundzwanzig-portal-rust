@@ -67,16 +67,28 @@ async fn a_signed_in_user_adds_a_lecturer(app: Application) -> laravel::Result<(
     Ok(())
 }
 
+/// The API documents `team_id`, but lecturers have no such column: the PHP app's insert failed on
+/// it with a 500 (P8 repair). A valid one is accepted and not stored.
 #[laravel::test]
-async fn a_team_id_breaks_the_insert_as_in_the_php_app(app: Application) -> laravel::Result<()> {
+async fn a_valid_team_id_is_accepted_and_not_stored(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    app.post("/api/lecturers")
+    let created = app
+        .post("/api/lecturers")
         .token(token(&user).await?)
         .json(json!({ "name": "Hal", "team_id": null }))
+        .await;
+    created.assert_created();
+    assert_eq!(created.json()["data"]["name"], "Hal");
+    assert_eq!(created.json()["data"]["team_id"], Value::Null);
+    let lecturer = Lecturer::query().first().await?.unwrap();
+
+    app.patch(format!("/api/lecturers/{}", lecturer.id))
+        .token(token(&user).await?)
+        .json(json!({ "subtitle": "Cypherpunk", "team_id": null }))
         .await
-        .assert_server_error();
-    assert_eq!(Lecturer::query().count().await?, 0);
+        .assert_ok()
+        .assert_json_path("data.subtitle", "Cypherpunk");
 
     Ok(())
 }

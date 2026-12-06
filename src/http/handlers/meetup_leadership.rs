@@ -61,9 +61,7 @@ pub async fn destroy(
     Params((id, user_id)): Params<(String, String)>,
 ) -> laravel::Result<Json<Value>> {
     let meetup = find(&id).await?;
-    let Ok(key) = user_id.parse::<i64>() else {
-        return Err(laravel::abort(500));
-    };
+    let key = crate::http::model_key("User", &user_id)?;
     let target = User::find(key)
         .await?
         .ok_or_else(|| crate::http::model_not_found("User", key))?;

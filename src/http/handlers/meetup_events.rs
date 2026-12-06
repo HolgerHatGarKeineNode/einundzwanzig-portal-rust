@@ -301,12 +301,9 @@ pub async fn update(
     ))
 }
 
-/// Implicit binding of `{meetupEvent}` as the PHP app answers it: a key that isn't a number is a
-/// Postgres error (500), a missing row Laravel's `ModelNotFoundException`.
+/// Implicit binding of `{meetupEvent}` with Laravel's `ModelNotFoundException` message.
 pub(super) async fn find_event(id: &str) -> laravel::Result<MeetupEvent> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(laravel::abort(500));
-    };
+    let key = crate::http::model_key("MeetupEvent", id)?;
 
     MeetupEvent::find(key)
         .await?

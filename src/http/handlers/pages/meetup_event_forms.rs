@@ -4,7 +4,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use laravel::time::civil::{Date, DateTime, Time};
+use laravel::time::civil::{DateTime, Time};
 use laravel::time::tz::TimeZone;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -457,16 +457,18 @@ fn preview_dates(query: &PreviewQuery) -> Vec<PreviewDate> {
     .collect()
 }
 
-/// `Carbon::createFromFormat('Y-m-d H:i', ...)`.
+/// `Carbon::createFromFormat('Y-m-d H:i', ...)`, of a date the `date` rule accepts. The preview
+/// reads it unvalidated from the query, so an impossible time is no date rather than a panic.
 fn local_start(date: Option<&str>, time: Option<&str>) -> Option<DateTime> {
-    let date: Date = date?.parse().ok()?;
+    let date = crate::php::date::parse(date?)?.date();
     let (hour, minute) = time?.split_once(':')?;
-    Some(date.at(hour.parse().ok()?, minute.get(..2)?.parse().ok()?, 0, 0))
+    let time = Time::new(hour.parse().ok()?, minute.get(..2)?.parse().ok()?, 0, 0).ok()?;
+    Some(date.to_datetime(time))
 }
 
 /// `Carbon::createFromFormat('Y-m-d', ...)->endOfDay()`.
 fn end_of_day(date: &str) -> Option<DateTime> {
-    Some(date.parse::<Date>().ok()?.at(23, 59, 59, 999_999_000))
+    Some(crate::php::date::parse(date)?.date().at(23, 59, 59, 999_999_000))
 }
 
 fn recurrence_type(value: &str) -> Option<RecurrenceType> {
@@ -492,7 +494,9 @@ async fn validate(input: &Map<String, Value>, meetup: &Meetup, series: bool) -> 
         .message("tagIds.min", tag_message);
 
     validator.check("startDate", &[Rule::Required, Rule::Date]).await?;
-    validator.check("startTime", &[Rule::Required]).await?;
+    validator
+        .check("startTime", &[Rule::Required, Rule::DateFormat("H:i")])
+        .await?;
     validator
         .check(
             "location",

@@ -108,39 +108,57 @@ async fn invalid_fields_are_reported(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+/// The PHP form's `validateAtLeastOneUrl()` threw an empty ValidationException, so it saved
+/// nothing and said nothing (P8 repair).
 #[laravel::test]
-async fn without_any_address_nothing_is_saved_and_nothing_is_said(app: Application) -> laravel::Result<()> {
+async fn without_any_address_the_form_says_one_is_needed(app: Application) -> laravel::Result<()> {
     create!(Country::factory() { code: "de" }).await?;
-    let user = User::factory().create().await?;
+    let owner = User::factory().create().await?;
+    let service = owned_service(&owner).await?;
     let mut body = relay();
     body["url_clearnet"] = json!("");
     body["url_pkdns"] = json!("0");
 
-    // The PHP form's `validateAtLeastOneUrl()` threw an empty ValidationException (P8).
     inertia(app.post("/de/services"), body)
-        .acting_as(&user)
+        .acting_as(&owner)
         .await
-        .assert_redirect_to(app_url("de/service-create"))
-        .assert_session_missing("errors")
+        .assert_invalid_messages(&[("url_clearnet", "Mindestens eine URL oder IP muss angegeben werden.")])
         .assert_session_missing("status");
-    assert_eq!(SelfHostedService::query().count().await?, 0);
+    assert_eq!(SelfHostedService::query().count().await?, 1);
+
+    inertia(
+        app.put(format!("/de/service-edit/{}", service.id)),
+        json!({ "url_clearnet": null }),
+    )
+    .acting_as(&owner)
+    .await
+    .assert_invalid(&["url_clearnet"]);
+    let service = SelfHostedService::find(service.id).await?.unwrap();
+    assert_eq!(service.url_clearnet.as_deref(), Some("https://mempool.example"));
 
     Ok(())
 }
 
+/// The PHP app failed on the enum before validating, with a 500 (P8 repair).
 #[laravel::test]
-async fn an_unknown_type_is_a_server_error(app: Application) -> laravel::Result<()> {
+async fn an_unknown_type_is_a_validation_error(app: Application) -> laravel::Result<()> {
     create!(Country::factory() { code: "de" }).await?;
     let user = User::factory().create().await?;
     let mut body = relay();
     body["type"] = json!("nope");
 
-    // The PHP app failed on the enum before validating (P8).
     inertia(app.post("/de/services"), body)
         .acting_as(&user)
         .await
-        .assert_server_error();
+        .assert_invalid(&["type"]);
     assert_eq!(SelfHostedService::query().count().await?, 0);
+
+    let mut body = relay();
+    body["type"] = json!(null);
+    inertia(app.post("/de/services"), body)
+        .acting_as(&user)
+        .await
+        .assert_invalid(&["type"]);
 
     Ok(())
 }

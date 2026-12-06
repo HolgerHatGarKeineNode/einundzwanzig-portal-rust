@@ -129,12 +129,9 @@ pub async fn show(Params(id): Params<String>) -> laravel::Result<Json<LecturerPr
     }))
 }
 
-/// Implicit route binding as the PHP app answers it: Postgres rejects a key that isn't a number
-/// (500), and a missing row carries Laravel's `ModelNotFoundException` message.
+/// Implicit route binding with Laravel's `ModelNotFoundException` message.
 pub(crate) async fn find(id: &str) -> laravel::Result<Lecturer> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(laravel::abort(500));
-    };
+    let key = crate::http::model_key("Lecturer", id)?;
 
     Lecturer::query()
         .with(Lecturer::media)
@@ -201,10 +198,6 @@ pub async fn update(
 
 /// `Lecturer::create($validated)` as the user, recorded.
 pub(crate) async fn create(fields: &LecturerFields, user: &User) -> laravel::Result<Lecturer> {
-    // `team_id` is fillable, but the table has no such column: the insert fails.
-    if fields.team_id {
-        return Err(laravel::abort(500));
-    }
     let lecturer = set_lecturer_fields!(Lecturer::create().created_by(Some(user.id)), fields).await?;
     crate::changes::lecturer(&lecturer, Action::Created, Some(user.id)).await?;
 
@@ -213,9 +206,6 @@ pub(crate) async fn create(fields: &LecturerFields, user: &User) -> laravel::Res
 
 /// `$lecturer->update($validated)`, recorded when anything changed.
 pub(crate) async fn save(lecturer: &mut Lecturer, fields: &LecturerFields, user: &User) -> laravel::Result<()> {
-    if fields.team_id {
-        return Err(laravel::abort(500));
-    }
     let before = lecturer.updated_at;
     set_lecturer_fields!(lecturer.update(), fields).await?;
     if lecturer.updated_at != before {

@@ -87,11 +87,12 @@ async fn only_the_creator_changes_a_course(app: Application) -> laravel::Result<
         .await
         .assert_unprocessable()
         .assert_invalid(&["name"]);
+    // The PHP app let Postgres reject the key with a 500 (P8 repair).
     app.patch("/api/courses/abc")
         .token(token(&creator).await?)
         .json(json!({}))
         .await
-        .assert_server_error();
+        .assert_not_found();
 
     Ok(())
 }

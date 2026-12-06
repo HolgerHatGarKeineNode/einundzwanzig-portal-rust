@@ -125,3 +125,18 @@ async fn a_date_moves_only_to_a_course_of_its_owner(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_date_key_that_is_no_number_is_not_found(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+
+    // The PHP app let Postgres reject the key with a 500 (P8 repair).
+    app.patch("/api/course-events/abc")
+        .token(token(&owner).await?)
+        .json(json!({}))
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model [App\\Models\\CourseEvent] abc" }));
+
+    Ok(())
+}

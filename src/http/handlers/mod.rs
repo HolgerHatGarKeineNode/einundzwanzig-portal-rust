@@ -20,6 +20,7 @@ pub mod meetup_events;
 pub mod meetup_leaders;
 pub mod meetup_leadership;
 pub mod meetup_logos;
+pub mod meetup_options;
 pub mod meetup_privacy_hint;
 pub mod meetups;
 pub mod mobile_meetups;

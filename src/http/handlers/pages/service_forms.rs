@@ -9,9 +9,9 @@ use serde_json::{Map, Value};
 
 use crate::http::pages::{Seo, Visit, existing_country, seo};
 use crate::http::url;
-use crate::localization::trans;
+use crate::localization::{trans, trans_with};
 use crate::models::{Media, SelfHostedService, SelfHostedServicePolicy, SelfHostedServiceType, User};
-use crate::php::validate::{Rule, Validator, integer};
+use crate::php::validate::{self, Rule, Validator, integer};
 
 /// The form's fields, named as the PHP form's public properties.
 #[derive(Default, Serialize)]
@@ -86,9 +86,7 @@ pub async fn create(Authenticated(_user): Authenticated<User>, request: Request)
 pub async fn store(Authenticated(user): Authenticated<User>, request: Request) -> laravel::Result<Redirect> {
     let country = existing_country(&request).await?;
     let input = crate::http::requests::input(&request);
-    let Some(saved) = validate(&input).await? else {
-        return Ok(Redirect::to(url::to(&format!("{country}/service-create"))));
-    };
+    let saved = validate(&input).await?;
 
     let slug = crate::php::slug::unique(&saved.name, |slug| async move {
         SelfHostedService::query()
@@ -155,9 +153,7 @@ pub async fn update(
         _ => Map::new(),
     };
     input.extend(crate::http::requests::input(&request));
-    let Some(saved) = validate(&input).await? else {
-        return Ok(Redirect::to(back));
-    };
+    let saved = validate(&input).await?;
 
     service
         .update()
@@ -228,24 +224,21 @@ async fn render(
     ))
 }
 
-/// `ServiceForm::rules()`, then `validateAtLeastOneUrl()`. `None` is the PHP form's silent
-/// failure: that check adds its error and then throws a `ValidationException` built from an empty
-/// validator, so Livewire answered without an error and saved nothing.
-async fn validate(input: &Map<String, Value>) -> laravel::Result<Option<Saved>> {
-    // The PHP form read `type` into the enum before any rule ran: an unknown value was a 500.
-    let kind = match input.get("type") {
-        None | Some(Value::Null) => None,
-        Some(value) => match serde_json::from_value::<SelfHostedServiceType>(value.clone()) {
-            Ok(kind) => Some(kind),
-            Err(_) => return Err(laravel::abort(500)),
-        },
-    };
+/// `ServiceForm::rules()`, then `validateAtLeastOneUrl()`. The PHP form failed on an unknown
+/// `type` with a 500 and swallowed the missing-address error; both are validation errors here.
+async fn validate(input: &Map<String, Value>) -> laravel::Result<Saved> {
+    let kind = input
+        .get("type")
+        .and_then(|value| serde_json::from_value::<SelfHostedServiceType>(value.clone()).ok());
 
     let mut validator = Validator::new(input);
     validator
         .check("name", &[Rule::Required, Rule::String, Rule::Max(255)])
         .await?;
-    validator.check("type", &[Rule::Required]).await?;
+    if validator.check("type", &[Rule::Required]).await? && kind.is_none() {
+        let attribute = validate::attribute_name("type").await?;
+        validator.add("type", trans_with("validation.in", &[("attribute", &attribute)]).await?);
+    }
     validator.check("intro", &[Rule::Nullable, Rule::String]).await?;
     validator
         .check("url_clearnet", &[Rule::Nullable, Rule::Url, Rule::Max(2048)])
@@ -282,11 +275,16 @@ async fn validate(input: &Map<String, Value>) -> laravel::Result<Option<Saved>> 
         &saved.url_pkdns,
         &saved.ip,
     ];
+    if addresses.iter().all(|address| php_empty(address.as_deref())) {
+        let mut missing = Validator::new(input);
+        missing.add(
+            "url_clearnet",
+            trans("Mindestens eine URL oder IP muss angegeben werden.").await?,
+        );
+        missing.finish()?;
+    }
 
-    Ok(addresses
-        .iter()
-        .any(|address| !php_empty(address.as_deref()))
-        .then_some(saved))
+    Ok(saved)
 }
 
 /// PHP's `empty()` of a string property: `null`, `""` and `"0"`.
