@@ -1,4 +1,5 @@
-/// Eloquent's `ModelNotFoundException` as route-model binding throws it: its message names the PHP
+/// Eloquent's `ModelNotFoundException` as the API's route-model binding throws it, kept until API v3
+/// (owner decision B1; web pages answer the framework's `ModelNotFound`): its message names the PHP
 /// model, and because binding fails before `SetApiLocale` runs, an error page is in the app locale.
 pub fn model_not_found(model: &str, id: impl std::fmt::Display) -> laravel::Error {
     crate::localization::set_translator_locale(&crate::localization::locale());

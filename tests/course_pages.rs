@@ -187,6 +187,14 @@ async fn a_course_date_link_leads_to_the_course_page(app: Application) -> larave
     app.get(format!("/de/course/{}/event/{}", other.id, event.id))
         .await
         .assert_not_found();
+    // The framework's `ModelNotFound` (owner decision B1 WP3).
+    app.get(format!("/de/course/{}/event/{}", other.id, event.id))
+        .header("accept", "application/json")
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({
+            "message": format!("No query results for model `CourseEvent` with the key `{}`.", event.id)
+        }));
     app.get(format!("/de/course/{}/event/999999999", course.id))
         .await
         .assert_not_found();
