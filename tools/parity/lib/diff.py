@@ -10,15 +10,14 @@ Rules:
   true != 1, [] != {}. Object key order is ignored, array order is strict.
 - An array whose length differs is ONE difference at the array path (with the
   first diverging index as detail), not one per shifted element.
-- Headers are strict by default; only the transport-noise set is dropped, plus
-  three one-sided framework headers, each only in its documented shape
-  (_one_sided_framework_header). Left is OLD, right is NEW.
+- Headers are strict by default; only the transport-noise set is dropped, and
+  X-Request-Id compares as <request-id> when both sides generated one in the
+  documented shape (_generated_request_ids); a file served from public/ compares
+  its ETag and Last-Modified without the mtime (_served_from_disk). Left is the
+  reference, right the candidate.
 - text/calendar on both sides is compared at event level (lib/ics.py: VEVENTs
   by UID, calendar properties, VTIMEZONE transitions); raster images on both
   sides by format, frames, pixel size and a pixel tolerance (lib/images.py).
-- A request marked body="html-redesign" skips the body when OLD answered
-  text/html (a redesigned page, compared by page-level checks), with an info
-  entry; status and headers stay strict.
 - Normalizations each carry a reason (see NORMALIZATIONS); nothing is sorted.
 """
 
@@ -50,29 +49,30 @@ NORMALIZATIONS = {
     "x-ratelimit-remaining": "compared only in throttle scenarios: depends on pacing",
     "now-fields": "write scenarios only: created_at/updated_at/*_iso/... -> <now> inside [t0-1s, t1+1s]",
     "cookie-max-age": "Set-Cookie Max-Age = Expires - now: compared with +-2 s tolerance",
-    "random-by-design": "text bodies: values OLD randomizes on purpose (see RANDOM_BY_DESIGN), replaced only if they match the documented shape",
-    "old-host-echo": "Host response header present only on OLD and equal to the request Host: `php artisan serve` (PHP built-in server) echoes the request Host; dropped only when NEW sends no Host and OLD sends exactly the request Host once",
-    "new-cors-vary": "Vary: access-control-request-method, access-control-request-headers present only on NEW: added by the framework CORS layer to every response; dropped only when OLD sends no Vary and NEW sends exactly this one value",
-    "new-request-id": "X-Request-Id present only on NEW: laravel-rust logging.md \"Every response includes its request ID in the `X-Request-Id` header\"; dropped only when OLD sends none and NEW sends exactly one generated ID of 32 lowercase hex digits",
-    "html-redesign-body": "body not compared when the corpus request is marked body=html-redesign AND OLD answered text/html: an HTML page is a redesign (plan: HTML differences are not objected to) and is compared by page-level checks; status and headers stay strict",
+    "random-by-design": "text bodies: values the app randomizes on purpose (see RANDOM_BY_DESIGN), replaced only if they match the documented shape",
+    "serve-dir-mtime": "ETag and Last-Modified of a file served from public/: tower-http ServeDir derives both from the "
+                       "file's mtime, which is the checkout's, not the app's; when both sides send exactly one ETag "
+                       "of the SERVE_DIR_ETAG shape, the ETag compares as \"<mtime>-<size>\" (the size strict) and "
+                       "Last-Modified as <mtime> (presence strict); the body stays strict",
+    "request-id": "X-Request-Id: laravel-rust logging.md \"Every response includes its request ID in the `X-Request-Id` header\", a new one per request; equal when both sides send exactly one generated ID of 32 lowercase hex digits, strict otherwise",
     **ics.NORMALIZATIONS,
     **images.NORMALIZATIONS,
 }
 
-BODY_MODES = ("compare", "html-redesign")
-
 # (pattern, replacement, source). Applied to non-JSON text bodies on both sides.
 RANDOM_BY_DESIGN = [
     (re.compile(r"img/vin_diesel/vin_diesel[1-9]\.webp"), "img/vin_diesel/vin_diesel<rand 1-9>.webp",
-     "einundzwanzig-portal resources/views/layouts/error.blade.php: asset('img/vin_diesel/vin_diesel' . rand(1, 9) . '.webp')"),
+     "src/http/middleware/browser_errors.rs: url::to(&format!(\"img/vin_diesel/vin_diesel{picture}.webp\")), a random picture 1-9"),
 ]
 COOKIE_MAX_AGE_TOLERANCE_S = 2
 
-# The literal value NEW's framework CORS layer (tower-http CorsLayer, allow-origin *) sends.
-CORS_VARY = "access-control-request-method, access-control-request-headers"
 # laravel-rust-http 0.1.3 src/http/request_id.rs: "Otherwise, the request gets a new ID of 32 hex
-# digits" (hex::encode, lowercase). The harness never sends X-Request-Id, so NEW always generates one.
+# digits" (hex::encode, lowercase). The harness never sends X-Request-Id, so each side generates one.
 GENERATED_REQUEST_ID = re.compile(r"[0-9a-f]{32}")
+
+# tower-http 0.7.1 src/services/fs/serve_dir/headers.rs ETag::from_metadata:
+# format!("\"{:x}.{:08x}-{:x}\"", duration.as_secs(), duration.subsec_nanos(), size) of the file's mtime.
+SERVE_DIR_ETAG = re.compile(r'"[0-9a-f]+\.[0-9a-f]{8}-([0-9a-f]+)"')
 
 DECIMAL_STRING = re.compile(r"^-?\d+\.\d+$")
 
@@ -232,24 +232,31 @@ def _max_ages_equal(left, right) -> bool:
     return True
 
 
-def _one_sided_framework_header(name, vl, vr, left) -> bool:
-    """True only for the three documented one-sided headers in their exact shape (see NORMALIZATIONS)."""
-    if name == "host":
-        host = left.get("request_host")
-        return vr is None and host is not None and vl == [host]
-    if name == "vary":
-        return vl is None and vr == [CORS_VARY]
-    if name == "x-request-id":
-        return vl is None and vr is not None and len(vr) == 1 and GENERATED_REQUEST_ID.fullmatch(vr[0]) is not None
-    return False
+def _generated_request_ids(vl, vr) -> bool:
+    """True when both sides sent exactly one generated X-Request-Id (see NORMALIZATIONS)."""
+    return all(v is not None and len(v) == 1 and GENERATED_REQUEST_ID.fullmatch(v[0]) is not None for v in (vl, vr))
+
+
+def _served_from_disk(vl, vr) -> bool:
+    """True when both sides sent exactly one ServeDir ETag (see NORMALIZATIONS, serve-dir-mtime)."""
+    return all(v is not None and len(v) == 1 and SERVE_DIR_ETAG.fullmatch(v[0]) is not None for v in (vl, vr))
+
+
+def _without_mtime(name, values):
+    if values is None:
+        return None
+    if name == "etag":
+        return [SERVE_DIR_ETAG.sub(r'"<mtime>-\1"', v) for v in values]
+    return ["<mtime>"] * len(values)
 
 
 def compare_headers(left, right, scenario):
     hl, hr = header_map(left["headers"]), header_map(right["headers"])
+    from_disk = _served_from_disk(hl.get("etag"), hr.get("etag"))
     for name in sorted(set(hl) | set(hr)):
         if name in DROPPED_HEADERS:
             continue
-        if _one_sided_framework_header(name, hl.get(name), hr.get(name), left):
+        if name == "x-request-id" and _generated_request_ids(hl.get(name), hr.get(name)):
             continue
         if name in THROTTLE_ONLY_HEADERS and scenario != "throttle":
             continue
@@ -267,6 +274,8 @@ def compare_headers(left, right, scenario):
         if name in SESSION_VALUE_HEADERS:
             vl = ["<session>"] * len(vl) if vl else vl
             vr = ["<session>"] * len(vr) if vr else vr
+        if from_disk and name in ("etag", "last-modified"):
+            vl, vr = _without_mtime(name, vl), _without_mtime(name, vr)
         if vl != vr:
             yield f"header:{name}", "", "", vl, vr
 
@@ -311,20 +320,13 @@ def compare_bodies(left, right, scenario):
         yield "body", f"text differs at offset {at}", tl[max(0, at - 60):at + 60], tr[max(0, at - 60):at + 60], False
 
 
-def compare(left, right, scenario="read", body="compare"):
-    """Return (differences, infos). Each difference is a dict with where/path/detail/left/right/flag.
-
-    body: "compare" (default) or "html-redesign" (body skipped when OLD answered text/html)."""
-    if body not in BODY_MODES:
-        raise ValueError(f"unknown body mode {body!r}")
+def compare(left, right, scenario="read"):
+    """Return (differences, infos). Each difference is a dict with where/path/detail/left/right/flag."""
     diffs, infos = [], []
     if left["status"] != right["status"]:
         diffs.append({"where": "status", "path": "", "detail": "status", "left": left["status"], "right": right["status"], "flag": None})
     for where, path, detail, a, b in compare_headers(left, right, scenario):
         diffs.append({"where": where, "path": path, "detail": detail, "left": a, "right": b, "flag": None})
-    if body == "html-redesign" and content_type(left).startswith("text/html"):
-        infos.append({"where": "body", "detail": "not compared: OLD answered text/html (html-redesign)"})
-        return diffs, infos
     body_diffs = list(compare_bodies(left, right, scenario))
     for where, detail, a, b, boundary in body_diffs:
         path, _, rest = detail.partition(" :: ")

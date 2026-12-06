@@ -1,4 +1,4 @@
-"""Unit tests for compat-sanctum: token minting the way OLD mints, the case list, calibration and verdict."""
+"""Unit tests for compat-sanctum: token minting the way the PHP portal minted, the case list, calibration and verdict."""
 
 import itertools
 import json
@@ -56,10 +56,10 @@ class Cases(unittest.TestCase):
         self.t = tokens()
         self.cases = sanctum.cases(self.t, 1, 2)
 
-    def test_ids_are_unique_and_every_case_states_an_old_status(self):
+    def test_ids_are_unique_and_every_case_states_a_reference_status(self):
         ids = [c[0] for c in self.cases]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(all(c[2] in (200, 302, 401) for c in self.cases))
+        self.assertTrue(all(c[2] in (200, 401) for c in self.cases))
 
     def test_the_contract_cases_are_present(self):
         by_id = {c[0]: c for c in self.cases}
@@ -91,18 +91,18 @@ def pair(case_id, left_status, left_body=b"{}", expect_status=200, expect_user=N
 
 
 class Calibration(unittest.TestCase):
-    def test_old_answering_as_stated_is_no_failure(self):
+    def test_reference_answering_as_stated_is_no_failure(self):
         pairs = [pair("a", 200, json.dumps({"id": 1}).encode(), 200, 1), pair("b", 401, expect_status=401)]
         self.assertEqual(sanctum.calibration_failures(pairs), [])
 
-    def test_old_status_other_than_stated_fails_even_when_new_agrees(self):
+    def test_reference_status_other_than_stated_fails_even_when_the_candidate_agrees(self):
         # a broken mint: both sides 401 for the valid token
         failures = sanctum.calibration_failures([pair("valid", 401, expect_status=200, expect_user=1)])
-        self.assertEqual(failures, [{"request": "valid", "expected_status": 200, "old_status": 401}])
+        self.assertEqual(failures, [{"request": "valid", "expected_status": 200, "reference_status": 401}])
 
     def test_wrong_user_behind_a_200_fails(self):
         failures = sanctum.calibration_failures([pair("valid", 200, json.dumps({"id": 2}).encode(), 200, 1)])
-        self.assertEqual(failures, [{"request": "valid", "expected_user": 1, "old_user": 2}])
+        self.assertEqual(failures, [{"request": "valid", "expected_user": 1, "reference_user": 2}])
 
     def test_non_json_200_fails_instead_of_raising(self):
         self.assertEqual(len(sanctum.calibration_failures([pair("valid", 200, b"<html>", 200, 1)])), 1)

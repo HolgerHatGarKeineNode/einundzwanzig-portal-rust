@@ -103,21 +103,21 @@ def plan_context(one, rows):
     return ctx
 
 
-BOARD_NPUB = re.compile(r"'board_members'\s*=>\s*\[\s*'(npub1[02-9ac-hj-np-z]+)'")
-TAG_EDITOR_NPUB = re.compile(r"'tag_editors'\s*=>\s*\[\s*'(npub1[02-9ac-hj-np-z]+)'")
+BOARD_MEMBERS = ("src/board.rs", re.compile(r"\bMEMBERS\s*:\s*\[&str;\s*\d+\]\s*=\s*\[\s*\"(npub1[02-9ac-hj-np-z]+)\""))
+TAG_EDITORS = ("src/tags.rs", re.compile(r"\bEDITORS\s*:\s*\[&str;\s*\d+\]\s*=\s*\[\s*\"(npub1[02-9ac-hj-np-z]+)\""))
 
 
-def board_npub(old_root, pattern=BOARD_NPUB):
-    """The first board npub of OLD's config/einundzwanzig.php ('board_members'); BoardGate compares users.nostr
+def board_npub(root, source=BOARD_MEMBERS):
+    """The first npub of the app's board list (src/board.rs MEMBERS); the board gate compares users.nostr
     against that list. The admin scenarios grant it to a logged-in fixture user by an sql step. With
-    TAG_EDITOR_NPUB the first of 'tag_editors' (TagEditorGate, the tag moderation screen)."""
+    TAG_EDITORS the first of src/tags.rs EDITORS (the tag moderation screen)."""
     import os
 
-    key = "tag_editors" if pattern is TAG_EDITOR_NPUB else "board_members"
-    with open(os.path.join(old_root, "config", "einundzwanzig.php")) as fh:
+    path, pattern = source
+    with open(os.path.join(root, path), encoding="utf-8") as fh:
         m = pattern.search(fh.read())
     if not m:
-        raise ValueError(f"no {key} npub in OLD's config/einundzwanzig.php")
+        raise ValueError(f"no npub list in {path}")
     return m.group(1)
 
 
@@ -228,14 +228,12 @@ def livewire_scenarios(ctx):
          "covers": ["livewire:services.create::save", "livewire:App\\Livewire\\Forms\\ServiceForm::store"],
          # ServiceForm is a Livewire Form object: OLD keys its errors "form.name", NEW plainly "name".
          "old_error_prefix": "form.",
-         # no-url: ServiceForm::validateAtLeastOneUrl() adds its error and throws a ValidationException built from
-         # an empty validator; measured 2026-12-02, OLD answers 200 with no error key and no redirect, and writes
-         # nothing. An unknown `type` is not a step: OLD answers 500 ("nope" is not a valid backing value for enum
-         # SelfHostedServiceType) before validation runs, reported, not pinned.
+         # no-url: 422 with url_clearnet "Mindestens eine URL oder IP muss angegeben werden." and nothing written
+         # (the PHP portal answered 200 without an error key, docs/deviations.md).
          "steps": [_livewire("missing-name", "stranger", "/de/service-create", "services.create", [["save", []]],
                              {"form.type": "other", "form.url_clearnet": "https://example.org/svc"}, status=422),
                    _livewire("no-url", "stranger", "/de/service-create", "services.create", [["save", []]],
-                             {"form.name": "Parity Service", "form.url_clearnet": ""}),
+                             {"form.name": "Parity Service", "form.url_clearnet": ""}, status=422),
                    _livewire("create", "stranger", "/de/service-create", "services.create", [["save", []]], service_body),
                    _livewire("create-long-url", "stranger", "/de/service-create", "services.create", [["save", []]],
                              {**service_body, "form.name": "Parity Service Lang", "form.url_clearnet": LONG_URL})],
@@ -638,16 +636,16 @@ def scenarios(ctx):
                          {"link": TOO_LONG_URL}, auth="stranger", status=422)],
          "tables": ["course_events", "courses"],
          "expect": {"inserted": {"course_events": 1}, "broadcasts": "min:2", "webhooks": 0}},
-        # OLD's StoreCourseEventRequest authorizes only `create`, so any token adds dates to any course. NEW asks
-        # createForCourse, as the Livewire form does, and answers 403: a deliberate deviation (accepted.json).
+        # A token of a user who does not own the course adds no date: the app asks createForCourse, as the date
+        # form does, and answers 403 (the PHP portal answered 201 and inserted it, docs/deviations.md).
         {"id": "course-events:store-foreign-course", "domain": "course-events",
          "covers": ["route:POST api/course-events"],
          "steps": [_step("store-foreign-course", "POST", "/api/course-events",
                          {"course_id": ctx["course"], "city_id": ctx["city"], "location": "Parity Hall",
                           "from": JSON_FUTURE_START, "to": JSON_FUTURE_END, "link": "https://example.org/course-event"},
-                         auth="stranger", status=201)],
+                         auth="stranger", status=403)],
          "tables": ["course_events"],
-         "expect": {"inserted": {"course_events": 1}, "broadcasts": "min:1", "webhooks": 0}},
+         "expect": {"inserted": {"course_events": 0}, "broadcasts": 0, "webhooks": 0}},
         # OLD 593480a (053bd0c): the course date form adds a missing city from an OpenStreetMap search. Only
         # place/boundary hits are offered (the stub's highway row is dropped, so index 1 is no hit), useCity
         # creates the city with its OSM reference, and the same name again selects the city it created.
@@ -755,13 +753,13 @@ def covers(scenario_list):
 
 def step_requests(scenario):
     """(method, concrete path) of every HTTP step; a reference to an earlier response stands in as id 1. Semantic
-    steps (login, livewire) have no route of their own; write-new-mapping.json decides whether NEW can run them.
+    steps (login, livewire) have no route of their own; write-new-mapping.json decides whether they can run.
     A browser step sends its own request to both apps, so it needs its route (unless it is marked `fallback`: it
     expects no route to answer); a signed event in its path stands in as "%7B%7D".
-    An "oauth-old-token" step sends its token requests to NEW as they are, so it needs those two routes."""
+    An "oauth-seeded-token" step sends its token requests as they are, so it needs those two routes."""
     requests = []
     for step in scenario["steps"]:
-        if step.get("kind") == "oauth-old-token":
+        if step.get("kind") == "oauth-seeded-token":
             requests += [("POST", "/mcp"), ("POST", "/oauth/token")]
         elif not step.get("kind") or (step["kind"] == "browser" and step.get("path") and not step.get("fallback")):
             path = re.sub(r"\{step:[^}]+\}", "1", step["path"]).replace("{nostr-event}", "%7B%7D")

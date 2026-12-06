@@ -2,7 +2,7 @@
 # Runs as pid 1 of the harness namespace (see run.sh). Usage:
 #   netns-enter.sh <host-bridge-socket> <db-port> <command...>
 # When this process exits, the kernel kills everything left in the pid namespace,
-# including php servers of an aborted run.
+# including app servers of an aborted run.
 set -euo pipefail
 SOCK=$1; DB_PORT=$2; shift 2
 

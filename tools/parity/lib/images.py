@@ -34,10 +34,8 @@ with a selftest capture when the fixtures or OLD's image stack change.
 
 from __future__ import annotations
 
-import datetime as dt
 import io
 import os
-import shutil
 
 MAD_THRESHOLD = 3.0
 OUTLIER_DELTA = 64
@@ -158,31 +156,3 @@ def write_fixtures(directory):
     _scene(1200, 800).save(os.path.join(directory, "rotated.jpg"), "JPEG", quality=92, exif=exif.tobytes())
     _scene(1200, 900).save(os.path.join(directory, "photo.webp"), "WEBP", quality=90)
     return list(FIXTURE_NAMES)
-
-
-def fixture_dirs(storage_app, stamp):
-    """(source dir, OLD's Glide cache dir for it). Both under OLD's storage/app, both gitignored there."""
-    name = FIXTURE_PREFIX + stamp
-    return os.path.join(storage_app, name), os.path.join(storage_app, "private", ".cache", name)
-
-
-def remove_fixtures(storage_app, stamp):
-    for path in fixture_dirs(storage_app, stamp):
-        shutil.rmtree(path, ignore_errors=True)
-
-
-def stale_fixture_stamps(storage_app, now, max_age=dt.timedelta(hours=24)):
-    """Stamps of fixture dirs a killed run left behind (same 24 h rule as stale clones); others are left alone."""
-    stamps = set()
-    for parent in (storage_app, os.path.join(storage_app, "private", ".cache")):
-        if os.path.isdir(parent):
-            stamps |= {n[len(FIXTURE_PREFIX):] for n in os.listdir(parent) if n.startswith(FIXTURE_PREFIX)}
-    stale = []
-    for stamp in sorted(stamps):
-        try:
-            created = dt.datetime.strptime(stamp, "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc)
-        except ValueError:
-            continue
-        if now - created > max_age:
-            stale.append(stamp)
-    return stale

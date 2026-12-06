@@ -1,29 +1,24 @@
 """Local sinks for the two side effects that leave the app: broadcasts and webhook deliveries.
 
-Broadcasts. OLD broadcasts ResourceChanged (ShouldBroadcast, channels `portal` and, for meetup events,
-`meetup-events`; app/Events/ResourceChanged.php) through the queue; production publishes to Reverb.
-Both stacks speak the Pusher HTTP API to Reverb: OLD through pusher/pusher-php-server
-(`POST {base_path}/events`, base_path = /apps/{app_id}, body {"name", "data" (JSON string), "channels"}),
-NEW through its `reverb` broadcast connection (laravel-rust 0.1.3 docs/broadcasting.md: "`reverb` |
-Publishes events to a Reverb server."). Both sides get BROADCAST_CONNECTION=reverb pointed at this sink,
+Broadcasts. The app broadcasts its resource changes (channels `portal` and, for meetup events,
+`meetup-events`) through the queue; production publishes to Reverb over the Pusher HTTP API
+(`POST /apps/{app_id}/events`, body {"name", "data" (JSON string), "channels"}) through the `reverb`
+broadcast connection (laravel-rust 0.1.3 docs/broadcasting.md: "`reverb` | Publishes events to a Reverb
+server."). Both sides get BROADCAST_CONNECTION=reverb pointed at this sink,
 each side with its own REVERB_APP_ID, so the sink attributes every event to a side by its URL and never by
 timing.
 
-Webhooks. ChangeRecorder queues one DeliverWebhookJob per eligible subscription; the job POSTs the
-envelope to the subscription URL (OLD app/Jobs/DeliverWebhookJob.php) after SsrfGuard::isPublicUrl()
-accepted it: `https` only, and every resolved address must pass FILTER_FLAG_NO_PRIV_RANGE |
-FILTER_FLAG_NO_RES_RANGE (OLD app/Support/Webhooks/SsrfGuard.php). So the sink is an HTTPS server on a
-TEST-NET-3 address (203.0.113.10, RFC 5737) that the harness adds to the namespace's loopback: PHP 8.5
-accepts it as public (measured 2026-12-02: filter_var('203.0.113.10', FILTER_VALIDATE_IP,
-FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE) returns the address), and it exists only inside the
-harness namespace. Its certificate comes from a CA generated per run; OLD's queue worker trusts it through
-an ini file (curl.cainfo, openssl.cafile) appended with PHP_INI_SCAN_DIR, NEW through SSL_CERT_FILE.
+Webhooks. Every eligible subscription gets one queued delivery job; the job POSTs the envelope to the
+subscription URL after the SSRF guard accepted it: `https` only, and every resolved address must be public.
+So the sink is an HTTPS server on a TEST-NET-3 address (203.0.113.10, RFC 5737) that the harness adds to the
+namespace's loopback; the guard accepts it as public (the PHP portal did as well, measured 2026-12-02), and
+it exists only inside the harness namespace. Its certificate comes from a CA generated per run, which the
+apps trust through SSL_CERT_FILE.
 Webhook deliveries carry no side marker, so the runner drains one side at a time and the sink records
 the side it is told; a delivery outside a drain window is recorded as unattributed and fails the run.
 
-Nominatim. The meetup forms' city search (OLD 593480a: meetups.create/edit searchCity, chooseCity) asks
-OpenStreetMap's Nominatim, which the namespace cannot reach. Both apps read NOMINATIM_URL (OLD
-config/services.php `nominatim.url`, NEW src/osm.rs NominatimConfig), so a local stub answers `/search`
+Nominatim. The meetup forms' city search asks OpenStreetMap's Nominatim, which the namespace cannot reach.
+The app reads NOMINATIM_URL (src/osm.rs NominatimConfig), so a local stub answers `/search`
 with jsonv2 rows derived from the query alone: the same hits for both sides and every run.
 """
 
@@ -98,15 +93,6 @@ def write_tls_files(directory):
     return paths
 
 
-def php_ini_dir(directory, ca_pem):
-    """A directory with one ini file trusting the throwaway CA; append it with PHP_INI_SCAN_DIR=':<dir>'
-    (a leading separator keeps PHP's compiled-in scan directory, php.net ini.list "PHP_INI_SCAN_DIR")."""
-    os.makedirs(directory, mode=0o700, exist_ok=True)
-    with open(os.path.join(directory, "99-parity-ca.ini"), "w") as fh:
-        fh.write(f"curl.cainfo={ca_pem}\nopenssl.cafile={ca_pem}\n")
-    return directory
-
-
 class _Recorder:
     def __init__(self):
         self.lock = threading.Lock()
@@ -169,7 +155,7 @@ class BroadcastSink:
         self.server.server_close()
 
     def env(self, side, secret):
-        """BROADCAST_CONNECTION=reverb pointed at this sink, for both OLD and NEW (same variable names)."""
+        """BROADCAST_CONNECTION=reverb pointed at this sink, one app id per side."""
         return {"BROADCAST_CONNECTION": "reverb", "REVERB_APP_ID": APP_IDS[side], "REVERB_APP_KEY": "parity-key",
                 "REVERB_APP_SECRET": secret, "REVERB_HOST": "127.0.0.1", "REVERB_PORT": str(self.port),
                 "REVERB_SCHEME": "http"}

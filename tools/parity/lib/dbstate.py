@@ -31,9 +31,9 @@ import re
 from . import diff as diff_mod
 from .laravel_crypto import ENCRYPTED_SHAPE
 
-# NEW's queue tables carry a queue_ prefix (NEW database/migrations/2026_12_02_120000_create_queue_tables.rs;
-# schema-exclusions.json lists them as new-only). Like OLD's jobs/failed_jobs they are compared after the drain
-# as (job, queue) lists (queue_summary), never row by row.
+# The app's queue tables carry a queue_ prefix (database/migrations/2026_12_02_120000_create_queue_tables.rs).
+# They are compared after the drain as (job, queue) lists (queue_summary), never row by row; the PHP portal's
+# jobs/failed_jobs/job_batches stay in the dump unused.
 NEW_QUEUE_TABLES = {"queue_jobs", "queue_failed_jobs", "queue_job_batches", "queue_job_batch_jobs"}
 EXCLUDED = {"sessions", "cache", "cache_locks", "migrations", "jobs", "failed_jobs", "job_batches"} | NEW_QUEUE_TABLES
 # Tables a write may touch beyond the ones a scenario declares: the change log and its fan-out, and the
@@ -202,27 +202,20 @@ def fetch_rows(db, database, catalog, table, keys):
     return out
 
 
-def queue_summary(db, database, kind="old"):
-    """Pending and failed jobs as sorted (job, queue[, exception class]) lists.
-
-    OLD: jobs/failed_jobs, job = payload displayName (the PHP class). NEW: queue_jobs/queue_failed_jobs,
-    job = payload displayName when NEW sets one (laravel-rust Dispatch::display_name), else payload "job"
-    (the Rust type). Setting display_name to the PHP class name makes a failed job compare equal across apps."""
-    if kind == "old":
-        jobs_sql = "select payload::json->>'displayName', queue from jobs order by 1, 2"
-        failed_sql = ("select payload::json->>'displayName', queue, split_part(exception, ':', 1) "
-                      "from failed_jobs order by 1, 2, 3")
-    else:
-        name = "coalesce(payload::json->>'displayName', payload::json->>'job')"
-        jobs_sql = f"select {name}, queue from queue_jobs order by 1, 2"
-        failed_sql = f"select {name}, queue, split_part(error, ':', 1) from queue_failed_jobs order by 1, 2, 3"
+def queue_summary(db, database):
+    """Pending and failed jobs as sorted (job, queue[, error class]) lists: queue_jobs/queue_failed_jobs, job =
+    payload displayName when the app sets one (laravel-rust Dispatch::display_name), else payload "job" (the
+    Rust type)."""
+    name = "coalesce(payload::json->>'displayName', payload::json->>'job')"
+    jobs_sql = f"select {name}, queue from queue_jobs order by 1, 2"
+    failed_sql = f"select {name}, queue, split_part(error, ':', 1) from queue_failed_jobs order by 1, 2, 3"
     return {"jobs": [list(r) for r in db.rows(database, jobs_sql)],
             "failed_jobs": [list(r) for r in db.rows(database, failed_sql)]}
 
 
 def extra_tables(db, database, catalog):
-    """Tables a side has that the reference clone lacks and EXCLUDED does not name (a write NEW made into a
-    table OLD does not have would otherwise go unseen)."""
+    """Tables a side has that the reference clone lacks and EXCLUDED does not name (a write into a table the
+    reference does not have would otherwise go unseen)."""
     names = {r[0] for r in db.rows(database, "select table_name from information_schema.tables "
                                              "where table_schema = 'public' and table_type = 'BASE TABLE'")}
     return sorted(names - set(catalog.columns) - EXCLUDED)

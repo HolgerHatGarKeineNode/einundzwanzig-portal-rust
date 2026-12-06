@@ -6,16 +6,14 @@ written only into the gitignored work dir.
 
 A request is a dict:
   id      stable string, unique within the corpus
-  route   "<methods> <uri>" exactly as in OLD route:list (the inventory key)
+  route   "<methods> <uri>", the inventory key (lib/inventory.py matches it canonically)
   method  HTTP method actually sent
   target  path + query string
   headers extra headers (Host is added by the client)
   kind    "read" | "chain" (chain = follow next_since from the left response)
-  body    "compare" | "html-redesign" (body skipped when OLD answers text/html: an HTML
-          page is a redesign, compared by page-level checks; status and headers stay strict)
 
 build() takes run-scoped extras from the harness: the Verein gate token, the image
-fixture paths (relative to OLD's storage/app) and the flag files OLD serves.
+fixture paths (relative to the image source root) and the flag files the reference serves.
 """
 
 from __future__ import annotations
@@ -47,12 +45,12 @@ class Builder:
         self.requests = []
         self.ids = set()
 
-    def add(self, rid, route, target, headers=None, method="GET", kind="read", body="compare"):
+    def add(self, rid, route, target, headers=None, method="GET", kind="read"):
         if rid in self.ids:
             raise ValueError(f"duplicate corpus id {rid}")
         self.ids.add(rid)
         self.requests.append({"id": rid, "route": route, "method": method, "target": target,
-                              "headers": dict(JSON if headers is None else headers), "kind": kind, "body": body})
+                              "headers": dict(JSON if headers is None else headers), "kind": kind})
 
     def header_variants(self, rid, route, target):
         for name, headers in HEADER_VARIANTS.items():
@@ -187,8 +185,9 @@ def build(sql, today: dt.date, extras=None):
         b.add(f"changes?{name}", route, _q("/api/changes", params))
     b.header_variants("changes", route, "/api/changes")
 
-    # OAuth discovery documents (laravel/mcp's Registrar::oauthRoutes): P6 ports MCP and its OAuth server, so they
-    # are back in the corpus. /docs/api.json stays out (exclusions.json).
+    # OAuth discovery documents (laravel/mcp's Registrar::oauthRoutes) and the API documentation.
+    b.add("docs:api", "GET|HEAD docs/api", "/docs/api", {})
+    b.add("docs:api.json", "GET|HEAD docs/api.json", "/docs/api.json")
     for doc in ("oauth-protected-resource", "oauth-authorization-server"):
         b.add(f"well-known:{doc}", f"GET|HEAD .well-known/{doc}", f"/.well-known/{doc}")
         b.add(f"well-known:{doc}#html", f"GET|HEAD .well-known/{doc}", f"/.well-known/{doc}", {"Accept": "text/html"})
@@ -197,17 +196,14 @@ def build(sql, today: dt.date, extras=None):
 
     # --- legacy redirects, anonymous ------------------------------------------
     country = one("select code from countries order by id limit 1")
-    b.add("redirect:/", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /", "/", {})
+    b.add("redirect:/", "GET|HEAD /", "/", {})
     for code_name, code in _country_segments(country):
-        for suffix, route in (("venues", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues"),
-                              ("settings", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/settings"),
+        for suffix, route in (("venues", "GET|HEAD {country:code}/venues"),
+                              ("settings", "GET|HEAD {country:code}/settings"),
                               ("meetup/overview", "GET|HEAD {country:code}/meetup/overview"),
                               ("meetup/world", "GET|HEAD {country:code}/meetup/world"),
                               ("meetup/meetup-events", "GET|HEAD {country:code}/meetup/meetup-events")):
-            # A segment no country carries is OLD's 404 page, a web error page like the fallback's.
-            not_found = code_name in NOT_FOUND_SEGMENTS and suffix != "settings"
-            b.add(f"redirect:{{country}}/{suffix}={code_name}", route, f"/{code}/{suffix}", {},
-                  body="html-redesign" if not_found else "compare")
+            b.add(f"redirect:{{country}}/{suffix}={code_name}", route, f"/{code}/{suffix}", {})
 
     b.add("redirect:/dashboard", "GET|HEAD dashboard", "/dashboard", {})
     b.add("redirect:/dashboard#json", "GET|HEAD dashboard", "/dashboard")
@@ -308,9 +304,9 @@ def _meetup_event_filters(b, sql, one, today):
 
 
 def _public_files(b, bitfest_files):
-    """Files OLD's web server serves from public/ without a route (lib/inventory.py STATIC_ROUTES): robots.txt
-    (changed in OLD 593480a), the bitfest deck (new there; its assets are content-hashed, so the harness lists
-    them from OLD's public/bitfest), and img/einundzwanzig.png (new there; the logoSquare() fallback)."""
+    """Files the app serves from public/ without a route (lib/inventory.py STATIC_ROUTES): robots.txt, the
+    bitfest deck (its assets are content-hashed, so the harness lists them from the tracked public/bitfest),
+    and img/einundzwanzig.png (the logoSquare() fallback)."""
     b.add("public:robots.txt", "GET|HEAD robots.txt", "/robots.txt", {})
     b.add("public:img/einundzwanzig.png", "GET|HEAD img/einundzwanzig.png", "/img/einundzwanzig.png", {})
     if not bitfest_files:
@@ -320,8 +316,7 @@ def _public_files(b, bitfest_files):
     for name in bitfest_files:
         b.add(f"public:bitfest/{name}", route, f"/bitfest/{quote(name)}", {})
     # A file the deck lacks is no static file on either side: both answer it from the fallback route.
-    b.add("public:bitfest/missing", "GET|HEAD {fallbackPlaceholder}", "/bitfest/assets/parity-does-not-exist.js", {},
-          body="html-redesign")
+    b.add("public:bitfest/missing", "ANY {fallback}", "/bitfest/assets/parity-does-not-exist.js", {})
 
 
 def _ics(b, sql, one, country):
@@ -361,22 +356,22 @@ def _ics(b, sql, one, country):
     if cancelled:
         params["meetup=with-cancelled"] = {"meetup": cancelled}
     for name, query in params.items():
-        b.add(f"stream-calendar?{name}", "GET|HEAD stream-calendar", _q("/stream-calendar", query), {}, body="html-redesign")
+        b.add(f"stream-calendar?{name}", "GET|HEAD stream-calendar", _q("/stream-calendar", query), {})
     legacy = "GET|HEAD {country:code}/meetup/stream-calendar"
     for code_name, code in _country_segments(country):
         if code:
-            b.add(f"{{country}}/stream-calendar={code_name}", legacy, f"/{code}/meetup/stream-calendar", {}, body="html-redesign")
+            b.add(f"{{country}}/stream-calendar={code_name}", legacy, f"/{code}/meetup/stream-calendar", {})
     if country:
         for name in ("country=de", "combo", "timezone=America/New_York"):
             b.add(f"{{country}}/stream-calendar?{name}", legacy, _q(f"/{country}/meetup/stream-calendar", params[name]),
-                  {}, body="html-redesign")
+                  {})
 
 
 def _verein_gate(b, token):
     """VereinGateToken: Bearer = VEREIN_GATE_TOKEN (the harness sets a random one per run on both apps)."""
     route, path = "GET|HEAD api/verein/gated-meetups", "/api/verein/gated-meetups"
     b.add("verein/gated-meetups#no-token", route, path)
-    b.add("verein/gated-meetups#no-token-no-accept", route, path, {}, body="html-redesign")
+    b.add("verein/gated-meetups#no-token-no-accept", route, path, {})
     b.add("verein/gated-meetups#wrong-token", route, path, {**JSON, "Authorization": "Bearer parity-wrong-token"})
     if not token:
         return
@@ -407,7 +402,7 @@ def _images(b, sql, fixtures):
     for prefix in ("img", "img-public"):
         for name, path in targets.items():
             b.add(f"{prefix}/{name}", f"GET|HEAD {prefix}/{{path}}", f"/{prefix}/{quote(path)}?{query}", {},
-                  body="html-redesign")
+                  )
 
 
 def _flags(b, sql, flag_files):
@@ -421,7 +416,7 @@ def _flags(b, sql, flag_files):
     if present:
         names.append(f"country-{present[0].upper()}.svg")
     for name in dict.fromkeys(names):
-        b.add(f"flag:{name}", route, f"/vendor/blade-flags/{name}", {}, body="html-redesign")
+        b.add(f"flag:{name}", route, f"/vendor/blade-flags/{name}", {})
 
 
 def _error_pages(b):
@@ -429,15 +424,17 @@ def _error_pages(b):
     it would count as a throttled response, and that counter must only ever mean the limiter."""
     route = "GET|HEAD error/{code}"
     for code in ("400", "401", "403", "404", "418", "419", "500", "503", "599", "399", "600", "000"):
-        b.add(f"error/{code}", route, f"/error/{code}", {}, body="html-redesign")
+        b.add(f"error/{code}", route, f"/error/{code}", {})
     for code in ("404", "500", "503"):
         b.add(f"error/{code}#json", route, f"/error/{code}")
-    fallback = "GET|HEAD {fallbackPlaceholder}"
-    b.add("fallback", fallback, "/parity-no-such-page", {}, body="html-redesign")
+    fallback = "ANY {fallback}"
+    b.add("fallback", fallback, "/parity-no-such-page", {})
     b.add("fallback#json", fallback, "/parity-no-such-page")
-    b.add("fallback:error/abc", fallback, "/error/abc", {}, body="html-redesign")
+    b.add("fallback:error/abc", fallback, "/error/abc", {})
+    b.add("api-fallback", "ANY api/{fallback}", "/api/parity-no-such-endpoint")
+    b.add("api-fallback#post", "ANY api/{fallback}", "/api/parity-no-such-endpoint", method="POST")
     # OLD 593480a removed the password settings page; the path now reaches the fallback (a PUT: no verb).
-    b.add("fallback:settings/password", fallback, "/de/settings/password", {}, body="html-redesign")
+    b.add("fallback:settings/password", fallback, "/de/settings/password", {})
     b.add("fallback:settings/password#json", fallback, "/de/settings/password")
     b.add("fallback:settings/password#put", fallback, "/de/settings/password", method="PUT")
-    b.add("up", "GET|HEAD up", "/up", {}, body="html-redesign")
+    b.add("up", "ANY {fallback}", "/up", {})

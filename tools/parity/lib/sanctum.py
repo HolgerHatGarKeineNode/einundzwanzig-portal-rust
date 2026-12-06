@@ -1,17 +1,18 @@
-"""compat-sanctum: tokens minted the way OLD mints them must authenticate the same way on NEW.
+"""compat-sanctum: tokens minted the way the PHP portal minted them must authenticate the same way on the
+reference and the candidate (tokens issued before the cutover stay in production).
 
-OLD (laravel/sanctum v4.3.3, einundzwanzig-portal vendor/laravel/sanctum/src/HasApiTokens.php):
+The PHP portal (laravel/sanctum v4.3.3, einundzwanzig-portal vendor/laravel/sanctum/src/HasApiTokens.php):
   createToken(): 'token' => hash('sha256', $plainTextToken),
                  return new NewAccessToken($token, $token->getKey().'|'.$plainTextToken);
   generateTokenString(): config('sanctum.token_prefix', '') . Str::random(40) . hash('crc32b', $tokenEntropy)
-OLD has no config/sanctum.php, so the package defaults apply: token_prefix '' and expiration null
+It had no config/sanctum.php, so the package defaults apply: token_prefix '' and expiration null
 (no global expiry); a per-token expires_at is still honored (src/Guard.php isValidAccessToken:
-"! $accessToken->expires_at || ! $accessToken->expires_at->isPast()"). OLD has no morph map, so
+"! $accessToken->expires_at || ! $accessToken->expires_at->isPast()"). It had no morph map, so
 tokenable_type is the class name App\\Models\\User.
 
 The same token rows go into both clones (same ids, same hashes), each app reads its own clone.
-Every case states the status OLD must return; a case whose OLD status differs fails the run
-(calibration), so a broken mint cannot pass as "both sides said 401".
+Every case states the status the reference must return; a case whose reference status differs fails the
+run (calibration), so a broken mint cannot pass as "both sides said 401".
 """
 
 from __future__ import annotations
@@ -76,7 +77,7 @@ def mint_sql(tokens):
 
 
 def cases(tokens, user, other_user):
-    """(id, headers, OLD status, user id OLD must return or None)."""
+    """(id, headers, reference status, user id the reference must return or None)."""
     valid, other = tokens["valid"], tokens["other-user"]
     bearer = lambda value: {**JSON, "Authorization": value}
     wrong_secret = plaintext()
@@ -86,7 +87,7 @@ def cases(tokens, user, other_user):
         ("valid#future-expiry", bearer(f"Bearer {tokens['future']['bearer']}"), 200, user),
         ("valid#other-user", bearer(f"Bearer {other['bearer']}"), 200, other_user),
         ("valid#lowercase-scheme", bearer(f"bearer {valid['bearer']}"), 200, user),
-        # OLD Request::bearerToken() (laravel/framework v13.31.0, Http/Concerns/InteractsWithInput.php):
+        # The PHP portal's Request::bearerToken() (laravel/framework v13.31.0, Http/Concerns/InteractsWithInput.php):
         # "$position = strripos($header, 'Bearer ');" ... "strstr($header, ',', true)": the LAST "Bearer "
         # anywhere in the header, case-insensitive, cut at the first comma, no trimming.
         ("valid#comma-suffix", bearer(f"Bearer {valid['bearer']}, parity"), 200, user),
@@ -108,8 +109,8 @@ def cases(tokens, user, other_user):
         ("malformed#empty-secret", bearer(f"Bearer {valid['id']}|"), 401, None),
         ("malformed#zero", bearer("Bearer 0"), 401, None),
         ("malformed#token-scheme", bearer(f"Token {valid['bearer']}"), 401, None),
-        # Without Accept, OLD redirects to /login; accepted.json pins that owner-approved difference.
-        ("wrong-secret#no-accept", {"Authorization": f"Bearer {valid['id']}|{wrong_secret}"}, 302, None),
+        # Without Accept the app still answers 401 JSON; the PHP portal redirected to /login (docs/deviations.md).
+        ("wrong-secret#no-accept", {"Authorization": f"Bearer {valid['id']}|{wrong_secret}"}, 401, None),
     ]
     return out
 
@@ -121,11 +122,12 @@ def requests_for(case_list):
 
 
 def calibration_failures(pairs):
-    """Cases where OLD itself did not answer as the case states: the scenario, not NEW, is broken."""
+    """Cases where the reference itself did not answer as the case states: the scenario, not the candidate,
+    is broken."""
     failures = []
     for req, rid, _target, left, _right in pairs:
         if left["status"] != req["expect_status"]:
-            failures.append({"request": rid, "expected_status": req["expect_status"], "old_status": left["status"]})
+            failures.append({"request": rid, "expected_status": req["expect_status"], "reference_status": left["status"]})
             continue
         if req["expect_user"] is not None:
             try:
@@ -133,7 +135,7 @@ def calibration_failures(pairs):
             except (ValueError, AttributeError):
                 got = None
             if got != req["expect_user"]:
-                failures.append({"request": rid, "expected_user": req["expect_user"], "old_user": got})
+                failures.append({"request": rid, "expected_user": req["expect_user"], "reference_user": got})
     return failures
 
 

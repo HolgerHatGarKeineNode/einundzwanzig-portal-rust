@@ -52,9 +52,9 @@ class SignedSteps(unittest.TestCase):
 
 class Routes(unittest.TestCase):
     def test_catch_all_takes_slashes_a_plain_parameter_does_not(self):
-        patterns = write.parse_new_routes([{"method": "GET", "uri": "/auth/mobile/signed/{*payload}"},
+        patterns = write.parse_routes([{"method": "GET", "uri": "/auth/mobile/signed/{*payload}"},
                                            {"method": "GET", "uri": "/auth/mobile/complete/{k1}"}])
-        self.assertEqual(write.missing_on_new([("GET", "/auth/mobile/signed/aa/%7B%7D"), ("GET", "/auth/mobile/complete/x"),
+        self.assertEqual(write.missing_routes([("GET", "/auth/mobile/signed/aa/%7B%7D"), ("GET", "/auth/mobile/complete/x"),
                                                ("GET", "/auth/mobile/complete/x/y")], patterns),
                          ["GET /auth/mobile/complete/x/y"])
 
@@ -94,7 +94,7 @@ def page(props, version=None):
 
 class NewMappingExtras(unittest.TestCase):
     def driver(self, spec, sid="step"):
-        return semantic.SideDriver("new", 1, {"id": "s"}, {"scenarios": {"s": {sid: spec}}, "login": {}}, "t")
+        return semantic.SideDriver(1, {"id": "s"}, {"scenarios": {"s": {sid: spec}}, "login": {}}, "t")
 
     def test_body_from_props_with_overrides_and_a_signed_event_over_the_page_challenge(self):
         sess = Reply({("GET", "/de/form"): page({"form": {"name": "", "city_id": None, "keep": 1}, "challenge": K1}),
@@ -136,7 +136,7 @@ class NewMappingExtras(unittest.TestCase):
         self.assertEqual(run({**spec, "keep_redirect": True}), "/auth/mobile?device_name=Tablet")
 
     def test_get_remembers_the_page_and_follow_visits_the_url_it_names(self):
-        d = semantic.SideDriver("new", 1, {"id": "s"}, {"scenarios": {"s": {
+        d = semantic.SideDriver(1, {"id": "s"}, {"scenarios": {"s": {
             "reset": {"method": "GET", "path": "/login"},
             "poll": {"method": "GET", "path": "/login/lightning", "follow": "url", "wallet_from": "props.k1"}}},
             "login": {"lnurl": {"callback": "/api/lnurl-auth-callback"}}}, "t")
@@ -157,74 +157,6 @@ class NewMappingExtras(unittest.TestCase):
         sess = Reply({("GET", "/login/lightning"): {"status": 200, "headers": [], "body": b'{"url":null}'}})
         cap = self.driver({"method": "GET", "path": "/login/lightning", "follow": "url"}).run_new({"id": "step"}, sess, {})
         self.assertIsNone(json.loads(cap["body"])["followed"])
-
-
-class OldLivewireExtras(unittest.TestCase):
-    def test_follow_dispatch_visits_the_dispatched_url_and_the_wallet_reads_the_snapshot_lnurl(self):
-        lnurl = lnurl_for(f"http://portal.test/api/lnurl-auth-callback?tag=login&k1={K1}")
-        snap = {"data": {"lnurl": lnurl, "k1": K1}, "memo": {"name": "auth.login", "id": "c1"}, "checksum": "x"}
-        raw = json.dumps(snap).replace('"', "&quot;")
-        html = (f'<div wire:snapshot="{raw}" wire:id="c1"></div>'
-                '<script src="/livewire/livewire.js" data-csrf="t" data-update-uri="/livewire/update"></script>')
-        dispatched = {"components": [{"snapshot": json.dumps(snap), "effects": {"dispatches": [
-            {"name": "lightning-login-ready", "params": {"url": f"http://portal.test/auth/complete-lightning/{K1}"}}]}}]}
-        sess = Reply({("GET", "/login"): {"status": 200, "headers": [], "body": html.encode()},
-                      ("POST", "/livewire/update"): {"status": 200, "headers": [], "body": json.dumps(dispatched).encode()},
-                      ("GET", "/auth/complete-lightning/"): {"status": 302, "headers": [["Location", "http://portal.test/de/x"]],
-                                                             "body": b""}})
-        d = semantic.SideDriver("old", 1, {"id": "s"}, {}, "t")
-        d.sessions["g"] = sess
-        answered = []
-        d.wallet = lambda label, k1, step: answered.append(k1) or {"status": 200, "callback_status": "OK"}
-        step = {"id": "poll", "kind": "livewire", "as": "g", "page": "/login", "component": "auth.login",
-                "calls": [["checkAuth", []]], "updates": {}, "wallet": "w", "follow_dispatch": "lightning-login-ready"}
-        body = json.loads(d.run(step, {})["body"])
-        self.assertEqual(answered, [K1])
-        self.assertEqual(body["followed"], {"status": 302, "redirect": "/de/x"})
-
-
-    def livewire(self, sent_errors, reply_errors, effects):
-        snap = {"data": {"acknowledgedBackup": True}, "memo": {"name": "settings.link-identity", "id": "c1", "errors": sent_errors},
-                "checksum": "x"}
-        raw = json.dumps(snap).replace('"', "&quot;")
-        html = (f'<div wire:snapshot="{raw}" wire:id="c1"></div>'
-                '<script src="/livewire/livewire.js" data-csrf="t" data-update-uri="/livewire/update"></script>')
-        reply = {"components": [{"snapshot": json.dumps({**snap, "memo": {**snap["memo"], "errors": reply_errors}}),
-                                 "effects": effects}]}
-        sess = Reply({("GET", "/de/settings/link-identity"): {"status": 200, "headers": [], "body": html.encode()},
-                      ("POST", "/livewire/update"): {"status": 200, "headers": [], "body": json.dumps(reply).encode()}})
-        d = semantic.SideDriver("old", 1, {"id": "s"}, {}, "t")
-        d.sessions["g"] = sess
-        return d, {"id": "confirm", "kind": "livewire", "as": "g", "page": "/de/settings/link-identity",
-                   "component": "settings.link-identity", "calls": [["confirmMerge", []]], "updates": {}}
-
-    def test_an_error_bag_carried_into_a_call_that_redirects_is_stale(self):
-        bag = {"acknowledgedBackup": ["Bitte bestätige"]}
-        d, step = self.livewire(bag, bag, {"redirect": "http://portal.test/de/dashboard"})
-        cap = d.run(step, {})
-        self.assertEqual((cap["status"], json.loads(cap["body"])["errors"]), (200, []))
-        # a bag the call changed is its own, redirect or not
-        d, step = self.livewire(bag, {"nostr": ["x"], **bag}, {"redirect": "http://portal.test/de/dashboard"})
-        self.assertEqual(json.loads(d.run(step, {})["body"])["errors"], ["nostr"])
-        # without a redirect the carried bag still counts (the page shows it)
-        d, step = self.livewire(bag, bag, {"html": "<div></div>"})
-        self.assertEqual(d.run(step, {})["status"], 422)
-
-    def test_update_paths_and_values_may_name_an_earlier_step(self):
-        d, step = self.livewire([], [], {"html": "<p></p>"})
-        captures = {"seed": {"status": 200, "body": json.dumps({"rows": [[42, "x"]]}).encode()}}
-        d.run({**step, "calls": [], "updates": {"featured.{step:seed:rows.0.0}": True, "name": "{step:seed:rows.0.1}",
-                                                "plain": "{x}"}}, captures)
-        sent = d.sessions["g"].sent[-1][2]["components"][0]["updates"]
-        self.assertEqual(sent, {"featured.42": True, "name": "x", "plain": "{x}"})
-
-    def test_an_error_livewire_only_renders_counts_by_its_text(self):
-        step_html = {"old_html_errors": {"nostr": "Die Signatur passt nicht"}}
-        d, step = self.livewire([], [], {"html": "<p>Die Signatur passt nicht zu dieser Aktion.</p>"})
-        cap = d.run({**step, **step_html}, {})
-        self.assertEqual((cap["status"], json.loads(cap["body"])["errors"]), (422, ["nostr"]))
-        d, step = self.livewire([], [], {"html": "<p>ok</p>"})
-        self.assertEqual(d.run({**step, **step_html}, {})["status"], 200)
 
 
 class Calibration(unittest.TestCase):
@@ -256,7 +188,7 @@ class ProposedEntries(unittest.TestCase):
 
 class BrowserSteps(unittest.TestCase):
     def test_handoff_view_masks_the_token_and_names_its_user(self):
-        d = semantic.SideDriver("new", 1, {"id": "s"}, {}, "t")
+        d = semantic.SideDriver(1, {"id": "s"}, {}, "t")
         sent = []
 
         def fake_send(port, method, path, headers, ip, label, body=None):

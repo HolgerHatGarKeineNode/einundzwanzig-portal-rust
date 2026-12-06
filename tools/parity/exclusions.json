@@ -1,5 +1,5 @@
 {
-  "_doc": "Routes in the parity scope that the current corpus does not cover, each with a reason. The scope is every GET route of OLD plus the non-GET API, MCP and OAuth routes (lib/inventory.py SCOPE). An entry names one `route` or a `routes` list sharing one reason. The inventory gate fails on any scoped OLD route that is neither covered nor listed here, on stale entries, and on entries for covered routes. Remove an entry when its corpus lands.",
+  "_doc": "Routes in the parity scope that the current corpus does not cover, each with a reason. The scope is every GET route of the app under test plus the non-GET API, MCP and OAuth routes (lib/inventory.py SCOPE). An entry names one `route` or a `routes` list sharing one reason; keys match canonically (lib/inventory.py route_canon). The inventory gate fails on any scoped route that is neither covered nor listed here, on stale entries, and on entries for covered routes. Remove an entry when its corpus lands.",
   "exclusions": [
     {
       "route": "POST api/check-auth-error",
@@ -22,7 +22,7 @@
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "PATCH api/course-events/{courseEvent}",
+      "route": "PATCH api/course-events/{course_event}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
@@ -62,15 +62,15 @@
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "PATCH api/meetup-events/{meetupEvent}",
+      "route": "PATCH api/meetup-events/{date}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "GET|HEAD api/meetup-events/{meetupEvent}/rsvp",
+      "route": "GET|HEAD api/meetup-events/{date}/rsvp",
       "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
     },
     {
-      "route": "POST api/meetup-events/{meetupEvent}/rsvp",
+      "route": "POST api/meetup-events/{date}/rsvp",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
@@ -138,11 +138,11 @@
       "reason": "Requires a Sanctum identity; read corpus for the seven fixture identities is built in the per-domain phase (strategy 1.3 Identities)."
     },
     {
-      "route": "POST api/my-meetups/{meetup:slug}",
+      "route": "POST api/my-meetups/{meetup}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "DELETE api/my-meetups/{meetup:slug}",
+      "route": "DELETE api/my-meetups/{meetup}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
@@ -170,11 +170,11 @@
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "PATCH api/webhook-subscriptions/{webhookSubscription}",
+      "route": "PATCH api/webhook-subscriptions/{webhook_subscription}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
-      "route": "DELETE api/webhook-subscriptions/{webhookSubscription}",
+      "route": "DELETE api/webhook-subscriptions/{webhook_subscription}",
       "reason": "Write route; write parity on fresh clone pairs with DB-state diff (strategy 1.5), per-domain phase."
     },
     {
@@ -240,61 +240,64 @@
         "GET|HEAD ki-assistent",
         "GET|HEAD docs/websockets",
         "GET|HEAD docs/webhooks",
-        "GET|HEAD {country?}/dashboard",
-        "GET|HEAD {country?}/tags/moderation",
-        "GET|HEAD {country:code}/meetups",
-        "GET|HEAD {country:code}/all-meetups",
-        "GET|HEAD {country:code}/map",
-        "GET|HEAD {country:code}/map-world",
-        "GET|HEAD {country:code}/meetup/{meetup:slug}",
-        "GET|HEAD {country:code}/meetup/{meetup:slug}/event/{event}",
-        "GET|HEAD {country:code}/meetup/meetup-events/l/{event}",
-        "GET|HEAD {country:code}/courses",
-        "GET|HEAD {country:code}/course/{course}",
-        "GET|HEAD {country:code}/lecturers",
-        "GET|HEAD {country:code}/cities",
-        "GET|HEAD {country:code}/services",
-        "GET|HEAD {country:code}/service/{service:slug}",
-        "GET|HEAD {country:code}/{region}/meetups",
-        "GET|HEAD {country:code}/{region}/map",
-        "GET|HEAD {country:code}/{region}/cities",
+        "GET|HEAD {country}/dashboard",
+        "GET|HEAD {country}/tags/moderation",
+        "GET|HEAD {country}/meetups",
+        "GET|HEAD {country}/all-meetups",
+        "GET|HEAD {country}/map",
+        "GET|HEAD {country}/map-world",
+        "GET|HEAD {country}/meetup/{slug}",
+        "GET|HEAD {country}/meetup/{slug}/event/{meetup_event}",
+        "GET|HEAD {country}/meetup/meetup-events/l/{meetup_event}",
+        "GET|HEAD {country}/courses",
+        "GET|HEAD {country}/course/{course}",
+        "GET|HEAD {country}/lecturers",
+        "GET|HEAD {country}/cities",
+        "GET|HEAD {country}/services",
+        "GET|HEAD {country}/service/{self_hosted_service:slug}",
+        "GET|HEAD {country}/{region}/meetups",
+        "GET|HEAD {country}/{region}/map",
+        "GET|HEAD {country}/{region}/cities",
         "GET|HEAD login"
       ],
-      "reason": "HTML page (Livewire/Volt/Blade): a redesign (plan: HTML differences are not objected to), compared by page-level checks (P4 pages: Inertia prop tests, entity-set diff vs OLD HTML; P6: redesign gate), not by this response diff."
+      "reason": "HTML page (Inertia): not in the read corpus. Against the PHP portal it was a redesign checked page by page; against the reference it could be diffed like any response once corpus entries with its page parameters exist (follow-up, not part of B1)."
     },
     {
-      "route": "GET|HEAD {country:code}/course/{course}/event/{event}",
-      "reason": "P8 repair (owner 2026-12-01, P8 repair phase: \"Die Fehler als letzte Phase als Reparatur nachreichen.\"): OLD routes it to the Livewire view courses.landingpage-event, which it never had, so OLD answers 500 to every request and nothing links to it; NEW redirects a date of the course to the course landing page and answers 404 to an unknown or a foreign date (src/http/handlers/pages/courses.rs show_event, tests/course_pages.rs a_course_date_link_leads_to_the_course_page). No answer of OLD to compare against."
+      "route": "GET|HEAD {country}/course/{course}/event/{event}",
+      "reason": "P8 repair (owner 2026-12-01): a date of the course redirects to the course landing page, an unknown or a foreign date answers 404 (src/http/handlers/pages/courses.rs show_event, tests/course_pages.rs a_course_date_link_leads_to_the_course_page). The PHP portal answered 500 to every request, so the corpus never got a request for it (follow-up, not part of B1)."
     },
     {
       "routes": [
-        "GET|HEAD verify-email",
-        "GET|HEAD {country:code}/admin/webhooks",
-        "GET|HEAD {country:code}/city-create",
-        "GET|HEAD {country:code}/city-edit/{city}",
-        "GET|HEAD {country:code}/course-create",
-        "GET|HEAD {country:code}/course-edit/{course}",
-        "GET|HEAD {country:code}/course/{course}/events/create",
-        "GET|HEAD {country:code}/course/{course}/events/{event}/edit",
-        "GET|HEAD {country:code}/lecturer-create",
-        "GET|HEAD {country:code}/lecturer-edit/{lecturer}",
-        "GET|HEAD {country:code}/meetup-create",
-        "GET|HEAD {country:code}/meetup-edit/{meetup}",
-        "GET|HEAD {country:code}/meetup/{meetup}/events/create",
-        "GET|HEAD {country:code}/meetup/{meetup}/events/{event}/edit",
-        "GET|HEAD {country:code}/service-create",
-        "GET|HEAD {country:code}/service-edit/{service}",
-        "GET|HEAD {country:code}/settings/api-tokens",
-        "GET|HEAD {country:code}/settings/appearance",
-        "GET|HEAD {country:code}/settings/link-identity",
-        "GET|HEAD {country:code}/settings/profile",
-        "GET|HEAD {country:code}/settings/webhooks"
+        "GET|HEAD {country}/admin/webhooks",
+        "GET|HEAD {country}/city-create",
+        "GET|HEAD {country}/city-edit/{city}",
+        "GET|HEAD {country}/course-create",
+        "GET|HEAD {country}/course-edit/{course}",
+        "GET|HEAD {country}/course/{course}/events/create",
+        "GET|HEAD {country}/course/{course}/events/{course_event}/edit",
+        "GET|HEAD {country}/lecturer-create",
+        "GET|HEAD {country}/lecturer-edit/{lecturer}",
+        "GET|HEAD {country}/meetup-create",
+        "GET|HEAD {country}/meetup-edit/{meetup}",
+        "GET|HEAD {country}/meetup/{meetup}/events/create",
+        "GET|HEAD {country}/meetup/{meetup}/events/{meetup_event}/edit",
+        "GET|HEAD {country}/service-create",
+        "GET|HEAD {country}/service-edit/{self_hosted_service}",
+        "GET|HEAD {country}/settings/api-tokens",
+        "GET|HEAD {country}/settings/appearance",
+        "GET|HEAD {country}/settings/link-identity",
+        "GET|HEAD {country}/settings/profile",
+        "GET|HEAD {country}/settings/webhooks",
+        "GET|HEAD {country}/meetup-cities",
+        "GET|HEAD {country}/course-cities",
+        "GET|HEAD {country}/meetups/{meetup}/slug",
+        "GET|HEAD osm/search"
       ],
-      "reason": "HTML page behind login (auth middleware): a redesign compared page by page (P5 flows, P6 redesign gate); anonymously it only redirects to /login, which the corpus already pins through {country:code}/settings and dashboard."
+      "reason": "Page or form helper behind login (redirect_guests): anonymously it only redirects to /login, which the corpus pins through {country:code}/settings and dashboard; the signed-in forms run in the write scenarios."
     },
     {
       "route": "GET|HEAD change_lang_country/{lang_country}",
-      "reason": "GET write, covered in --write by navigation:lang-country-switch (status, redirect back, users.lang_country with the re-encrypted email/public_key) and by NEW's feature tests (session lang_country/locale/lang_country_chosen). Not a read: the response is a redirect whose OLD form (Symfony redirect page body, web-stack headers) is the generic Redirect::back() question of all writes, not of this route."
+      "reason": "GET write, covered in --write by navigation:lang-country-switch (status, redirect back, users.lang_country with the re-encrypted email/public_key) and by the app's feature tests (session lang_country/locale/lang_country_chosen). Not a read: the response is a redirect back."
     },
     {
       "routes": [
@@ -303,76 +306,15 @@
         "GET|HEAD auth/mobile",
         "GET|HEAD auth/mobile/complete/{k1}",
         "GET|HEAD auth/mobile/nostr",
-        "GET|HEAD auth/mobile/signed/{payload}",
-        "GET|HEAD verify-email/{id}/{hash}"
+        "GET|HEAD auth/mobile/signed/{*payload}",
+        "GET|HEAD login/lightning",
+        "GET|HEAD auth/mobile/status"
       ],
-      "reason": "Login flow (LNURL, mobile/NIP-55, e-mail verification): signed or one-time inputs with session side effects; P5 login domain with its own feature tests and fixtures."
+      "reason": "Login flow (LNURL, mobile/NIP-55): signed or one-time inputs with session side effects; covered by the auth write scenarios and the app's feature tests."
     },
     {
-      "routes": [
-        "GET|HEAD horizon/api/batches",
-        "GET|HEAD horizon/api/batches/{id}",
-        "GET|HEAD horizon/api/jobs/completed",
-        "GET|HEAD horizon/api/jobs/failed",
-        "GET|HEAD horizon/api/jobs/failed/{id}",
-        "GET|HEAD horizon/api/jobs/pending",
-        "GET|HEAD horizon/api/jobs/silenced",
-        "GET|HEAD horizon/api/jobs/{id}",
-        "GET|HEAD horizon/api/masters",
-        "GET|HEAD horizon/api/metrics/jobs",
-        "GET|HEAD horizon/api/metrics/jobs/{id}",
-        "GET|HEAD horizon/api/metrics/queues",
-        "GET|HEAD horizon/api/metrics/queues/{id}",
-        "GET|HEAD horizon/api/monitoring",
-        "GET|HEAD horizon/api/monitoring/{tag}",
-        "GET|HEAD horizon/api/stats",
-        "GET|HEAD horizon/api/workload",
-        "GET|HEAD horizon/{view?}"
-      ],
-      "reason": "Laravel Horizon dashboard and its JSON API (package, behind the viewHorizon npub gate): replaced together with the PHP queue (P5 jobs), not reproduced route by route (inventory 1h)."
-    },
-    {
-      "routes": [
-        "GET|HEAD flux/editor.css",
-        "GET|HEAD flux/editor.js",
-        "GET|HEAD flux/editor.min.js",
-        "GET|HEAD flux/flags/{country}",
-        "GET|HEAD flux/flux.js",
-        "GET|HEAD flux/flux.min.js",
-        "GET|HEAD flux/phone-utils.js",
-        "GET|HEAD flux/phone.js",
-        "GET|HEAD flux/phone.min.js",
-        "GET|HEAD livewire-7e6ffd6c/css/{component}.css",
-        "GET|HEAD livewire-7e6ffd6c/css/{component}.global.css",
-        "GET|HEAD livewire-7e6ffd6c/js/{component}.js",
-        "GET|HEAD livewire-7e6ffd6c/livewire.csp.min.js.map",
-        "GET|HEAD livewire-7e6ffd6c/livewire.min.js",
-        "GET|HEAD livewire-7e6ffd6c/livewire.min.js.map",
-        "GET|HEAD livewire-7e6ffd6c/preview-file/{filename}"
-      ],
-      "reason": "Livewire/Flux front-end runtime assets of OLD's Livewire UI (versioned package routes); NEW ships its own Inertia/React build, so there is no counterpart to diff (P6 redesign)."
-    },
-    {
-      "route": "GET|HEAD docs/api",
-      "reason": "Scramble's HTML viewer (Scalar) for the OpenAPI document. NEW serves it since 2026-12-05 (src/http/handlers/api_docs.rs, tests/doc_pages.rs); it stays out of the corpus until the route-pinned web-stack header entries in accepted.json (set-cookie, vary, x-content-type-options, x-frame-options) are extended to it, which is a console/owner approval, like /docs/api.json."
-    },
-    {
-      "route": "GET|HEAD sanctum/csrf-cookie",
-      "reason": "Sanctum SPA CSRF bootstrap (204 + XSRF-TOKEN cookie) for OLD's Livewire session UI; belongs to the session/login domain (P5)."
-    },
-    {
-      "route": "GET|POST|HEAD broadcasting/auth",
-      "reason": "Broadcast channel authorization; channels.php is empty and only public channels are used (inventory 1g), so there is no private-channel contract to diff; covered with the broadcast side effects in P5."
-    },
-    {
-      "route": "GET|HEAD storage/{path}",
-      "reason": "Framework local-disk serving (Laravel 'serve' => true): media file delivery depends on files absent from the dump; uploads and conversions are P5."
-    },
-    {
-      "routes": [
-        "GET|HEAD docs/api.json"
-      ],
-      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. NEW serves a snapshot of OLD 593480a's document since 2026-12-05 (src/http/handlers/api_docs.json), which since the P8 repair documents GET /meetup with the API token (no `security: []`, 401 example \"Unauthenticated.\"), recurrence_interval with \"maximum\": 365 and the event and course date fields of the write requests with \"Must lie before 2100-01-01.\"; returning it to the corpus needs the same accepted.json header extension as docs/api. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
+      "route": "GET|POST|HEAD _workflow/resume",
+      "reason": "laravel-rust's durable workflow resume URL (signed, framework-owned); the app starts no workflow, so there is no resume to diff."
     }
   ]
 }

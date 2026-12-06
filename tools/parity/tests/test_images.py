@@ -71,22 +71,6 @@ class Fixtures(unittest.TestCase):
     def test_alpha_fixture_has_transparency(self):
         self.assertEqual(self.open("alpha.png").getextrema()[3][0], 0)
 
-    def test_remove_and_stale_rules(self):
-        import datetime as dt
-        root = os.path.join(self.tmp.name, "storage-app")
-        for stamp in ("20261130T000000Z", "20261202T000000Z"):
-            src, cache = images.fixture_dirs(root, stamp)
-            os.makedirs(src)
-            os.makedirs(cache)
-        os.makedirs(os.path.join(root, images.FIXTURE_PREFIX + "not-a-stamp"))
-        now = dt.datetime(2026, 12, 2, 12, tzinfo=dt.timezone.utc)
-        self.assertEqual(images.stale_fixture_stamps(root, now), ["20261130T000000Z"])
-        images.remove_fixtures(root, "20261130T000000Z")
-        self.assertEqual(sorted(os.listdir(root)), sorted([images.FIXTURE_PREFIX + "20261202T000000Z",
-                                                           images.FIXTURE_PREFIX + "not-a-stamp", "private"]))
-        self.assertEqual(os.listdir(os.path.join(root, "private", ".cache")), [images.FIXTURE_PREFIX + "20261202T000000Z"])
-
-
 class Comparison(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -32,8 +32,7 @@ P4_ROUTES = [
     "GET|HEAD api/courses/{course}", "GET|HEAD api/nostrplebs", "GET|HEAD api/mobile/meetups",
     "GET|HEAD api/meetup-leaders", "GET|HEAD api/meetup-events", "GET|HEAD api/meetup-events/{date}",
     "GET|HEAD api/btc-map-communities", "GET|HEAD api/changes", "GET|HEAD api/meetup/ical",
-    "GET|HEAD api/verein/gated-meetups", "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY /",
-    "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY {country:code}/venues",
+    "GET|HEAD api/verein/gated-meetups", "GET|HEAD /", "GET|HEAD {country:code}/venues",
     "GET|HEAD {country:code}/meetup/overview", "GET|HEAD {country:code}/meetup/world",
     "GET|HEAD {country:code}/meetup/meetup-events", "GET|HEAD dashboard", "GET|HEAD error/{code}",
     "GET|HEAD vendor/blade-flags/{flag}", "GET|HEAD img/{path}", "GET|HEAD img-public/{path}",
@@ -46,10 +45,9 @@ class Coverage(unittest.TestCase):
         routes = {r["route"] for r in build()}
         self.assertEqual([k for k in P4_ROUTES if k not in routes], [])
 
-    def test_ids_unique_and_body_modes_known(self):
+    def test_ids_unique(self):
         reqs = build()
         self.assertEqual(len({r["id"] for r in reqs}), len(reqs))
-        self.assertEqual({r["body"] for r in reqs}, {"compare", "html-redesign"})
 
     def test_no_request_can_answer_429(self):
         self.assertFalse([r["id"] for r in build() if "429" in r["target"]])
@@ -63,7 +61,6 @@ class Parameters(unittest.TestCase):
     def test_ics_covers_every_query_parameter_old_reads(self):
         keys = set().union(*[q.keys() for q in self.queries("GET|HEAD stream-calendar")])
         self.assertTrue({"meetup", "my[]", "country", "language", "timezone"} <= keys, keys)
-        self.assertTrue(all(r["body"] == "html-redesign" for r in build() if "stream-calendar" in r["route"]))
 
     def test_images_use_old_glide_parameters_in_order_and_every_fixture(self):
         reqs = [r for r in build() if r["route"] == "GET|HEAD img/{path}"]
@@ -107,14 +104,6 @@ class Parameters(unittest.TestCase):
         self.assertEqual(corpus._country_segments("de"),
                          [("first", "de"), ("upper", "DE"), ("unknown", "zz"), ("language-code", "en")])
         self.assertEqual(corpus._country_segments(None), [("unknown", "zz"), ("language-code", "en")])
-
-    def test_the_unbound_country_404s_are_web_error_pages(self):
-        bodies = {r["id"]: r.get("body", "compare") for r in build() if r["id"].startswith("redirect:{country}/")}
-        self.assertEqual(bodies["redirect:{country}/venues=unknown"], "html-redesign")
-        self.assertEqual(bodies["redirect:{country}/meetup/world=language-code"], "html-redesign")
-        # The settings redirect binds no country and still redirects; a known country still redirects.
-        self.assertEqual(bodies["redirect:{country}/settings=unknown"], "compare")
-        self.assertTrue(all(body == "compare" for rid, body in bodies.items() if rid.endswith(("=first", "=upper"))))
 
     def test_meetup_event_filters_valid_invalid_and_the_month_path(self):
         answers = {"limit 2": [(7,), (9,)]}

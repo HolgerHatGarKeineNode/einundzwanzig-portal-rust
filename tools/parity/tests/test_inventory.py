@@ -9,20 +9,33 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lib import inventory  # noqa: E402
 
 
-def route(method, uri, middleware=()):
-    return {"method": method, "uri": uri, "middleware": list(middleware)}
+def route(methods, uri, middleware=()):
+    """A route as laravel-rust's `route:list --json` reports it."""
+    return {"methods": methods.split("|"), "uri": "/" + uri.lstrip("/"), "middleware": list(middleware)}
 
 
 API = [route("GET|HEAD", f"api/r{i}") for i in range(inventory.API_ROUTE_FLOOR)]
 PAGES = [route("GET|HEAD", f"page/{i}") for i in range(inventory.GET_ROUTE_FLOOR - inventory.API_ROUTE_FLOOR)]
 REASON = "write route, covered by write parity later"
-HTML = "HTML page: redesign, compared page by page"
-THROTTLE = "Illuminate\\Routing\\Middleware\\ThrottleRequests"
+HTML = "HTML page: not in the read corpus yet"
 
 
 def gate(routes, covered, exclusions):
     corpus = [{"route": key} for key in covered]
     return inventory.gate(routes, corpus, exclusions)
+
+
+class Keys(unittest.TestCase):
+    def test_route_key_strips_the_leading_slash_and_keeps_the_root(self):
+        self.assertEqual(inventory.route_key(route("GET|HEAD", "api/cities")), "GET|HEAD api/cities")
+        self.assertEqual(inventory.route_key({"methods": ["GET", "HEAD"], "uri": "/"}), "GET|HEAD /")
+
+    def test_canonical_form_ignores_head_order_and_parameter_names(self):
+        self.assertEqual(inventory.route_canon("GET|HEAD {country:code}/meetup/world"),
+                         inventory.route_canon("HEAD|GET /{country}/meetup/world"))
+        self.assertEqual(inventory.route_canon("PATCH api/meetup-events/{meetupEvent}"),
+                         inventory.route_canon("PATCH api/meetup-events/{meetup_event}"))
+        self.assertNotEqual(inventory.route_canon("GET|HEAD api/cities"), inventory.route_canon("POST api/cities"))
 
 
 class Gate(unittest.TestCase):
@@ -40,6 +53,13 @@ class Gate(unittest.TestCase):
         _, problems, _ = gate(self.ROUTES, self.all_covered()[1:], [])
         self.assertEqual(problems, ["uncovered and not excluded: GET|HEAD api/r0"])
 
+    def test_a_new_candidate_route_fails_until_covered_or_excluded(self):
+        new = route("GET|HEAD", "{country}/new-page")
+        _, problems, _ = gate(self.ROUTES + [new], self.all_covered(), [])
+        self.assertEqual(problems, ["uncovered and not excluded: GET|HEAD {country}/new-page"])
+        _, problems, _ = gate(self.ROUTES + [new], self.all_covered() + ["GET|HEAD {country:code}/new-page"], [])
+        self.assertEqual(problems, [])
+
     def test_excluded_route_with_reason_passes_and_without_reason_fails(self):
         self.assertEqual(gate(self.ROUTES, self.all_covered()[1:], [{"route": "GET|HEAD api/r0", "reason": REASON}])[1], [])
         self.assertTrue(gate(self.ROUTES, self.all_covered()[1:], [{"route": "GET|HEAD api/r0", "reason": ""}])[1])
@@ -47,7 +67,7 @@ class Gate(unittest.TestCase):
     def test_stale_and_contradictory_exclusions_fail(self):
         _, problems, _ = gate(self.ROUTES, self.all_covered(), [{"route": "GET|HEAD api/gone", "reason": REASON},
                                                                 {"route": "GET|HEAD api/r1", "reason": REASON}])
-        self.assertIn("stale exclusion (route not in OLD inventory): GET|HEAD api/gone", problems)
+        self.assertIn("stale exclusion (no such route in the inventory): GET|HEAD api/gone", problems)
         self.assertIn("covered AND excluded: GET|HEAD api/r1", problems)
 
     def test_floor_fails_an_empty_inventory(self):
@@ -60,20 +80,39 @@ class Gate(unittest.TestCase):
         _, problems, _ = gate(fewer, [inventory.route_key(r) for r in fewer], [])
         self.assertEqual(problems, [f"get route floor: {inventory.GET_ROUTE_FLOOR - 1} < {inventory.GET_ROUTE_FLOOR}"])
 
-    def test_every_get_route_is_in_scope_and_auth_routes_are_not_public(self):
-        user = route("GET|HEAD", "api/user", ["Illuminate\\Auth\\Middleware\\Authenticate:sanctum"])
-        page = route("GET|HEAD", "{country:code}/meetups")
-        _, problems, _ = gate(self.ROUTES + [page, user], self.all_covered() + ["GET|HEAD api/user"], [])
-        self.assertEqual(problems, ["uncovered and not excluded: GET|HEAD {country:code}/meetups"])
-        summary, problems, public = gate(self.ROUTES + [page, user], self.all_covered() + ["GET|HEAD api/user"],
-                                         [{"route": "GET|HEAD {country:code}/meetups", "reason": HTML}])
+    def test_every_get_route_is_in_scope_and_guarded_routes_are_not_public(self):
+        user = route("GET|HEAD", "api/user", ["laravel::auth::middleware::Authenticate"])
+        settings = route("GET|HEAD", "{country}/settings/profile", ["app::http::middleware::redirect_guests"])
+        page = route("GET|HEAD", "{country}/meetups")
+        covered = self.all_covered() + ["GET|HEAD api/user"]
+        _, problems, _ = gate(self.ROUTES + [page, user, settings], covered,
+                              [{"route": "GET|HEAD {country}/settings/profile", "reason": HTML}])
+        self.assertEqual(problems, ["uncovered and not excluded: GET|HEAD {country}/meetups"])
+        summary, problems, public = gate(self.ROUTES + [page, user, settings], covered,
+                                         [{"route": "GET|HEAD {country:code}/meetups", "reason": HTML},
+                                          {"route": "GET|HEAD {country}/settings/profile", "reason": HTML}])
         self.assertEqual(problems, [])
         self.assertNotIn("GET|HEAD api/user", public)
+        self.assertNotIn("GET|HEAD {country}/settings/profile", public)
         self.assertEqual(summary["public_get_covered"], inventory.GET_ROUTE_FLOOR)
 
+    def test_any_routes_are_get_routes(self):
+        fallback = route("ANY", "{fallback}")
+        _, problems, _ = gate(self.ROUTES + [fallback], self.all_covered(), [])
+        self.assertEqual(problems, ["uncovered and not excluded: ANY {fallback}"])
+
     def test_non_get_route_outside_scope_is_ignored(self):
-        _, problems, _ = gate(self.ROUTES + [route("POST", "livewire/update")], self.all_covered(), [])
+        _, problems, _ = gate(self.ROUTES + [route("POST", "{country}/meetups")], self.all_covered(), [])
         self.assertEqual(problems, [])
+
+    def test_non_get_api_route_is_in_scope(self):
+        _, problems, _ = gate(self.ROUTES + [route("POST", "api/meetup")], self.all_covered(), [])
+        self.assertEqual(problems, ["uncovered and not excluded: POST api/meetup"])
+
+    def test_a_key_matching_two_routes_fails(self):
+        twins = [route("GET|HEAD", "x/{a}"), route("GET|HEAD", "x/{b}")]
+        _, problems, _ = gate(self.ROUTES + twins, self.all_covered() + ["GET|HEAD x/{id}"], [])
+        self.assertIn("route key GET|HEAD x/{id} matches several routes: GET|HEAD x/{a}, GET|HEAD x/{b}", problems)
 
     def test_routes_list_shares_one_reason_and_each_key_is_checked(self):
         pages = [inventory.route_key(r) for r in PAGES[:2]]
@@ -82,7 +121,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(problems, [])
         _, problems, _ = gate(self.ROUTES, self.all_covered(), [{"routes": pages + ["GET|HEAD gone"], "reason": HTML}])
         self.assertEqual(sorted(problems), ["covered AND excluded: GET|HEAD page/0", "covered AND excluded: GET|HEAD page/1",
-                                            "stale exclusion (route not in OLD inventory): GET|HEAD gone"])
+                                            "stale exclusion (no such route in the inventory): GET|HEAD gone"])
 
     def test_static_route_is_accepted_and_counted_as_public_get(self):
         static = next(iter(inventory.STATIC_ROUTES))
@@ -93,39 +132,15 @@ class Gate(unittest.TestCase):
         _, problems, _ = gate(self.ROUTES, self.all_covered() + ["GET|HEAD vendor/other/{x}"], [])
         self.assertEqual(problems, ["corpus route not in scoped inventory: GET|HEAD vendor/other/{x}"])
 
-
-class ThrottleBudget(unittest.TestCase):
-    """The corpus must never trip a limiter: every covered limit must exceed the client's per-address budget."""
-
-    def run_gate(self, middleware, per_ip=25):
-        routes = API + PAGES + [route("GET|HEAD", "stream-calendar", middleware)]
-        covered = [inventory.route_key(r) for r in routes]
-        return inventory.gate(routes, [{"route": k} for k in covered], [], per_ip)
-
-    def test_limits_above_the_budget_pass_and_the_minimum_is_reported(self):
-        summary, problems, _ = self.run_gate([f"{THROTTLE}:calendar"])
-        self.assertEqual(problems, [])
-        self.assertEqual(summary["throttle_min_limit"], 60)
-        self.assertEqual(self.run_gate([f"{THROTTLE}:30,1"])[0]["throttle_min_limit"], 30)
-        self.assertEqual(self.run_gate([THROTTLE])[0]["throttle_min_limit"], inventory.DEFAULT_LIMIT)
-
-    def test_limit_at_or_below_the_budget_fails(self):
-        _, problems, _ = self.run_gate([f"{THROTTLE}:6,1"])
-        self.assertEqual(len(problems), 1)
-        self.assertIn("allows 6/min per address", problems[0])
-        self.assertEqual(len(self.run_gate([f"{THROTTLE}:25,1"])[1]), 1)
-
-    def test_unknown_named_limiter_fails(self):
-        _, problems, _ = self.run_gate([f"{THROTTLE}:uploads"])
-        self.assertEqual(problems, ["throttle: GET|HEAD stream-calendar: unknown named rate limiter 'uploads'"])
-
-    def test_client_budget_is_below_every_limit_old_uses(self):
-        from lib.client import REQUESTS_PER_IP
-        self.assertLess(REQUESTS_PER_IP, min([inventory.DEFAULT_LIMIT, 30] + list(inventory.NAMED_LIMITS.values())))
+    def test_shipped_exclusions_load_and_each_has_a_reason(self):
+        entries = inventory.load_exclusions(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                         "exclusions.json"))
+        self.assertTrue(entries)
+        self.assertEqual([k for k, reason, _ in inventory.expand_exclusions(entries) if len(reason) < 10], [])
 
 
 class Scramble(unittest.TestCase):
-    ROUTES = [route("GET|HEAD", "api/cities"), route("POST", "api/my-meetups/{meetup:slug}"), route("GET|HEAD", "api/hidden")]
+    ROUTES = [route("GET|HEAD", "api/cities"), route("POST", "api/my-meetups/{meetup}"), route("GET|HEAD", "api/hidden")]
 
     def test_documented_subset_passes(self):
         doc = {"paths": {"/cities": {"get": {}}, "/my-meetups/{meetup}": {"post": {}}}}

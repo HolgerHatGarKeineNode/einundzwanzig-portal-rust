@@ -70,14 +70,15 @@ def auth_scenarios(ctx):
                        nostr_event={"as": "owner", "relay": True})],
          "tables": [], "expect": {"broadcasts": 0, "webhooks": 0}},
         # The mobile page (guest): a new k1, the wallet answers it, the poll hands over the completion URL,
-        # which shows the app's deep link with a token for the device the page was opened for.
+        # which shows the app's deep link with a token for the device the page was opened for. The completion
+        # consumes the login key, so none is left (the PHP portal kept it, docs/deviations.md).
         {"id": "auth:mobile-lightning", "domain": "auth",
          "covers": ["livewire:auth.mobile-login::resetAuth", "route:GET|HEAD auth/mobile/complete/{k1}"],
          "steps": [_lw("reset", "mobile-wallet", MOBILE_PAGE, "auth.mobile-login", [["resetAuth", []]], guest=True),
                    _lw("poll", "mobile-wallet", MOBILE_PAGE, "auth.mobile-login", [["checkAuth", []]], guest=True,
                        wallet="mobile-wallet", follow_dispatch="mobile-login-ready", handoff=True)],
          "tables": ["users", "blind_indexes", "login_keys"],
-         "expect": {"inserted": {"users": 1, "login_keys": 1, "personal_access_tokens": 1}, "broadcasts": 0,
+         "expect": {"inserted": {"users": 1, "login_keys": 0, "personal_access_tokens": 1}, "broadcasts": 0,
                     "webhooks": 0}},
         # A signed-in user connects the app (twice: the second confirm finds no device in the session), then
         # switches the account, after which the confirm sends the browser to the login.
@@ -114,8 +115,8 @@ def auth_scenarios(ctx):
                         nostr_event={"as": "mobile-challenge-new", "challenge": "{step:challenge-new:k1}"})],
          "tables": ["users", "blind_indexes"],
          "expect": {"inserted": {"users": 1, "personal_access_tokens": 2}, "broadcasts": 0, "webhooks": 0}},
-        # The released app's token exchange: a k1 the app picked, an event signed over it; the same device name
-        # again replaces the device's token.
+        # The released app's token exchange: a k1 the app picked, an event signed over it. The k1 buys one token;
+        # a second exchange is refused with 400 (owner decision A1, docs/deviations.md).
         {"id": "auth:mobile-token", "domain": "auth", "covers": ["route:POST api/mobile/token"],
          "steps": [ws._step("invalid-k1", "POST", "/api/mobile/token", {"k1": "z" * 64, "event": {"kind": 1}}, auth=None,
                             status=400),
@@ -127,7 +128,7 @@ def auth_scenarios(ctx):
                                  random_keys=["token"]), nostr_event={"as": "owner", "challenge": K1_TOKEN}),
                    dict(ws._step("token-again", "POST", "/api/mobile/token",
                                  {"k1": K1_TOKEN, "event": "{nostr-event}", "device_name": MOBILE_DEVICE}, auth=None,
-                                 random_keys=["token"]), nostr_event={"as": "owner", "challenge": K1_TOKEN})],
+                                 status=400), nostr_event={"as": "owner", "challenge": K1_TOKEN})],
          "tables": [], "expect": {"inserted": {"personal_access_tokens": 1}, "broadcasts": 0, "webhooks": 0}},
         # NIP-55 signer callbacks (Amber): the JSON one records the k1 for the app's poll, the path one shows the
         # handoff page at once; an unknown k1 or an unreadable event goes back to the mobile page.
@@ -249,13 +250,11 @@ def settings_scenarios(ctx):
                        {"confirmation": " delete "}),
                    ws._visit("after-delete", "candidate", "/de/dashboard")],
          # Deleting the candidate clears created_by of what it created (ON DELETE SET NULL). Its Nostr login
-         # queued FetchNostrProfileJob, which the drain runs after the account is gone: OLD's SerializesModels
-         # restore throws, NEW's job finds no user and returns.
-         # inserted 0 in every purged table: OLD deleted the seeded row with the account.
+         # queued the Nostr profile job, which the drain runs after the account is gone: it finds no user and
+         # returns, so no job fails (the PHP portal's failed, docs/deviations.md).
+         # inserted 0 in every purged table: the seeded rows go with the account.
          "tables": ["users", "blind_indexes", "cities", "course_events", "courses", "lecturers", *PURGED_TABLES],
-         "expect": {"broadcasts": "min:0", "webhooks": "min:0", "inserted": {t: 0 for t in PURGED_TABLES},
-                    "failed_jobs": [["App\\Jobs\\FetchNostrProfileJob", "default",
-                                     "Illuminate\\Database\\Eloquent\\ModelNotFoundException"]]}},
+         "expect": {"broadcasts": "min:0", "webhooks": "min:0", "inserted": {t: 0 for t in PURGED_TABLES}}},
         # A Lightning account proves a Nostr key no account has: the wrong intent and the missing backup
         # acknowledgement are refused, then the key is added and Lightning retired.
         {"id": "settings:livewire-link-identity", "domain": "settings",

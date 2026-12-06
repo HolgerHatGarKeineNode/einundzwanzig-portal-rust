@@ -36,14 +36,15 @@ class Tmp(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
 
 
-class NewMigrateSide(Tmp):
+class MigrateSide(Tmp):
     def run_side(self, outcome, tables):
         run = write.WriteRun.__new__(write.WriteRun)
-        run.config, run.run_dir, run.binary = {}, self.tmp, "/x/new-binary"
+        run.config, run.run_dir = {}, self.tmp
         run.db = FakeDb({"information_schema.tables": [[t] for t in tables]})
-        with mock.patch.object(write, "migrate_new", return_value=outcome) as m:
-            result = run.migrate_new_side("clone_b", 3)
-        self.assertEqual(m.call_args.kwargs["log_name"], "w3-new-migrate.log")
+        app = {"name": "candidate", "binary": "/x/candidate-binary"}
+        with mock.patch.object(write, "migrate", return_value=outcome) as m:
+            result = run.migrate_side("clone_b", app, "w3b")
+        self.assertEqual(m.call_args.args[3:], ("/x/candidate-binary", "w3b-migrate.log"))
         return result
 
     def test_success_needs_every_queue_table(self):
@@ -54,29 +55,23 @@ class NewMigrateSide(Tmp):
         self.assertIn("queue_job_batch_jobs", why)
 
     def test_nonzero_exit_fails_with_log(self):
-        why = self.run_side((1, "/r/w3-new-migrate.log"), sorted(dbstate.NEW_QUEUE_TABLES))
+        why = self.run_side((1, "/r/w3b-migrate.log"), sorted(dbstate.NEW_QUEUE_TABLES))
         self.assertIn("exited 1", why)
-        self.assertIn("/r/w3-new-migrate.log", why)
+        self.assertIn("/r/w3b-migrate.log", why)
 
     def test_binary_not_runnable_fails(self):
         self.assertIn("not runnable", self.run_side(None, sorted(dbstate.NEW_QUEUE_TABLES)))
 
 
 class QueueSummary(unittest.TestCase):
-    def test_new_side_reads_queue_tables_with_display_name_fallback(self):
+    def test_reads_queue_tables_with_display_name_fallback(self):
         db = FakeDb({"from queue_jobs": [["App\\Jobs\\DeliverWebhookJob", "default"]],
                      "from queue_failed_jobs": [["deliver_webhook", "default", "Error"]]})
-        out = dbstate.queue_summary(db, "c", "new")
+        out = dbstate.queue_summary(db, "c")
         self.assertEqual(out, {"jobs": [["App\\Jobs\\DeliverWebhookJob", "default"]],
                                "failed_jobs": [["deliver_webhook", "default", "Error"]]})
         self.assertTrue(all("coalesce(payload::json->>'displayName', payload::json->>'job')" in q for q in db.queries))
         self.assertFalse(any(" from jobs " in q for q in db.queries))
-
-    def test_old_side_reads_laravel_tables(self):
-        db = FakeDb({})
-        dbstate.queue_summary(db, "c", "old")
-        self.assertTrue(any("from jobs" in q for q in db.queries))
-        self.assertTrue(any("from failed_jobs" in q for q in db.queries))
 
     def test_queue_tables_excluded_and_extra_tables_reported(self):
         self.assertTrue(dbstate.NEW_QUEUE_TABLES <= dbstate.EXCLUDED)
@@ -103,91 +98,54 @@ class NewRoot(Tmp):
 class StorageRoots(Tmp):
     def setUp(self):
         super().setUp()
-        self.old = os.path.join(self.tmp, "old")
-        os.makedirs(os.path.join(self.old, "storage", "app", "public"))
-        self.key_files("oauth-private.key", "oauth-public.key")
-        self.new = os.path.join(self.tmp, "new")
-        for d in ("storage/app/public", "public", "resources"):
-            os.makedirs(os.path.join(self.new, d))
-        self.config = {"PARITY_OLD_ROOT": self.old, "PARITY_NEW_ROOT": self.new}
+        self.tree = os.path.join(self.tmp, "tree")
+        for d in ("storage/app/public", "public/build", "public/bitfest", "resources"):
+            os.makedirs(os.path.join(self.tree, d))
+        with open(os.path.join(self.tree, ".env"), "w") as fh:
+            fh.write("APP_KEY=never-read\n")
         self.run_dir = os.path.join(self.tmp, "run")
 
-    def key_files(self, *entries):
-        storage = os.path.join(self.old, "storage")
-        for entry in storage_roots.OLD_LINKED:
-            if os.path.lexists(os.path.join(storage, entry)):
-                os.remove(os.path.join(storage, entry))
-        for entry in entries:
-            with open(os.path.join(storage, entry), "w") as fh:
-                fh.write("k")
-
-    def test_old_side_gets_own_tree_and_linked_passport_keys(self):
-        root, env = storage_roots.old_storage(self.run_dir, "w0a", self.config)
-        self.assertEqual(env, {"LARAVEL_STORAGE_PATH": root})
-        self.assertTrue(root.startswith(self.run_dir))
+    def test_side_base_links_the_tree_but_storage_env_and_bitfest(self):
+        base, root, env = storage_roots.app_base(self.run_dir, "w0b", self.tree)
+        self.assertEqual(env, {"APP_BASE_PATH": base, "LARAVEL_STORAGE_PATH": root})
+        self.assertEqual(root, os.path.join(base, "storage"))
+        self.assertFalse(os.path.islink(root))
+        self.assertFalse(os.path.lexists(os.path.join(base, ".env")))
+        self.assertEqual(os.readlink(os.path.join(base, "resources")), os.path.join(self.tree, "resources"))
+        self.assertFalse(os.path.islink(os.path.join(base, "public")))
+        self.assertEqual(os.readlink(os.path.join(base, "public", "build")), os.path.join(self.tree, "public", "build"))
+        self.assertEqual(os.readlink(os.path.join(base, "public", "bitfest")), storage_roots.BITFEST)
         for d in storage_roots.STORAGE_DIRS:
             self.assertTrue(os.path.isdir(os.path.join(root, d)), d)
-        for entry in storage_roots.OLD_LINKED:
-            self.assertEqual(os.readlink(os.path.join(root, entry)), os.path.join(self.old, "storage", entry))
+        with open(os.path.join(root, "app", "public", "x"), "w") as fh:
+            fh.write("upload")
+        self.assertEqual(os.listdir(os.path.join(self.tree, "storage", "app", "public")), [])
 
-    def test_both_keys_present_uses_old_storage(self):
-        self.assertEqual(storage_roots.passport_key_source(self.config), "old")
-        self.assertEqual(storage_roots.passport_key_dir(self.run_dir, self.config), os.path.join(self.old, "storage"))
-        self.assertFalse(os.path.exists(os.path.join(self.run_dir, "passport-keys")))
+    def test_bitfest_comes_from_this_repository_even_without_the_tree_having_one(self):
+        shutil.rmtree(os.path.join(self.tree, "public", "bitfest"))
+        base, _root, _env = storage_roots.app_base(self.run_dir, "w0a", self.tree)
+        self.assertEqual(os.readlink(os.path.join(base, "public", "bitfest")), storage_roots.BITFEST)
+        self.assertTrue(os.path.isfile(os.path.join(storage_roots.BITFEST, "index.html")))
 
-    def test_no_key_generates_a_private_pair_for_the_run(self):
-        self.key_files()
-        self.assertEqual(storage_roots.passport_key_source(self.config), "none")
-        root, _ = storage_roots.old_storage(self.run_dir, "w0a", self.config)
+    def test_every_side_of_a_run_gets_the_same_private_passport_pair(self):
+        _b, left, _e = storage_roots.app_base(self.run_dir, "w0a", self.tree)
+        _b, right, _e = storage_roots.app_base(self.run_dir, "w0b", self.tree)
         generated = os.path.join(self.run_dir, "passport-keys")
-        for entry in storage_roots.OLD_LINKED:
-            self.assertEqual(os.readlink(os.path.join(root, entry)), os.path.join(generated, entry))
+        for entry in storage_roots.PASSPORT_KEYS:
+            self.assertEqual(os.readlink(os.path.join(left, entry)), os.path.join(generated, entry))
+            self.assertEqual(os.readlink(os.path.join(right, entry)), os.path.join(generated, entry))
             self.assertEqual(os.stat(os.path.join(generated, entry)).st_mode & 0o777, 0o600)
         with open(os.path.join(generated, "oauth-private.key")) as fh:
             self.assertIn("BEGIN PRIVATE KEY", fh.read())
         with open(os.path.join(generated, "oauth-public.key")) as fh:
             self.assertIn("BEGIN PUBLIC KEY", fh.read())
 
-    def test_half_pair_fails_closed(self):
-        for present in storage_roots.OLD_LINKED:
-            with self.subTest(present=present):
-                self.key_files(present)
-                with self.assertRaisesRegex(HarnessError, f"holds only {present}"):
-                    storage_roots.old_storage(self.run_dir, "w0a", self.config)
-                self.assertFalse(os.path.exists(os.path.join(self.run_dir, "passport-keys")))
-
-    def test_dangling_key_link_fails_closed(self):
-        self.key_files("oauth-private.key")
-        os.symlink(os.path.join(self.tmp, "gone.key"), os.path.join(self.old, "storage", "oauth-public.key"))
-        with self.assertRaisesRegex(HarnessError, "dangles.*oauth-public.key"):
-            storage_roots.passport_key_dir(self.run_dir, self.config)
-        self.assertFalse(os.path.exists(os.path.join(self.run_dir, "passport-keys")))
-
-    def test_new_base_links_everything_but_storage(self):
-        base, root, env = storage_roots.new_base(self.run_dir, "w0b", self.config)
-        self.assertEqual(env["APP_BASE_PATH"], base)
-        self.assertEqual(root, os.path.join(base, "storage"))
-        self.assertFalse(os.path.islink(root))
-        self.assertTrue(os.path.islink(os.path.join(base, "public")))
-        with open(os.path.join(root, "app", "public", "x"), "w") as fh:
-            fh.write("upload")
-        self.assertEqual(os.listdir(os.path.join(self.new, "storage", "app", "public")), [])
-
     def test_guard_fails_when_a_real_public_disk_changes(self):
-        before = storage_roots.snapshot(storage_roots.public_disks(self.config))
+        before = storage_roots.snapshot(storage_roots.public_disks([self.tree]))
         storage_roots.untouched_guard(before)
-        os.makedirs(os.path.join(self.old, "storage", "app", "public", "2068"))
+        os.makedirs(os.path.join(self.tree, "storage", "app", "public", "2068"))
         with self.assertRaises(HarnessError):
             storage_roots.untouched_guard(before)
-
-    def test_php_prepend_only_copies_the_storage_variable(self):
-        path = storage_roots.php_prepend(self.tmp)
-        with open(os.path.join(self.tmp, "98-parity-storage.ini")) as fh:
-            self.assertEqual(fh.read(), f"auto_prepend_file={path}\n")
-        with open(path) as fh:
-            src = fh.read()
-        self.assertEqual(src.count("LARAVEL_STORAGE_PATH"), 3)
-        self.assertNotIn("getenv()", src)
 
 
 class Uploads(Tmp):

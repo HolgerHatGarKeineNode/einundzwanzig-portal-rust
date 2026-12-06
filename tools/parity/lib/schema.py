@@ -178,16 +178,17 @@ def load_exclusions(path):
 def resolve_exclusions(left, right, entries):
     """Returns (excluded table names, report rows, problems).
 
-    `both` excludes the table wherever it exists. `new-only` excludes a table NEW
-    adds under its own name and only while OLD has no table of that name: a NEW
-    framework table that collides with an OLD one is a schema difference, never noise."""
+    `both` excludes the table wherever it exists. `new-only` excludes a table the right side
+    (the candidate) adds under its own name, and only while the left side (the reference) has no
+    table of that name: a new table that collides with a reference table is a schema difference,
+    never noise."""
     excluded, rows, problems = set(), [], []
     for entry in entries:
         table = entry["table"]
         on_left, on_right = table in left["table"], table in right["table"]
         if entry["applies"] == "new-only" and on_left:
-            problems.append({"class": "exclusion", "object": table, "kind": "collides-with-old", "property": None,
-                             "left": "table exists on OLD", "right": entry["reason"]})
+            problems.append({"class": "exclusion", "object": table, "kind": "collides-with-reference", "property": None,
+                             "left": "table exists on the reference", "right": entry["reason"]})
             continue
         sides = [s for s, present in (("left", on_left), ("right", on_right)) if present]
         if sides:
@@ -203,7 +204,7 @@ def _table_of(cls, key, props):
 
 
 def diff_snapshots(left, right, excluded=frozenset()):
-    """Return (differences, excluded object count). Left is OLD (base clone), right is NEW."""
+    """Return (differences, excluded object count). Left is the reference, right the candidate."""
     differences, skipped = [], 0
     one_sided = {t for t in set(left["table"]) ^ set(right["table"])}
     for cls in CLASSES:

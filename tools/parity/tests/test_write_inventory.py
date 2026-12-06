@@ -1,9 +1,9 @@
-"""Unit tests for the write-inventory gate: every write route and Livewire action classified, nothing stale."""
+"""Unit tests for the write-inventory gate: every write route classified, nothing stale, the Livewire section frozen."""
 
+import copy
 import json
 import os
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -11,177 +11,131 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 from lib import write_inventory as wi  # noqa: E402
-
-def _old_root():
-    """The OLD checkout the harness itself compares against, so this test never judges a different OLD."""
-    env = os.path.join(HERE, ".work", "parity.env")
-    if os.path.isfile(env):
-        with open(env) as fh:
-            for line in fh:
-                key, _, value = line.strip().partition("=")
-                if key == "PARITY_OLD_ROOT" and value:
-                    return os.path.normpath(os.path.join(HERE, "..", "..", value.strip().strip('"')))
-    return os.path.normpath(os.path.join(HERE, "..", "..", "..", "einundzwanzig-portal"))
+from lib import write_scenarios  # noqa: E402
 
 
-OLD_ROOT = _old_root()
+def route(methods, uri):
+    """A route as laravel-rust's `route:list --json` reports it."""
+    return {"methods": methods.split("|"), "uri": "/" + uri.lstrip("/")}
 
 
-def route(method, uri):
-    return {"method": method, "uri": uri}
-
-
-ROUTES = [route("POST", "api/things"), route("PATCH", "api/things/{thing}"), route("GET|HEAD", "api/things"),
-          route("POST", "livewire-7e6ffd6c/update"), route("GET|HEAD", "api/callback")]
-LIVEWIRE = {"things.edit": {"methods": ["mount", "render", "save", "updatedName", "getTitleProperty", "mountSeoTrait"],
-                            "traits": ["SeoTrait"], "file": "resources/views/livewire/things/edit.blade.php"}}
+ROUTES = [route("POST", "api/things"), route("PATCH", "api/things/{thing_id}"), route("GET|HEAD", "api/things"),
+          route("GET|HEAD", "api/callback")]
 INVENTORY = {
     "domains": ["things", "infra"],
     "routes": [{"route": "POST api/things", "domain": "things", "operation": "create a thing"},
-               {"route": "PATCH api/things/{thing}", "domain": "things", "operation": "update a thing"},
-               {"route": "POST livewire-{hash}/update", "domain": "infra", "scope": "out",
-                "reason": "transport endpoint of the Livewire actions"}],
-    "get_writes": [{"route": "GET|HEAD api/callback", "domain": "things", "operation": "callback that stores a key"}],
+               {"route": "PATCH api/things/{thing}", "domain": "things", "operation": "update a thing"}],
+    "get_writes": [{"route": "GET|HEAD api/callback", "domain": "things", "operation": "callback that stores a login"}],
     "livewire": [{"component": "things.edit", "methods": ["save"], "kind": "write", "domain": "things",
-                  "operation": "save a thing from the form"},
-                 {"component": "things.edit", "methods": ["updatedName"], "kind": "ui", "domain": "things",
-                  "reason": "form state only, persisted by save"}],
-    "traits": [{"trait": "SeoTrait", "domain": "infra", "reason": "lifecycle hook only, no write"}],
+                  "operation": "save the thing form"}],
+    "traits": [{"trait": "SeoTrait", "kind": "ui", "domain": "infra", "reason": "lifecycle hook only, writes nothing"}],
 }
 
 
-def gate(routes=ROUTES, livewire=LIVEWIRE, inventory=INVENTORY, covers=()):
-    with mock.patch.object(wi, "WRITE_ROUTE_FLOOR", 3), mock.patch.object(wi, "LIVEWIRE_ACTION_FLOOR", 2):
-        return wi.gate(routes, livewire, inventory, covers)
+def gate(routes=ROUTES, inventory=INVENTORY, covers=()):
+    with mock.patch.multiple(wi, WRITE_ROUTE_FLOOR=2, LIVEWIRE_FROZEN_ACTIONS=1, LIVEWIRE_FROZEN_TRAITS=1):
+        return wi.gate(routes, inventory, covers)
 
 
-def with_(key, value):
-    return {**INVENTORY, key: value}
+def edited(**changes):
+    inv = copy.deepcopy(INVENTORY)
+    inv.update(changes)
+    return inv
 
 
 class Gate(unittest.TestCase):
     def test_fully_classified_inventory_passes_and_counts(self):
-        summary, problems, ops = gate(covers=[("things:store", "route:POST api/things")])
+        summary, problems, operations = gate(covers=[("s1", "route:POST api/things")])
         self.assertEqual(problems, [])
-        self.assertEqual(summary["write_routes"], 3)
-        self.assertEqual(summary["livewire_actions"], 2)
+        self.assertEqual((summary["write_routes"], summary["get_write_routes"], summary["livewire_actions"]), (2, 1, 1))
         self.assertEqual(summary["in_scope_write_operations"], 4)
         self.assertEqual(summary["operations_with_scenarios"], 1)
         self.assertEqual(summary["per_domain"]["things"], {"operations": 4, "http": 3, "livewire": 1, "with_scenarios": 1})
-        self.assertIn("livewire:things.edit::save", ops)
+        self.assertIn("livewire:things.edit::save", operations)
 
     def test_new_write_route_fails_unclassified(self):
         _, problems, _ = gate(routes=ROUTES + [route("DELETE", "api/things/{thing}")])
-        self.assertIn("unclassified write route: DELETE api/things/{thing}", problems)
+        self.assertEqual(problems, ["unclassified write route: DELETE api/things/{thing}"])
 
     def test_any_write_method_in_a_method_list_counts(self):
-        _, problems, _ = gate(routes=ROUTES + [route("GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS", "x/{y}")])
-        self.assertIn("unclassified write route: GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS x/{y}", problems)
+        _, problems, _ = gate(routes=ROUTES + [route("GET|POST|HEAD", "_workflow/resume")])
+        self.assertEqual(problems, ["unclassified write route: GET|POST|HEAD _workflow/resume"])
 
-    def test_get_routes_are_not_write_routes(self):
-        _, problems, _ = gate(routes=ROUTES + [route("GET|HEAD", "api/other")])
+    def test_get_and_any_routes_are_not_write_routes(self):
+        _, problems, _ = gate(routes=ROUTES + [route("GET|HEAD", "api/other"), route("ANY", "{fallback}")])
         self.assertEqual(problems, [])
 
-    def test_livewire_hash_is_not_part_of_the_key(self):
-        _, problems, _ = gate(routes=[r if "livewire" not in r["uri"] else route("POST", "livewire-0badf00d/update")
-                                      for r in ROUTES])
-        self.assertEqual(problems, [])
+    def test_keys_match_canonically(self):
+        """The inventory keeps its spelling ({thing}) where the app says {thing_id}; HEAD and order do not count."""
+        inv = edited(get_writes=[{**INVENTORY["get_writes"][0], "route": "HEAD|GET api/callback"}])
+        self.assertEqual(gate(inventory=inv)[1], [])
 
     def test_stale_route_and_stale_get_write_fail(self):
-        _, problems, _ = gate(routes=[r for r in ROUTES if r["uri"] not in ("api/things/{thing}", "api/callback")])
-        self.assertIn("stale inventory route (not in OLD route:list): PATCH api/things/{thing}", problems)
-        self.assertIn("stale get_writes route (not in OLD route:list): GET|HEAD api/callback", problems)
+        _, problems, _ = gate(routes=[ROUTES[1], route("POST", "api/other"), ROUTES[3]],
+                              inventory=edited(routes=INVENTORY["routes"] + [
+                                  {"route": "POST api/other", "domain": "things", "operation": "create another thing"}]))
+        self.assertEqual(problems, ["stale inventory route (not in route:list): POST api/things"])
+        _, problems, _ = gate(routes=ROUTES[:3])
+        self.assertEqual(problems, ["stale get_writes route (not in route:list): GET|HEAD api/callback"])
 
     def test_inventory_route_that_is_not_a_write_route_fails(self):
-        inv = with_("routes", INVENTORY["routes"] + [{"route": "GET|HEAD api/things", "domain": "things",
-                                                      "operation": "not really a write"}])
-        _, problems, _ = gate(inventory=inv)
-        self.assertIn("inventory route is not a write route in OLD: GET|HEAD api/things", problems)
+        inv = edited(routes=INVENTORY["routes"] + [{"route": "GET|HEAD api/things", "domain": "things",
+                                                    "operation": "list the things"}])
+        self.assertEqual(gate(inventory=inv)[1], ["inventory route is not a write route: GET|HEAD api/things"])
 
-    def test_new_livewire_action_fails_unclassified(self):
-        lw = {"things.edit": {**LIVEWIRE["things.edit"], "methods": LIVEWIRE["things.edit"]["methods"] + ["delete"]}}
-        _, problems, _ = gate(livewire=lw)
-        self.assertIn("unclassified livewire action: things.edit::delete (resources/views/livewire/things/edit.blade.php)",
-                      problems)
-
-    def test_property_hooks_are_actions_lifecycle_and_computed_are_not(self):
-        self.assertTrue(all(wi.is_auto_classified(m) for m in ("mount", "render", "getTitleProperty", "mountSeoTrait",
-                                                               "bootWithPaginationTrait", "with", "rules")))
-        self.assertFalse(any(wi.is_auto_classified(m) for m in ("updatedName", "updatingCurrentCountry", "save",
-                                                                "getAuthError", "mountain")))
-
-    def test_stale_livewire_entry_fails(self):
-        lw = {"things.edit": {**LIVEWIRE["things.edit"], "methods": ["save"]}}
-        _, problems, _ = gate(livewire=lw)
-        self.assertIn("stale livewire entry (no such public method in OLD): things.edit::updatedName", problems)
-
-    def test_unclassified_and_stale_traits_fail(self):
-        lw = {"things.edit": {**LIVEWIRE["things.edit"], "traits": ["WithFileUploads"]}}
-        _, problems, _ = gate(livewire=lw)
-        self.assertIn("unclassified trait used by a livewire component: WithFileUploads", problems)
-        self.assertIn("stale trait entry (no component uses it): SeoTrait", problems)
+    def test_frozen_livewire_and_trait_sections_keep_their_size(self):
+        inv = edited(livewire=[{**INVENTORY["livewire"][0], "methods": ["save", "delete"]}], traits=[])
+        self.assertEqual(gate(inventory=inv)[1], ["frozen livewire section changed: 2 actions, frozen at 1",
+                                                  "frozen trait section changed: 0 traits, frozen at 1"])
 
     def test_entry_without_reason_or_unknown_domain_fails(self):
-        inv = with_("livewire", [{"component": "things.edit", "methods": ["save"], "kind": "write", "domain": "things",
-                                  "operation": "x"},
-                                 {"component": "things.edit", "methods": ["updatedName"], "kind": "ui", "domain": "nowhere",
-                                  "reason": "form state only, persisted by save"}])
-        _, problems, _ = gate(inventory=inv)
-        self.assertIn("entry without domain or real operation/reason: livewire:things.edit::save", problems)
-        self.assertIn("entry with unknown domain 'nowhere': livewire:things.edit::updatedName", problems)
+        inv = edited(routes=[{**INVENTORY["routes"][0], "operation": "x"},
+                             {**INVENTORY["routes"][1], "domain": "nowhere"}])
+        self.assertEqual(gate(inventory=inv)[1], ["entry without domain or real operation/reason: route:POST api/things",
+                                                  "entry with unknown domain 'nowhere': route:PATCH api/things/{thing}"])
+        out = edited(routes=[INVENTORY["routes"][0], {"route": "PATCH api/things/{thing}", "domain": "infra",
+                                                      "scope": "out", "reason": "short"}])
+        self.assertEqual(gate(inventory=out)[1],
+                         ["entry without domain or real operation/reason: route:PATCH api/things/{thing}"])
 
     def test_duplicate_entry_and_unknown_kind_fail(self):
-        inv = with_("livewire", INVENTORY["livewire"] + [{"component": "things.edit", "methods": ["save"], "kind": "maybe",
-                                                          "domain": "things", "reason": "listed a second time"}])
+        inv = edited(routes=INVENTORY["routes"] + [INVENTORY["routes"][0]],
+                     livewire=[{**INVENTORY["livewire"][0], "kind": "maybe"}])
         _, problems, _ = gate(inventory=inv)
-        self.assertIn("duplicate inventory entry: livewire:things.edit::save", problems)
+        self.assertIn("duplicate inventory entry: route:POST api/things", problems)
         self.assertIn("livewire entry with unknown kind 'maybe': things.edit", problems)
 
     def test_scenario_covering_an_unknown_or_out_of_scope_key_fails(self):
-        _, problems, _ = gate(covers=[("a", "route:POST api/nothing"), ("b", "route:POST livewire-{hash}/update"),
-                                      ("c", "livewire:things.edit::updatedName")])
-        self.assertEqual(len([p for p in problems if "which is no in-scope write operation" in p]), 3)
+        inv = edited(routes=[INVENTORY["routes"][0], {"route": "PATCH api/things/{thing}", "domain": "infra",
+                                                      "scope": "out", "reason": "infrastructure, not the portal's"}])
+        _, problems, _ = gate(inventory=inv, covers=[("s1", "route:PATCH api/things/{thing}"), ("s2", "livewire:x::y")])
+        self.assertEqual(problems, [
+            "scenario s1 covers route:PATCH api/things/{thing}, which is no in-scope write operation of the inventory",
+            "scenario s2 covers livewire:x::y, which is no in-scope write operation of the inventory"])
 
-    def test_floor_fails_in_the_same_check_when_the_extractor_sees_nothing(self):
-        _, problems, _ = wi.gate([], {}, {"domains": []})
-        self.assertIn(f"write route floor: 0 < {wi.WRITE_ROUTE_FLOOR}", problems)
-        self.assertIn(f"livewire action floor: 0 < {wi.LIVEWIRE_ACTION_FLOOR}", problems)
-
-
-class Extract(unittest.TestCase):
-    def test_single_file_component_class_file_and_traits(self):
-        with tempfile.TemporaryDirectory() as root:
-            sfc = os.path.join(root, "resources/views/livewire/things")
-            os.makedirs(sfc)
-            with open(os.path.join(sfc, "edit.blade.php"), "w") as fh:
-                fh.write("<?php\nuse App\\Traits\\SeoTrait;\nuse Livewire\\Component;\n\n"
-                         "new class extends Component {\n    use SeoTrait, WithPagination;\n\n"
-                         "    public function mount(): void {}\n    public function save() {}\n"
-                         "    private function helper() {}\n    protected function other() {}\n"
-                         "    public static function make() {}\n}; ?>\n<div>public function notPhp()</div>\n")
-            cls = os.path.join(root, "app/Livewire/Forms")
-            os.makedirs(cls)
-            with open(os.path.join(cls, "ThingForm.php"), "w") as fh:
-                fh.write("<?php\nnamespace App\\Livewire\\Forms;\nuse Livewire\\Form;\n"
-                         "class ThingForm extends Form\n{\n    public function store() {}\n}\n")
-            found = wi.extract_livewire(root)
-        self.assertEqual(found["things.edit"]["methods"], ["mount", "save", "make"])
-        self.assertEqual(found["things.edit"]["traits"], ["SeoTrait", "WithPagination"])
-        self.assertEqual(found["App\\Livewire\\Forms\\ThingForm"], {"methods": ["store"], "traits": [],
-                                                                    "file": "app/Livewire/Forms/ThingForm.php"})
+    def test_floor_fails_in_the_same_check_when_the_route_list_is_empty(self):
+        _, problems, _ = gate(routes=[])
+        self.assertIn("write route floor: 0 < 2", problems)
 
 
-@unittest.skipUnless(os.path.isdir(os.path.join(OLD_ROOT, "resources", "views", "livewire")), "OLD checkout not present")
 class RealInventory(unittest.TestCase):
-    """The shipped write-inventory.json against OLD's Livewire source (routes need a live route:list: run.sh)."""
+    """The shipped write-inventory.json and scenarios (the routes need a live route:list: run.sh --write-inventory)."""
 
-    def test_every_livewire_action_and_trait_of_old_is_classified(self):
-        livewire = wi.extract_livewire(OLD_ROOT)
+    CTX = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5, "candidate": 6, "board": 7,
+           "event": 3, "closed_event": None, "country": 1, "city": 1, "lecturer": 1, "course": 1, "subscription": None,
+           "first_token_id": 10, "service": 1, "service_owner": 750, "service_slug": "svc", "meetup_name": "M",
+           "city_name": "C", "lecturer_name": "L", "course_name": "K",
+           "board_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6",
+           "tag_editor_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6"}
+
+    def test_shipped_inventory_is_consistent_against_its_own_routes(self):
         with open(os.path.join(HERE, "write-inventory.json")) as fh:
             inventory = json.load(fh)
-        _, problems, _ = wi.gate([], livewire, inventory)
-        problems = [p for p in problems if not p.startswith(("stale inventory route", "stale get_writes", "write route floor"))]
+        routes = [route(*e["route"].split(" ", 1)) for e in inventory["routes"] + inventory["get_writes"]]
+        summary, problems, _ = wi.gate(routes, inventory, write_scenarios.covers(write_scenarios.scenarios(self.CTX)))
         self.assertEqual(problems, [])
+        self.assertEqual(summary["write_routes"], wi.WRITE_ROUTE_FLOOR)
+        self.assertEqual(summary["livewire_actions"], wi.LIVEWIRE_FROZEN_ACTIONS)
 
 
 if __name__ == "__main__":

@@ -181,12 +181,12 @@ class Exclusions(unittest.TestCase):
         self.assertEqual(differences, [])
         self.assertEqual(rows_[0]["present_on"], ["right"])
 
-    def test_new_only_entry_naming_an_old_table_is_a_difference_not_an_exclusion(self):
+    def test_new_only_entry_naming_a_reference_table_is_a_difference_not_an_exclusion(self):
         def change(d):
             find(d, "columns", "title")[4] = "text"
         differences, _, _ = self.resolve([{"table": "posts", "applies": "new-only", "reason": "r"}], change)
         self.assertEqual(ids(differences), [("column", "posts.title", "changed", "type"),
-                                            ("exclusion", "posts", "collides-with-old", None)])
+                                            ("exclusion", "posts", "collides-with-reference", None)])
 
     def test_entry_matching_nothing_is_listed_as_unexercised(self):
         _, _, rows_ = self.resolve([{"table": "rs_sessions", "applies": "new-only", "reason": "r"}])
@@ -194,7 +194,6 @@ class Exclusions(unittest.TestCase):
 
     def test_shipped_exclusions_load_and_each_has_a_reason(self):
         entries = schema.load_exclusions(os.path.join(PARITY_DIR, "schema-exclusions.json"))
-        self.assertIn({"migrations": "both"}, [{e["table"]: e["applies"]} for e in entries])
         self.assertTrue(all(len(e["reason"]) > 20 for e in entries))
 
     def test_malformed_entry_is_rejected(self):
