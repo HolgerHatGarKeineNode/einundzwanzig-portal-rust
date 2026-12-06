@@ -3,6 +3,7 @@ use laravel::model::{
     BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, Hooks, IntoCreate, MorphMany, MorphOne, MorphToMany,
     create, factory, model,
 };
+use laravel::str::Str;
 use laravel::time::Timestamp;
 
 use crate::models::{Category, CourseEvent, Lecturer, Media, Tag, Tagging, User};
@@ -35,11 +36,11 @@ pub struct Course {
     pub course_events: HasMany<CourseEvent>,
 }
 
-/// The PHP app's `NormalizesText`: `name` a label, `description` prose.
+/// The PHP app's `NormalizesText`: `name` squished, `description` prose.
 impl Hooks for Course {
     async fn creating(course: &mut Draft<Self>) -> laravel::Result<()> {
         if let Some(name) = course.get(Course::name) {
-            let name = crate::php::label(name);
+            let name = name.squish();
             course.set(Course::name, name);
         }
         if let Some(description) = course.get(Course::description).cloned() {
@@ -50,7 +51,7 @@ impl Hooks for Course {
     }
 
     async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
-        self.name = crate::php::label(&self.name);
+        self.name = self.name.squish();
         self.description = crate::php::prose(self.description.take());
 
         Ok(())

@@ -198,10 +198,10 @@ fn unix_seconds(at: Timestamp) -> i64 {
     at.as_microsecond().div_euclid(1_000_000)
 }
 
-/// The PHP model's `NormalizesText` on save: the name as a label, kept even when empty because it
-/// is required, and the intro as prose.
+/// The model's `NormalizesText` on save: the name squished, kept even when empty because it is
+/// required, and the intro as prose.
 fn normalised_meetup_text(meetup: &Meetup) -> (String, Option<String>) {
-    (php::label(&meetup.name), normalised_prose(meetup.intro.as_deref()))
+    (meetup.name.squish(), normalised_prose(meetup.intro.as_deref()))
 }
 
 /// `TextNormalizer::prose` as `NormalizesText` applies it: trimmed, and null only when trimming

@@ -3,6 +3,7 @@ use laravel::model::{
     BelongsTo, Changes, Draft, Faker, HasMany, HasManyThrough, Hooks, IntoCreate, MorphMany, MorphOne, create, factory,
     model,
 };
+use laravel::str::Str;
 use laravel::time::Timestamp;
 
 use crate::models::{Course, CourseEvent, Media, User};
@@ -41,14 +42,14 @@ pub struct Lecturer {
     pub course_events: HasManyThrough<CourseEvent>,
 }
 
-/// The PHP app's saving listeners: `NormalizesText` (`name` and `subtitle` labels, `intro` and
+/// The PHP app's saving listeners: `NormalizesText` (`name` and `subtitle` squished, `intro` and
 /// `description` prose, only `name` kept when empty) and, on create, `HasSlug`, which never
 /// regenerates the slug afterwards.
 impl Hooks for Lecturer {
     async fn creating(lecturer: &mut Draft<Self>) -> laravel::Result<()> {
-        if let Some(name) = lecturer.get(Lecturer::name) {
-            let name = crate::php::label(name);
-            lecturer.set(Lecturer::name, name);
+        let sent = lecturer.get(Lecturer::name).cloned();
+        if let Some(name) = &sent {
+            lecturer.set(Lecturer::name, name.squish());
         }
         if let Some(subtitle) = lecturer.get(Lecturer::subtitle).cloned() {
             lecturer.set(Lecturer::subtitle, label(subtitle));
@@ -60,7 +61,7 @@ impl Hooks for Lecturer {
             lecturer.set(Lecturer::description, crate::php::prose(description));
         }
         if lecturer.get(Lecturer::slug).is_none() {
-            let name = lecturer.get(Lecturer::name).cloned().unwrap_or_default();
+            let name = crate::php::label(sent.as_deref().unwrap_or_default());
             let slug = crate::php::slug::unique(&name, |slug| async move {
                 Lecturer::query().filter(Lecturer::slug.eq(slug)).exists().await
             })
@@ -72,7 +73,7 @@ impl Hooks for Lecturer {
     }
 
     async fn updating(&mut self, _: &Changes<Self>) -> laravel::Result<()> {
-        self.name = crate::php::label(&self.name);
+        self.name = self.name.squish();
         self.subtitle = label(self.subtitle.take());
         self.intro = crate::php::prose(self.intro.take());
         self.description = crate::php::prose(self.description.take());
@@ -114,8 +115,7 @@ impl LecturerFactory {
     }
 }
 
-/// `TextNormalizer::label` of a nullable field: nothing left is `null`.
+/// A nullable field squished: nothing left is `null`.
 fn label(text: Option<String>) -> Option<String> {
-    text.map(|text| crate::php::label(&text))
-        .filter(|text| !text.is_empty())
+    text.map(|text| text.squish()).filter(|text| !text.is_empty())
 }

@@ -5,6 +5,7 @@ use laravel::model::{
     BelongsTo, BelongsToMany, Changes, Draft, Faker, HasMany, HasOne, Hooks, IntoCreate, MorphOne, create, factory,
     join_row, joined, model, update,
 };
+use laravel::str::Str;
 use laravel::time::Timestamp;
 use regex::Regex;
 
@@ -81,20 +82,20 @@ pub struct MeetupSlugRedirect {
     pub updated_at: Option<Timestamp>,
 }
 
-/// The PHP app's saving listeners: `NormalizesText` (`name` a label, `intro` prose) and, on create,
-/// `HasSlug`, which never regenerates the slug afterwards.
+/// The PHP app's saving listeners: `NormalizesText` (`name` squished, `intro` prose) and, on
+/// create, `HasSlug`, which never regenerates the slug afterwards.
 impl Hooks for Meetup {
     async fn creating(meetup: &mut Draft<Self>) -> laravel::Result<()> {
-        if let Some(name) = meetup.get(Meetup::name) {
-            let name = crate::php::label(name);
-            meetup.set(Meetup::name, name);
+        let sent = meetup.get(Meetup::name).cloned();
+        if let Some(name) = &sent {
+            meetup.set(Meetup::name, name.squish());
         }
         if let Some(Some(intro)) = meetup.get(Meetup::intro) {
             let intro = crate::php::prose(Some(intro.clone()));
             meetup.set(Meetup::intro, intro);
         }
         if meetup.get(Meetup::slug).is_none() {
-            let name = meetup.get(Meetup::name).cloned().unwrap_or_default();
+            let name = crate::php::label(sent.as_deref().unwrap_or_default());
             let slug = crate::php::slug::unique(&name, |slug| async move {
                 Meetup::query().filter(Meetup::slug.eq(slug)).exists().await
             })
@@ -107,7 +108,7 @@ impl Hooks for Meetup {
 
     /// Issue #167: a changed slug leaves a redirect behind, however the slug was changed.
     async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
-        self.name = crate::php::label(&self.name);
+        self.name = self.name.squish();
         self.intro = crate::php::prose(self.intro.take());
         if changes.has(Meetup::slug) {
             let retired: &str = changes.old(Meetup::slug);

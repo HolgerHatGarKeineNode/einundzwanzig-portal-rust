@@ -2,7 +2,7 @@ use laravel::Enum;
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Changes, Draft, Faker, Hooks, IntoCreate, MorphToMany, create, factory, model};
 use laravel::numeric::Decimal;
-use laravel::str::Uuid;
+use laravel::str::{Str, Uuid};
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -88,7 +88,7 @@ impl Hooks for MeetupEvent {
     async fn creating(event: &mut Draft<Self>) -> laravel::Result<()> {
         for column in [MeetupEvent::title, MeetupEvent::location] {
             if let Some(Some(text)) = event.get(column) {
-                let clean = crate::php::label(text);
+                let clean = text.squish();
                 event.set(column, (!clean.is_empty()).then_some(clean));
             }
         }
@@ -143,8 +143,7 @@ impl Hooks for MeetupEvent {
 }
 
 fn normalised_label(text: Option<String>) -> Option<String> {
-    text.map(|text| crate::php::label(&text))
-        .filter(|text| !text.is_empty())
+    text.map(|text| text.squish()).filter(|text| !text.is_empty())
 }
 
 /// `MeetupEvent::normaliseLinks`: each entry as `{"url"}` or `{"url", "label"}`, trimmed, without

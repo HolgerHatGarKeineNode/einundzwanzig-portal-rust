@@ -4,6 +4,7 @@
 
 use laravel::db::sqlx::postgres::PgDatabaseError;
 use laravel::db::sqlx::{self, AssertSqlSafe, Postgres};
+use laravel::str::Str;
 use serde_json::{Map, Value};
 
 use super::{Column, Model, Row, binding, cast_for_array, parameter, quote};
@@ -73,6 +74,8 @@ struct Record<'m> {
     original: Row,
     /// A user's `email` and `public_key` before the save encrypted them.
     plaintext: Vec<(&'static str, Option<String>)>,
+    /// The `name` as sent, which a new record's slug is made from.
+    sent_name: Option<String>,
 }
 
 /// Fills and saves a new record (`existing` is `None`) or a stored one, and returns its key.
@@ -90,6 +93,7 @@ pub async fn save(
         attributes: original.clone(),
         original,
         plaintext: Vec::new(),
+        sent_name: None,
     };
     for (key, value) in fill {
         record.set(key, value.clone())?;
@@ -228,8 +232,11 @@ impl Record<'_> {
                     let Some(Value::String(value)) = self.attributes.get(*field) else {
                         continue;
                     };
+                    if *field == "name" {
+                        self.sent_name = Some(value.clone());
+                    }
                     let clean = if collapse {
-                        crate::php::label(value)
+                        value.squish()
                     } else {
                         crate::php::trim(value).to_owned()
                     };
@@ -373,7 +380,11 @@ impl Record<'_> {
                     .collect::<Vec<_>>()
                     .join(" ")
             }
-            None => string_or_array(&self.get("name")?),
+            // The PHP app's normalisation of the name, so a slug stays what it was for the same input.
+            None => match &self.sent_name {
+                Some(name) => crate::php::label(name),
+                None => string_or_array(&self.get("name")?),
+            },
         };
         let table = quote(&self.model.table);
         let slug = crate::php::slug::unique(&source, |slug| {
