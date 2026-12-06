@@ -1,7 +1,7 @@
 {
     "+:count via Nostr": "+:count caur Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count reģistrāciju|:count reģistrācija|:count reģistrācijas",
-    ":count Events erfolgreich erstellt!": ":count pasākumi veiksmīgi izveidoti!",
+    ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!": ":count pasākumu veiksmīgi izveidots!|:count pasākums veiksmīgi izveidots!|:count pasākumi veiksmīgi izveidoti!",
     ":count Event|:count Events": ":count pasākumu|:count pasākums|:count pasākumi",
     ":count Kurs|:count Kurse": ":count kursu|:count kurss|:count kursi",
     ":count Nutzer|:count Nutzer": ":count lietotāju|:count lietotājs|:count lietotāji",

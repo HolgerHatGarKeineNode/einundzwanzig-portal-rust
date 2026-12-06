@@ -372,7 +372,7 @@
       "routes": [
         "GET|HEAD docs/api.json"
       ],
-      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. NEW serves a snapshot of OLD 593480a's document since 2026-12-05 (src/http/handlers/api_docs.json), which since the P8 repair documents GET /meetup with the API token (no `security: []`, 401 example \"Unauthenticated.\") and recurrence_interval with \"maximum\": 365; returning it to the corpus needs the same accepted.json header extension as docs/api. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
+      "reason": "Owner decision 2026-12-02 (console): the Scramble OpenAPI document leaves the P4 corpus; the OAuth discovery documents returned to it in P6. NEW serves a snapshot of OLD 593480a's document since 2026-12-05 (src/http/handlers/api_docs.json), which since the P8 repair documents GET /meetup with the API token (no `security: []`, 401 example \"Unauthenticated.\"), recurrence_interval with \"maximum\": 365 and the event and course date fields of the write requests with \"Must lie before 2100-01-01.\"; returning it to the corpus needs the same accepted.json header extension as docs/api. The inventory's second source (OLD's live /docs/api.json against route:list, check_scramble) still runs."
     }
   ]
 }

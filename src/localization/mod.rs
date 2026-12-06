@@ -79,6 +79,23 @@ pub async fn trans_with(key: &str, replace: &[(&str, &str)]) -> laravel::Result<
     Ok(make_replacements(line, replace))
 }
 
+/// PHP's `trans_choice($key, $count)`, as `translateChoice` in `resources/js/lib/translation.ts`:
+/// the segment of a `one|many` or `{0} none|[1,*] some` line for `count`, with `:count` replaced. A
+/// key the translator locale lacks is counted in the fallback locale (`localeForChoice`).
+pub async fn trans_choice(key: &str, count: usize) -> laravel::Result<String> {
+    let translator = laravel::resolve::<Translator>().await?;
+    let mut locale = translator_locale();
+    if !translator.has(&locale, key) {
+        locale = translator.fallback_locale().to_owned();
+    }
+    let line = translator.line(&locale, key).unwrap_or(key);
+
+    Ok(make_replacements(
+        &choose(line, count, &locale),
+        &[("count", &count.to_string())],
+    ))
+}
+
 /// Every translation file, parsed once per process.
 pub struct Translator {
     fallback_locale: String,
@@ -193,4 +210,76 @@ fn make_replacements(line: &str, replace: &[(&str, &str)]) -> String {
     output.push_str(rest);
 
     output
+}
+
+/// `MessageSelector::choose`: an explicit `{n}` or `[from,to]` segment that matches wins; otherwise
+/// the locale's plural rule picks a segment, falling back to the first.
+fn choose(line: &str, count: usize, locale: &str) -> String {
+    let segments = line.split('|');
+    if let Some(value) = segments.clone().find_map(|segment| explicit(segment, count as f64)) {
+        return value.trim().to_owned();
+    }
+
+    let plain: Vec<&str> = segments
+        .map(|segment| condition(segment).map_or(segment, |(_, value)| value))
+        .collect();
+    match plain.get(plural_index(locale, count)) {
+        Some(segment) if plain.len() > 1 => (*segment).to_owned(),
+        _ => plain[0].to_owned(),
+    }
+}
+
+/// A segment's leading `{…}` or `[…]` condition and the text after it.
+fn condition(segment: &str) -> Option<(&str, &str)> {
+    let rest = segment.strip_prefix(['{', '['])?;
+    let end = rest.find(|character: char| !(character.is_ascii_digit() || "-?*,.".contains(character)))?;
+
+    rest[end..]
+        .starts_with(['}', ']'])
+        .then(|| (&rest[..end], &rest[end + 1..]))
+}
+
+/// The text of a segment whose condition holds for `number`.
+fn explicit(segment: &str, number: f64) -> Option<&str> {
+    let (condition, value) = condition(segment)?;
+    if let Some((from, to)) = condition.split_once(',') {
+        let holds = (to == "*" && number >= js_number(from))
+            || (from == "*" && number <= js_number(to))
+            || (number >= js_number(from) && number <= js_number(to));
+        if holds {
+            return Some(value);
+        }
+    }
+
+    (!condition.is_empty() && js_number(condition) == number).then_some(value)
+}
+
+/// JavaScript's `Number(text)` for the characters a condition holds: blank is 0, the rest NaN
+/// unless it reads as a number.
+fn js_number(text: &str) -> f64 {
+    if text.is_empty() {
+        0.0
+    } else {
+        text.parse().unwrap_or(f64::NAN)
+    }
+}
+
+/// `MessageSelector::getPluralIndex` for the portal's `LOCALES`; any other locale takes the first
+/// segment.
+fn plural_index(locale: &str, count: usize) -> usize {
+    match locale {
+        "de" | "en" | "es" | "hu" | "nl" | "pt" => usize::from(count != 1),
+        "cs" => match count {
+            1 => 0,
+            2..=4 => 1,
+            _ => 2,
+        },
+        "lv" if count == 0 => 0,
+        "lv" if count % 10 == 1 && count % 100 != 11 => 1,
+        "lv" => 2,
+        "pl" if count == 1 => 0,
+        "pl" if (2..=4).contains(&(count % 10)) && !(12..=14).contains(&(count % 100)) => 1,
+        "pl" => 2,
+        _ => 0,
+    }
 }

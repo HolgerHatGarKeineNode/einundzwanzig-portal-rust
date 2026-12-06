@@ -13,14 +13,18 @@ use crate::changes::Action;
 use crate::http::handlers::meetup_events::{recalculate_meetup, set_fields};
 use crate::http::pages::existing_country;
 use crate::http::pages::{Seo, Visit, seo};
+use crate::http::requests::END_OF_CALENDAR;
 use crate::http::requests::meetup_event::{EventFields, decimal};
 use crate::http::url;
-use crate::localization::{trans, trans_with};
+use crate::localization::{trans, trans_choice};
 use crate::models::{Meetup, MeetupEvent, MeetupPolicy, RecurrenceType, Tag, User, recurrence};
 use crate::php::validate::{Rule, Validator};
 
 /// `config('einundzwanzig.tags_required_countries')`.
 const TAGS_REQUIRED_COUNTRIES: &[&str] = &["cz"];
+
+/// `getRecurrenceTypesProperty`: the series the form offers.
+const RECURRENCE_TYPES: &[&str] = &["weekly", "monthly"];
 
 #[derive(Serialize)]
 struct FormMeetup {
@@ -223,7 +227,11 @@ pub async fn store(
 
     let status = if series {
         let count = create_series(&saved, &meetup, &user, &tag_ids).await?;
-        trans_with(":count Events erfolgreich erstellt!", &[("count", &count.to_string())]).await?
+        trans_choice(
+            ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!",
+            count,
+        )
+        .await?
     } else {
         let fields = saved.at(&timezone(&user), saved.local_start, Some(meetup.id))?;
         let event = set_fields!(MeetupEvent::create(), &fields)
@@ -493,7 +501,12 @@ async fn validate(input: &Map<String, Value>, meetup: &Meetup, series: bool) -> 
         .message("tagIds.required", tag_message.clone())
         .message("tagIds.min", tag_message);
 
-    validator.check("startDate", &[Rule::Required, Rule::Date]).await?;
+    validator
+        .check(
+            "startDate",
+            &[Rule::Required, Rule::Date, Rule::Before(END_OF_CALENDAR)],
+        )
+        .await?;
     validator
         .check("startTime", &[Rule::Required, Rule::DateFormat("H:i")])
         .await?;
@@ -540,9 +553,19 @@ async fn validate(input: &Map<String, Value>, meetup: &Meetup, series: bool) -> 
         .await?;
     if series {
         validator
-            .check("endDate", &[Rule::Required, Rule::Date, Rule::After("startDate")])
+            .check(
+                "endDate",
+                &[
+                    Rule::Required,
+                    Rule::Date,
+                    Rule::After("startDate"),
+                    Rule::Before(END_OF_CALENDAR),
+                ],
+            )
             .await?;
-        validator.check("recurrenceType", &[Rule::Required]).await?;
+        validator
+            .check("recurrenceType", &[Rule::Required, Rule::In(RECURRENCE_TYPES)])
+            .await?;
     }
     if tags_required(meetup).await? {
         validator

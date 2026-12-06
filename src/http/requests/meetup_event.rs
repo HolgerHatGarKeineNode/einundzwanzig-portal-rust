@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use laravel::time::tz::TimeZone;
 use serde_json::{Map, Value};
 
-use super::unauthorized;
+use super::{END_OF_CALENDAR, unauthorized};
 use crate::models::{Meetup, MeetupEvent, MeetupEventPolicy, MeetupPolicy, RecurrenceType, User};
 use crate::php::validate::{self, Rule, Validator};
 
@@ -91,10 +91,15 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
         let message = crate::localization::trans("Das angegebene Meetup existiert nicht.").await?;
         validator.add("meetup_id", message);
     }
-    validator.check("start", &rules(&[Required, Date])).await?;
+    validator
+        .check("start", &rules(&[Required, Date, Before(END_OF_CALENDAR)]))
+        .await?;
     validator.check("title", &rules(&[Nullable, String, Max(255)])).await?;
     validator
-        .check("end", &rules(&[Nullable, Date, After("start")]))
+        .check(
+            "end",
+            &rules(&[Nullable, Date, After("start"), Before(END_OF_CALENDAR)]),
+        )
         .await?;
     validator
         .check("location", &rules(&[Nullable, String, Max(255)]))
@@ -151,7 +156,10 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
         )
         .await?;
     validator
-        .check("recurrence_end_date", &rules(&[Nullable, Date, AfterOrEqual("start")]))
+        .check(
+            "recurrence_end_date",
+            &rules(&[Nullable, Date, AfterOrEqual("start"), Before(END_OF_CALENDAR)]),
+        )
         .await?;
     validator.finish()?;
 

@@ -140,3 +140,34 @@ async fn a_date_key_that_is_no_number_is_not_found(app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_date_from_2100_on_is_refused(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let course = create!(Course::factory() { created_by: owner.id }).await?;
+    let city = City::factory().create().await?;
+    let mut body = date(&course, &city);
+    body["from"] = json!("9999-12-31 23:00:00");
+    body["to"] = json!("9999-12-31 23:30:00");
+
+    // The clock ends near 9999-12-30T22:00Z (P8 repair).
+    app.post("/api/course-events")
+        .token(token(&owner).await?)
+        .json(body)
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["from", "to"])
+        .assert_invalid_messages(&[("from", "2100-01-01"), ("to", "2100-01-01")]);
+    assert_eq!(CourseEvent::query().count().await?, 0);
+
+    let mut body = date(&course, &city);
+    body["from"] = json!("2099-12-31 22:00:00");
+    body["to"] = json!("2099-12-31 23:59:59");
+    app.post("/api/course-events")
+        .token(token(&owner).await?)
+        .json(body)
+        .await
+        .assert_created();
+
+    Ok(())
+}

@@ -6,7 +6,7 @@ use laravel::time::tz::TimeZone;
 use serde_json::{Map, Value};
 
 use super::meetup_event::decimal;
-use super::unauthorized;
+use super::{END_OF_CALENDAR, unauthorized};
 use crate::localization::trans;
 use crate::models::{City, Course, CourseEvent, CourseEventPolicy, User};
 use crate::php::validate::{self, Rule, Validator};
@@ -155,9 +155,14 @@ pub async fn validate(input: &Map<String, Value>, partial: bool) -> laravel::Res
     validator
         .check("osm_lon", &rules(&[Nullable, Numeric, Between(-180, 180)]))
         .await?;
-    validator.check("from", &rules(&[Required, Date])).await?;
     validator
-        .check("to", &rules(&[Required, Date, AfterOrEqual("from")]))
+        .check("from", &rules(&[Required, Date, Before(END_OF_CALENDAR)]))
+        .await?;
+    validator
+        .check(
+            "to",
+            &rules(&[Required, Date, AfterOrEqual("from"), Before(END_OF_CALENDAR)]),
+        )
         .await?;
     validator.check("link", &rules(&[Required, Url, Max(2048)])).await?;
     validator.finish()?;

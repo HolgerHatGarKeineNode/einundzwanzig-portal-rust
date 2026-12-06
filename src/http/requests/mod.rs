@@ -12,6 +12,10 @@ use serde_json::{Map, Value};
 
 use crate::php::validate;
 
+/// Event dates lie before this day, in the forms and the API alike. The clock ends near
+/// 9999-12-30T22:00Z, so the PHP app's late dates in the year 9999 failed with a 500 here.
+pub const END_OF_CALENDAR: &str = "2100-01-01";
+
 /// The request body as Laravel's input middleware hands it to a form request: strings trimmed,
 /// blank ones `null`. A body that isn't a JSON object holds no fields.
 pub fn input(request: &Request) -> Map<String, Value> {
