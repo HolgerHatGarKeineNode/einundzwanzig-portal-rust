@@ -6,7 +6,6 @@ use laravel::model::{
     join_row, joined, model, update,
 };
 use laravel::time::Timestamp;
-use laravel::time::tz::TimeZone;
 use regex::Regex;
 
 use crate::models::{City, Media, MeetupEvent, User};
@@ -251,10 +250,8 @@ impl Meetup {
             .exists()
             .await?;
 
-        // Carbon's `subYear()`, which overflows February 29th into March 1st.
-        let threshold = crate::models::recurrence::add_months(now.to_zoned_datetime(TimeZone::UTC).datetime(), -12)
-            .to_zoned_datetime(TimeZone::UTC)?
-            .timestamp();
+        // Carbon's `subYear()`, which overflows February 29th into March 1st like `subMonths(12)`.
+        let threshold = crate::tags::twelve_months_ago();
         let is_active =
             last_event_at.is_some_and(|last| last >= threshold) || has_future_event || has_active_recurrence;
 

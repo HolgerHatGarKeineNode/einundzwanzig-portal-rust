@@ -1,8 +1,9 @@
 //! The PHP app's `ExpandRecurrenceSeries`: the start times of a recurring meetup event, computed
-//! on wall-clock time in the app's timezone (UTC) with Carbon's arithmetic.
+//! on wall-clock time in the app's timezone (UTC). A month without the start's day takes its last
+//! day (owner decision B1, P9 WP4); Carbon overflowed into the next month.
 
 use laravel::time::civil::{Date, DateTime};
-use laravel::time::{ToSpan, Weekday};
+use laravel::time::{Span, ToSpan, Weekday};
 
 use crate::models::RecurrenceType;
 
@@ -28,27 +29,29 @@ pub fn expand(
         return monthly_by_position(start, end, day, position, interval);
     }
 
-    let mut cursor = start;
+    let mut first = start;
     if kind == RecurrenceType::Weekly
         && let Some(weekday) = day_of_week.and_then(weekday)
     {
-        while cursor.weekday() != weekday {
-            cursor = add_days(cursor, 1);
+        while first.weekday() != weekday {
+            first = add_days(first, 1);
         }
     }
 
-    let mut dates = Vec::new();
-    while cursor <= end && dates.len() < MAX_OCCURRENCES {
-        dates.push(cursor);
-        cursor = match kind {
-            RecurrenceType::Daily => add_days(cursor, interval),
-            RecurrenceType::Weekly => add_days(cursor, interval * 7),
-            RecurrenceType::Yearly => add_months(cursor, interval * 12),
-            RecurrenceType::Monthly | RecurrenceType::Custom => add_months(cursor, interval),
-        };
-    }
-
-    dates
+    // Each occurrence is counted from the first, so a series from the 31st returns to the 31st
+    // after a shorter month.
+    (0..MAX_OCCURRENCES as i64)
+        .map(|step| {
+            let steps = step.saturating_mul(interval);
+            match kind {
+                RecurrenceType::Daily => add_days(first, steps),
+                RecurrenceType::Weekly => add_days(first, steps.saturating_mul(7)),
+                RecurrenceType::Yearly => add_months(first, steps.saturating_mul(12)),
+                RecurrenceType::Monthly | RecurrenceType::Custom => add_months(first, steps),
+            }
+        })
+        .take_while(|date| *date <= end)
+        .collect()
 }
 
 /// `customRecurrence`.
@@ -111,21 +114,12 @@ fn add_days(date: DateTime, days: i64) -> DateTime {
     date.checked_add(days.days()).unwrap_or(DateTime::MAX)
 }
 
-/// Carbon's `addMonths`, which overflows: January 31st plus one month is March 3rd (2nd in a leap
-/// year), not February's last day.
+/// January 31st plus one month is February's last day.
 pub fn add_months(date: DateTime, months: i64) -> DateTime {
-    let index = i64::from(date.year()) * 12 + i64::from(date.month()) - 1 + months;
-    let (Ok(year), Ok(month)) = (
-        i16::try_from(index.div_euclid(12)),
-        i8::try_from(index.rem_euclid(12) + 1),
-    ) else {
-        return DateTime::MAX;
-    };
-    let Ok(first) = Date::new(year, month, 1) else {
-        return DateTime::MAX;
-    };
-
-    add_days(first.to_datetime(date.time()), i64::from(date.day()) - 1)
+    Span::new()
+        .try_months(months)
+        .and_then(|span| date.checked_add(span))
+        .unwrap_or(DateTime::MAX)
 }
 
 #[cfg(test)]
@@ -160,20 +154,100 @@ mod tests {
         );
     }
 
-    #[test]
-    fn months_overflow_like_carbon() {
-        let dates = expand(
-            at("2030-01-31T18:00"),
-            at("2030-05-01T00:00"),
+    fn monthly(start: &str, end: &str, interval: i64) -> Vec<String> {
+        texts(&expand(
+            at(start),
+            at(end),
             RecurrenceType::Monthly,
             None,
             None,
-            Some(1),
+            Some(interval),
+        ))
+    }
+
+    #[test]
+    fn the_31st_clamps_to_the_month_end_and_returns_to_its_day() {
+        assert_eq!(
+            monthly("2030-01-31T18:00", "2030-06-01T00:00", 1),
+            [
+                "2030-01-31 18:00",
+                "2030-02-28 18:00",
+                "2030-03-31 18:00",
+                "2030-04-30 18:00",
+                "2030-05-31 18:00"
+            ]
+        );
+        assert_eq!(
+            monthly("2028-01-31T18:00", "2028-04-01T00:00", 1),
+            ["2028-01-31 18:00", "2028-02-29 18:00", "2028-03-31 18:00"]
+        );
+    }
+
+    #[test]
+    fn the_29th_and_30th_clamp_only_in_february() {
+        assert_eq!(
+            monthly("2030-01-30T19:00", "2030-04-01T00:00", 1),
+            ["2030-01-30 19:00", "2030-02-28 19:00", "2030-03-30 19:00"]
+        );
+        assert_eq!(
+            monthly("2030-01-29T19:00", "2030-04-01T00:00", 1),
+            ["2030-01-29 19:00", "2030-02-28 19:00", "2030-03-29 19:00"]
+        );
+        assert_eq!(
+            monthly("2028-01-29T19:00", "2028-04-01T00:00", 1),
+            ["2028-01-29 19:00", "2028-02-29 19:00", "2028-03-29 19:00"]
+        );
+        assert_eq!(
+            monthly("2028-01-30T19:00", "2028-04-01T00:00", 1),
+            ["2028-01-30 19:00", "2028-02-29 19:00", "2028-03-30 19:00"]
+        );
+    }
+
+    #[test]
+    fn an_interval_keeps_the_anchor_day() {
+        assert_eq!(
+            monthly("2030-08-31T19:00", "2031-03-01T00:00", 2),
+            [
+                "2030-08-31 19:00",
+                "2030-10-31 19:00",
+                "2030-12-31 19:00",
+                "2031-02-28 19:00"
+            ]
+        );
+        let custom = expand(
+            at("2030-11-30T19:00"),
+            at("2031-06-01T00:00"),
+            RecurrenceType::Custom,
+            None,
+            None,
+            Some(3),
+        );
+        assert_eq!(
+            texts(&custom),
+            ["2030-11-30 19:00", "2031-02-28 19:00", "2031-05-30 19:00"]
+        );
+    }
+
+    #[test]
+    fn a_yearly_series_from_february_29th_returns_in_leap_years() {
+        let dates = expand(
+            at("2028-02-29T19:00"),
+            at("2032-03-01T00:00"),
+            RecurrenceType::Yearly,
+            None,
+            None,
+            None,
         );
 
         assert_eq!(
             texts(&dates),
-            ["2030-01-31 18:00", "2030-03-03 18:00", "2030-04-03 18:00"]
+            [
+                "2028-02-29 19:00",
+                "2029-02-28 19:00",
+                "2030-02-28 19:00",
+                "2031-02-28 19:00",
+                "2032-02-29 19:00"
+            ]
         );
     }
 

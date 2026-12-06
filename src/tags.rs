@@ -296,7 +296,7 @@ impl UsageStats {
 }
 
 /// Carbon's `now()->subMonths(12)`, which overflows: twelve months before 29 February is 1 March.
-fn twelve_months_ago() -> Timestamp {
+pub(crate) fn twelve_months_ago() -> Timestamp {
     let now = laravel::now();
     let before = now.minus(12.months());
     if now.month() == 2 && now.day() == 29 {

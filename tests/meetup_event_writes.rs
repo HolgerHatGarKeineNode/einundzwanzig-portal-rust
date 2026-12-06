@@ -169,6 +169,46 @@ async fn a_recurrence_with_an_end_date_creates_the_whole_series(app: Application
     Ok(())
 }
 
+/// Owner decision B1 (P9 WP4): a month without the start's day takes its last day, and the next
+/// month returns to the start's day. Carbon overflowed into March 3rd and stayed on the 3rd.
+#[laravel::test]
+async fn a_monthly_series_from_the_31st_keeps_to_the_month_end(app: Application) -> laravel::Result<()> {
+    let leader = User::factory().create().await?;
+    let meetup = led_by(&leader).await?;
+
+    let response = app
+        .post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(json!({
+            "meetup_id": meetup.id,
+            "start": "2030-01-31 19:00",
+            "end": "2030-01-31 21:00",
+            "recurrence_type": "monthly",
+            "recurrence_end_date": "2030-06-01",
+        }))
+        .await;
+
+    response.assert_created();
+    let data = response.json()["data"].as_array().unwrap().clone();
+    let starts: Vec<_> = data
+        .iter()
+        .map(|event| event["start"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        starts,
+        [
+            "2030-01-31T19:00:00.000000Z",
+            "2030-02-28T19:00:00.000000Z",
+            "2030-03-31T19:00:00.000000Z",
+            "2030-04-30T19:00:00.000000Z",
+            "2030-05-31T19:00:00.000000Z"
+        ]
+    );
+    assert_eq!(data[1]["end"], "2030-02-28T21:00:00.000000Z");
+
+    Ok(())
+}
+
 /// The PHP app's `MeetupEventSeriesTest` (issue #165): the series no longer copies the `link`
 /// column but folds it into `links`, so a client that never moved to `links` gets its link on every
 /// occurrence, in both columns.
