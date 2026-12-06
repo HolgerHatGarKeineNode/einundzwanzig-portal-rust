@@ -3,7 +3,7 @@ use std::sync::Arc;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::db;
 use laravel::hash::PasswordHash;
-use laravel::model::{Faker, Hooks, IntoCreate, MorphToMany, create, factory, model, update};
+use laravel::model::{Changes, Faker, Hooks, IntoCreate, MorphToMany, create, factory, model, update};
 use laravel::time::Timestamp;
 
 use crate::ciphersweet::CipherSweet;
@@ -136,6 +136,21 @@ const ACCOUNT_ONLY_TABLES: [&str; 6] = [
 /// permissions and sign-in credentials go with it, from every delete path (the settings form and the account merge). An
 /// orphaned token no longer authenticates, but it is still data about a person who asked to be removed.
 impl Hooks for User {
+    /// spatie's CipherSweet observer, which runs on every save: `email` and `public_key` get fresh
+    /// ciphertexts of the same plaintext, and both blind indexes are written again (`""`'s for a
+    /// `NULL`), so a user missing them gets them back. Writes that run no hooks skip this too: bulk
+    /// query updates and the session guard's remember token.
+    async fn updating(&mut self, _changes: &Changes<Self>) -> laravel::Result<()> {
+        let email = Self::decrypt("email", self.email.as_deref()).await?;
+        let public_key = Self::decrypt("public_key", self.public_key.as_deref()).await?;
+        self.email = Self::encrypt("email", email.as_deref()).await?;
+        self.public_key = Self::encrypt("public_key", public_key.as_deref()).await?;
+
+        self.save_blind_index("email", "email_index", email.as_deref()).await?;
+        self.save_blind_index("public_key", "public_key_index", public_key.as_deref())
+            .await
+    }
+
     async fn deleting(&self) -> laravel::Result<()> {
         let id = self.id;
         db::query!("DELETE FROM blind_indexes WHERE indexable_type = {MORPH_TYPE} AND indexable_id = {id}")
@@ -261,17 +276,10 @@ impl User {
     /// `User::create` of a first login, a lecturer with a random name. spatie's `UsesCipherSweet`
     /// encrypts `email` and `public_key` and saves a blind index for each, `""`'s for a `NULL`.
     pub async fn create_for_login(email: &str, public_key: Option<&str>, nostr: Option<&str>) -> laravel::Result<Self> {
-        let ciphersweet = laravel::resolve::<CipherSweet>().await?;
-        let encrypt = |field: &str, plaintext: Option<&str>| -> laravel::Result<Option<String>> {
-            Ok(match plaintext {
-                Some(plaintext) => Some(ciphersweet.field("users", field).encrypt(plaintext)?),
-                None => None,
-            })
-        };
         let user = create!(User {
             name: laravel::str::random(10),
-            email: encrypt("email", Some(email))?,
-            public_key: encrypt("public_key", public_key)?,
+            email: Self::encrypt("email", Some(email)).await?,
+            public_key: Self::encrypt("public_key", public_key).await?,
             nostr: nostr.map(str::to_owned),
             is_lecturer: true,
         })
@@ -284,70 +292,54 @@ impl User {
         Ok(user)
     }
 
-    /// The LNURL `change` flow: the user's linking key replaced, the pending change cleared.
+    /// The LNURL `change` flow: the user's linking key replaced, the pending change cleared. The
+    /// `updating` hook writes its blind index.
     pub async fn link_public_key(&mut self, key: &str) -> laravel::Result<()> {
-        let ciphersweet = laravel::resolve::<CipherSweet>().await?;
-        let ciphertext = ciphersweet.field("users", "public_key").encrypt(key)?;
         update!(self {
-            public_key: Some(ciphertext),
+            public_key: Self::encrypt("public_key", Some(key)).await?,
             change: None::<String>,
             change_time: None::<Timestamp>,
         })
-        .await?;
-
-        self.save_blind_index("public_key", "public_key_index", Some(key)).await
+        .await
     }
 
-    /// A merge's `$survivor->public_key = $key; $survivor->save()`: encrypted, with its blind index.
+    /// A merge's `$survivor->public_key = $key; $survivor->save()`. The `updating` hook writes its
+    /// blind index.
     pub async fn assign_public_key(&mut self, key: &str) -> laravel::Result<()> {
-        let ciphersweet = laravel::resolve::<CipherSweet>().await?;
-        let ciphertext = ciphersweet.field("users", "public_key").encrypt(key)?;
         update!(self {
-            public_key: Some(ciphertext)
+            public_key: Self::encrypt("public_key", Some(key)).await?
         })
-        .await?;
-
-        self.save_blind_index("public_key", "public_key_index", Some(key)).await
+        .await
     }
 
-    /// `UserController::update`'s `$user->update(['name' => …])`. CipherSweet's `saving` observer
-    /// encrypts every non-null encrypted field afresh on each save, so `email` and `public_key` get
-    /// new ciphertexts of the same plaintext (and `updated_at` moves even for an unchanged name).
+    /// `UserController::update`'s `$user->update(['name' => …])`. CipherSweet's fresh ciphertexts
+    /// make every Eloquent save dirty, so the PHP app writes even an unchanged name: `updated_at`
+    /// is set here so the update, and with it the `updating` hook, always runs.
     pub async fn rename(&mut self, name: &str) -> laravel::Result<()> {
-        let email = Self::encrypt_again("email", self.email.as_deref()).await?;
-        let public_key = Self::encrypt_again("public_key", self.public_key.as_deref()).await?;
         update!(self {
             name: name.to_owned(),
-            email: email,
-            public_key: public_key,
+            updated_at: laravel::now(),
         })
-        .await?;
-
-        Ok(())
+        .await
     }
 
     /// `$user->lang_country = …; $user->save()` of the language switch and the login listener. As in
-    /// `rename`, the save hands `email` and `public_key` new ciphertexts even when the language is unchanged.
+    /// `rename`, the save is written even when the language is unchanged.
     pub async fn save_lang_country(&mut self, lang_country: &str) -> laravel::Result<()> {
-        let email = Self::encrypt_again("email", self.email.as_deref()).await?;
-        let public_key = Self::encrypt_again("public_key", self.public_key.as_deref()).await?;
         update!(self {
             lang_country: Some(lang_country.to_owned()),
-            email: email,
-            public_key: public_key,
+            updated_at: laravel::now(),
         })
-        .await?;
-
-        Ok(())
+        .await
     }
 
-    async fn encrypt_again(field: &str, ciphertext: Option<&str>) -> laravel::Result<Option<String>> {
-        let Some(plaintext) = Self::decrypt(field, ciphertext).await? else {
+    async fn encrypt(field: &str, plaintext: Option<&str>) -> laravel::Result<Option<String>> {
+        let Some(plaintext) = plaintext else {
             return Ok(None);
         };
 
         let ciphersweet = laravel::resolve::<CipherSweet>().await?;
-        Ok(Some(ciphersweet.field("users", field).encrypt(&plaintext)?))
+        Ok(Some(ciphersweet.field("users", field).encrypt(plaintext)?))
     }
 
     pub(crate) async fn save_blind_index(

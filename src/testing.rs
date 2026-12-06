@@ -6,8 +6,13 @@ pub fn create() -> Application {
     configure().create()
 }
 
+/// Every save of a user writes its blind indexes, so the test database needs a CipherSweet key.
+/// `environment` keeps the one in the process environment, which the dump tests read.
 pub fn configure() -> ApplicationBuilder {
-    environment().refresh_database()
+    environment().refresh_database().with_env(
+        "CIPHERSWEET_KEY",
+        "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    )
 }
 
 /// The test environment without a database refresh, for an application in another `APP_ENV`.

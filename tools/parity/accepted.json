@@ -609,7 +609,7 @@
       "kind": "updated",
       "path": "email",
       "left": "<random:email>",
-      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (SessionGuard::logout cycles the existing remember_token). Blind indexes stay strict.",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW (since P9, 2026-12-06) in its User updating hook, which runs only for model saves; same plaintext. Here OLD saves the user (SessionGuard::logout cycles the existing remember_token); NEW's logout cycles it through the framework's model::Users provider with a query, which runs no hooks. Blind indexes stay strict.",
       "approved": "2026-12-04",
       "approved_by": "console"
     },
@@ -619,7 +619,7 @@
       "kind": "updated",
       "path": "public_key",
       "left": "<random:public_key>",
-      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (SessionGuard::logout cycles the existing remember_token). Blind indexes stay strict.",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW (since P9, 2026-12-06) in its User updating hook, which runs only for model saves; same plaintext. Here OLD saves the user (SessionGuard::logout cycles the existing remember_token); NEW's logout cycles it through the framework's model::Users provider with a query, which runs no hooks. Blind indexes stay strict.",
       "approved": "2026-12-04",
       "approved_by": "console"
     },
@@ -640,7 +640,7 @@
       "kind": "updated",
       "path": "email",
       "left": "<random:email>",
-      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (switchAccount's logout cycles the existing remember_token). Blind indexes stay strict.",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW (since P9, 2026-12-06) in its User updating hook, which runs only for model saves; same plaintext. Here OLD saves the user (switchAccount's logout cycles the existing remember_token); NEW's logout cycles it through the framework's model::Users provider with a query, which runs no hooks. Blind indexes stay strict.",
       "approved": "2026-12-04",
       "approved_by": "console"
     },
@@ -650,7 +650,7 @@
       "kind": "updated",
       "path": "public_key",
       "left": "<random:public_key>",
-      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (switchAccount's logout cycles the existing remember_token). Blind indexes stay strict.",
+      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW (since P9, 2026-12-06) in its User updating hook, which runs only for model saves; same plaintext. Here OLD saves the user (switchAccount's logout cycles the existing remember_token); NEW's logout cycles it through the framework's model::Users provider with a query, which runs no hooks. Blind indexes stay strict.",
       "approved": "2026-12-04",
       "approved_by": "console"
     },
@@ -661,26 +661,6 @@
       "left": 1,
       "right": 0,
       "reason": "Console decision 2026-12-04, deliberate deviation listed for P8: NEW consumes the LoginKey on the mobile completion (GET auth/mobile/complete/{k1}, src/http/handlers/auth/mobile.rs) and is safer than OLD, where the key stays and a replayed completion URL mints a second token.",
-      "approved": "2026-12-04",
-      "approved_by": "console"
-    },
-    {
-      "scenario": "settings:livewire-profile-page",
-      "where": "db:users",
-      "kind": "updated",
-      "path": "email",
-      "left": "<random:email>",
-      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (timezone.chooser and the privacy banner's dismiss() save the user). Blind indexes stay strict.",
-      "approved": "2026-12-04",
-      "approved_by": "console"
-    },
-    {
-      "scenario": "settings:livewire-profile-page",
-      "where": "db:users",
-      "kind": "updated",
-      "path": "public_key",
-      "left": "<random:public_key>",
-      "reason": "Console decision 2026-12-04 (P5 decision): OLD re-encrypts users.email/public_key with a fresh nonce on every User save (CipherSweet observer), NEW only in User::rename; same plaintext, a general User-updating re-encrypt hook is a P9 candidate. Here OLD saves the user (timezone.chooser and the privacy banner's dismiss() save the user). Blind indexes stay strict.",
       "approved": "2026-12-04",
       "approved_by": "console"
     },
