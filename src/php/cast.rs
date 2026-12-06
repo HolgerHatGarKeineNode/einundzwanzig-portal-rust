@@ -389,5 +389,8 @@ mod tests {
         assert_eq!(Value::from(f64::NAN), Value::Null);
         assert!(serde_json::from_str::<Value>("1e999").is_err());
         assert_eq!(decode("1E5").to_string(), "100000.0");
+        // float_roundtrip: without it this BTC Map coordinate came back as ...683.
+        assert_eq!(decode("11.932970246693685").to_string(), "11.932970246693685");
+        assert_eq!(decode("9.772792956599119").to_string(), "9.772792956599119");
     }
 }

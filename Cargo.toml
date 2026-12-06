@@ -35,7 +35,9 @@ regex = "1"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier = "0.7"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# float_roundtrip: laravel-rust 0.2.0 dropped arbitrary_precision, and serde_json's default
+# float parser can land one ULP off, which changed the last digit of BTC Map coordinates.
+serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
 subtle = "2"
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
