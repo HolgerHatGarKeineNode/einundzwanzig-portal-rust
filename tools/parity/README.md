@@ -53,6 +53,9 @@ tools/parity/run.sh --set-reference <bundle dir> --reference-sha <commit>
 The bundle directory is only read; it is copied into the store and the manifest rewritten. Nothing
 else writes there. `--reference-sha` must name a commit of this repository.
 
+After promoting, empty `accepted.json`: the new reference already contains the approved changes, so
+their entries turn stale and fail the next run. Their record stays in `docs/deviations.md`.
+
 **Bitfest.** A release bundle leaves `public/bitfest` out on purpose (`rsync --exclude bitfest`), and
 the deploy links the old site's deck in as `public/bitfest`. The harness mirrors that: every side's
 base directory links `public/bitfest` to the deck tracked in this repository (`public/bitfest` of
