@@ -65,6 +65,20 @@ def make_repo(requirement="=0.1.3", version="0.1.3", core=None, npm="0.0.1-beta"
     return root
 
 
+def pinned_repo(version="0.1.3"):
+    """This repository's bridge registry and npm pins under a laravel-rust pin the fixture knows.
+
+    The registry fixture serves 0.1.3 and 0.1.4, so runs against it must not depend on the pin the
+    app currently builds.
+    """
+    root = make_repo(requirement=f"={version}", version=version)
+    shutil.copy(os.path.join(REPO_ROOT, "docs", "bridges.toml"), os.path.join(root, "docs", "bridges.toml"))
+    for name in ("package.json", "package-lock.json"):
+        if os.path.exists(os.path.join(REPO_ROOT, name)):
+            shutil.copy(os.path.join(REPO_ROOT, name), os.path.join(root, name))
+    return root
+
+
 def copy_fixture():
     target = tempfile.mkdtemp(prefix="upstream-fixture-")
     shutil.copytree(FIXTURE, target, dirs_exist_ok=True)
