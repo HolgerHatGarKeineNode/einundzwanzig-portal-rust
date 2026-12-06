@@ -84,6 +84,42 @@ with the framework's behaviour. The API keeps its own (`docs/bridges.toml`, `def
   user's shared props, while a `404` is heuristically cacheable. Guests keep `redirect()->guest()`: a
   refused form post remembers the page it came from, which the native `Authenticate` does not.
 
+## Native data shapes (owner decision B1, P9 WP4)
+
+P9 WP4 replaced shims that only reproduced PHP quirks in the shape of stored and served data. The
+API keeps its shape, field names, formats, status codes and messages; where these rules apply, only
+the values change.
+
+- **Monthly series at the month's end.** A new monthly, custom or yearly series counts each
+  occurrence from its first one. A month without the start's day takes its last day, and the next
+  month returns to the start's day: January 31st → February 28th (29th in a leap year) → March 31st →
+  April 30th. A yearly series from February 29th falls on February 28th and returns to the 29th in leap
+  years. Carbon overflowed into the next month (January 31st → March 3rd) and stayed on that day. This
+  applies to series created from now on (`POST /api/meetup-events` with `recurrence_type`, the series
+  form), and to the series form's default end date (six months ahead). Stored events are not
+  rewritten.
+- **Labels on one line.** Names, titles, locations and lecturer subtitles are squished on every save
+  with the framework's `squish()`: every run of whitespace, line breaks included, becomes one space,
+  and the ends are trimmed. The PHP portal kept line breaks inside a label. This covers the API, the
+  web forms, the super-admin MCP tools and the Nostr publish commands, which save the text normalised
+  as the model does. Descriptions and intros keep their line breaks. Stored rows are not rewritten; a
+  stored label with a line break becomes one line the next time its record is saved. The meetup name
+  uniqueness check compares the squished name.
+- **Slugs unchanged.** A new meetup's or lecturer's slug is still made from the name as the PHP portal
+  normalised it, so the same input gets the same slug, also where the squished name differs (a Hangul
+  filler U+3164, which `squish()` treats as a space, or a name longer than 250 bytes whose line breaks
+  moved the cut). Stored slugs are never regenerated.
+- **iCalendar offsets and zones.** `TZOFFSETFROM`/`TZOFFSETTO` are exact: Newfoundland's -03:30 and
+  -02:30 read `-0330` and `-0230`, where the PHP portal floored the hours to `-0430` and `-0330`. The
+  feed writes a VTIMEZONE only for the `TZID` its dates reference: none for `timezone=UTC`, and no
+  longer an unreferenced `TZID:UTC` component beside the feed's own zone (DTSTAMP is in UTC with `Z`).
+  A local time that the autumn change repeats means its first pass (RFC 5545 3.3.5), so a date in the
+  second pass is written in UTC with `Z`. UIDs stay `meetup-event-{id}@einundzwanzig.space`.
+- **Kept.** `/api/meetup-events/{date}` keeps Carbon's lenient date parsing (`2027-02-30` rolls over,
+  `today` works) until API v3; it is the only route that takes a date address. The ASCII
+  transliteration (voku's map) stays for slugs and for the Nostr `t` tags, whose payload hash decides
+  a republish (`docs/bridges.toml`, `deferred`).
+
 ## API authentication
 
 - **`GET api/user` without `Accept` and with an invalid bearer token** (owner and console, 2026-12-02).

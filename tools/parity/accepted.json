@@ -1,5 +1,18 @@
 {
   "_doc": "Approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD the deviation was approved; the reason must say who approved it: the owner or the console). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted. write_entries: the same for --write (never --write-selftest/--write-mutation-probe), one scenario at a time: scenario (exact id), where, reason, approved (as above); with step, where is that step's response part (status | header:<name> | body | target), without step the difference's own where (db:<table>, broadcast, webhook, queue:<part>). Optional: kind, path (absent = any; a DB row matches by column), left / right. An entry whose scenario ran with 0 hits is stale and fails the run; an entry naming an unknown scenario stops the run. The deviations from the PHP portal that this file held until owner decision B1 (2026-12-06) are documented in docs/deviations.md.",
-  "entries": [],
+  "entries": [
+    {
+      "route": [
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/stream-calendar"
+      ],
+      "where": "body",
+      "path": "VTIMEZONE[UTC]",
+      "left": "\"UTC\"",
+      "right": "null",
+      "reason": "owner decision B1 WP4 2026-12-06: the feed no longer writes a VTIMEZONE for UTC, which no DTSTART or DTEND references (DTSTAMP is UTC with Z); a VTIMEZONE is written only for the TZID the events use (docs/deviations.md, Native data shapes)",
+      "approved": "2026-12-06"
+    }
+  ],
   "write_entries": []
 }
