@@ -41,9 +41,15 @@ log it for now.
 | `false` (default) | An event with a `relay` tag is accepted and logged as a warning `mobile_token_relay_tag` with `endpoint`, `host` (the relay URL's host only), `portal` (bool) and `tags` (the tag names). Signature, pubkey, content and k1 are never logged. An event without a `relay` tag is not logged. |
 | `true` | Same log, and an event whose `relay` tag names a non-portal host is refused with the endpoint's usual failure (`400 {"status": "ERROR", "reason": "Signature was NOT VERIFIED"}`, or a redirect to `/auth/mobile` for the signed-page fallback). Events without a `relay` tag, or with a portal host, are still accepted. |
 
-Flip it to `true` once the owner has confirmed that no released app sends a `relay` tag for a
-foreign host (the warning log shows which hosts arrive). It changes nothing for an app that
-sends no tag at all, so it is safe as soon as that is confirmed.
+**Set to `true` in production on 2026-12-06** after the owner confirmed the event shape from the
+app code: both app sign-ins sign a kind-22242 event with exactly one tag, `["challenge", k1]`.
+On `POST /api/mobile/token` the unsigned event is built by the portal's own launch page
+(`resources/js/pages/Auth/MobileNostrLaunch.tsx`), the signer (Amber) signs it and the app passes
+it on unchanged; on `POST /api/mobile/nostr/token` the shared chat package builds it
+(`portal-auth-event.ts`, challenge tag only). A NIP-42 relay AUTH event always names its relay, so
+with the switch on a relay can no longer trade a collected AUTH signature for a token. Not
+visible in code: whether other clients call `POST /api/mobile/token` with their own template; the
+`mobile_token_relay_tag` warning shows any relay host that arrives.
 
 ## What a k1 buys
 
@@ -112,8 +118,7 @@ vector, not phishing (see above).
 
 **Server steps after that release:**
 
-1. Set `MOBILE_TOKEN_REJECT_FOREIGN_RELAY=true` as soon as the owner confirms the released
-   apps' event shape (independent of the release).
+1. ~~Set `MOBILE_TOKEN_REJECT_FOREIGN_RELAY=true`~~ done 2026-12-06 (see above).
 2. Once the new app version is the minimum supported one, require a portal `relay` tag on
    `POST /api/mobile/nostr/token` as on `POST /login/nostr`.
 3. On the sunset date, retire the app-chosen k1 paths: `POST /api/mobile/token`,
