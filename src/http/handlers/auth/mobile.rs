@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::lightning_qr_code;
-use crate::http::redirect_page::RedirectPage;
+use crate::http::redirect;
 use crate::login::nostr_profile::FetchNostrProfile;
 use crate::login::{self, is_hex, is_k1, lnurl, nostr, recent_login_key};
 use crate::models::{LoginKey, PersonalAccessToken, User};
@@ -122,7 +122,7 @@ pub async fn status(request: Request) -> laravel::Result<Response> {
 
 /// `switchAccount`: signed out, the session invalidated, back to the page with the app's request.
 /// `route()` builds its query with RFC 3986 encoding, so a space is `%20`, not `+`.
-pub async fn switch_account(auth: Auth<User>, request: Request) -> laravel::Result<RedirectPage> {
+pub async fn switch_account(auth: Auth<User>, request: Request) -> laravel::Result<Redirect> {
     let mobile_auth = request.session()?.get::<MobileAuth>(MOBILE_AUTH).unwrap_or_default();
     auth.logout().await?;
 
@@ -131,7 +131,7 @@ pub async fn switch_account(auth: Auth<User>, request: Request) -> laravel::Resu
         php::rawurlencode(mobile_auth.redirect_uri.as_deref().unwrap_or_default()),
         php::rawurlencode(mobile_auth.device_name.as_deref().unwrap_or_default()),
     );
-    Ok(RedirectPage::to(crate::http::url::to(&format!("auth/mobile?{query}"))))
+    redirect::on_site(crate::http::url::to(&format!("auth/mobile?{query}")))
 }
 
 #[derive(Serialize)]
@@ -177,7 +177,7 @@ pub struct HandoffQuery {
 pub async fn handoff(Query(query): Query<HandoffQuery>) -> laravel::Result<Response> {
     let token = php::query_string(query.token.as_ref());
     if token.is_empty() {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     }
 
     Ok(handoff_page(&token).into_response())
@@ -188,18 +188,18 @@ pub async fn handoff(Query(query): Query<HandoffQuery>) -> laravel::Result<Respo
 /// spent here, so the `LoginKey` left for the polling page completes nothing more.
 pub async fn signed(Params(payload): Params<String>, request: Request) -> laravel::Result<Response> {
     let Some(k1) = payload.get(..64).filter(|k1| is_hex(k1)) else {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     };
     if payload.len() <= 64 {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     }
     let event = serde_json::from_str::<Value>(payload[64..].trim_start_matches('/')).unwrap_or(Value::Null);
     let Ok(npub) = nostr::verify_event(&event, k1) else {
         tracing::warn!(k1, "NIP-55 signed callback verification failed");
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     };
     if nostr::refuses_foreign_relay(&event, "auth/mobile/signed") || !login::spend_k1(k1).await? {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     }
 
     let user = nostr::find_or_create_user(&npub).await?;
@@ -218,13 +218,13 @@ pub async fn complete(Params(k1): Params<String>, request: Request) -> laravel::
         return Err(laravel::abort_with(404, ""));
     }
     let Some(login_key) = recent_login_key(&k1).await? else {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     };
     let Some(user) = User::find(login_key.user_id).await? else {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     };
     if !login::spend_k1(&k1).await? {
-        return Ok(to_mobile_login().into_response());
+        return to_mobile_login();
     }
     LoginKey::query().filter(LoginKey::k1.eq(&k1)).delete().await?;
 
@@ -254,6 +254,6 @@ fn handoff_page(token: &str) -> Page {
     )
 }
 
-fn to_mobile_login() -> RedirectPage {
-    RedirectPage::to(crate::http::url::to("auth/mobile"))
+fn to_mobile_login() -> laravel::Result<Response> {
+    Ok(redirect::on_site(crate::http::url::to("auth/mobile"))?.into_response())
 }

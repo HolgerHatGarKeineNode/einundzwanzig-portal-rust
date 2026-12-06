@@ -24,10 +24,10 @@ pub use mcp::{mcp_origin, mcp_transport};
 pub use pkce::enforce_pkce_s256;
 pub use verein_gate::verein_gate_token;
 
-/// The PHP app's fallback route takes only `GET` and `HEAD`, so Laravel's router answers any other
-/// method on an unmatched path before the web group runs: a `405` naming both verbs, and for
-/// `OPTIONS` a `200` that lists them. The framework's fallback takes every method, hence this
-/// middleware, outside the session and the CSRF check.
+/// The PHP app's API fallback route takes only `GET` and `HEAD`, so Laravel's router answers any
+/// other method on an unmatched API path itself: a `405` naming both verbs, and for `OPTIONS` a
+/// `200` that lists them. The framework's fallback takes every method; the web group uses it as it
+/// is (owner decision B1), the API keeps this until API v3.
 #[middleware]
 pub async fn fallback_methods(request: Request, next: Next) -> laravel::Result<Response> {
     let method = request.method().clone();
@@ -105,7 +105,9 @@ pub async fn deny_framing(request: Request, next: Next) -> Response {
 }
 
 /// Symfony's default for responses without a `Cache-Control` header, which every response of the
-/// PHP API carries. `CacheHeaders` writes `private, no-cache` and only on successful `GET`s.
+/// PHP API carries. `CacheHeaders` writes `private, no-cache` and only on successful `GET`s, so on
+/// the web group an error page, which carries the signed-in user's shared props, and the CSRF `419`
+/// would go out without any.
 #[middleware]
 pub async fn default_cache_control(request: Request, next: Next) -> Response {
     let response = next.run(request).await;
@@ -116,45 +118,6 @@ pub async fn default_cache_control(request: Request, next: Next) -> Response {
     } else {
         response.with_header("cache-control", "no-cache, private")
     }
-}
-
-/// `redirect()->back()` with neither a `Referer` nor a previous page in the session goes to
-/// `url('/')`: the request's host under the forced `https` of production, without a trailing slash.
-/// `Redirect::back` (and the validation redirect built on it) sends `{origin}/` there instead, so
-/// that one fallback target becomes `url::to("/")` here, whichever handler sent it.
-#[middleware]
-pub async fn php_back_fallback(request: Request, next: Next) -> Response {
-    let has_previous = request.header("referer").is_some()
-        || request
-            .session()
-            .ok()
-            .and_then(|session| session.previous_url())
-            .is_some();
-    let fallback = (!has_previous).then(|| format!("{}/", request.origin()));
-
-    let response = next.run(request).await;
-    let went_to_fallback = fallback.is_some_and(|fallback| {
-        response
-            .headers()
-            .get("location")
-            .is_some_and(|location| location == fallback.as_str())
-    });
-    if went_to_fallback {
-        response.with_header("location", crate::http::url::to("/").trim_end_matches('/'))
-    } else {
-        response
-    }
-}
-
-/// Symfony routes the decoded path, so a `%2F` in the country segment splits it in two and no
-/// route of the PHP app matches; the router here keeps it inside the parameter.
-#[middleware]
-pub async fn reject_slashed_country(request: Request, next: Next) -> laravel::Result<Response> {
-    if request.route("country").is_some_and(|country| country.contains('/')) {
-        return Err(laravel::abort_with(404, ""));
-    }
-
-    Ok(next.run(request).await)
 }
 
 /// The PHP app's `country` route binder: a segment that no country's code matches, in any case, is

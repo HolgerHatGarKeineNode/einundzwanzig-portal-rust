@@ -6,7 +6,7 @@ use laravel::time::tz::TimeZone;
 use laravel::validation::Sometimes;
 use serde_json::Value;
 
-use crate::http::redirect_page::RedirectPage;
+use crate::http::redirect;
 use crate::ics::{self, Calendar};
 use crate::localization::{self, Domain, languages};
 use crate::models::{City, Country, Meetup, MeetupEvent, Tag, User};
@@ -62,9 +62,8 @@ pub async fn show(
         let meetup = Meetup::query()
             .with(Meetup::logo)
             .filter(Meetup::id.eq(id))
-            .first()
+            .first_or_fail()
             .await?;
-        let meetup = meetup.ok_or_else(|| crate::http::model_not_found("Meetup", id))?;
         let url = meetup.logo_url().await?;
         fallback_image = php::truthy(Some(&url)).map(|url| {
             (
@@ -172,12 +171,12 @@ async fn back(request: &Request, failures: Vec<(String, &'static str)>) -> larav
 
     let previous = request
         .header("referer")
-        .filter(|referer| crate::http::redirect_page::stays_on_site(referer))
+        .filter(|referer| redirect::stays_on_site(referer))
         .map(str::to_owned)
         .or_else(|| session.previous_url())
         .unwrap_or_else(|| crate::http::url::to("/"));
 
-    Ok(RedirectPage::to(previous).into_response())
+    Ok(redirect::on_site(previous)?.into_response())
 }
 
 /// `visibleInCalendarFeed`: upcoming events, and cancelled ones for a while after they began.

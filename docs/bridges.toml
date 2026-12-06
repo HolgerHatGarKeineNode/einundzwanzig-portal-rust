@@ -14,6 +14,9 @@
 #   cutover       (optional) what the P7 production cutover must do for the bridge to keep working
 #   keywords      (optional) extra search terms for tools/upstream/check, beside the ones it
 #                 derives from replaces/gap/delete_when
+#   deferred      (optional) why a bridge that could otherwise go stays for now; "API v3 (owner
+#                 decision B1)" marks a bridge an API client can observe: the API stays unchanged
+#                 until API v3, whatever the framework offers
 #
 # Header fields read by tools/upstream/registry-check (rule in tools/upstream/README.md):
 #   scope   every file under these paths must be covered by a bridge's `paths` or by an
@@ -60,6 +63,7 @@ replaces = "Illuminate\\Http\\Concerns\\InteractsWithInput::bearerToken (strripo
 gap = "Request::bearer_token splits the header at its first space and trims the rest, so `Bearer <t>, x` and `Basic ..., Bearer <t>` find no token and `Bearer  <t>` (two spaces) finds one; Laravel answers the other way round in all three cases (parity scenario compat-sanctum)"
 docs_checked = ["docs/requests.md#request-headers"]
 delete_when = "Request::bearer_token matches Laravel's bearerToken, or no API client sends an unusual Authorization header (check the access logs before the cutover)."
+deferred = "API v3 (owner decision B1): the native parser decides three token forms the other way round, so a released app could be locked out or let in (P9 WP3, 2026-12-06)."
 
 [[bridge]]
 id = "passport-guard"
@@ -179,44 +183,48 @@ delete_when = "No stored URL carries Glide parameters any more (Meetup::logoSqua
 cutover = "Set IMAGE_SOURCE_ROOT to the directory the PHP app's storage/app was (media live below it as public/<id>/<file>); the cache in storage/app/private/.cache of the Rust app starts empty."
 
 [[bridge]]
-id = "symfony-redirect-page"
-paths = ["src/http/redirect_page.rs", "src/http/middleware/mod.rs", "src/app.rs"]
-replaces = "Symfony\\Component\\HttpFoundation\\RedirectResponse (HTML body with meta refresh, text/html; charset=utf-8)"
-gap = "Redirect answers without a body or Content-Type, and Redirect::back falls back to `{origin}/` (the request's scheme) where url()->previous() gives url('/'): forced https in production, no slash. The web-group middleware `php_back_fallback` rewrites exactly that fallback target"
-docs_checked = ["docs/responses.md#redirects", "docs/responses.md#redirect-status-codes"]
-delete_when = "P8 accepts body-less redirects; then every RedirectPage becomes a Redirect. The same-site guard (`stays_on_site`, also used by the calendar's back()) must move with it: responses.md documents no origin check for Redirect."
-
-[[bridge]]
-id = "slashed-country-segment"
-paths = ["src/http/middleware/mod.rs", "src/app.rs"]
-replaces = "Symfony routing on the decoded path: a %2F in the {country} segment splits it in two and no route of the PHP app matches (404)"
-gap = "The router keeps a decoded `/` inside the parameter. A parameter type is the documented constraint (routing.md: a parameter that doesn't parse is a 404), but the pages read `{country}` as a plain String through Visit::of and HandleInertiaRequests, so one web-group middleware answers 404 instead of a newtype in some twenty routes"
-docs_checked = ["docs/routing.md#route-parameters", "docs/middleware.md"]
-delete_when = "{country} becomes a typed route parameter that refuses `/` (then the 404 comes from parsing), or P8 decides a crafted country may be answered differently from the PHP app."
-
-[[bridge]]
 id = "browser-html-errors"
 paths = ["src/http/middleware/browser_errors.rs", "src/routes/api.rs"]
 replaces = "Laravel's exception rendering by $request->expectsJson() on API routes: a client without Accept: application/json gets an HTML error page"
 gap = "The api group renders every error as JSON (request.expects_json() is forced there); errors.md only lets a renderer check wants_json for one error type"
 docs_checked = ["docs/errors.md", "docs/requests.md"]
-delete_when = "P8 decides API errors are always JSON; then the middleware goes and the parity entries for HTML API errors are dropped."
+delete_when = "API v3 makes API errors always JSON; then the middleware goes."
+deferred = "API v3 (owner decision B1): without it an API client that sends no Accept header gets JSON instead of the HTML error page (P9 WP3, 2026-12-06)."
 
 [[bridge]]
 id = "guest-login-redirect"
 paths = ["src/http/middleware/guests.rs"]
-replaces = "Illuminate\\Auth\\Middleware\\Authenticate::redirectTo for guests (302 to /login, 401 Unauthenticated. for JSON)"
-gap = "Authenticate stores the intended URL only for GET and answers a bare redirect; redirect()->guest() also remembers the previous page of a non-GET request, and the PHP app sends Symfony's redirect page. Both write the same session key, url.intended, so Redirect::intended and the login handlers read either"
+replaces = "Illuminate\\Auth\\Middleware\\Authenticate::redirectTo for guests (302 to /login, 401 Unauthenticated. for JSON) with redirect()->guest()"
+gap = "Authenticate stores the intended URL only for GET; redirect()->guest() also remembers the previous page of a non-GET request, so a guest whose form post was refused returns to that form after the login. Both write the same session key, url.intended, so Redirect::intended and the login handlers read either. The redirect itself is a native Redirect to url::to(\"login\"): forced https in production (see app-urls), where Authenticate builds the login URL from the request's scheme"
 docs_checked = ["docs/authentication.md#redirecting-guests", "docs/authentication.md#marking-pages"]
-delete_when = "Authenticate remembers the previous page for non-GET requests and the Symfony redirect body no longer matters (after the P7 cutover); then routes use Authenticate."
+delete_when = "Authenticate remembers the previous page for non-GET requests and app-urls is gone; then routes use Authenticate and the login page's #[laravel::auth::page(login)] mark."
 
 [[bridge]]
 id = "model-not-found-message"
 paths = ["src/http/model_not_found.rs"]
-replaces = "Illuminate\\Database\\Eloquent\\ModelNotFoundException from route-model binding: message `No query results for model [App\\Models\\X] <id>`, thrown before SetApiLocale so an HTML error page is in the app locale"
-gap = "find_or_fail returns ModelNotFound with the framework's own message"
+replaces = "Illuminate\\Database\\Eloquent\\ModelNotFoundException from route-model binding in the API handlers: message `No query results for model [App\\Models\\X] <id>`, thrown before SetApiLocale so an HTML error page is in the app locale"
+gap = "find_or_fail returns ModelNotFound with the framework's own message. The web pages use it since P9 WP3 (owner decision B1); only API handlers call the bridge"
 docs_checked = ["docs/errors.md#errors-with-their-own-status"]
-delete_when = "P8 accepts the framework's 404 message; then the handlers use find_or_fail."
+delete_when = "API v3 accepts the framework's 404 message; then the API handlers use find_or_fail."
+deferred = "API v3 (owner decision B1): the message is in the JSON body of every API 404 for a missing record (P9 WP3, 2026-12-06)."
+
+[[bridge]]
+id = "api-fallback-methods"
+paths = ["src/http/middleware/mod.rs", "src/app.rs"]
+replaces = "Laravel's router on an unmatched API path: the PHP fallback route is GET|HEAD only, so any other method gets 405 with `Allow: GET, HEAD` and OPTIONS a 200 that lists both"
+gap = "A fallback route takes every method (routing.md#fallback-routes), so the API fallback would answer 404. The web group uses the native fallback since P9 WP3 (owner decision B1); the api group keeps the middleware `fallback_methods`"
+docs_checked = ["docs/routing.md#fallback-routes"]
+delete_when = "API v3 accepts a 404 for every method on an unknown API path."
+deferred = "API v3 (owner decision B1): status, Allow header and message of a non-GET request to an unknown API path (P9 WP3, 2026-12-06)."
+
+[[bridge]]
+id = "default-cache-control"
+paths = ["src/http/middleware/mod.rs", "src/app.rs", "src/routes/passport.rs"]
+replaces = "Symfony's ResponseHeaderBag default `Cache-Control: no-cache, private` on every response that sets none, redirects and error pages included (a 301 drops it)"
+gap = "CacheHeaders sets Cache-Control only on successful GET and HEAD responses (middleware.md#cache-headers), and the framework sets none by default. On the web group that would leave error pages and the 419 bare, and the Inertia error page carries the signed-in user's shared props: a 404 is heuristically cacheable (RFC 9111 4.2.2), so a personalised page could be kept. The api group and the OAuth token endpoints keep the header for their clients"
+docs_checked = ["docs/middleware.md#cache-headers", "docs/errors.md#error-pages"]
+delete_when = "Web: CacheHeaders or the framework covers error and redirect responses. API and token endpoints: API v3."
+deferred = "API v3 (owner decision B1) for the api group and /oauth/token, /oauth/device/code; on the web group kept because the native replacement would leave personalised error pages cacheable (P9 WP3, 2026-12-06)."
 
 [[bridge]]
 id = "php-filter-var"
@@ -335,9 +343,9 @@ delete_when = "laravel-rust or a maintained crate offers NIP-01 event verificati
 id = "intended-url-with-dynamic-fallback"
 paths = ["src/http/handlers/auth/mod.rs", "src/http/handlers/auth/login.rs", "src/http/handlers/auth/lightning.rs"]
 replaces = "redirect()->intended($url) with a fallback that depends on the session's language country"
-gap = "Redirect::intended takes a route and its parameters as the fallback and answers a bare redirect; the Lightning completion answers the PHP app's Symfony redirect page, and the Nostr login keeps the PHP app's relative fallback. Same session key as the framework, url.intended"
+gap = "Redirect::intended takes a route and its parameters as the fallback; the Lightning completion reads url.intended itself and sends it through the same-site guard (redirect::on_site), and the Nostr login keeps the PHP app's relative fallback. Same session key as the framework, url.intended"
 docs_checked = ["docs/authentication.md#attempting-a-login", "docs/responses.md"]
-delete_when = "The Symfony redirect body no longer matters (after the P7 cutover); then Redirect::intended(dashboard::show, (country,))."
+delete_when = "Redirect::intended takes a fallback that depends on the request (the session's language country); then Redirect::intended(dashboard::show, (country,))."
 
 [[bridge]]
 id = "validation-errors-on-a-plain-redirect"

@@ -252,6 +252,12 @@ async fn invalid_meetup_filters_send_the_client_back(app: Application) -> larave
     }
 
     app.get("/stream-calendar?meetup=999999").await.assert_not_found();
+    // The framework's `ModelNotFound` (owner decision B1 WP3).
+    app.get("/stream-calendar?meetup=999999")
+        .header("accept", "application/json")
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model `Meetup`." }));
 
     // The errors are flashed as Laravel flashes them, for the page the client returns to.
     app.get("/stream-calendar?meetup=").await.assert_invalid(&["meetup"]);

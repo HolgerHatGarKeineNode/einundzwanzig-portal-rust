@@ -11,7 +11,7 @@ use serde::Serialize;
 use super::{SettingsNav, settings_url};
 use crate::http::pages::choosers::{self, LanguageOption};
 use crate::http::pages::{Seo, Visit, seo};
-use crate::http::redirect_page::RedirectPage;
+use crate::http::redirect;
 use crate::localization;
 use crate::models::User;
 
@@ -85,7 +85,7 @@ pub async fn destroy(
     auth: Auth<User>,
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<DeleteAccount>,
-) -> laravel::Result<RedirectPage> {
+) -> laravel::Result<Redirect> {
     let Some(typed) = form.confirmation else {
         invalid!(confirmation => localization::trans_with("validation.required", &[("attribute", "confirmation")]).await?);
     };
@@ -98,5 +98,5 @@ pub async fn destroy(
     auth.logout().await?;
     user.delete().await?;
 
-    Ok(RedirectPage::to(crate::http::url::to("/")))
+    redirect::on_site(crate::http::url::to("/"))
 }

@@ -40,14 +40,21 @@ async fn storage_urls_come_from_app_url_not_from_a_forwarded_host(app: Applicati
         .assert_json(json!({ "storage": "http://portal.test/storage/7/logo.png" }));
 }
 
-/// `redirect()->back()` without a `Referer` or a previous page is `url('/')`: the request's host,
-/// production's forced `https`, no trailing slash. The parity client asks over plain http.
+/// `Redirect::back` without a `Referer` or a previous page goes to the request's origin with a
+/// slash, as the framework builds it (owner decision B1 WP3): behind nginx, which sets
+/// `X-Forwarded-Proto`, that is the https site root.
 #[laravel::test(app = production_app)]
-async fn back_without_a_referer_goes_to_the_https_site_root(app: Application) {
+async fn back_without_a_referer_goes_to_the_site_root_the_request_came_to(app: Application) {
     let response = app.get("http://portal.test/change_lang_country/de-DE").await;
-
     response.assert_redirect();
-    assert_eq!(response.header("location"), Some("https://portal.test"));
+    assert_eq!(response.header("location"), Some("http://portal.test/"));
+
+    let response = app
+        .get("http://portal.test/change_lang_country/de-DE")
+        .header("x-forwarded-proto", "https")
+        .await;
+    response.assert_redirect();
+    assert_eq!(response.header("location"), Some("https://portal.test/"));
 }
 
 #[laravel::test(app = production_app)]
@@ -83,7 +90,7 @@ async fn a_failed_form_without_a_referer_falls_back_to_the_site_root(app: Applic
         .await;
 
     response.assert_redirect();
-    assert_eq!(response.header("location"), Some("http://portal.test"));
+    assert_eq!(response.header("location"), Some("http://portal.test/"));
 
     Ok(())
 }

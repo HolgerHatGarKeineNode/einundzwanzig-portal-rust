@@ -12,7 +12,7 @@ use laravel::time::civil::{Date, date};
 use serde::Serialize;
 
 use crate::http::pages::{self, LocalMoment, Seo, Visit, seo};
-use crate::http::redirect_page::RedirectPage;
+use crate::http::redirect;
 use crate::models::{City, Country, Meetup, MeetupEvent, User};
 use crate::php;
 
@@ -131,7 +131,7 @@ enum Activity {
 pub async fn show(request: Request) -> laravel::Result<Response> {
     let visit = Visit::of(&request).await?;
     let Some(user) = &visit.user else {
-        return Ok(RedirectPage::to(crate::http::url::to("login")).into_response());
+        return Ok(redirect::on_site(crate::http::url::to("login"))?.into_response());
     };
 
     let page = Dashboard {
