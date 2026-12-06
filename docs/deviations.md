@@ -44,6 +44,42 @@ and no others (read: differences=0, write: every scenario equal).
   `charset=utf-8` (`site.conf.rust`: `charset utf-8;`), so users get prod's headers; the difference
   existed only against the PHP server the harness ran.
 
+## Native web behaviour (owner decision B1, P9 WP3)
+
+Owner decision B1 (2026-12-06) allows small visible changes in redirects, error pages and cache
+headers on the web, provided the API stays as it is until API v3. P9 WP3 replaced these web shims
+with the framework's behaviour. The API keeps its own (`docs/bridges.toml`, `deferred`).
+
+- **Redirects without a body.** A web redirect is the framework's `Redirect`, with no body and no
+  `Content-Type`. The PHP portal sent Symfony's HTML redirect page (`text/html; charset=utf-8`, a meta
+  refresh). Status and `Location` are unchanged, and every target still passes the same-site guard
+  (`redirect::stays_on_site`), which answers a target off this site with a `500`. This includes the
+  guest redirect from the browser's `GET oauth/authorize` page to the login page. The JSON `401` that
+  an OAuth client gets there is unchanged.
+- **The way back without a referer.** `Redirect::back` with neither a `Referer` nor a previous page,
+  validation's redirect included, goes to `{origin}/`: the scheme and host the request came to, with
+  a slash. The PHP portal sent `url('/')`, which is the forced `https` of production without the
+  slash. Behind nginx, which sets `X-Forwarded-Proto`, the browser gets `https://…/`.
+- **Other methods on unknown web paths.** The web fallback takes every method, as the framework's
+  router does. A `POST`/`PUT`/`PATCH`/`DELETE` passes the CSRF check first: cross-site or without a
+  token it gets `419`, otherwise it gets `404`. `OPTIONS` gets `404`. The PHP portal answered `405` with
+  `Allow: GET, HEAD`, and `OPTIONS` with `200`. The `419` keeps `Cache-Control: no-cache, private`.
+  Unknown `/api/…` paths keep the `405`.
+- **A `%2F` in the country segment.** It is no longer refused before the route's own middleware. The
+  country binder (`known_country`) answers `404` for any code that no country carries, and no code
+  holds a slash. One visible change: a guest on a signed-in page with such a segment
+  (`/de%2Fx/settings/profile`) is first sent to the login page, as on any other signed-in page with an
+  unknown country, where the PHP portal answered `404`.
+- **Missing records on web pages.** An unknown meetup page, a course date link to another course's
+  date, a date of another meetup or course in the date edit forms, and the calendar feed of an
+  unknown meetup answer the framework's `ModelNotFound`. A JSON client reads "No query results for model
+  `Meetup` with the key `x`." instead of Eloquent's "No query results for model [App\Models\Meetup] x".
+  The status stays `404`. The API keeps Eloquent's message.
+- **Kept on purpose.** `Cache-Control: no-cache, private` on web responses without a header of their
+  own stays. `CacheHeaders` covers only successful `GET`s, and an error page carries the signed-in
+  user's shared props, while a `404` is heuristically cacheable. Guests keep `redirect()->guest()`: a
+  refused form post remembers the page it came from, which the native `Authenticate` does not.
+
 ## API authentication
 
 - **`GET api/user` without `Accept` and with an invalid bearer token** (owner and console, 2026-12-02).
