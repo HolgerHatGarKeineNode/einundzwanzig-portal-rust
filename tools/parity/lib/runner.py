@@ -1,4 +1,4 @@
-"""One corpus run: OLD route list, clone preflight, left/right exchanges, diff of the pairs."""
+"""One corpus run: the candidate's route list, clone preflight, left/right exchanges, diff of the pairs."""
 
 from __future__ import annotations
 
@@ -11,17 +11,20 @@ import uuid
 
 from . import diff as diff_mod
 from .client import PREFLIGHT_IP, encode_capture, next_source_ip, send
-from .config import build_app_env
 from .errors import HarnessError
+from .servers import empty_cwd, new_env
 
 
-def route_list(config, database, run_dir):
-    env = build_app_env(config, database)
-    proc = subprocess.run(["php", "artisan", "route:list", "--json"], cwd=config["PARITY_OLD_ROOT"], env=env,
-                          capture_output=True, text=True, timeout=300)
+def route_list(binary, config, database, run_dir):
+    """The app's `route:list --json` (entries: methods, uri, middleware, ...), kept in the run directory."""
+    try:
+        proc = subprocess.run([binary, "route:list", "--json"], cwd=empty_cwd(run_dir), env=new_env(config, database),
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise HarnessError(f"route:list of {binary} failed: {exc}") from None
     if proc.returncode != 0:
-        raise HarnessError(f"route:list failed: {proc.stderr.strip()[:400]}")
-    with open(os.path.join(run_dir, "old-routes.json"), "w") as fh:
+        raise HarnessError(f"route:list of {binary} failed: {proc.stderr.strip()[:400]}")
+    with open(os.path.join(run_dir, "routes.json"), "w") as fh:
         fh.write(proc.stdout)
     return json.loads(proc.stdout)
 
@@ -112,7 +115,7 @@ def diff_pairs(pairs, accepted):
     report = {"differences": [], "accepted": [], "info": [], "flagged": 0}
     for req, rid, target, left, right in pairs:
         accepted.note_request(req["route"], req["headers"])
-        diffs, infos = diff_mod.compare(left, right, "read", req.get("body", "compare"))
+        diffs, infos = diff_mod.compare(left, right, "read")
         for d in diffs:
             entry = {"request": rid, "route": req["route"], "target": target, **d}
             idx = accepted.match(req["route"], d, req["headers"])

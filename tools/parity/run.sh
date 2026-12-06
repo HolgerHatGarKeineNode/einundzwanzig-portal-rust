@@ -1,41 +1,43 @@
 #!/usr/bin/env bash
-# Parity harness: compares OLD (PHP portal) against NEW (Laravel for Rust) on clones
-# of the sanitized production dump. Strategy: docs/plans/.../test-strategy.md section 1.
+# Parity harness: compares a pinned reference bundle of this app (an owner-approved release, left, 8001)
+# against the candidate (right, 8002) on clones of the sanitized production dump. Both sides share one clock.
 #
 # Modes (exactly one):
-#   --selftest        OLD vs OLD on two clones; passes with differences=0
+#   --set-reference DIR  pin the release bundle in DIR as the reference (copied into .work/reference;
+#                     --reference-sha SHA names the commit it was built from)
+#   --selftest        reference vs reference on two clones; passes with differences=0
 #   --mutation-probe  as --selftest, right side behind a proxy that plants 7 diffs
 #                     (JSON, redirect, ICS, image); passes when exactly those 7 are reported
-#   --inventory       route-inventory gate only (OLD route:list vs corpus + exclusions.json)
-#   --read            OLD (8001) vs NEW (8002); default
-#   --schema          schema of a bare parity_base clone vs an empty DB NEW migrated
+#   --inventory       route-inventory gate only (candidate route:list vs corpus + exclusions.json)
+#   --read            reference vs candidate; default
+#   --schema          schema the reference migrates vs schema the candidate migrates, each on a base clone
 #   --schema-selftest base clone vs base clone; passes with differences=0
 #   --schema-mutation-probe  base clone vs a clone with planted schema mutations;
 #                     passes when exactly those are reported
-#   --scenario compat-sanctum  OLD-minted Sanctum tokens against OLD and NEW
-#   --write-inventory write-inventory gate only (OLD write routes + Livewire actions)
-#   --write           write scenarios, OLD vs NEW: response, DB state, broadcasts, webhooks
-#   --write-selftest  write scenarios, OLD vs OLD; passes with differences=0
+#   --scenario compat-sanctum  PHP-minted Sanctum tokens against reference and candidate
+#   --write-inventory write-inventory gate only (candidate write routes + frozen Livewire section)
+#   --write           write scenarios, reference vs candidate: response, DB state, broadcasts, webhooks
+#   --write-selftest  write scenarios, reference vs reference; passes with differences=0
 #   --write-mutation-probe  meetup-events:store with 7 planted diffs and a negative control
-# Options: --only GLOBS (route-URI globs, e.g. api/meetups,api/cities), --new-binary PATH,
+# Options: --only GLOBS (route-URI globs, e.g. api/meetups,api/cities), --new-binary PATH (candidate),
 #          --keep (keep clone databases), --workers N (default 4),
 #          --scope DOMAIN (write modes: one domain of write-inventory.json). Details: README.md.
 #
 # Exit codes: 0 pass, 1 differences / calibration failed, 2 harness error or gate
-# failure, 3 NEW side not implemented.
+# failure, 3 candidate side not implemented.
 #
 # Isolation: everything runs in a fresh user+network+mount+pid namespace whose only
 # interface is loopback; systemd-resolved's socket is masked there, so neither IP
 # connections nor name lookups leave the machine. The apps reach Postgres through a
 # unix-socket bridge (this script, host side) -> 127.0.0.1:${DB_PORT} inside.
 #
-# Data never leaves tools/parity/.work/ (gitignored): env copy, corpus, captures, logs.
+# Data never leaves tools/parity/.work/ (gitignored): env copy, reference, corpus, captures, logs.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WORK="$HERE/.work"
 
-for tool in php psql socat unshare python3 ip git; do
+for tool in psql socat unshare python3 ip git; do
   command -v "$tool" >/dev/null || { echo "parity: result=ERROR missing tool: $tool"; exit 2; }
 done
 # Pillow decodes /img responses (lib/images.py) and writes the image fixtures; WebP support is required.

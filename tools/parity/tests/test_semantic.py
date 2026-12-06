@@ -1,4 +1,4 @@
-"""Unit tests for the session driver and the semantic steps (logins, Livewire, NEW mapping gate)."""
+"""Unit tests for the session driver and the semantic steps (logins, Inertia requests, the mapping gate)."""
 
 import html
 import json
@@ -17,40 +17,6 @@ CTX = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5,
        "meetup_name": "M", "city_name": "C", "lecturer_name": "L", "course_name": "K",
        "board_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6",
        "tag_editor_npub": "npub1pt0kw36ue3w2g4haxq3wgm6a2fhtptmzsjlc2j2vphtcgle72qesgpjyc6"}
-
-
-def lw_page(*snapshots):
-    attrs = "".join(f'<div wire:snapshot="{html.escape(json.dumps(s))}" wire:id="x"></div>' for s in snapshots)
-    return (f"<html><body>{attrs}<script src=\"/livewire/livewire.js\" data-csrf=\"tok&amp;1\" "
-            f"data-update-uri=\"/livewire-abc/update\" data-navigate-once=\"true\"></script></body></html>")
-
-
-class LivewirePage(unittest.TestCase):
-    def test_csrf_uri_and_component_snapshot(self):
-        login = {"data": {"k1": "ab" * 32, "nostrChallenge": "ch", "items": [[1, 2], {"s": "arr"}]},
-                 "memo": {"name": "auth.login"}, "checksum": "c"}
-        other = {"data": {}, "memo": {"name": "language-select"}, "checksum": "d"}
-        csrf, uri, snaps = session.livewire_page(lw_page(other, login))
-        self.assertEqual((csrf, uri), ("tok&1", "/livewire-abc/update"))
-        snap = session.component(snaps, "auth.login")
-        self.assertEqual(session.snapshot_value(snap, "nostrChallenge"), "ch")
-        self.assertEqual(session.snapshot_value(snap, "items"), [1, 2])
-        self.assertEqual(json.loads(snap["_raw"])["checksum"], "c")
-        body = json.loads(session.livewire_body(csrf, snap, [semantic_call()]))
-        self.assertEqual(body["_token"], "tok&1")
-        self.assertEqual(body["components"][0]["snapshot"], snap["_raw"])
-        self.assertEqual(body["components"][0]["calls"], [{"path": "", "method": "__dispatch",
-                                                          "params": ["nostrLoggedIn", {"signedEvent": {}}]}])
-
-    def test_missing_component_or_script_is_a_harness_error(self):
-        with self.assertRaises(HarnessError):
-            session.component(session.livewire_page(lw_page({"data": {}, "memo": {"name": "a"}}))[2], "b")
-        with self.assertRaises(HarnessError):
-            session.livewire_page("<html></html>")
-
-
-def semantic_call():
-    return session.dispatch_call("nostrLoggedIn", {"signedEvent": {}})
 
 
 class InertiaPage(unittest.TestCase):
@@ -132,80 +98,8 @@ class Outcomes(unittest.TestCase):
         self.assertEqual(session.comparable(old), session.comparable(new))
         self.assertNotEqual(session.comparable(old), session.comparable({**old, "ok": False}))
 
-    def test_step_reference_in_params(self):
-        caps = {"store": {"body": json.dumps({"data": {"id": 41}}).encode()}}
-        self.assertEqual(semantic.resolve_param("{step:store:data.id}", caps), 41)
-        self.assertEqual(semantic.resolve_param(7, caps), 7)
-        self.assertEqual(semantic.resolve_param("plain", caps), "plain")
-
-
-class FakeSession:
-    def __init__(self, page_html, replies):
-        self.page_html, self.replies, self.sent = page_html, list(replies), []
-
-    def request(self, method, target, headers=None, body=None, step=""):
-        self.sent.append((method, target, json.loads(body) if body else None))
-        if method == "GET":
-            return {"status": 200, "headers": [], "body": self.page_html.encode()}
-        status, comp = self.replies.pop(0)
-        return {"status": status, "headers": [], "body": json.dumps({"components": [comp]}).encode()}
-
-
-class OldLivewireSteps(unittest.TestCase):
-    def driver(self, fake):
-        d = semantic.SideDriver("old", 1, {"id": "s"}, {}, "t")
-        d.sessions["owner"] = fake
-        return d
-
-    def step(self, sid, **kw):
-        return {"id": sid, "kind": "livewire", "as": "owner", "page": "/de/x", "component": "c",
-                "calls": [["save", []]], "updates": {}, **kw}
-
-    def test_page_loaded_once_and_next_step_posts_returned_snapshot(self):
-        first = {"data": {"n": 1}, "memo": {"name": "c", "errors": {"form.name": ["required"]}}}
-        second = {"data": {"n": 2}, "memo": {"name": "c"}}
-        fake = FakeSession(lw_page({"data": {"n": 0}, "memo": {"name": "c"}}),
-                           [(200, {"snapshot": json.dumps(first), "effects": {}}),
-                            (200, {"snapshot": json.dumps(second), "effects": {"redirect": "http://portal.test/de/done"}}),
-                            (200, {"snapshot": json.dumps(second), "effects": {}})])
-        d = self.driver(fake)
-        a = d.run(self.step("a"), {})
-        b = d.run(self.step("b"), {})
-        self.assertEqual([m for m, _t, _b in fake.sent], ["GET", "POST", "POST"])
-        self.assertEqual(json.loads(fake.sent[2][2]["components"][0]["snapshot"])["data"], {"n": 1})
-        self.assertEqual((a["status"], json.loads(a["body"])["errors"]), (422, ["form.name"]))
-        self.assertEqual((b["status"], json.loads(b["body"])["redirect"]), (200, "/de/done"))
-        d.run(self.step("c"), {})  # after a redirect the browser left the page: loaded again
-        self.assertEqual(fake.sent[3][0], "GET")
-
-    def invalid_save(self, scenario):
-        snap = {"data": {}, "memo": {"name": "c", "errors": {"form.name": ["required"], "contact.form.x": ["bad"]}}}
-        fake = FakeSession(lw_page({"data": {}, "memo": {"name": "c"}}),
-                           [(200, {"snapshot": json.dumps(snap), "effects": {}})])
-        d = semantic.SideDriver("old", 1, scenario, {}, "t")
-        d.sessions["owner"] = fake
-        return d.run(self.step("a"), {})
-
-    def test_declared_error_prefix_is_stripped_from_old_keys_that_start_with_it(self):
-        cap = self.invalid_save({"id": "s", "old_error_prefix": "form."})
-        self.assertEqual((cap["status"], json.loads(cap["body"])["errors"]), (422, ["contact.form.x", "name"]))
-
-    def test_undeclared_scenario_keeps_the_prefix_and_still_differs_from_new(self):
-        cap = self.invalid_save({"id": "s"})
-        self.assertEqual(json.loads(cap["body"])["errors"], ["contact.form.x", "form.name"])
-        new = semantic.outcome({"id": "a"}, 200, None, ["contact.form.x", "name"])
-        self.assertNotEqual(cap["body"], new["body"])
-
-    def test_forbidden_update_drops_page_state(self):
-        fake = FakeSession(lw_page({"data": {}, "memo": {"name": "c"}}), [(403, {}), (200, {"snapshot": "{}", "effects": {}})])
-        d = self.driver(fake)
-        self.assertEqual(d.run(self.step("a"), {})["status"], 403)
-        d.run(self.step("b"), {})
-        self.assertEqual([m for m, _t, _b in fake.sent], ["GET", "POST", "GET", "POST"])
-
-
 class NewInertiaSteps(unittest.TestCase):
-    """A NEW redirect back to the mapped page is Livewire's in-place re-render; any other redirect compares."""
+    """A redirect back to the mapped page is an in-place re-render (no redirect); any other redirect compares."""
 
     class Session:
         def __init__(self, location):
@@ -224,7 +118,7 @@ class NewInertiaSteps(unittest.TestCase):
     def run_step(self, location, page="/de/dashboard"):
         mapping = {"scenarios": {"s": {"add": {"page": page, "method": "POST", "path": "/de/dashboard/meetups",
                                                 "body": {"selectedMeetupId": 2}}}}}
-        driver = semantic.SideDriver("new", 1, {"id": "s"}, mapping, "t")
+        driver = semantic.SideDriver(1, {"id": "s"}, mapping, "t")
         return json.loads(driver.run_new({"id": "add"}, self.Session(location), {})["body"])
 
     def test_redirect_back_to_the_page_is_no_redirect(self):
@@ -235,10 +129,10 @@ class NewInertiaSteps(unittest.TestCase):
         body = self.run_step("/de/meetup-edit/2")
         self.assertEqual((body["redirect"], body["redirect_segments"]), ("/de/meetup-edit/2", ["de", "meetup-edit", "2"]))
 
-    def test_old_redirect_against_new_redirect_back_is_a_difference(self):
-        new = self.run_step("/de/dashboard")
-        old = json.loads(semantic.outcome({"id": "add"}, 200, "/de/dashboard")["body"])
-        self.assertNotEqual(old, new)
+    def test_a_redirect_outcome_differs_from_a_redirect_back(self):
+        back = self.run_step("/de/dashboard")
+        redirect = json.loads(semantic.outcome({"id": "add"}, 200, "/de/dashboard")["body"])
+        self.assertNotEqual(redirect, back)
 
     class VersionedSession(Session):
         """Inertia with an asset version: a GET with X-Inertia but another (or no) version answers 409."""
@@ -257,7 +151,7 @@ class NewInertiaSteps(unittest.TestCase):
     def test_errors_after_a_redirect_back_are_read_with_the_page_version(self):
         mapping = {"scenarios": {"s": {"add": {"page": "/de/service-create", "method": "POST", "path": "/de/services",
                                                 "body": {}}}}}
-        driver = semantic.SideDriver("new", 1, {"id": "s"}, mapping, "t")
+        driver = semantic.SideDriver(1, {"id": "s"}, mapping, "t")
         sess = self.VersionedSession("/de/service-create")
         cap = driver.run_new({"id": "add"}, sess, {})
         after = [h for m, t, h in sess.sent if m == "GET"][-1]
@@ -266,7 +160,7 @@ class NewInertiaSteps(unittest.TestCase):
 
 
 class NewLoginOutcomes(unittest.TestCase):
-    """A NEW login that lands back on the login page is a refusal, shaped like OLD's (no redirect, no follow-up)."""
+    """A login that lands back on the login page is a refusal (no redirect, no follow-up)."""
 
     class Session:
         def __init__(self, submit_location, complete_location=None):
@@ -378,13 +272,12 @@ class VisitSteps(unittest.TestCase):
     def test_same_get_on_both_sides_with_the_referer_and_only_status_and_redirect_compared(self):
         step = {"id": "switch", "kind": "visit", "as": "owner", "path": "/change_lang_country/pl-PL",
                 "referer": "/de/meetup"}
-        for kind in ("old", "new"):
-            fake = self.Session()
-            driver = semantic.SideDriver(kind, 1, {"id": "s"}, {"login": {}, "scenarios": {}}, "t")
-            driver.sessions["owner"] = fake
-            cap = driver.run(step, {})
-            self.assertEqual(fake.sent, [("GET", "/change_lang_country/pl-PL", {"Referer": "http://portal.test/de/meetup"})])
-            self.assertEqual((cap["status"], json.loads(cap["body"])), (302, {"redirect": "/de/meetup"}))
+        fake = self.Session()
+        driver = semantic.SideDriver(1, {"id": "s"}, {"login": {}, "scenarios": {}}, "t")
+        driver.sessions["owner"] = fake
+        cap = driver.run(step, {})
+        self.assertEqual(fake.sent, [("GET", "/change_lang_country/pl-PL", {"Referer": "http://portal.test/de/meetup"})])
+        self.assertEqual((cap["status"], json.loads(cap["body"])), (302, {"redirect": "/de/meetup"}))
 
     def test_a_visit_needs_the_nostr_login_and_no_scenario_mapping(self):
         scenario = {"id": "navigation:lang-country-switch", "steps": [{"id": "switch", "kind": "visit"}]}

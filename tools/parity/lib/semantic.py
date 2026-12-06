@@ -1,12 +1,13 @@
-"""Semantic steps: logins and Livewire actions, compared by outcome instead of by HTTP exchange.
+"""Semantic steps: logins and form actions, compared by outcome instead of by HTTP exchange.
 
-OLD answers a Livewire action with 200 and an effects object, NEW (Inertia) with a redirect and session errors;
-the exchanges cannot match byte for byte, the outcome can. A semantic step therefore yields a SYNTHETIC capture
-on each side: status = the outcome class (200 done, 422 validation errors, else the HTTP error status) and a JSON
-body {"ok", "redirect", "redirect_segments", "errors"} (plus the login fields of session.comparable). The
-database diff, side effects and queue lists compare as for every other scenario.
+The scenarios were written against the PHP portal's Livewire components; write-new-mapping.json translates
+each "livewire" step into the app's Inertia request. Both sides run that same request, and a semantic step
+yields a SYNTHETIC capture on each side: status = the outcome class (200 done, 422 validation errors, else the
+HTTP error status) and a JSON body {"ok", "redirect", "redirect_segments", "errors"} (plus the login fields of
+session.comparable). The database diff, side effects and queue lists compare as for every other scenario.
 
-Step shapes (scenario side, i.e. what OLD runs):
+Step shapes (scenario side; the Livewire fields component/updates/calls name what the PHP portal ran and are
+kept as the scenario's documentation, the request itself comes from the mapping):
   {"kind": "login", "flow": "nostr" | "lnurl", "as": <key label>, "tamper": bool}
       a fresh browser session logs in with the test key of the label (secp256k1.secret_from_label); the
       session is kept under the label for later steps of the same scenario
@@ -16,22 +17,19 @@ Step shapes (scenario side, i.e. what OLD runs):
       test key can sign for
   {"kind": "livewire", "as": <label>, "page": <path>, "component": <name>, "updates": {prop: value},
    "calls": [[method, [params...]], ...]}
-      GET the page in the label's session (logging it in by Nostr first when it has none), then POST the
-      component's update with the given property updates and calls
+      the mapping's request for the step in the label's session (logging it in by Nostr first when it has none)
   {"kind": "oauth", "as": <label>, "client": <client id or {step:...} reference>, "redirect_uri": <uri>,
    "action": "approve" | "deny" | "device-approve" | "device-deny", "query": {extra authorize parameters},
    "tamper": bool, "exchange": bool, "mcp": {JSON-RPC request}}
       the authorization code flow of an MCP client in the label's session (logging it in by Nostr first): GET
-      /oauth/authorize with PKCE S256, the answer posted with the consent page's CSRF and auth token (OLD: the
-      Blade form's hidden fields, NEW: the Inertia props csrfToken/authToken; `tamper` posts a wrong auth
-      token), and with `exchange` the code traded at /oauth/token, `mcp` sent to /mcp with the access token,
+      /oauth/authorize with PKCE S256, the answer posted with the consent page's CSRF and auth token (the
+      Inertia props csrfToken/authToken; `tamper` posts a wrong auth token), and with `exchange` the code traded at /oauth/token, `mcp` sent to /mcp with the access token,
       the refresh token traded, `mcp` sent again with the new token and once more with the revoked one, and
       the used refresh token replayed. Compared: every status, the redirects (code -> <code>), what the consent
       page shows (client name, scope descriptions, a digest of the email and whether it reads as an address),
-      the token responses (tokens -> <token>) and the MCP responses; no NEW mapping needed (same requests on
-      both sides)
-  {"kind": "oauth-old-token", "mcp": {JSON-RPC request}}
-      tokens OLD issued before the clones forked (scenario flag "old_issued_token", WriteRun.seed_old_tokens),
+      the token responses (tokens -> <token>) and the MCP responses; no mapping needed
+  {"kind": "oauth-seeded-token", "mcp": {JSON-RPC request}}
+      tokens the reference issued before the clones forked (scenario flag "seeded_token", WriteRun.seed_tokens),
       so their rows are in every clone: `mcp` with the access token, the refresh token traded, `mcp` with the
       new and with the old access token, and the refresh replayed; compared like "oauth"
   {"kind": "transient", "as": <label>, "mcp": {JSON-RPC request}}
@@ -40,12 +38,11 @@ Step shapes (scenario side, i.e. what OLD runs):
       X-XSRF-TOKEN, once without a CSRF header and once with a wrong X-CSRF-TOKEN. Compared: the statuses,
       the refresh body, which cookies it set, and the MCP responses
   {"kind": "visit", "as": <label>, "path": <path>, "referer": <path or None>}
-      a plain GET in the label's session (logging it in by Nostr first when it has none), the same request on
-      both sides, so it needs no NEW mapping; compared: the status and the redirect path. For GET routes that
+      a plain GET in the label's session (logging it in by Nostr first when it has none), no mapping needed; compared: the status and the redirect path. For GET routes that
       write for a signed-in user (the language switch)
   {"kind": "browser", "as": <label or None>, "guest": bool, "method", "path", "form": {field: value},
    "handoff": bool, "nostr_event": {...}}
-      a plain request in the label's browser session, the same on both sides (no NEW mapping): None = a fresh
+      a plain request in the label's browser session, no mapping needed: None = a fresh
       cookie-less client (a signer app's callback), "guest" = the label's session without a login, else the
       label is signed in by Nostr first. A non-GET goes form-encoded with the XSRF-TOKEN cookie as
       X-XSRF-TOKEN, as a browser form does. Compared: the status and the redirect path; with "handoff" also
@@ -54,26 +51,20 @@ Step shapes (scenario side, i.e. what OLD runs):
       (lib/signed_steps.py)
 Extras of a "livewire" step:
   "guest": true            the label's session is not signed in first (the login and mobile pages)
-  "component_data": {...}  of several components with the name, the one whose properties have these values
-  "wallet": <label>        before the calls, a wallet holding the label's key answers the page's LNURL-auth
-                           challenge (OLD: the snapshot property "wallet_from", default "lnurl"; NEW: the
-                           mapping's "wallet_from" path into the page); the callback status is compared
-  "nostr_event": {...}     "{nostr-event}" in the params is filled, signed over the snapshot property
-                           "challenge_prop" (default nostrChallenge) or the given challenge (NEW: the
-                           mapping's "challenge" path into the page)
-  "old_html_errors": {key: text}  OLD validation errors under a key that is no component property, which
-                           Livewire renders but leaves out of the memo: the key counts when the html has the text
-  "follow_dispatch": name  OLD dispatched a browser event whose url the page's script opens; the url is
-                           visited and its answer compared as "followed" (NEW: the mapping's "follow" path
-                           into the JSON answer of a poll); "handoff": true reads the mobile deep link there
-NEW mapping extras: "body_from" (a path into the page whose object the form starts from, as useForm(props)
-does; "body" overrides fields), "error_keys" ({NEW key: OLD key} where a Livewire property has another name
-than the form field), method GET (an Inertia visit without a body; its page answers later steps that name
+  "wallet": <label>        before the request, a wallet holding the label's key answers the page's LNURL-auth
+                           challenge (the mapping's "wallet_from" path into the page); the callback status is
+                           compared
+  "nostr_event": {...}     "{nostr-event}" in the body is filled, signed over the given challenge or the
+                           mapping's "challenge" path into the page
+  "handoff": true          the mobile deep link of the followed url (the mapping's "follow") is read
+Mapping extras: "body_from" (a path into the page whose object the form starts from, as useForm(props)
+does; "body" overrides fields), "error_keys" ({form key: scenario key} where the scenario's Livewire property
+has another name than the form field), method GET (an Inertia visit without a body; its page answers later steps that name
 no "page"), "keep_redirect": true (a redirect to the page's path with another query is a real redirect, not
 the re-render in place), an Inertia 409 with X-Inertia-Location counts as the redirect it hands the browser.
-NEW side: write-new-mapping.json (see README "NEW mapping"): `login.<flow>` describes NEW's login protocol,
-`scenarios.<scenario id>.<step id>` the NEW request for each Livewire step; null or a missing entry means
-NEW has not implemented it yet (the scenario is NOT-IMPLEMENTED, never skipped silently).
+write-new-mapping.json (see README "Mapping"): `login.<flow>` describes the login protocol,
+`scenarios.<scenario id>.<step id>` the request for each Livewire step; null or a missing entry means the
+step has no request yet (the scenario is NOT-IMPLEMENTED, never skipped silently).
 """
 
 from __future__ import annotations
@@ -92,19 +83,14 @@ from .client import HOST_HEADER, next_source_ip, send
 from .errors import HarnessError
 
 MAPPING_FILE = "write-new-mapping.json"
-SEMANTIC_KINDS = ("login", "livewire", "sql", "visit", "oauth", "transient", "oauth-old-token", "browser")
+SEMANTIC_KINDS = ("login", "livewire", "sql", "visit", "oauth", "transient", "oauth-seeded-token", "browser")
 # RFC 7636: 43 to 128 unreserved characters; the same verifier on both sides, so the S256 challenge is the same.
 PKCE_VERIFIER = "parity-pkce-verifier-0123456789-abcdefghijklmnopqrstuvwxyz"
 PKCE_CHALLENGE = base64.urlsafe_b64encode(hashlib.sha256(PKCE_VERIFIER.encode()).digest()).rstrip(b"=").decode()
 OAUTH_STATE = "parity-state"
 MCP_ACCEPT = "application/json, text/event-stream"
 EMAIL_SHAPE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
-OLD_HIDDEN = re.compile(r'name="(_token|auth_token)" value="([^"]*)"')
-# mcp/authorize.blade.php: the heading, the signed-in email and the scope descriptions the user reads.
-OLD_CONSENT_CLIENT = re.compile(r"<h3[^>]*>\s*Authorize\s+(.*?)\s*</h3>", re.S)
-OLD_CONSENT_EMAIL = re.compile(r'Logged in as:</p>\s*<p class="font-medium">(.*?)</p>', re.S)
-OLD_CONSENT_SCOPES = re.compile(r'<li class="flex items-start gap-2">.*?<span[^>]*>\s*(.*?)\s*</span>', re.S)
-# The mobile handoff page's link back into the app (OLD: the Blade button's href, NEW: the Inertia prop deepLink).
+# The mobile handoff page's link back into the app (the Inertia prop deepLink).
 DEEP_LINK = re.compile(r"einundzwanzig:(?:\\?/){2}auth\?token=([A-Za-z0-9%|._~-]+)")
 TOKEN_SHAPE = re.compile(r"\d+\|[A-Za-z0-9]{40,}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -140,7 +126,7 @@ def mapping_problems(scenario_list, mapping):
         wanted = {st["id"] for st in semantic[sid]["steps"] if st.get("kind") == "livewire"}
         missing = sorted(wanted - set(entry))
         if missing:
-            problems.append(f"{MAPPING_FILE}: scenario {sid} lacks NEW requests for steps {missing}")
+            problems.append(f"{MAPPING_FILE}: scenario {sid} lacks requests for steps {missing}")
     for flow in ("nostr", "lnurl"):
         if flow not in mapping["login"]:
             problems.append(f"{MAPPING_FILE}: 'login' has no key {flow!r} (null = not implemented)")
@@ -148,7 +134,7 @@ def mapping_problems(scenario_list, mapping):
 
 
 def not_implemented_reason(scenario, mapping):
-    """Why NEW cannot run this scenario's semantic steps yet, or None."""
+    """Why the mapping cannot run this scenario's semantic steps, or None."""
     flows = {st["flow"] for st in scenario["steps"] if st.get("kind") == "login"}
     kinds = {st.get("kind") for st in scenario["steps"]}
     if kinds & {"visit", "livewire", "oauth", "transient"}:
@@ -163,15 +149,6 @@ def not_implemented_reason(scenario, mapping):
         if mapping["login"].get(flow) is None:
             return f"{MAPPING_FILE}: login.{flow} is null"
     return None
-
-
-def old_error_keys(scenario, errors):
-    """OLD's Livewire error keys; a scenario's declared `old_error_prefix` (a Livewire Form object's property
-    path, e.g. "form.") is stripped from the keys that start with it, nowhere else."""
-    prefix = scenario.get("old_error_prefix")
-    if not prefix:
-        return list(errors)
-    return [key[len(prefix):] if key.startswith(prefix) else key for key in errors]
 
 
 def synthetic(step, status, body):
@@ -217,35 +194,14 @@ def k1_from(value):
     return signed_steps.k1_of_lnurl(value)
 
 
-def select_component(snapshots, name, wanted):
-    """The named component; with `wanted` ({property: value}) the one whose snapshot has those values."""
-    if not wanted:
-        return session_mod.component(snapshots, name)
-    for snap in snapshots:
-        if snap.get("memo", {}).get("name") == name and all(
-                session_mod.snapshot_value(snap, k) == v for k, v in wanted.items()):
-            return snap
-    raise HarnessError(f"no Livewire component {name!r} with {wanted} on the page")
-
-
 def redirected_back(location, page, captures):
-    """Inertia's answer to a form that stays on its page is a redirect back to it, where Livewire re-renders in
-    place without one. Only a redirect to the mapped `page` path (query ignored) counts as staying."""
+    """Inertia's answer to a form that stays on its page is a redirect back to it; the scenario counts that as no
+    redirect. Only a redirect to the mapped `page` path (query ignored) counts as staying."""
     from .write import resolve_path
 
     if not location or not page:
         return False
     return location.split("?", 1)[0] == resolve_path(page, captures).split("?", 1)[0]
-
-
-def resolve_param(value, captures):
-    """A string param may reference an earlier step ({step:...}); an all-digit result becomes an int."""
-    from .write import resolve_path
-
-    if not isinstance(value, str) or "{step:" not in value:
-        return value
-    out = resolve_path(value, captures)
-    return int(out) if out.isdigit() else out
 
 
 def authorize_params(client, redirect_uri):
@@ -255,17 +211,16 @@ def authorize_params(client, redirect_uri):
 
 
 class SideDriver:
-    """Runs semantic steps for one side (kind "old" or "new") of one scenario."""
+    """Runs semantic steps for one side of one scenario."""
 
-    def __init__(self, kind, port, scenario, mapping, label, db_exec=None, db_rows=None):
-        self.kind, self.port, self.scenario, self.mapping, self.label = kind, port, scenario, mapping, label
+    def __init__(self, port, scenario, mapping, label, db_exec=None, db_rows=None):
+        self.port, self.scenario, self.mapping, self.label = port, scenario, mapping, label
         self.db_exec, self.db_rows = db_exec, db_rows
         self.sessions = {}
-        self.pages = {}
-        # NEW: the last Inertia page each label saw, for steps whose mapping names no page of their own.
+        # The last Inertia page each label saw, for steps whose mapping names no page of their own.
         self.new_pages = {}
-        # {"client", "access_token", "refresh_token"} OLD issued before the clones forked (WriteRun.seed_old_tokens).
-        self.old_tokens = None
+        # {"client", "access_token", "refresh_token"} the reference issued before the clones forked (WriteRun.seed_tokens).
+        self.seeded_tokens = None
 
     def session(self, who):
         if who not in self.sessions:
@@ -274,10 +229,6 @@ class SideDriver:
 
     def login(self, who, flow="nostr", tamper=False, confirm=True):
         sess = self.session(who)
-        if self.kind == "old":
-            if flow == "nostr":
-                return session_mod.old_nostr_login(sess, who, tamper, confirm)
-            return session_mod.old_lnurl_login(sess, who, session_mod.Session(self.port, next_source_ip(), "wallet"))
         spec = self.mapping["login"][flow]
         if flow == "nostr":
             return session_mod.new_nostr_login(sess, who, spec, tamper, confirm)
@@ -292,8 +243,8 @@ class SideDriver:
             return synthetic(step, 200, {"ok": True})
         if step["kind"] == "browser":
             return self.run_browser(step, captures)
-        if step["kind"] == "oauth-old-token":
-            return self.run_old_token(step)
+        if step["kind"] == "oauth-seeded-token":
+            return self.run_seeded_token(step)
         if step["kind"] == "login":
             out = self.login(step["as"], step["flow"], step.get("tamper", False))
             if not out.get("ok"):
@@ -305,7 +256,7 @@ class SideDriver:
         if who not in self.sessions:
             first = self.login(who, confirm=False)
             if not first.get("ok"):
-                raise HarnessError(f"{self.kind}: Nostr login of {who} failed before step {step['id']}: {first}")
+                raise HarnessError(f"{self.label}: Nostr login of {who} failed before step {step['id']}: {first}")
         sess = self.sessions[who]
         if step["kind"] == "visit":
             return self.run_visit(step, sess, captures)
@@ -313,8 +264,6 @@ class SideDriver:
             return self.run_oauth(step, sess, captures)
         if step["kind"] == "transient":
             return self.run_transient(step, sess)
-        if self.kind == "old":
-            return self.run_old_livewire(step, who, sess, captures)
         return self.run_new(step, sess, captures)
 
     def run_visit(self, step, sess, captures):
@@ -334,7 +283,7 @@ class SideDriver:
             if who not in self.sessions and step.get("guest"):
                 self.session(who)
             if who not in self.sessions and not self.login(who, confirm=False).get("ok"):
-                raise HarnessError(f"{self.kind}: Nostr login of {who} failed before step {step['id']}")
+                raise HarnessError(f"{self.label}: Nostr login of {who} failed before step {step['id']}")
             sess = self.sessions[who]
         path = resolve_path(step["path"], captures)
         if step.get("nostr_event"):
@@ -382,10 +331,7 @@ class SideDriver:
 
     def wallet(self, label, k1, step):
         """A wallet (its own client) answers the LNURL-auth challenge k1 with the label's key."""
-        if self.kind == "old":
-            callback = "/api/lnurl-auth-callback"
-        else:
-            callback = self.mapping["login"]["lnurl"]["callback"]
+        callback = self.mapping["login"]["lnurl"]["callback"]
         client = session_mod.Session(self.port, next_source_ip(), f"{self.label}:wallet")
         cap = client.request("GET", f"{callback}?{signed_steps.wallet_query(label, k1)}", {"Accept": "application/json"},
                              step=f"{step['id']}:wallet")
@@ -396,26 +342,16 @@ class SideDriver:
         return {"status": cap["status"], "callback_status": status}
 
     def consent_tokens(self, html):
-        """(CSRF token, auth token) of the consent page: OLD's Blade form fields, NEW's Inertia props."""
-        if self.kind == "old":
-            fields = dict(OLD_HIDDEN.findall(html))
-            return fields.get("_token"), fields.get("auth_token")
+        """(CSRF token, auth token) of the consent page: its Inertia props."""
         props = session_mod.inertia_page(html).get("props") or {}
         return props.get("csrfToken"), props.get("authToken")
 
     def consent_view(self, html):
         """What the consent page shows: the client's name, the signed-in email (as a digest, so no address lands in a
         report, plus whether it reads as an address rather than ciphertext) and the scope descriptions."""
-        if self.kind == "old":
-            client = OLD_CONSENT_CLIENT.search(html)
-            email = OLD_CONSENT_EMAIL.search(html)
-            view = {"client": htmllib.unescape(client.group(1)) if client else None,
-                    "email": htmllib.unescape(email.group(1).strip()) if email else None,
-                    "scopes": [htmllib.unescape(s) for s in OLD_CONSENT_SCOPES.findall(html)]}
-        else:
-            props = session_mod.inertia_page(html).get("props") or {}
-            view = {"client": (props.get("client") or {}).get("name"), "email": props.get("userEmail"),
-                    "scopes": [scope.get("description") for scope in props.get("scopes") or []]}
+        props = session_mod.inertia_page(html).get("props") or {}
+        view = {"client": (props.get("client") or {}).get("name"), "email": props.get("userEmail"),
+                "scopes": [scope.get("description") for scope in props.get("scopes") or []]}
         email = view.pop("email")
         view["email_sha256"] = hashlib.sha256(email.encode()).hexdigest()[:16] if email else None
         view["email_is_address"] = bool(email) and EMAIL_SHAPE.fullmatch(email) is not None
@@ -515,11 +451,12 @@ class SideDriver:
         cap, issued = self.exchange_code(client, redirect_uri, code[0], "seed:token")
         return issued if cap["status"] == 200 else None
 
-    def run_old_token(self, step):
-        """Tokens OLD issued, used on this side: MCP, refresh, MCP with the new and with the old token, replay."""
-        tokens = self.old_tokens
+    def run_seeded_token(self, step):
+        """Tokens the reference issued before the clones forked, used on this side: MCP, refresh, MCP with the
+        new and with the old token, replay."""
+        tokens = self.seeded_tokens
         if not tokens:
-            raise HarnessError(f"{self.kind}: step {step['id']} needs tokens OLD issued before the clones forked")
+            raise HarnessError(f"{self.label}: step {step['id']} needs tokens issued before the clones forked")
         return synthetic(step, 200, self.use_tokens(step, tokens["client"], tokens["access_token"], tokens["refresh_token"]))
 
     def run_transient(self, step, sess):
@@ -537,65 +474,8 @@ class SideDriver:
             out[name] = self.mcp_call(step["mcp"], None, f"{step['id']}:{name}", {**cookie, **extra})
         return synthetic(step, 200, out)
 
-    def run_old_livewire(self, step, who, sess, captures):
-        """Like a browser: the page is loaded once per (user, page) and later actions on the same component post
-        the snapshot the previous update returned; "reload": true in a step loads the page again."""
-        from .write import resolve_path
-
-        path = resolve_path(step["page"], captures)
-        key = (who, path, step["component"])
-        state = self.pages.get(key)
-        if state is None or step.get("reload"):
-            page = sess.request("GET", path, step=f"{step['id']}:page")
-            if page["status"] != 200:
-                self.pages.pop(key, None)
-                return outcome(step, max(page["status"], 400))
-            csrf, uri, snapshots = session_mod.livewire_page(page["body"].decode())
-            state = {"csrf": csrf, "uri": uri,
-                     "snap": select_component(snapshots, step["component"], step.get("component_data"))}
-        extra = {}
-        if step.get("wallet"):
-            k1 = k1_from(session_mod.snapshot_value(state["snap"], step.get("wallet_from", "lnurl")))
-            extra["wallet"] = self.wallet(step["wallet"], k1, step)
-        calls = [{"path": "", "method": m, "params": [resolve_param(v, captures) for v in p]} for m, p in step["calls"]]
-        if step.get("nostr_event"):
-            spec = step["nostr_event"]
-            challenge = (resolve_path(spec["challenge"], captures) if spec.get("challenge")
-                         else session_mod.snapshot_value(state["snap"], spec.get("challenge_prop", "nostrChallenge")))
-            calls = signed_steps.fill_value(calls, signed_steps.event_for(spec, challenge))
-        # Property paths may name an earlier step's row too ("featured.{step:seed:rows.2.0}"); a path stays a string.
-        updates = {resolve_path(k, captures) if "{step:" in k else k: resolve_param(v, captures)
-                   for k, v in (step.get("updates") or {}).items()}
-        cap, effects, new_snap = session_mod.livewire_post(sess, state["csrf"], state["uri"], state["snap"], calls,
-                                                           updates, step=step["id"])
-        errors = []
-        redirect = session_mod.local_path(effects.get("redirect"))
-        if new_snap is not None:
-            bag = dict((new_snap.get("memo") or {}).get("errors") or {})
-            if redirect:
-                # Livewire keeps the error bag across requests until a validate() resets it; a call that went on
-                # to redirect threw nothing, so the errors it merely carried over from the request are stale.
-                sent = (state["snap"].get("memo") or {}).get("errors") or {}
-                bag = {k: v for k, v in bag.items() if sent.get(k) != v}
-            errors = old_error_keys(self.scenario, bag)
-            self.pages[key] = {**state, "snap": new_snap}
-        else:
-            self.pages.pop(key, None)
-        # Livewire persists only errors named like a component property (SupportValidation::dehydrate); an
-        # error under another key ("nostr") is only rendered, so the step names the text that shows it.
-        for err_key, needle in (step.get("old_html_errors") or {}).items():
-            if err_key not in errors and needle in (effects.get("html") or ""):
-                errors.append(err_key)
-        if redirect:
-            self.pages.pop(key, None)  # the browser leaves the page
-        if step.get("follow_dispatch"):
-            url = next((d.get("params", {}).get("url") for d in effects.get("dispatches") or []
-                        if d.get("name") == step["follow_dispatch"]), None)
-            extra["followed"] = self.follow(sess, url, step)
-        return outcome(step, cap["status"], redirect, errors, extra)
-
     def run_new(self, step, sess, captures):
-        """NEW request from the mapping: {"page": path (optional, GET first for the Inertia version and props),
+        """The request from the mapping: {"page": path (optional, GET first for the Inertia version and props),
         "method", "path", "body"}; a redirect back carries validation errors in the next page's props.errors."""
         from .write import resolve_path
 

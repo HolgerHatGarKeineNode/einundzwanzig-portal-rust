@@ -21,28 +21,28 @@ def capture(status=200, body=None, t0=T0, t1=T0 + 0.2, target="/x"):
 
 
 class NewRoutes(unittest.TestCase):
-    ROUTES = write.parse_new_routes([{"methods": ["GET", "HEAD"], "uri": "/api/meetup-events"},
+    ROUTES = write.parse_routes([{"methods": ["GET", "HEAD"], "uri": "/api/meetup-events"},
                                      {"methods": ["POST"], "uri": "/api/meetup-events"},
                                      {"methods": ["PATCH"], "uri": "/api/meetup-events/{meetup_event}"}])
 
     def test_parameters_match_any_segment_but_not_across_slashes(self):
-        self.assertEqual(write.missing_on_new([("POST", "/api/meetup-events"), ("PATCH", "/api/meetup-events/42")],
+        self.assertEqual(write.missing_routes([("POST", "/api/meetup-events"), ("PATCH", "/api/meetup-events/42")],
                                               self.ROUTES), [])
-        self.assertEqual(write.missing_on_new([("PATCH", "/api/meetup-events/42/rsvp")], self.ROUTES),
+        self.assertEqual(write.missing_routes([("PATCH", "/api/meetup-events/42/rsvp")], self.ROUTES),
                          ["PATCH /api/meetup-events/42/rsvp"])
 
     def test_method_must_match(self):
-        self.assertEqual(write.missing_on_new([("DELETE", "/api/meetup-events/1")], self.ROUTES),
+        self.assertEqual(write.missing_routes([("DELETE", "/api/meetup-events/1")], self.ROUTES),
                          ["DELETE /api/meetup-events/1"])
 
     def test_every_scenario_is_not_implemented_against_a_read_only_route_list(self):
         ctx = {"meetup": 2, "owner": 1, "meetup_slug": "m", "stranger": 4, "revoker": 5, "candidate": 6, "event": 9, "closed_event": 8,
                "country": 1, "city": 3, "lecturer": 1, "course": 1, "subscription": 2, "first_token_id": 1, "meetup_name": "M", "city_name": "C", "lecturer_name": "L", "course_name": "K"}
-        read_only = write.parse_new_routes([{"methods": ["GET", "HEAD"], "uri": "/api/{any}"}])
+        read_only = write.parse_routes([{"methods": ["GET", "HEAD"], "uri": "/api/{any}"}])
         empty = {"login": {"nostr": None, "lnurl": None}, "scenarios": {}}
         for scenario in write_scenarios.scenarios(ctx):
             # Semantic steps have no route; an empty NEW mapping must hold them back instead.
-            self.assertTrue(write.missing_on_new(write_scenarios.step_requests(scenario), read_only)
+            self.assertTrue(write.missing_routes(write_scenarios.step_requests(scenario), read_only)
                             or semantic.not_implemented_reason(scenario, empty), scenario["id"])
 
 
@@ -141,10 +141,10 @@ class Calibration(unittest.TestCase):
     def test_each_expectation_fails_on_its_own(self):
         q = {"jobs": [], "failed_jobs": []}
         cases = [
-            ({"store": capture(200)}, self.facts(), self.effects(), q, "OLD answered 200"),
+            ({"store": capture(200)}, self.facts(), self.effects(), q, "the reference answered 200"),
             ({"store": capture(201)}, self.facts(touched=("meetup_events", "users")), self.effects(), q, "undeclared tables ['users']"),
             ({"store": capture(201)}, self.facts(inserted=2), self.effects(), q, "inserted 2 rows into meetup_events"),
-            ({"store": capture(201)}, self.facts(touched=("meetup_events", "cities")), self.effects(), q, "OLD touched cities"),
+            ({"store": capture(201)}, self.facts(touched=("meetup_events", "cities")), self.effects(), q, "the reference touched cities"),
             ({"store": capture(201)}, self.facts(), self.effects(broadcasts=0), q, "0 broadcasts"),
             ({"store": capture(201)}, self.facts(), self.effects(webhooks=1), q, "1 webhooks"),
             ({"store": capture(201)}, self.facts(), self.effects(unattributed=1), q, "outside a drain window"),
@@ -156,7 +156,7 @@ class Calibration(unittest.TestCase):
             self.assertEqual(len(fails), 1, needle)
             self.assertIn(needle, fails[0])
 
-    def test_invalid_old_signature_is_a_calibration_failure(self):
+    def test_invalid_reference_signature_is_a_calibration_failure(self):
         scenario = {**self.SCENARIO, "expect": {"webhooks": 1}}
         fails = write.calibration(scenario, {"store": capture(201)}, self.facts(), self.effects(webhooks=1, signature="<invalid>"),
                                   {"jobs": [], "failed_jobs": []})

@@ -8,7 +8,7 @@ OLD config/app.php: 'cipher' => 'AES-256-CBC'; the key is APP_KEY with its 'base
 The `encrypted` Eloquent cast (WebhookSubscription::secret) stores Crypt::encryptString($value), i.e.
 without PHP serialization.
 
-The key is passed in by the caller (read from OLD's .env at run time) and never printed.
+The key is passed in by the caller (APP_KEY from .work/parity.env, read at run time) and never printed.
 """
 
 from __future__ import annotations

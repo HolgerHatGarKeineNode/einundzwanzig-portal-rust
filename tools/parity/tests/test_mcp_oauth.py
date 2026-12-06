@@ -108,40 +108,31 @@ class OAuthOutcomes(unittest.TestCase):
                           "refresh_token": "<token>"})
         self.assertEqual(semantic.masked_tokens({"error": "invalid_grant"}), {"error": "invalid_grant"})
 
-    def test_the_consent_page_tokens_come_from_the_blade_form_or_the_inertia_props(self):
-        old = semantic.SideDriver("old", 1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
-        html = ('<input type="hidden" name="_token" value="csrf1" autocomplete="off">'
-                '<input type="hidden" name="auth_token" value="auth1">')
-        self.assertEqual(old.consent_tokens(html), ("csrf1", "auth1"))
-        new = semantic.SideDriver("new", 1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
+    def test_the_consent_page_tokens_come_from_the_inertia_props(self):
+        new = semantic.SideDriver(1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
         page = json.dumps({"component": "Auth/OAuthAuthorize", "props": {"csrfToken": "c2", "authToken": "a2"}})
         markup = '<div id="app" data-page="' + page.replace('"', "&quot;") + '"></div>'
         self.assertEqual(new.consent_tokens(markup), ("c2", "a2"))
 
     def test_the_consent_view_compares_name_scopes_and_an_email_digest_never_the_address(self):
-        old = semantic.SideDriver("old", 1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
-        html = ('<title>Authorize Application - Portal</title><h3 class="text-lg">\n  Authorize Parity &amp; Co\n</h3>'
-                '<p class="text-sm">Logged in as:</p>\n<p class="font-medium">a@example.org</p>'
-                '<li class="flex items-start gap-2"><svg></svg><span class="x">\n MCP nutzen \n</span></li>')
-        view = old.consent_view(html)
+        new = semantic.SideDriver(1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
+        page = json.dumps({"component": "Auth/OAuthAuthorize", "props": {
+            "client": {"name": "Parity & Co"}, "userEmail": "a@example.org", "scopes": [{"description": "MCP nutzen"}]}})
+        view = new.consent_view('<div id="app" data-page="' + page.replace('"', "&quot;") + '"></div>')
         self.assertEqual(view["client"], "Parity & Co")
         self.assertEqual(view["scopes"], ["MCP nutzen"])
         self.assertTrue(view["email_is_address"])
         self.assertNotIn("a@example.org", json.dumps(view))
-        new = semantic.SideDriver("new", 1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
-        page = json.dumps({"component": "Auth/OAuthAuthorize", "props": {
-            "client": {"name": "Parity & Co"}, "userEmail": "a@example.org", "scopes": [{"description": "MCP nutzen"}]}})
-        self.assertEqual(new.consent_view('<div id="app" data-page="' + page.replace('"', "&quot;") + '"></div>'), view)
         cipher = json.dumps({"component": "Auth/OAuthAuthorize", "props": {
             "client": {"name": "Parity & Co"}, "userEmail": "brng:Zm9vYmFy", "scopes": [{"description": "MCP nutzen"}]}})
         shown = new.consent_view('<div id="app" data-page="' + cipher.replace('"', "&quot;") + '"></div>')
         self.assertFalse(shown["email_is_address"])
         self.assertNotEqual(shown, view)
 
-    def test_an_old_token_step_without_seeded_tokens_is_a_harness_error(self):
-        new = semantic.SideDriver("new", 1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
+    def test_a_seeded_token_step_without_seeded_tokens_is_a_harness_error(self):
+        new = semantic.SideDriver(1, {"id": "x", "steps": []}, {"login": {}, "scenarios": {}}, "t")
         with self.assertRaises(semantic.HarnessError):
-            new.run({"id": "use", "kind": "oauth-old-token", "mcp": {}}, {})
+            new.run({"id": "use", "kind": "oauth-seeded-token", "mcp": {}}, {})
 
 
 class OAuthRows(unittest.TestCase):
@@ -204,12 +195,12 @@ class Scenarios(unittest.TestCase):
             for st in s["steps"]:
                 if st["path"] == "/mcp" and st["method"] == "POST":
                     self.assertTrue(st.get("mcp"), (s["id"], st["id"]))
-                if st.get("kind") in ("oauth", "transient", "oauth-old-token"):
+                if st.get("kind") in ("oauth", "transient", "oauth-seeded-token"):
                     self.assertTrue(semantic.is_semantic(st))
 
     def test_the_old_token_scenario_is_seeded_and_needs_the_token_and_mcp_routes(self):
-        scenario = {s["id"]: s for s in mcp_scenarios.scenarios(self.CTX)}["mcp-oauth:oauth-old-token"]
-        self.assertEqual(scenario["old_issued_token"]["as"], "owner")
+        scenario = {s["id"]: s for s in mcp_scenarios.scenarios(self.CTX)}["mcp-oauth:oauth-seeded-token"]
+        self.assertEqual(scenario["seeded_token"]["as"], "owner")
         self.assertEqual(write_scenarios.step_requests(scenario), [("POST", "/mcp"), ("POST", "/oauth/token")])
 
 

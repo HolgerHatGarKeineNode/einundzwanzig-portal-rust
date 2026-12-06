@@ -1,10 +1,4 @@
 {
-  "_doc": "Tables --schema leaves out of the OLD-vs-NEW schema diff, each with its reason. An excluded table takes its columns, indexes, constraints, triggers and owned sequences along; the report lists every exclusion with the sides it was present on and the number of objects it hid. applies: both = excluded wherever it exists; new-only = a framework table NEW adds under its own name, excluded only while OLD has no table of that name (a collision with an OLD table is reported as a difference, never hidden). Entries that matched nothing are listed as unexercised_exclusions and do not fail the run. --schema-selftest and --schema-mutation-probe apply no exclusion.",
-  "entries": [
-    {
-      "table": "migrations",
-      "applies": "both",
-      "reason": "Migration bookkeeping of each framework, not application schema: OLD records its 158+ PHP migrations (id, migration, batch); NEW records its own Rust migrations and schema-dump rows in a table of the same name with its own layout. Plan DoD P2: schema diff empty except `migrations`."
-    }
-  ]
+  "_doc": "Tables --schema leaves out of the reference-vs-candidate schema diff, each with its reason. An excluded table takes its columns, indexes, constraints, triggers and owned sequences along; the report lists every exclusion with the sides it was present on and the number of objects it hid. applies: both = excluded wherever it exists; new-only = a table the candidate adds under its own name, excluded only while the reference has no table of that name (a collision with a reference table is reported as a difference, never hidden). Entries that matched nothing are listed as unexercised_exclusions and do not fail the run. --schema-selftest and --schema-mutation-probe apply no exclusion. The PHP-era entry (migrations) is gone with the PHP side, see docs/deviations.md.",
+  "entries": []
 }

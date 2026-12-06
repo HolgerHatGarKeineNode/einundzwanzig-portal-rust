@@ -6,7 +6,7 @@ import re
 import socket
 import subprocess
 
-EGRESS_LOG = re.compile(r"Could not resolve host|cURL error|getaddrinfo|php_network_getaddresses|Network is unreachable|Connection refused", re.I)
+EGRESS_LOG = re.compile(r"Could not resolve host|getaddrinfo|failed to lookup address|dns error|Network is unreachable|Connection refused", re.I)
 
 
 def egress_check():
@@ -34,12 +34,11 @@ def egress_check():
             facts[f"connect_{ns}"] = f"errno{exc.errno}"
         finally:
             sock.close()
-    php = subprocess.run(["php", "-r", 'echo gethostbyname("example.org"), "|", '
-                          '(@fsockopen("192.0.2.1", 443, $e, $s, 2) ? "CONNECTED" : "errno".$e);'],
-                         capture_output=True, text=True, timeout=30).stdout.strip()
-    facts["php_resolve_example.org|php_fsockopen_192.0.2.1"] = php
-    if not php.startswith("example.org|errno"):
-        problems.append(f"PHP egress control did not fail: {php}")
+    try:
+        resolved = socket.getaddrinfo("example.org", 443)
+        problems.append(f"name resolution of example.org succeeded: {resolved[0][4][0]}")
+    except OSError as exc:
+        facts["resolve_example.org"] = f"errno{exc.errno}"
     try:
         socket.create_connection(("127.0.0.1", 5432), timeout=1).close()
         problems.append("host loopback 127.0.0.1:5432 reachable from inside the namespace")

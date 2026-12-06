@@ -1,4 +1,4 @@
-"""Unit tests for run start-up: --new-binary resolution, NEW without a runnable binary, stale clones."""
+"""Unit tests for run start-up: --new-binary resolution, a side without a runnable binary, the app env, stale clones."""
 
 import datetime as dt
 import os
@@ -12,22 +12,19 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import harness  # noqa: E402
 from lib.db import clone_name, stale_clones  # noqa: E402
 from lib.errors import HarnessError  # noqa: E402
-from lib.servers import new_env, start_new  # noqa: E402
+from lib import config as config_mod  # noqa: E402
+from lib.servers import new_env, start_app  # noqa: E402
 
 
 class NewBinary(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        old_root = os.path.join(self.tmp.name, "old")
-        os.mkdir(old_root)
-        with open(os.path.join(old_root, ".env"), "w") as fh:
-            fh.write("APP_KEY=test-only\nCIPHERSWEET_KEY=test-only\nSESSION_LIFETIME=120\n")
-        self.config = {"PARITY_OLD_ROOT": old_root, "DB_USERNAME": "u", "DB_PASSWORD": "p",
-                       "DB_HOST": "127.0.0.1", "DB_PORT": "1"}
+        self.config = {"APP_KEY": "test-only", "CIPHERSWEET_KEY": "test-only", "DB_USERNAME": "u",
+                       "DB_PASSWORD": "p", "DB_HOST": "127.0.0.1", "DB_PORT": "1"}
 
     def start(self, binary):
-        return start_new("new", 1, self.config, "db", self.tmp.name, binary)
+        return start_app("candidate", 1, self.config, "db", self.tmp.name, binary, self.tmp.name)
 
     def test_relative_path_is_resolved_against_the_callers_cwd_at_parse_time(self):
         cwd = os.getcwd()
@@ -45,61 +42,43 @@ class NewBinary(unittest.TestCase):
         os.chmod(path, 0o755)
         self.assertIsNone(self.start(path))
 
-    def test_relative_path_reaching_start_new_is_an_error(self):
+    def test_relative_path_reaching_start_app_is_an_error(self):
         with self.assertRaises(HarnessError):
             self.start("target/release/einundzwanzig-portal-rust")
 
 
-class NewEnvMirrorsOld(unittest.TestCase):
-    """NEW's parity-relevant settings come from OLD at run time, never from NEW's own .env."""
+class AppEnv(unittest.TestCase):
+    """Both sides get parity.env's app settings and nothing from any tree's .env."""
 
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.old = os.path.join(self.tmp.name, "old")
-        os.makedirs(os.path.join(self.old, "config"))
-        with open(os.path.join(self.old, "config", "session.php"), "w") as fh:
-            fh.write("<?php return ['lifetime' => (int) env('SESSION_LIFETIME', 120), 'expire_on_close' => false];\n")
-        self.config = {"PARITY_OLD_ROOT": self.old, "DB_USERNAME": "u", "DB_PASSWORD": "p", "DB_HOST": "127.0.0.1",
-                       "DB_PORT": "1"}
+    CONFIG = {"APP_KEY": "test-only", "CIPHERSWEET_KEY": "test-only", "SESSION_LIFETIME": "43200",
+              "SESSION_DRIVER": "redis", "DB_USERNAME": "u", "DB_PASSWORD": "p", "DB_HOST": "127.0.0.1",
+              "DB_PORT": "1", "PARITY_NEW_ROOT": "/x", "PARITY_REFERENCE_DIR": "/y"}
 
-    def env_with(self, dotenv):
-        with open(os.path.join(self.old, ".env"), "w") as fh:
-            fh.write("APP_KEY=test-only\nCIPHERSWEET_KEY=test-only\n" + dotenv)
-        return new_env(self.config, "db")
+    def test_parity_env_settings_reach_the_app_and_harness_keys_do_not(self):
+        env = new_env(self.CONFIG, "db")
+        self.assertEqual((env["APP_KEY"], env["SESSION_LIFETIME"], env["DB_DATABASE"]), ("test-only", "43200", "db"))
+        self.assertFalse([k for k in env if k.startswith("PARITY_")])
 
-    def test_session_lifetime_is_taken_from_olds_env_file(self):
-        self.assertEqual(self.env_with("SESSION_LIFETIME=999999\n")["SESSION_LIFETIME"], "999999")
-        self.assertEqual(self.env_with('SESSION_LIFETIME="43200"\n')["SESSION_LIFETIME"], "43200")
+    def test_stores_and_database_url_are_set_by_the_harness(self):
+        env = new_env(self.CONFIG, "db")
+        self.assertEqual((env["SESSION_DRIVER"], env["CACHE_STORE"]), ("memory", "memory"))
+        self.assertEqual(env["DATABASE_URL"], "postgres://u:p@127.0.0.1:1/db")
 
-    def test_olds_config_default_when_its_env_file_does_not_set_it(self):
-        self.assertEqual(self.env_with("")["SESSION_LIFETIME"], "120")
-        self.assertEqual(self.env_with("SESSION_LIFETIME=\n")["SESSION_LIFETIME"], "120")
+    def test_setting_names_mark_credentials_and_never_carry_values(self):
+        names = config_mod.app_setting_names(self.CONFIG)
+        self.assertIn("APP_KEY (credential)", names)
+        self.assertIn("SESSION_LIFETIME", names)
+        self.assertNotIn("test-only", " ".join(names))
+        self.assertFalse([n for n in names if n.startswith("PARITY_")])
 
-    def test_no_default_anywhere_is_a_harness_error(self):
-        os.remove(os.path.join(self.old, "config", "session.php"))
-        with self.assertRaises(HarnessError):
-            self.env_with("")
-
-    def test_only_the_mirrored_key_comes_from_olds_env_file(self):
-        from lib.config import build_app_env
-        self.env_with("SESSION_LIFETIME=999999\nSESSION_DRIVER=redis\nAPP_DEBUG=true\nOTHER_SECRET_TOKEN=x\n")
-        shared, new = build_app_env(self.config, "db"), new_env(self.config, "db")
-        self.assertEqual(set(new) - set(shared), {"DB_CONNECTION", "CACHE_STORE", "SESSION_DRIVER", "DATABASE_URL",
-                                                  "SESSION_LIFETIME"})
-        self.assertEqual(new["SESSION_DRIVER"], "memory")
-        self.assertNotIn("APP_DEBUG", new)
-        self.assertEqual(new["OTHER_SECRET_TOKEN"], "")
-
-    def test_the_real_old_checkout_has_a_resolvable_value(self):
-        """The default regex must still match OLD's real config/session.php (skipped without the checkout)."""
-        from lib.config import NEW_MIRRORED_KEYS, NEW_ROOT
-        import re
-        old_config = os.path.join(NEW_ROOT, "..", "einundzwanzig-portal", "config", "session.php")
-        if not os.path.exists(old_config):
-            self.skipTest("no OLD checkout next to this repo")
-        with open(old_config, encoding="utf-8") as fh:
-            self.assertIsNotNone(re.search(NEW_MIRRORED_KEYS["SESSION_LIFETIME"][1], fh.read()))
+    def test_missing_production_keys_fail_closed_without_printing_values(self):
+        with tempfile.TemporaryDirectory() as work:
+            with open(os.path.join(work, "parity.env"), "w") as fh:
+                fh.write("APP_KEY=secret-value\nDB_PORT=1\n")
+            with unittest.mock.patch.object(config_mod, "WORK", work), \
+                    self.assertRaisesRegex(HarnessError, "CIPHERSWEET_KEY missing") as ctx:
+                config_mod.load_config()
+            self.assertNotIn("secret-value", str(ctx.exception))
 
 
 class Modes(unittest.TestCase):

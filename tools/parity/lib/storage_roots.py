@@ -1,37 +1,35 @@
-"""Per-side storage roots for write scenarios: no app ever writes into OLD's or NEW's own storage tree.
+"""Per-side base directories: no app ever writes into the reference bundle or the candidate's tree.
 
-OLD: Laravel's documented override LARAVEL_STORAGE_PATH (Illuminate\\Foundation\\Application::storagePath reads
-$_ENV, then $_SERVER) points at an empty per-side tree with the directories the framework expects. OLD's
-Passport keys are linked in read-only (Passport reads them from storage_path()); an OLD checkout without keys gets
-a pair generated per run (passport_key_dir).
-
-NEW: laravel-rust resolves every disk root and storage_path() against APP_BASE_PATH (laravel-rust-core 0.1.3
+laravel-rust resolves every disk root and storage_path() against APP_BASE_PATH (laravel-rust-core 0.1.3
 src/config/app.rs `#[env("APP_BASE_PATH", default = ".")]`; laravel-rust-http 0.1.3 src/storage.rs
-`self.base_path.join(&config.root)`). NEW therefore runs from a per-side base directory that links every
-entry of NEW's tree except `storage`, which is a fresh per-side tree with OLD's Passport keys linked in like
-on the OLD side (NEW reads storage/oauth-private.key and oauth-public.key as Passport does). LARAVEL_STORAGE_PATH is set as well, so
-NEW code that reads the same variable as OLD lands in the same place.
+`self.base_path.join(&config.root)`). Each side therefore runs from a base directory that links every entry
+of its tree except `storage`, `.env` and `public`:
 
-PHP's built-in server (OLD's `artisan serve`) runs with variables_order GPCS: the variable is in the process
-environment (ServeCommand --no-reload passes $_ENV through) but neither $_ENV nor $_SERVER of a request holds
-it, so storagePath() fell back to OLD's tree (measured 2026-12-02: an upload landed in OLD's
-storage/app/public/<media id>). `php_prepend` adds an auto_prepend_file to the run's PHP ini scan directory
-that copies LARAVEL_STORAGE_PATH from getenv() into $_SERVER and $_ENV, for that one variable only.
+- `storage` is a fresh per-side tree with the run's Passport key pair linked in (the app reads
+  storage/oauth-private.key and oauth-public.key as Passport does when PASSPORT_*_KEY is unset). Both sides
+  get the same pair, so an access token either side signs verifies on both. LARAVEL_STORAGE_PATH points
+  there as well.
+- `.env` is left out: every setting comes from the process env (config.build_app_env).
+- `public` is a real directory linking the tree's entries except `bitfest`, which links the deck tracked in
+  this repository (public/bitfest). A release bundle leaves the deck out on purpose and production links it
+  in at deploy time, so both sides get the same source and the deck is compared like any other file.
 
-`untouched_guard` takes the top-level entries of the real public disks before a run and fails the run when
-they changed: an upload that bypassed the override would add a media directory there.
+`untouched_guard` takes the top-level entries of the trees' real public disks before a run and fails the run
+when they changed: an upload that bypassed the base directory would add a media directory there.
 """
 
 from __future__ import annotations
 
 import os
 
-from .config import new_root
+from .config import NEW_ROOT
 from .errors import HarnessError
 
 STORAGE_DIRS = ("app/public", "app/private", "framework/cache/data", "framework/sessions", "framework/views",
                 "framework/testing", "logs", "media-library/temp")
-OLD_LINKED = ("oauth-private.key", "oauth-public.key")
+PASSPORT_KEYS = ("oauth-private.key", "oauth-public.key")
+NOT_LINKED = {"storage", ".env", "public"}
+BITFEST = os.path.join(NEW_ROOT, "public", "bitfest")
 
 
 def _tree(root):
@@ -40,38 +38,10 @@ def _tree(root):
     return root
 
 
-def passport_key_source(config):
-    """'old' when OLD's storage/ holds both Passport keys, 'none' when it holds neither; anything in between fails.
-
-    A half pair or a dangling link is a broken checkout, not a fresh one: generating a pair then would hide
-    it behind a run that passes against keys OLD never had."""
-    real = os.path.join(config["PARITY_OLD_ROOT"], "storage")
-    present, broken = [], []
-    for entry in OLD_LINKED:
-        path = os.path.join(real, entry)
-        if os.path.exists(path):
-            present.append(entry)
-        elif os.path.lexists(path):
-            broken.append(entry)
-    if broken:
-        raise HarnessError(f"Passport key link dangles in {real}: {', '.join(broken)}")
-    if len(present) == len(OLD_LINKED):
-        return "old"
-    if present:
-        raise HarnessError(f"OLD's {real} holds only {present[0]} of the Passport key pair")
-    return "none"
-
-
-def passport_key_dir(run_dir, config):
-    """OLD's storage/ when it holds both Passport keys, else a key pair generated once per run.
-
-    A fresh checkout of OLD carries no keys (gitignored; production has its own): without them every request
-    that reaches the passport guard ends in a 500 (CryptKey "Invalid key supplied"), not in OLD's answer. A
-    throwaway pair under the run directory keeps OLD and NEW on the same pair, as the real one would."""
-    if passport_key_source(config) == "old":
-        return os.path.join(config["PARITY_OLD_ROOT"], "storage")
+def passport_key_dir(run_dir):
+    """A Passport key pair generated once per run, shared by every side of the run."""
     generated = os.path.join(run_dir, "passport-keys")
-    if not all(os.path.exists(os.path.join(generated, entry)) for entry in OLD_LINKED):
+    if not all(os.path.exists(os.path.join(generated, entry)) for entry in PASSPORT_KEYS):
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -88,63 +58,32 @@ def passport_key_dir(run_dir, config):
     return generated
 
 
-def _link_passport_keys(root, run_dir, config):
-    source = passport_key_dir(run_dir, config)
-    for entry in OLD_LINKED:
-        if not os.path.lexists(os.path.join(root, entry)):
-            os.symlink(os.path.join(source, entry), os.path.join(root, entry))
+def _link_entries(source, target, skip):
+    for entry in sorted(os.listdir(source)):
+        if entry not in skip and not os.path.lexists(os.path.join(target, entry)):
+            os.symlink(os.path.join(source, entry), os.path.join(target, entry))
 
 
-def old_storage(run_dir, name, config):
-    """(storage root, env) for an OLD side.
-
-    The root ends in `storage` as in a real checkout: OLD cuts media paths at `storage/app/`
-    (Meetup::logoSquare, `str($media->getPath())->after('storage/app/')`), and a root without that segment
-    put each side's absolute path into the URL."""
-    root = _tree(os.path.join(run_dir, "storage", name, "storage"))
-    _link_passport_keys(root, run_dir, config)
-    return root, {"LARAVEL_STORAGE_PATH": root}
-
-
-def new_base(run_dir, name, config):
-    """(base directory = cwd, storage root, env) for a NEW side."""
-    base = os.path.join(run_dir, "new-base", name)
-    os.makedirs(base, mode=0o755, exist_ok=True)
-    tree = new_root(config)
-    for entry in sorted(os.listdir(tree)):
-        if entry == "storage" or os.path.lexists(os.path.join(base, entry)):
-            continue
-        os.symlink(os.path.join(tree, entry), os.path.join(base, entry))
+def app_base(run_dir, name, tree):
+    """(base directory = cwd, storage root, env) for one side running the app of `tree`."""
+    base = os.path.join(run_dir, "app-base", name)
+    os.makedirs(os.path.join(base, "public"), mode=0o755, exist_ok=True)
+    _link_entries(tree, base, NOT_LINKED)
+    if os.path.isdir(os.path.join(tree, "public")):
+        _link_entries(os.path.join(tree, "public"), os.path.join(base, "public"), {"bitfest"})
+    if not os.path.lexists(os.path.join(base, "public", "bitfest")):
+        os.symlink(BITFEST, os.path.join(base, "public", "bitfest"))
     root = _tree(os.path.join(base, "storage"))
-    # The same key pair as OLD (NEW reads storage/oauth-*.key like Passport when PASSPORT_*_KEY is unset), so
-    # an access token either side signs verifies on both.
-    _link_passport_keys(root, run_dir, config)
+    keys = passport_key_dir(run_dir)
+    for entry in PASSPORT_KEYS:
+        if not os.path.lexists(os.path.join(root, entry)):
+            os.symlink(os.path.join(keys, entry), os.path.join(root, entry))
     return base, root, {"APP_BASE_PATH": base, "LARAVEL_STORAGE_PATH": root}
 
 
-PREPEND_PHP = """<?php
-// parity harness: per-side storage root (tools/parity/lib/storage_roots.py)
-$parityStorage = getenv('LARAVEL_STORAGE_PATH');
-if ($parityStorage !== false && $parityStorage !== '') {
-    $_SERVER['LARAVEL_STORAGE_PATH'] = $_ENV['LARAVEL_STORAGE_PATH'] = $parityStorage;
-}
-"""
-
-
-def php_prepend(ini_dir):
-    """Add the storage prepend to the PHP ini scan directory the OLD sides already use (PHP_INI_SCAN_DIR)."""
-    path = os.path.join(ini_dir, "parity-storage-prepend.php")
-    with open(path, "w") as fh:
-        fh.write(PREPEND_PHP)
-    with open(os.path.join(ini_dir, "98-parity-storage.ini"), "w") as fh:
-        fh.write(f"auto_prepend_file={path}\n")
-    return path
-
-
-def public_disks(config):
+def public_disks(trees):
     """The real trees no write scenario may touch."""
-    return [os.path.join(config["PARITY_OLD_ROOT"], "storage", "app", "public"),
-            os.path.join(new_root(config), "storage", "app", "public")]
+    return [os.path.join(tree, "storage", "app", "public") for tree in trees]
 
 
 def snapshot(paths):

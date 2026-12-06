@@ -391,7 +391,7 @@ def course_scenarios(ctx):
             _tool("to-before-from", "create-course-event", {**event, "from": FUTURE_END, "to": FUTURE_START}, "stranger"),
             _tool("osm", "create-course-event", {**event, "osm_type": "node", "osm_id": 42, "osm_lat": 52.5,
                                                  "osm_lon": 13.4}, "stranger"),
-            # Last: OLD adds the date to the foreign course, NEW refuses (accepted.json); no later id shifts.
+            # Last: the app refuses a foreign course (the PHP portal added the date, docs/deviations.md).
             _tool("not-mine", "create-course-event", event, "revoker"),
         ], ["courses", "course_events"]),
         _scenario("tool-update-course-event", [
@@ -608,12 +608,12 @@ def oauth_scenarios(ctx):
             _transient("refresh", "owner", list_meetups),
             _http("guest", "POST", "/oauth/token/refresh", None, status=419),
         ], [], covers=("route:POST oauth/token/refresh", MCP)),
-        # Tokens OLD issued (rows in every clone before the sides run) keep working on the other side.
-        {**_scenario("oauth-old-token", [
-            {"id": "use", "kind": "oauth-old-token", "method": "OAUTH", "path": "", "json": None, "auth": None,
+        # Tokens issued before the run (rows in every clone before the sides run) keep working on either side.
+        {**_scenario("oauth-seeded-token", [
+            {"id": "use", "kind": "oauth-seeded-token", "method": "OAUTH", "path": "", "json": None, "auth": None,
              "expect_status": 200, "random_keys": [], "mcp": list_meetups},
         ], tables, covers=(token, MCP), expect={"inserted": {"oauth_access_tokens": 1, "oauth_refresh_tokens": 1}}),
-         "old_issued_token": {"as": "owner", "redirect_uri": REDIRECT_URI}},
+         "seeded_token": {"as": "owner", "redirect_uri": REDIRECT_URI}},
         _scenario("oauth-device-authorize", [
             _register(),
             _login("login", "owner"),

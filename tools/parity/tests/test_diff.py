@@ -104,58 +104,68 @@ class Headers(unittest.TestCase):
         self.assertEqual(len(diffs(a, b, "throttle")), 1)
 
 
-class OneSidedFrameworkHeaders(unittest.TestCase):
-    """Each one-sided normalizer drops exactly its documented shape; anything else still diffs."""
+class RequestId(unittest.TestCase):
+    """X-Request-Id compares as <request-id> only when both sides sent one generated ID; every other header
+    (Host, Vary included) is strict."""
 
-    CORS = ("Vary", "access-control-request-method, access-control-request-headers")
     RID = ("X-Request-Id", "0123456789abcdef0123456789abcdef")
+    RID2 = ("X-Request-Id", "fedcba9876543210fedcba9876543210")
 
-    def wheres(self, left_headers, right_headers, **left_kw):
-        return [d["where"] for d in diffs(cap({}, headers=left_headers, **left_kw), cap({}, headers=right_headers))]
+    def wheres(self, left_headers, right_headers):
+        return [d["where"] for d in diffs(cap({}, headers=left_headers), cap({}, headers=right_headers))]
 
-    def test_old_host_echo_equal_to_request_host_is_dropped(self):
-        self.assertEqual(self.wheres([("Host", "portal.test")], []), [])
+    def test_two_generated_ids_compare_equal(self):
+        self.assertEqual(self.wheres([self.RID], [self.RID2]), [])
 
-    def test_old_host_with_another_value_still_diffs(self):
-        self.assertEqual(self.wheres([("Host", "evil.test")], []), ["header:host"])
-
-    def test_old_host_without_recorded_request_host_still_diffs(self):
-        self.assertEqual(self.wheres([("Host", "portal.test")], [], request_host=None), ["header:host"])
-
-    def test_host_on_new_is_compared_strictly(self):
-        self.assertEqual(self.wheres([("Host", "portal.test")], [("Host", "other.test")]), ["header:host"])
-        self.assertEqual(self.wheres([], [("Host", "portal.test")]), ["header:host"])
-
-    def test_host_sent_twice_by_old_still_diffs(self):
-        self.assertEqual(self.wheres([("Host", "portal.test"), ("Host", "portal.test")], []), ["header:host"])
-
-    def test_new_cors_vary_is_dropped(self):
-        self.assertEqual(self.wheres([], [self.CORS]), [])
-
-    def test_new_vary_with_another_value_still_diffs(self):
-        self.assertEqual(self.wheres([], [("Vary", "origin, access-control-request-method, access-control-request-headers")]),
-                         ["header:vary"])
-        self.assertEqual(self.wheres([], [("Vary", "Accept-Encoding")]), ["header:vary"])
-
-    def test_vary_on_old_is_compared_strictly(self):
-        self.assertEqual(self.wheres([("Vary", "Accept")], [self.CORS]), ["header:vary"])
-        self.assertEqual(self.wheres([self.CORS], []), ["header:vary"])
-
-    def test_new_generated_request_id_is_dropped(self):
-        self.assertEqual(self.wheres([], [self.RID]), [])
-
-    def test_new_request_id_in_another_format_still_diffs(self):
-        for value in ("0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcde",
-                      "0123456789abcdef0123456789abcdef0", "countries#base", ""):
-            self.assertEqual(self.wheres([], [("X-Request-Id", value)]), ["header:x-request-id"], value)
-
-    def test_request_id_twice_or_on_old_still_diffs(self):
-        self.assertEqual(self.wheres([], [self.RID, self.RID]), ["header:x-request-id"])
+    def test_one_sided_request_id_diffs(self):
+        self.assertEqual(self.wheres([], [self.RID]), ["header:x-request-id"])
         self.assertEqual(self.wheres([self.RID], []), ["header:x-request-id"])
 
-    def test_every_normalizer_carries_a_reason(self):
-        for key in ("old-host-echo", "new-cors-vary", "new-request-id"):
-            self.assertGreater(len(diff.NORMALIZATIONS[key]), 40, key)
+    def test_request_id_in_another_format_still_diffs(self):
+        for value in ("0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcde",
+                      "0123456789abcdef0123456789abcdef0", "countries#base", ""):
+            self.assertEqual(self.wheres([self.RID], [("X-Request-Id", value)]), ["header:x-request-id"], value)
+
+    def test_request_id_twice_still_diffs(self):
+        self.assertEqual(self.wheres([self.RID], [self.RID2, self.RID2]), ["header:x-request-id"])
+
+    def test_host_and_vary_are_strict(self):
+        self.assertEqual(self.wheres([("Host", "portal.test")], []), ["header:host"])
+        cors = ("Vary", "access-control-request-method, access-control-request-headers")
+        self.assertEqual(self.wheres([], [cors]), ["header:vary"])
+        self.assertEqual(self.wheres([cors], [cors]), [])
+
+    def test_the_normalizer_carries_a_reason(self):
+        self.assertGreater(len(diff.NORMALIZATIONS["request-id"]), 40)
+
+
+class ServeDirMtime(unittest.TestCase):
+    """A public/ file's ETag and Last-Modified carry the checkout's mtime; only that part is dropped."""
+
+    REF = [("ETag", '"6b1430f8.06e6613e-22"'), ("Last-Modified", "Sat, 05 Dec 2026 15:42:48 GMT")]
+    TOUCHED = [("ETag", '"6b158203.11798a70-22"'), ("Last-Modified", "Sun, 06 Dec 2026 15:40:51 GMT")]
+
+    def wheres(self, left_headers, right_headers, left_body=b"x", right_body=b"x"):
+        return [d["where"] for d in diffs(cap(left_body, headers=left_headers, ctype="text/plain"),
+                                          cap(right_body, headers=right_headers, ctype="text/plain"))]
+
+    def test_another_mtime_compares_equal(self):
+        self.assertEqual(self.wheres(self.REF, self.TOUCHED), [])
+
+    def test_another_size_still_diffs(self):
+        grown = [("ETag", '"6b158203.11798a70-44"'), self.TOUCHED[1]]
+        self.assertEqual(self.wheres(self.REF, grown, right_body=b"xy"), ["header:etag", "body"])
+
+    def test_a_missing_last_modified_still_diffs(self):
+        self.assertEqual(self.wheres(self.REF, self.TOUCHED[:1]), ["header:last-modified"])
+
+    def test_without_two_serve_dir_etags_both_headers_are_strict(self):
+        content_hash = [("ETag", '"BO_YYuMj"'), self.TOUCHED[1]]
+        self.assertEqual(self.wheres(self.REF, content_hash), ["header:etag", "header:last-modified"])
+        self.assertEqual(self.wheres(self.REF[1:], self.TOUCHED[1:]), ["header:last-modified"])
+
+    def test_the_normalizer_carries_a_reason(self):
+        self.assertGreater(len(diff.NORMALIZATIONS["serve-dir-mtime"]), 40)
 
 
 class NowWindow(unittest.TestCase):
@@ -310,32 +320,6 @@ class Planter(unittest.TestCase):
         found = diffs(cap(self.webp(), ctype="image/webp"), cap(body, ctype="image/webp"))
         self.assertEqual([(d["where"], d["path"], d["left"], d["right"]) for d in found],
                          [(where, path, json.dumps("64x48"), json.dumps("32x24"))])
-
-
-class HtmlRedesign(unittest.TestCase):
-    def compare(self, left, right):
-        return diff.compare(left, right, "read", "html-redesign")
-
-    def test_html_body_is_skipped_but_said_so(self):
-        found, info = self.compare(cap(b"<p>old</p>", 404, ctype="text/html"), cap(b"<div>new</div>", 404, ctype="text/html"))
-        self.assertEqual(found, [])
-        self.assertTrue(any("html-redesign" in str(i) for i in info))
-
-    def test_status_and_headers_stay_strict(self):
-        found, _ = self.compare(cap(b"<p>old</p>", 404, ctype="text/html"), cap(b"<p>old</p>", 500, ctype="text/html"))
-        self.assertEqual([d["where"] for d in found], ["status"])
-        found, _ = self.compare(cap(b"<p>old</p>", 404, ctype="text/html"), cap(b"{}", 404, ctype="application/json"))
-        self.assertEqual([d["where"] for d in found], ["header:content-type"])
-
-    def test_non_html_old_body_is_still_compared(self):
-        found, _ = self.compare(cap({"a": 1}), cap({"a": 2}))
-        self.assertEqual([d["path"] for d in found], ["$.a"])
-        svg = "image/svg+xml"
-        self.assertEqual(len(self.compare(cap(b"<svg a/>", ctype=svg), cap(b"<svg b/>", ctype=svg))[0]), 1)
-
-    def test_unknown_body_mode_is_an_error(self):
-        with self.assertRaises(ValueError):
-            diff.compare(cap({}), cap({}), "read", "skip")
 
 
 if __name__ == "__main__":

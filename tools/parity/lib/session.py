@@ -1,20 +1,9 @@
-"""Browser-like session driver: a cookie jar over the harness client, Livewire 4 update calls on OLD, Inertia
-pages and form posts on NEW, and the two login flows (NIP-07 Nostr, LNURL-auth) signed with test keys.
+"""Browser-like session driver: a cookie jar over the harness client, Inertia pages and form posts, and the two
+login flows (NIP-07 Nostr, LNURL-auth) signed with test keys.
 
-OLD protocol facts this module relies on (Laravel 13 / Livewire 4, read 2026-12-02):
-  - a full page carries `<script ... data-csrf="<token>" data-update-uri="<uri>">` and one
-    `wire:snapshot="<html-escaped JSON>"` attribute per component; snapshot.memo.name is the component name
-  - POST <update uri> with X-Livewire, JSON {"_token", "components": [{"snapshot", "updates", "calls"}]};
-    an event goes as call {"method": "__dispatch", "params": [event name, {named params}]}
-  - OLD login (resources/views/livewire/auth/login.blade.php): mount() puts `nostrChallenge` (Locked) and `k1`
-    into the snapshot and the session; `#[On('nostrLoggedIn')] loginListener($signedEvent)` checks a kind 22242
-    event whose `challenge` tag is the session challenge; LnurlAuthController::callback verifies
-    `eza\\lnurl\\auth(k1, sig, key)` (DER signature over the k1 bytes, compressed key) and stores a LoginKey;
-    GET /auth/complete-lightning/{k1} logs the session in when the k1 is the session's.
-
-NEW protocol: described per app in write-new-mapping.json ("login" section, see README), because NEW's routes
-are the implementer's. Inertia v3 puts the page object either in a `data-page` attribute or in a
-`<script data-page="app" type="application/json">` element; both are read.
+The login protocol is described in write-new-mapping.json ("login" section, see README). Inertia v3 puts the
+page object either in a `data-page` attribute or in a `<script data-page="app" type="application/json">`
+element; both are read.
 """
 
 from __future__ import annotations
@@ -30,9 +19,6 @@ from . import secp256k1
 from .client import HOST_HEADER, send
 from .errors import HarnessError
 
-LIVEWIRE_SCRIPT = re.compile(r"<script\b[^>]*\bdata-csrf=\"([^\"]*)\"[^>]*\bdata-update-uri=\"([^\"]*)\"", re.S)
-LIVEWIRE_SCRIPT_REVERSED = re.compile(r"<script\b[^>]*\bdata-update-uri=\"([^\"]*)\"[^>]*\bdata-csrf=\"([^\"]*)\"", re.S)
-SNAPSHOT_ATTR = re.compile(r"wire:snapshot=\"([^\"]*)\"")
 INERTIA_ATTR = re.compile(r"\bdata-page=\"([^\"]*)\"")
 INERTIA_SCRIPT = re.compile(r"<script\b[^>]*\bdata-page=\"[^\"]*\"[^>]*>(.*?)</script>", re.S)
 NOSTR_LOGIN_KIND = 22242
@@ -99,78 +85,7 @@ def local_path(location):
     return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
 
 
-# --- Livewire (OLD) ---------------------------------------------------------------------------------------
-
-def livewire_page(page_html):
-    """(csrf token, update uri, [snapshot dicts with their raw JSON string under '_raw'])."""
-    m = LIVEWIRE_SCRIPT.search(page_html)
-    if m:
-        csrf, uri = m.group(1), m.group(2)
-    else:
-        m = LIVEWIRE_SCRIPT_REVERSED.search(page_html)
-        if not m:
-            raise HarnessError("no Livewire script tag (data-csrf, data-update-uri) on the page")
-        uri, csrf = m.group(1), m.group(2)
-    snapshots = []
-    for raw in SNAPSHOT_ATTR.findall(page_html):
-        text = html_mod.unescape(raw)
-        snap = json.loads(text)
-        snap["_raw"] = text
-        snapshots.append(snap)
-    return html_mod.unescape(csrf), html_mod.unescape(uri), snapshots
-
-
-def component(snapshots, name):
-    for snap in snapshots:
-        if snap.get("memo", {}).get("name") == name:
-            return snap
-    raise HarnessError(f"no Livewire component {name!r} on the page (found {[s.get('memo', {}).get('name') for s in snapshots]})")
-
-
-def snapshot_value(snap, key):
-    """A public property from snapshot.data; Livewire 4 keeps scalars as is and wraps others as [value, meta]."""
-    value = snap["data"].get(key)
-    if isinstance(value, list) and len(value) == 2 and isinstance(value[1], dict) and "s" in value[1]:
-        return value[0]
-    return value
-
-
-def livewire_body(csrf, snap, calls, updates=None):
-    return json.dumps({"_token": csrf, "components": [{"snapshot": snap["_raw"], "updates": updates or {},
-                                                       "calls": calls}]}).encode()
-
-
-def livewire_post(session, csrf, uri, snap, calls, updates=None, step=""):
-    """POST one component's calls to the update endpoint.
-
-    Returns (capture, effects of that component or {}, the component's new snapshot or None)."""
-    cap = session.request("POST", local_path(uri), {"X-Livewire": "1", "Content-Type": "application/json",
-                                                    "Accept": "application/json"},
-                          livewire_body(csrf, snap, calls, updates), step=step)
-    effects, new_snap = {}, None
-    if cap["status"] == 200:
-        try:
-            comp = json.loads(cap["body"])["components"][0]
-            effects = comp.get("effects", {}) or {}
-            new_snap = json.loads(comp["snapshot"])
-            new_snap["_raw"] = comp["snapshot"]
-        except (ValueError, KeyError, IndexError, TypeError):
-            pass
-    return cap, effects, new_snap
-
-
-def livewire_call(session, page_html, name, calls, updates=None, step=""):
-    """livewire_post for the named component of a freshly loaded page. Returns (capture, effects)."""
-    csrf, uri, snapshots = livewire_page(page_html)
-    cap, effects, _snap = livewire_post(session, csrf, uri, component(snapshots, name), calls, updates, step)
-    return cap, effects
-
-
-def dispatch_call(event, params):
-    return {"path": "", "method": "__dispatch", "params": [event, params]}
-
-
-# --- Inertia (NEW) ----------------------------------------------------------------------------------------
+# --- Inertia ----------------------------------------------------------------------------------------
 
 def inertia_page(page_html):
     m = INERTIA_SCRIPT.search(page_html)
@@ -205,8 +120,8 @@ def inertia_submit(session, method, path, body, page=None, step=""):
 # --- login flows ------------------------------------------------------------------------------------------
 
 def nostr_login_event(label, challenge, now=None):
-    """The browser login page's event, which names the portal as its NIP-42 relay: NEW requires the tag
-    (owner decision A1 2026-12-06), OLD reads only the challenge tag."""
+    """The browser login page's event, which names the portal as its NIP-42 relay: the app requires the tag
+    (owner decision A1 2026-12-06)."""
     secret = secp256k1.secret_from_label(label)
     tags = [["relay", f"http://{HOST_HEADER}"], ["challenge", challenge]]
     return secp256k1.nostr_event(secret, NOSTR_LOGIN_KIND, tags, "", int(now or time.time()))
@@ -219,8 +134,7 @@ def lnurl_signature(label, k1):
 
 def _confirm(session, location, step):
     """Follow the post-login redirect once: a logged-in session gets the page, a guest is sent to /login.
-    Only for explicit login steps: OLD's dashboard takes 30-40 s per render on the dump (measured 2026-12-02),
-    and a login that only opens a session for a Livewire step does not need it."""
+    Only for explicit login steps: a login that only opens a session for a later step does not need it."""
     target = local_path(location)
     if not target:
         return None
@@ -228,33 +142,9 @@ def _confirm(session, location, step):
     return {"status": cap["status"], "location": local_path(header(cap, "Location"))}
 
 
-def old_nostr_login(session, label, tamper=False, confirm=True):
-    page = session.request("GET", "/login", step="login-page")
-    if page["status"] != 200:
-        return {"login_page": page["status"], "ok": False}
-    snap = component(livewire_page(page["body"].decode())[2], "auth.login")
-    event = nostr_login_event(label, snapshot_value(snap, "nostrChallenge"))
-    if tamper:
-        event["content"] = "tampered"
-    cap, effects = livewire_call(session, page["body"].decode(), "auth.login",
-                                 [dispatch_call("nostrLoggedIn", {"signedEvent": event})], step="nostr-submit")
-    redirect = effects.get("redirect")
-    return {"login_page": 200, "submit": cap["status"], "redirect": local_path(redirect),
-            "after": _confirm(session, redirect, "after-login") if confirm else None, "ok": bool(redirect)}
-
-
-def old_lnurl_login(session, label, wallet):
-    """wallet: a Session from another source address (the wallet calls the callback, not the browser)."""
-    page = session.request("GET", "/login", step="login-page")
-    if page["status"] != 200:
-        return {"login_page": page["status"], "ok": False}
-    k1 = snapshot_value(component(livewire_page(page["body"].decode())[2], "auth.login"), "k1")
-    return _lnurl_finish(session, wallet, label, k1, "/api/lnurl-auth-callback", "/auth/complete-lightning/{k1}")
-
-
 def back_on_login_page(location, login_page):
-    """A login answered with a redirect back to the login page did not sign in: a validation error (NEW's
-    Inertia form) or a refused completion. Query ignored."""
+    """A login answered with a redirect back to the login page did not sign in: a validation error (the Inertia
+    form) or a refused completion. Query ignored."""
     target = local_path(location)
     return target is not None and target.split("?", 1)[0] == login_page.split("?", 1)[0]
 
@@ -290,7 +180,7 @@ def new_nostr_login(session, label, spec, tamper=False, confirm=True):
     cap = inertia_submit(session, sub.get("method", "POST"), sub["path"], {sub.get("field", "signed_event"): event},
                          page, step="nostr-submit")
     location = header(cap, "Location") or header(cap, "X-Inertia-Location")
-    # A refused login redirects back to the login page; OLD's refusal has no redirect at all.
+    # A refused login redirects back to the login page.
     if back_on_login_page(location, spec["page"]):
         location = None
     return {"login_page": 200, "submit": cap["status"], "redirect": local_path(location),
@@ -309,9 +199,8 @@ def new_lnurl_login(session, label, wallet, spec):
 
 def comparable(outcome):
     """What two sides' login outcomes must share: statuses and whether the session ended logged in. The redirect
-    targets themselves are compared as paths (both apps send a fresh login to the localized dashboard)."""
+    targets themselves are compared as paths. The submit status is recorded but not compared: a login posted
+    with or without the asset version answers 302/303 or Inertia's 409, and the redirect carries the outcome."""
     after = outcome.get("after") or {}
-    # The submit status differs by protocol (Livewire answers 200 with a redirect effect, an Inertia post a
-    # 302/303), so it is recorded but not compared.
     return {k: outcome.get(k) for k in ("login_page", "callback", "callback_status", "complete", "redirect", "ok")
             if k in outcome} | {"after_status": after.get("status"), "after_location": after.get("location")}
