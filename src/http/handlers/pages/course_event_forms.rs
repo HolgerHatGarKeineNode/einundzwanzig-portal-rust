@@ -15,8 +15,8 @@ use crate::http::handlers::pages::meetup_event_forms::{TagPicker, allowed_tags, 
 use crate::http::pages::existing_country;
 use crate::http::pages::{Seo, Visit, seo};
 use crate::http::requests::course_event::CourseEventFields;
-use crate::http::requests::input;
 use crate::http::requests::meetup_event::decimal;
+use crate::http::requests::{END_OF_CALENDAR, input};
 use crate::http::url;
 use crate::localization::trans;
 use crate::models::{City, Country, Course, CourseEvent, CourseEventPolicy, Tag, User};
@@ -315,10 +315,15 @@ async fn validate(input: &Map<String, Value>, user: &User, course: &Course) -> l
         .message("tagIds.required", tag_message.clone())
         .message("tagIds.min", tag_message);
 
-    validator.check("fromDate", &[Required, Date]).await?;
+    validator
+        .check("fromDate", &[Required, Date, Before(END_OF_CALENDAR)])
+        .await?;
     validator.check("fromTime", &[Required, DateFormat("H:i")]).await?;
     validator
-        .check("toDate", &[Required, Date, AfterOrEqual("fromDate")])
+        .check(
+            "toDate",
+            &[Required, Date, AfterOrEqual("fromDate"), Before(END_OF_CALENDAR)],
+        )
         .await?;
     validator.check("toTime", &[Required, DateFormat("H:i")]).await?;
     let city = match validate::integer(input.get("city_id")) {

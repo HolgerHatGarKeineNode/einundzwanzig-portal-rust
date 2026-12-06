@@ -42,6 +42,8 @@ pub enum Rule<'r> {
     In(&'r [&'r str]),
     After(&'r str),
     AfterOrEqual(&'r str),
+    /// `before:<date>` against a literal date, the only form this app uses.
+    Before(&'r str),
     /// The field, when filled, forbids the other fields being filled.
     Prohibits(&'r str),
 }
@@ -76,6 +78,7 @@ impl Rule<'_> {
             Rule::In(_) => "in",
             Rule::After(_) => "after",
             Rule::AfterOrEqual(_) => "after_or_equal",
+            Rule::Before(_) => "before",
             Rule::Prohibits(_) => "prohibits",
         }
     }
@@ -314,6 +317,16 @@ impl<'a> Validator<'a> {
                     "validation.after_or_equal"
                 };
                 (!ok).then(|| (key.to_owned(), Some(("date", other)), Vec::new()))
+            }
+            // Laravel's `compareDates`: a value that is no date compares as `false`, which is before
+            // every timestamp, so only the `date` rule reports it.
+            Rule::Before(limit) => {
+                let ok = match (date(value), super::date::parse(limit)) {
+                    (None, _) => true,
+                    (Some(this), Some(limit)) => this < limit,
+                    (Some(_), None) => false,
+                };
+                (!ok).then(|| ("validation.before".to_owned(), None, vec![("date", limit.to_owned())]))
             }
             Rule::Prohibits(other) => (filled(value) && filled(self.get(other)))
                 .then(|| ("validation.prohibits".to_owned(), Some(("other", other)), Vec::new())),

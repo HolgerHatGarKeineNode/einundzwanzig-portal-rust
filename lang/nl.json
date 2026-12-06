@@ -1,7 +1,7 @@
 {
     "+:count via Nostr": "+:count via Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count registratie|:count registraties",
-    ":count Events erfolgreich erstellt!": ":count evenementen succesvol aangemaakt!",
+    ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!": ":count evenement succesvol aangemaakt!|:count evenementen succesvol aangemaakt!",
     ":count Event|:count Events": ":count evenement|:count evenementen",
     ":count Kurs|:count Kurse": ":count cursus|:count cursussen",
     ":count Nutzer|:count Nutzer": ":count gebruiker|:count gebruikers",

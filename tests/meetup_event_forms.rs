@@ -395,3 +395,98 @@ async fn an_impossible_start_time_is_refused_and_a_skipped_hour_moves_forward(ap
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_date_from_2100_on_is_refused(app: Application) -> laravel::Result<()> {
+    let (leader, meetup) = led_meetup("de").await?;
+    let store = format!("/de/meetup/{}/events", meetup.id);
+
+    // The clock ends near 9999-12-30T22:00Z, so these dates failed with a 500 (P8 repair).
+    for time in ["22:00", "23:00"] {
+        let mut body = single_event();
+        body["startDate"] = json!("9999-12-31");
+        body["startTime"] = json!(time);
+        inertia(app.post(&store), body)
+            .acting_as(&leader)
+            .await
+            .assert_redirect()
+            .assert_invalid(&["startDate"])
+            .assert_invalid_messages(&[("startDate", "2100-01-01")]);
+    }
+    let mut body = single_event();
+    body["seriesMode"] = json!(true);
+    body["endDate"] = json!("9999-12-31");
+    body["recurrenceType"] = json!("monthly");
+    inertia(app.post(&store), body)
+        .acting_as(&leader)
+        .await
+        .assert_redirect()
+        .assert_invalid(&["endDate"])
+        .assert_invalid_messages(&[("endDate", "2100-01-01")]);
+    assert_eq!(MeetupEvent::query().count().await?, 0);
+
+    let mut body = single_event();
+    body["startDate"] = json!("2099-12-31");
+    body["startTime"] = json!("23:00");
+    inertia(app.post(&store), body)
+        .acting_as(&leader)
+        .await
+        .assert_redirect_to(app_url("de/meetup/franken"));
+    let event = MeetupEvent::query().first().await?.unwrap();
+    assert_eq!(event.start.to_string(), "2099-12-31T22:00:00Z");
+    assert_eq!(
+        event.end.map(|end| end.to_string()).as_deref(),
+        Some("2100-01-01T00:30:00Z")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_series_takes_only_a_recurrence_the_form_offers(app: Application) -> laravel::Result<()> {
+    let (leader, meetup) = led_meetup("de").await?;
+    let series = |kind: &str| {
+        let mut body = single_event();
+        body["seriesMode"] = json!(true);
+        body["endDate"] = json!("2030-07-29");
+        body["recurrenceType"] = json!(kind);
+        body
+    };
+
+    // An unknown value passed `required` and created nothing while reporting success (P8 repair).
+    for kind in ["fortnightly", "daily"] {
+        inertia(app.post(format!("/de/meetup/{}/events", meetup.id)), series(kind))
+            .acting_as(&leader)
+            .await
+            .assert_redirect()
+            .assert_invalid(&["recurrenceType"]);
+    }
+    assert_eq!(MeetupEvent::query().count().await?, 0);
+
+    inertia(app.post(format!("/de/meetup/{}/events", meetup.id)), series("weekly"))
+        .acting_as(&leader)
+        .await
+        .assert_redirect_to(app_url("de/meetup/franken"))
+        .assert_session_has("status", "5 Events erfolgreich erstellt!");
+    assert_eq!(MeetupEvent::query().count().await?, 5);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_series_of_one_date_reports_it_in_the_singular(app: Application) -> laravel::Result<()> {
+    let (leader, meetup) = led_meetup("de").await?;
+    let mut body = single_event();
+    body["seriesMode"] = json!(true);
+    body["endDate"] = json!("2030-07-02");
+    body["recurrenceType"] = json!("weekly");
+
+    inertia(app.post(format!("/de/meetup/{}/events", meetup.id)), body)
+        .acting_as(&leader)
+        .await
+        .assert_redirect_to(app_url("de/meetup/franken"))
+        .assert_session_has("status", "1 Event erfolgreich erstellt!");
+    assert_eq!(MeetupEvent::query().count().await?, 1);
+
+    Ok(())
+}

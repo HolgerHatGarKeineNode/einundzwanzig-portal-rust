@@ -691,3 +691,77 @@ async fn a_recurrence_interval_is_at_most_365(app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_date_from_2100_on_is_refused(app: Application) -> laravel::Result<()> {
+    let leader = User::factory().create().await?;
+    let meetup = led_by(&leader).await?;
+    let event = json!({ "meetup_id": meetup.id, "start": "2099-12-31 23:00" });
+
+    // The clock ends near 9999-12-30T22:00Z (P8 repair).
+    for (field, value) in [
+        ("start", "9999-12-31 23:00"),
+        ("end", "9999-12-31 23:30"),
+        ("recurrence_end_date", "9999-12-31"),
+    ] {
+        let mut body = event.clone();
+        body[field] = json!(value);
+        app.post("/api/meetup-events")
+            .token(token(&leader).await?)
+            .json(body)
+            .await
+            .assert_unprocessable()
+            .assert_invalid(&[field])
+            .assert_invalid_messages(&[(field, "2100-01-01")]);
+    }
+    assert_eq!(MeetupEvent::query().count().await?, 0);
+
+    // As in Laravel, a value that is no date fails `date` alone.
+    let refused = app
+        .post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(json!({ "meetup_id": meetup.id, "start": "not a date" }))
+        .await;
+    refused.assert_unprocessable();
+    assert_eq!(
+        refused.json()["errors"]["start"],
+        json!(["The start field must be a valid date."])
+    );
+
+    let created = app
+        .post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(event)
+        .await;
+    created.assert_created();
+    let id = created.json()["data"]["id"].as_i64().unwrap();
+    app.patch(format!("/api/meetup-events/{id}"))
+        .token(token(&leader).await?)
+        .json(json!({ "start": "2100-01-01" }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["start"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_recurrence_type_outside_the_enum_is_refused(app: Application) -> laravel::Result<()> {
+    let leader = User::factory().create().await?;
+    let meetup = led_by(&leader).await?;
+
+    app.post("/api/meetup-events")
+        .token(token(&leader).await?)
+        .json(json!({
+            "meetup_id": meetup.id,
+            "start": "2030-05-14 19:00",
+            "recurrence_type": "fortnightly",
+            "recurrence_end_date": "2030-06-04",
+        }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["recurrence_type"]);
+    assert_eq!(MeetupEvent::query().count().await?, 0);
+
+    Ok(())
+}

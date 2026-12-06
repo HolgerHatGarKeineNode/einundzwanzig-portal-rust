@@ -391,3 +391,37 @@ async fn an_impossible_time_is_refused_and_a_skipped_hour_moves_forward(app: App
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_date_from_2100_on_is_refused(app: Application) -> laravel::Result<()> {
+    let owner = create!(User::factory() { timezone: "Europe/Berlin" }).await?;
+    let germany = create!(Country::factory() { code: "de" }).await?;
+    let city = create!(City::factory() { country: &germany }).await?;
+    let course = create!(Course::factory() { created_by: owner.id }).await?;
+    let store = format!("/de/course/{}/events", course.id);
+    let body = |date: &str, from_time: &str, to_time: &str| {
+        json!({
+            "fromDate": date, "fromTime": from_time, "toDate": date, "toTime": to_time,
+            "city_id": city.id.to_string(), "location": "VHS", "link": "https://example.org/kurs",
+            "tagIds": [], "osmPlace": {},
+        })
+    };
+
+    // The clock ends near 9999-12-30T22:00Z, so these dates failed with a 500 (P8 repair).
+    inertia(app.post(&store), body("9999-12-31", "22:00", "23:00"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect()
+        .assert_invalid(&["fromDate", "toDate"])
+        .assert_invalid_messages(&[("fromDate", "2100-01-01"), ("toDate", "2100-01-01")]);
+    assert_eq!(CourseEvent::query().count().await?, 0);
+
+    inertia(app.post(&store), body("2099-12-31", "22:00", "23:00"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(app_url(&format!("de/course/{}", course.id)));
+    let event = CourseEvent::query().first().await?.unwrap();
+    assert_eq!(event.to.to_string(), "2099-12-31T22:00:00Z");
+
+    Ok(())
+}

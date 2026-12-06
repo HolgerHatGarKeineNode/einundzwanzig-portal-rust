@@ -1,7 +1,7 @@
 {
     "+:count via Nostr": "+:count via Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count Anmeldung|:count Anmeldungen",
-    ":count Events erfolgreich erstellt!": "",
+    ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!": ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!",
     ":count Event|:count Events": ":count Event|:count Events",
     ":count Kurs|:count Kurse": ":count Kurs|:count Kurse",
     ":count Nutzer|:count Nutzer": ":count Nutzer|:count Nutzer",

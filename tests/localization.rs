@@ -222,6 +222,44 @@ async fn placeholders_take_the_plain_capitalized_and_uppercase_forms(_app: Appli
 }
 
 #[laravel::test]
+async fn choices_follow_the_plural_rule_of_each_locale(_app: Application) -> laravel::Result<()> {
+    const CREATED: &str = ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!";
+    let choose = |count| localization::trans_choice(CREATED, count);
+
+    localization::set_locale("de");
+    assert_eq!(choose(1).await?, "1 Event erfolgreich erstellt!");
+    assert_eq!(choose(0).await?, "0 Events erfolgreich erstellt!");
+    assert_eq!(choose(4).await?, "4 Events erfolgreich erstellt!");
+
+    localization::set_locale("cs");
+    assert_eq!(choose(1).await?, "1 událost byla úspěšně vytvořena!");
+    assert_eq!(choose(3).await?, "3 události byly úspěšně vytvořeny!");
+    assert_eq!(choose(5).await?, "5 událostí bylo úspěšně vytvořeno!");
+
+    localization::set_locale("pl");
+    assert_eq!(choose(1).await?, "1 wydarzenie zostało pomyślnie utworzone!");
+    assert_eq!(choose(22).await?, "22 wydarzenia zostały pomyślnie utworzone!");
+    assert_eq!(choose(12).await?, "12 wydarzeń zostało pomyślnie utworzonych!");
+
+    localization::set_locale("lv");
+    assert_eq!(choose(0).await?, "0 pasākumu veiksmīgi izveidots!");
+    assert_eq!(choose(21).await?, "21 pasākums veiksmīgi izveidots!");
+    assert_eq!(choose(11).await?, "11 pasākumi veiksmīgi izveidoti!");
+
+    // A locale without the line counts it in the fallback locale, English.
+    localization::set_locale("fr");
+    assert_eq!(choose(1).await?, "1 event successfully created!");
+
+    localization::set_locale("de");
+    let explicit = "{0} Keine Events|[1,4] Wenige: :count|[5,*] Viele: :count";
+    assert_eq!(localization::trans_choice(explicit, 0).await?, "Keine Events");
+    assert_eq!(localization::trans_choice(explicit, 3).await?, "Wenige: 3");
+    assert_eq!(localization::trans_choice(explicit, 9).await?, "Viele: 9");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_language_switch_stores_the_choice_and_goes_back(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { lang_country: "en-US" }).await?;
     let back = format!("{}/de/meetups", laravel::config().app.url.trim_end_matches('/'));

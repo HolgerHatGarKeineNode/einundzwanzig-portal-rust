@@ -1,7 +1,7 @@
 {
     "+:count via Nostr": "+:count přes Nostr",
     ":count Anmeldung|:count Anmeldungen": ":count přihlášený|:count přihlášení|:count přihlášených",
-    ":count Events erfolgreich erstellt!": "Úspěšně vytvořeno událostí: :count",
+    ":count Event erfolgreich erstellt!|:count Events erfolgreich erstellt!": ":count událost byla úspěšně vytvořena!|:count události byly úspěšně vytvořeny!|:count událostí bylo úspěšně vytvořeno!",
     ":count Event|:count Events": ":count událost|:count události|:count událostí",
     ":count Kurs|:count Kurse": ":count kurz|:count kurzy|:count kurzů",
     ":count Nutzer|:count Nutzer": ":count uživatel|:count uživatelé|:count uživatelů",
