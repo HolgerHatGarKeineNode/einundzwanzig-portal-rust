@@ -1,10 +1,12 @@
-//! iCalendar feeds written the way the PHP app's `spatie/icalendar-generator` 3.3 writes them. No
-//! crate reproduces its timezone components: one VTIMEZONE per zone a date uses, holding that
-//! zone's transitions from 270 days before its first date to 185 days after its last.
+//! iCalendar feeds written the way the PHP app's `spatie/icalendar-generator` 3.3 writes them: one
+//! VTIMEZONE for the zone the dates use, holding its transitions from 270 days before its first
+//! date to 185 days after its last. Unlike spatie, a UTC date needs no VTIMEZONE and offsets are
+//! exact (owner decision B1, P9 WP4).
 
 mod timezone;
 
 use laravel::time::Timestamp;
+use laravel::time::civil::DateTime;
 use laravel::time::tz::TimeZone;
 
 pub use timezone::{php_timezone, php_timezones};
@@ -45,16 +47,16 @@ impl Calendar {
             format!("X-WR-CALNAME:{}", text(&self.name)),
         ];
 
-        let utc = TimeZone::UTC;
-        let mut zones: Vec<(&str, &TimeZone, Timestamp, Timestamp)> = Vec::new();
-        for event in &self.events {
-            for at in [Some(event.starts), event.ends].into_iter().flatten() {
-                widen(&mut zones, &self.timezone_name, &self.timezone, at);
-            }
-            widen(&mut zones, "UTC", &utc, now);
-        }
-        for (name, zone, first, last) in zones {
-            lines.extend(timezone::component(name, zone, first, last));
+        let local_dates = self
+            .events
+            .iter()
+            .flat_map(|event| [Some(event.starts), event.ends])
+            .flatten()
+            .filter(|at| self.local(*at).is_some())
+            .map(|at| Timestamp::from_second(at.as_second()).unwrap_or(at))
+            .collect::<Vec<_>>();
+        if let (Some(first), Some(last)) = (local_dates.iter().min(), local_dates.iter().max()) {
+            lines.extend(timezone::component(&self.timezone_name, &self.timezone, *first, *last));
         }
 
         for event in &self.events {
@@ -107,32 +109,29 @@ impl Calendar {
         lines
     }
 
-    /// A local time with its `TZID`, or a UTC time marked `Z` in the `UTC` zone.
+    /// A local time with its `TZID`, or a UTC time marked `Z`.
     fn date_time(&self, name: &str, at: Timestamp) -> String {
-        let local = self.timezone.to_datetime(at).strftime("%Y%m%dT%H%M%S");
-
-        if self.timezone_name == "UTC" {
-            format!("{name}:{local}Z")
-        } else {
-            format!("{name};TZID={}:{local}", parameter(&self.timezone_name))
+        match self.local(at) {
+            Some(local) => format!(
+                "{name};TZID={}:{}",
+                parameter(&self.timezone_name),
+                local.strftime("%Y%m%dT%H%M%S")
+            ),
+            None => format!("{name}:{}Z", TimeZone::UTC.to_datetime(at).strftime("%Y%m%dT%H%M%S")),
         }
     }
-}
 
-/// `TimezoneRangeCollection::addEntry`: the earliest and latest date per zone, in first-use order.
-fn widen<'a>(
-    zones: &mut Vec<(&'a str, &'a TimeZone, Timestamp, Timestamp)>,
-    name: &'a str,
-    zone: &'a TimeZone,
-    at: Timestamp,
-) {
-    let at = Timestamp::from_second(at.as_second()).unwrap_or(at);
-    match zones.iter_mut().find(|(known, ..)| *known == name) {
-        Some((_, _, first, last)) => {
-            *first = (*first).min(at);
-            *last = (*last).max(at);
+    /// The wall-clock time `at` is written as, or `None` for a time written in UTC: in the `UTC` zone,
+    /// and the second pass of an hour the zone repeats, since a repeated local time means its first
+    /// pass (RFC 5545 3.3.5).
+    fn local(&self, at: Timestamp) -> Option<DateTime> {
+        if self.timezone_name == "UTC" {
+            return None;
         }
-        None => zones.push((name, zone, at, at)),
+        let local = self.timezone.to_datetime(at);
+        let first_pass = self.timezone.to_ambiguous_timestamp(local).earlier().ok()?;
+
+        (first_pass == at).then_some(local)
     }
 }
 
