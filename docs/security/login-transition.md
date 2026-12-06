@@ -62,8 +62,18 @@ What this does not close, and why the app release below is still needed:
 - A server-issued k1 alone does not stop the relay AUTH vector either: anyone can fetch one from
   `GET /api/mobile/nostr/challenge` and present it to a victim's client as a relay challenge.
   Only the `relay` tag binds the event to the portal.
-- `GET /auth/mobile/complete/{k1}` is not bound to the session that opened the mobile page:
-  whoever knows a k1 its wallet or signer answered can complete it first.
+- `GET /auth/mobile/complete/{k1}` is not bound to the session that opened the page: whoever
+  knows a k1 its wallet or signer answered can complete it first. This covers more than the
+  mobile flow: the route also redeems the k1 of a browser Lightning login, and that k1 is
+  visible to anyone who sees the login page's QR code.
+- The `relay` tag stops a relay from replaying an AUTH event it collected. It does not stop
+  phishing: a malicious website that asks a NIP-07 signer to sign builds the whole event itself,
+  so it can name the portal in the relay tag and use a k1 it fetched. That holds for
+  `POST /login/nostr` today and stays true after the app release below.
+- The LNURL callback accepts any well-formed k1 and records spent ones for 30 days only. A
+  callback query string (k1, sig, key) copied from a log or backup can be replayed after the
+  30 days, or at any time for a login that was never completed. Rejecting k1s the server did not
+  issue would close this, but app-chosen k1s must keep working until the sunset date.
 - The spent marks live in the cache. A cache flush or Redis eviction (prod uses
   `REDIS_CACHE_DB=3`) forgets them, which reopens replay of a still-fresh Nostr event (five
   minutes) or of a leaked LNURL signature.
@@ -97,7 +107,8 @@ so one address only sees the requests of a single step, far below ten callbacks.
 
 **App release needed:** an app version that (a) fetches its k1 from step 1 instead of choosing
 it, and (b) adds the `relay` tag of step 2. Both are required: (a) alone still lets a relay pass
-on a server k1, (b) alone still lets an attacker choose the k1.
+on a server k1, (b) alone still lets an attacker choose the k1. Together they close the relay AUTH
+vector, not phishing (see above).
 
 **Server steps after that release:**
 
