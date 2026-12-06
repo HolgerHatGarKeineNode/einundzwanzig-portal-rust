@@ -183,7 +183,7 @@ mod tests {
 
     /// What each string variant returned when the copies were gathered here; this is the ported
     /// behaviour, not PHP's output: string, string_or_array, scalar_string, display_string,
-    /// json_string, exact_string. A number keeps its decoded text (`decoded_numbers_keep_their_text`).
+    /// json_string, exact_string. A float prints from its `f64` value (`decoded_numbers_print_from_their_value`).
     #[allow(clippy::type_complexity)]
     const STRINGS: &[(&str, Option<&str>, &str, &str, &str, &str, Result<&str, &str>)] = &[
         ("null", Some(""), "", "", "", "", Ok("")),
@@ -222,8 +222,8 @@ mod tests {
             Some("1000000000000000"),
             "1000000000000000",
             "1000000000000000",
-            "1e+15",
-            "1e+15",
+            "1000000000000000.0",
+            "1000000000000000.0",
             Err("float"),
         ),
         (
@@ -244,33 +244,15 @@ mod tests {
             "1.5e-7",
             Err("float"),
         ),
-        ("1E2", Some("100"), "100", "100", "1e+2", "1e+2", Err("float")),
-        ("-0", Some("-0"), "-0", "0", "-0", "-0", Ok("-0")),
+        ("1E2", Some("100"), "100", "100", "100.0", "100.0", Err("float")),
+        ("-0", Some("0"), "0", "-0", "-0.0", "-0.0", Err("float")),
         (
             "99999999999999999999",
             Some("100000000000000000000"),
             "100000000000000000000",
             "100000000000000000000",
-            "99999999999999999999",
-            "99999999999999999999",
-            Err("float"),
-        ),
-        (
-            "1e999",
-            Some("1e+999"),
-            "1e+999",
-            "1e+999",
-            "1e+999",
-            "1e+999",
-            Err("float"),
-        ),
-        (
-            "-1e999",
-            Some("-1e+999"),
-            "-1e+999",
-            "-1e+999",
-            "-1e+999",
-            "-1e+999",
+            "1e+20",
+            "1e+20",
             Err("float"),
         ),
         (r#""""#, Some(""), "", "", "", "", Ok("")),
@@ -318,7 +300,6 @@ mod tests {
         ("1e20", i64::MAX, 0, Some(i64::MAX)),
         ("-0", 0, 0, Some(0)),
         ("99999999999999999999", i64::MAX, 0, Some(i64::MAX)),
-        ("1e999", 0, 0, None),
         (r#""""#, 0, 0, Some(0)),
         (r#""0""#, 0, 0, Some(0)),
         (r#""12""#, 12, 12, Some(12)),
@@ -370,7 +351,6 @@ mod tests {
         ("0.1", true, false, true),
         ("1e-400", false, false, false),
         ("99999999999999999999", true, false, true),
-        ("1e999", false, false, false),
         (r#""""#, false, false, false),
         (r#""0""#, false, false, false),
         (r#""1""#, true, true, true),
@@ -401,13 +381,16 @@ mod tests {
         assert!(!form_flag(None));
     }
 
-    /// NaN has no JSON number. `1e999` does decode: laravel-rust turns on serde_json's
-    /// `arbitrary_precision`, so a number keeps its text (exponent as `e+`), and one beyond `f64`
-    /// has no `f64` value at all, which the tables above pin.
+    /// NaN has no JSON number, and since laravel-rust 0.2.0 dropped serde_json's
+    /// `arbitrary_precision` a number beyond `f64` is a decode error and a decoded float prints
+    /// from its `f64` value, not from the text it arrived as.
     #[test]
-    fn decoded_numbers_keep_their_text() {
+    fn decoded_numbers_print_from_their_value() {
         assert_eq!(Value::from(f64::NAN), Value::Null);
-        assert_eq!(decode("1e999").as_f64(), None);
-        assert_eq!(decode("1E5").to_string(), "1e+5");
+        assert!(serde_json::from_str::<Value>("1e999").is_err());
+        assert_eq!(decode("1E5").to_string(), "100000.0");
+        // float_roundtrip: without it this BTC Map coordinate came back as ...683.
+        assert_eq!(decode("11.932970246693685").to_string(), "11.932970246693685");
+        assert_eq!(decode("9.772792956599119").to_string(), "9.772792956599119");
     }
 }
