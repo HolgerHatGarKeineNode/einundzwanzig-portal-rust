@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use super::{Payload, geohash, timezone, topics};
-use crate::php::{self, truthy};
+use crate::php::{self, cast, truthy};
 
 pub const KIND_CALENDAR: u32 = 31924;
 
@@ -176,8 +176,10 @@ pub fn link_urls(links: Option<&Value>, link: Option<&str>) -> Result<Vec<String
     for entry in entries {
         let url = match entry {
             Value::Array(_) => String::new(),
-            Value::Object(fields) => php_string(fields.get("url").unwrap_or(&Value::Null))?,
-            scalar => php_string(scalar)?,
+            Value::Object(fields) => {
+                cast::exact_string(fields.get("url").unwrap_or(&Value::Null)).map_err(UnsupportedLink)?
+            }
+            scalar => cast::exact_string(scalar).map_err(UnsupportedLink)?,
         };
         let url = php::trim(&url);
         if !url.is_empty() {
@@ -265,17 +267,5 @@ fn event_content(event: &MeetupEvent) -> String {
         (false, _) => description.to_owned(),
         (true, "") => CANCELLED_CONTENT_NOTICE.to_owned(),
         (true, _) => format!("{CANCELLED_CONTENT_NOTICE}\n\n{description}"),
-    }
-}
-
-/// PHP's `(string)` cast of a decoded JSON value, for the shapes it reproduces exactly.
-fn php_string(value: &Value) -> Result<String, UnsupportedLink> {
-    match value {
-        Value::Null | Value::Bool(false) => Ok(String::new()),
-        Value::Bool(true) => Ok("1".to_owned()),
-        Value::String(value) => Ok(value.clone()),
-        Value::Number(number) if number.is_i64() || number.is_u64() => Ok(number.to_string()),
-        Value::Number(_) => Err(UnsupportedLink("float")),
-        Value::Array(_) | Value::Object(_) => Err(UnsupportedLink("array")),
     }
 }

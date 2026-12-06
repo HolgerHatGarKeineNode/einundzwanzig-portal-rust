@@ -66,7 +66,7 @@ pub fn parameter(input: &Map<String, Value>, name: &str, default: Option<&str>) 
     let value = match input.get(name) {
         None | Some(Value::Null) => String::new(),
         Some(Value::Array(_) | Value::Object(_)) => return Err(OAuthError::invalid_request(name, None)),
-        Some(scalar) => php::trim(&php_string(scalar)).to_owned(),
+        Some(scalar) => php::trim(&php::cast::display_string(scalar)).to_owned(),
     };
     if !value.is_empty() {
         return Ok(Some(value));
@@ -76,16 +76,6 @@ pub fn parameter(input: &Map<String, Value>, name: &str, default: Option<&str>) 
         .map(php::trim)
         .filter(|default| !default.is_empty())
         .map(str::to_owned))
-}
-
-/// `(string) $scalar` of a decoded JSON or form value.
-fn php_string(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Bool(true) => "1".to_owned(),
-        Value::Number(number) => number.to_string(),
-        _ => String::new(),
-    }
 }
 
 /// PHP's `http_build_query` of flat pairs: `null` values left out, keys and values

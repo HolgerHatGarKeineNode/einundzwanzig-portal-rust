@@ -57,7 +57,7 @@ pub fn verify_event(event: &Value, expected_challenge: &str) -> Result<String, R
         field("sig")?,
     );
 
-    if php_int(kind) != Some(LOGIN_KIND) || expected_challenge.is_empty() {
+    if php::cast::int_leading_digits(kind) != Some(LOGIN_KIND) || expected_challenge.is_empty() {
         return Err(Rejected);
     }
 
@@ -69,7 +69,7 @@ pub fn verify_event(event: &Value, expected_challenge: &str) -> Result<String, R
     };
     let challenge = tags_list.iter().find_map(|tag| {
         let tag = tag.as_array()?;
-        (tag.first()?.as_str()? == "challenge").then(|| tag.get(1).map(php_string).unwrap_or_default())
+        (tag.first()?.as_str()? == "challenge").then(|| tag.get(1).map(php::cast::json_string).unwrap_or_default())
     });
     let matches = challenge.is_some_and(|challenge| {
         bool::from(subtle::ConstantTimeEq::ct_eq(
@@ -81,7 +81,7 @@ pub fn verify_event(event: &Value, expected_challenge: &str) -> Result<String, R
         return Err(Rejected);
     }
 
-    let created_at = php_int(created_at).ok_or(Rejected)?;
+    let created_at = php::cast::int_leading_digits(created_at).ok_or(Rejected)?;
     let drift = laravel::now()
         .timestamp()
         .as_second()
@@ -105,7 +105,7 @@ pub fn verify_event(event: &Value, expected_challenge: &str) -> Result<String, R
     {
         return Err(Rejected);
     }
-    let content = php_string(content);
+    let content = php::cast::json_string(content);
     let serialized = php::json::encode(&json!([0, pubkey, created_at, LOGIN_KIND, tags, content]));
     if hex::encode(Sha256::digest(serialized)) != *id {
         return Err(Rejected);
@@ -134,40 +134,6 @@ pub fn npub(pubkey: &str) -> Option<String> {
     let bytes = hex::decode(pubkey).ok()?;
 
     bech32::encode::<Bech32>(Hrp::parse_unchecked("npub"), &bytes).ok()
-}
-
-/// PHP's `(int)` of a decoded JSON value, for the values a login event may carry.
-fn php_int(value: &Value) -> Option<i64> {
-    match value {
-        Value::Number(number) => number.as_i64().or_else(|| number.as_f64().map(|float| float as i64)),
-        Value::String(text) => Some(php::int(text.trim_start()).unwrap_or_else(|| leading_int(text))),
-        Value::Bool(flag) => Some(i64::from(*flag)),
-        Value::Null => Some(0),
-        _ => None,
-    }
-}
-
-/// `(int) "12abc"`: the leading integer of a non-numeric string, `0` without one.
-fn leading_int(text: &str) -> i64 {
-    let text = text.trim_start();
-    let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
-    let end = digits
-        .bytes()
-        .position(|byte| !byte.is_ascii_digit())
-        .unwrap_or(digits.len());
-    let sign = if text.starts_with('-') { "-" } else { "" };
-
-    format!("{sign}{}", &digits[..end]).parse().unwrap_or(0)
-}
-
-/// PHP's `(string)` of a decoded JSON scalar.
-fn php_string(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Bool(true) => "1".to_owned(),
-        Value::Bool(false) | Value::Null => String::new(),
-        other => other.to_string(),
-    }
 }
 
 /// `NostrLogin::findOrCreateUser`: the user of the npub, else a new one for it.

@@ -14,6 +14,7 @@ use crate::changes::{WEBHOOK_RESOURCES, is_public_url};
 use crate::config::services::ChangeFeedConfig;
 use crate::http::requests::{input, unauthorized};
 use crate::models::{Role, User, WebhookSubscription};
+use crate::php::cast;
 use crate::php::date::iso8601;
 use crate::php::validate::{Rule, Validator, filled};
 
@@ -77,10 +78,10 @@ pub async fn update(
         update = update.resources(JsonColumn(resources(&input)));
     }
     if input.contains_key("reveal_secret") {
-        update = update.reveal_secret(truthy(input.get("reveal_secret")));
+        update = update.reveal_secret(cast::boolean(input.get("reveal_secret")));
     }
     if input.contains_key("active") {
-        let active = truthy(input.get("active"));
+        let active = cast::boolean(input.get("active"));
         if active && was_disabled {
             update = update.disabled_at(None::<Timestamp>).consecutive_failures(0);
         }
@@ -116,7 +117,7 @@ pub(crate) async fn open(
         .user_id(user.id)
         .url(text(input, "url"))
         .secret(crypt::encrypt_string(&secret)?)
-        .reveal_secret(truthy(input.get("reveal_secret")))
+        .reveal_secret(cast::boolean(input.get("reveal_secret")))
         .resources(JsonColumn(resources(input)))
         .approved_at((!feed.webhooks_require_approval).then(laravel::now))
         .active(true)
@@ -262,15 +263,5 @@ pub(crate) fn resources(input: &Map<String, Value>) -> Vec<String> {
     match input.get("resources") {
         Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
         _ => Vec::new(),
-    }
-}
-
-/// `$request->boolean()`: PHP's `FILTER_VALIDATE_BOOLEAN`.
-pub(crate) fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        Some(Value::Bool(flag)) => *flag,
-        Some(Value::Number(number)) => number.as_i64() == Some(1),
-        Some(Value::String(text)) => matches!(text.to_lowercase().as_str(), "1" | "true" | "on" | "yes"),
-        _ => false,
     }
 }

@@ -111,7 +111,7 @@ pub async fn list_records(args: Args, user: &User) -> Result<Outcome, ToolError>
     };
     let limit = match args.get("limit") {
         None | Some(Value::Null) => 25,
-        Some(limit) => super::super::protocol::php_int(limit),
+        Some(limit) => crate::php::cast::int(limit),
     }
     .clamp(1, 100);
     // `latest()` on the key, else on `created_at`, else unordered.

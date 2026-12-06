@@ -275,7 +275,10 @@ async fn validate(input: &Map<String, Value>) -> laravel::Result<Saved> {
         &saved.url_pkdns,
         &saved.ip,
     ];
-    if addresses.iter().all(|address| php_empty(address.as_deref())) {
+    if addresses
+        .iter()
+        .all(|address| crate::php::truthy(address.as_deref()).is_none())
+    {
         let mut missing = Validator::new(input);
         missing.add(
             "url_clearnet",
@@ -285,9 +288,4 @@ async fn validate(input: &Map<String, Value>) -> laravel::Result<Saved> {
     }
 
     Ok(saved)
-}
-
-/// PHP's `empty()` of a string property: `null`, `""` and `"0"`.
-fn php_empty(value: Option<&str>) -> bool {
-    matches!(value, None | Some("" | "0"))
 }

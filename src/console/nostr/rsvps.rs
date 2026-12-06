@@ -131,12 +131,13 @@ async fn ingest(
         let last_ok = cursor.get("last_ok").filter(|value| !value.is_null());
         let full_pass = full
             || last_ok.is_none()
-            || run_started_at - cursor.get("last_full").map_or(0, php_int) >= FULL_PASS_INTERVAL_SECONDS;
+            || run_started_at - cursor.get("last_full").map_or(0, php::cast::int_ignoring_floats)
+                >= FULL_PASS_INTERVAL_SECONDS;
         let since = match full_pass {
             true => None,
-            false => Some((last_ok.map_or(0, php_int) - CURSOR_OVERLAP_SECONDS).max(1)),
+            false => Some((last_ok.map_or(0, php::cast::int_ignoring_floats) - CURSOR_OVERLAP_SECONDS).max(1)),
         };
-        let deletion_offset = cursor.get("deletion_offset").map_or(0, php_int);
+        let deletion_offset = cursor.get("deletion_offset").map_or(0, php::cast::int_ignoring_floats);
         let (stored_pubkeys, next_deletion_offset) = deletion_author_block(&scope_ids, deletion_offset).await?;
 
         let mut filters = rsvp_filters(&scope_coordinates, since);
@@ -262,16 +263,6 @@ async fn ingest(
 
 fn unix_now() -> i64 {
     laravel::now().timestamp().as_second()
-}
-
-/// PHP's `(int)` of a cursor value.
-fn php_int(value: &Value) -> i64 {
-    match value {
-        Value::Number(number) => number.as_i64().unwrap_or(0),
-        Value::String(text) => php::int_cast(text),
-        Value::Bool(true) => 1,
-        _ => 0,
-    }
 }
 
 /// The cursor of a relay; none yet, or an unreadable one, reads as empty and costs a full pass.

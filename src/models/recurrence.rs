@@ -22,10 +22,7 @@ pub fn expand(
     interval: Option<i64>,
 ) -> Vec<DateTime> {
     let interval = interval.unwrap_or(1).max(1);
-    let (day_of_week, day_position) = (
-        day_of_week.filter(|day| truthy(day)),
-        day_position.filter(|day| truthy(day)),
-    );
+    let (day_of_week, day_position) = (crate::php::truthy(day_of_week), crate::php::truthy(day_position));
 
     if let (Some(day), Some(position)) = (day_of_week, day_position) {
         return monthly_by_position(start, end, day, position, interval);
@@ -84,11 +81,6 @@ fn find_occurrence(month: Date, day: &str, position: &str) -> Option<DateTime> {
     let date = month.nth_weekday_of_month(position, weekday).ok()?;
 
     Some(date.at(0, 0, 0, 0))
-}
-
-/// PHP truthiness of a non-null string, as `if ($dayOfWeek && $dayPosition)` reads it.
-fn truthy(text: &str) -> bool {
-    !text.is_empty() && text != "0"
 }
 
 fn weekday(day: &str) -> Option<Weekday> {

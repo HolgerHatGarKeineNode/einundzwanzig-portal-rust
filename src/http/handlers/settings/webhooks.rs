@@ -12,9 +12,7 @@ use super::{SettingsNav, settings_url};
 use crate::changes::WEBHOOK_RESOURCES;
 use crate::config::services::ChangeFeedConfig;
 use crate::http::handlers::pages::docs::webhooks::CONTACT_NPUB;
-use crate::http::handlers::webhook_subscriptions::{
-    needs_new_approval, open, resources, status, text, truthy, validate,
-};
+use crate::http::handlers::webhook_subscriptions::{needs_new_approval, open, resources, status, text, validate};
 use crate::http::pages::{Seo, Visit, seo};
 use crate::http::requests::input;
 use crate::localization::trans;
@@ -117,7 +115,7 @@ pub async fn update(
         .update()
         .url(url)
         .resources(JsonColumn(resources(&input)))
-        .reveal_secret(truthy(input.get("reveal_secret")));
+        .reveal_secret(crate::php::cast::boolean(input.get("reveal_secret")));
     if reapprove {
         update = update.approved_at(None::<Timestamp>);
     }

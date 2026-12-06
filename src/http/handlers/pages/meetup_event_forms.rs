@@ -221,7 +221,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let country = authorize(&request, &user, &meetup).await?;
     let input = crate::http::requests::input(&request);
-    let series = truthy(input.get("seriesMode"));
+    let series = crate::php::cast::form_flag(input.get("seriesMode"));
     let saved = validate(&input, &meetup, series).await?;
     let tag_ids = allowed_tags(&input).await?;
 
@@ -481,15 +481,6 @@ fn end_of_day(date: &str) -> Option<DateTime> {
 
 fn recurrence_type(value: &str) -> Option<RecurrenceType> {
     serde_json::from_value(Value::String(value.to_owned())).ok()
-}
-
-fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        Some(Value::Bool(flag)) => *flag,
-        Some(Value::String(text)) => !matches!(text.as_str(), "" | "0" | "false"),
-        Some(Value::Number(number)) => number.as_f64().is_some_and(|number| number != 0.0),
-        _ => false,
-    }
 }
 
 /// `save()`'s rules, in the component's order, with its two custom messages.

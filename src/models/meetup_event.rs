@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::models::{Meetup, Tag, Tagging, User};
+use crate::php::cast;
 
 /// The PHP app's `App\Enums\RecurrenceType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -159,8 +160,11 @@ pub fn normalise_links(links: &Value) -> Value {
         .into_iter()
         .filter_map(|entry| {
             let (url, label) = match entry {
-                Value::Object(entry) => (php_string(entry.get("url")), php_string(entry.get("label"))),
-                scalar => (php_string(Some(scalar)), String::new()),
+                Value::Object(entry) => (
+                    cast::display_string(entry.get("url").unwrap_or(&Value::Null)),
+                    cast::display_string(entry.get("label").unwrap_or(&Value::Null)),
+                ),
+                scalar => (cast::display_string(scalar), String::new()),
             };
             let (url, label) = (crate::php::trim(&url), crate::php::trim(&label));
 
@@ -220,7 +224,7 @@ impl MeetupEvent {
         let without = |list: &Option<Value>| -> Vec<Value> {
             list_values(list)
                 .into_iter()
-                .filter(|entry| !php_string(Some(entry)).starts_with(&prefix))
+                .filter(|entry| !cast::display_string(entry).starts_with(&prefix))
                 .collect()
         };
         let (mut attendees, mut might_attendees) = (without(&self.attendees), without(&self.might_attendees));
@@ -242,7 +246,7 @@ impl MeetupEvent {
             let mut entries = PhpArray::decode(list.as_ref());
             entries
                 .0
-                .retain(|(_, entry)| !php_string(Some(entry)).starts_with(prefix));
+                .retain(|(_, entry)| !cast::display_string(entry).starts_with(prefix));
             entries.dirty_against(list.as_ref())
         };
 
@@ -278,9 +282,12 @@ impl MeetupEvent {
             .iter()
             .filter_map(|entry| {
                 let (url, label) = match entry {
-                    serde_json::Value::Object(entry) => (php_string(entry.get("url")), php_string(entry.get("label"))),
+                    serde_json::Value::Object(entry) => (
+                        cast::display_string(entry.get("url").unwrap_or(&Value::Null)),
+                        cast::display_string(entry.get("label").unwrap_or(&Value::Null)),
+                    ),
                     serde_json::Value::Array(_) => (String::new(), String::new()),
-                    scalar => (php_string(Some(scalar)), String::new()),
+                    scalar => (cast::display_string(scalar), String::new()),
                 };
                 let (url, label) = (crate::php::trim(&url), crate::php::trim(&label));
 
@@ -403,16 +410,6 @@ pub(super) fn list_values(list: &Option<Value>) -> Vec<Value> {
         Some(Value::Array(values)) => values.clone(),
         Some(Value::Object(map)) => map.values().cloned().collect(),
         _ => Vec::new(),
-    }
-}
-
-/// PHP's `(string)` of a scalar JSON value; `null` and a missing key are blank.
-pub(super) fn php_string(value: Option<&serde_json::Value>) -> String {
-    match value {
-        Some(serde_json::Value::String(text)) => text.clone(),
-        Some(serde_json::Value::Number(number)) => number.to_string(),
-        Some(serde_json::Value::Bool(true)) => "1".to_owned(),
-        _ => String::new(),
     }
 }
 
