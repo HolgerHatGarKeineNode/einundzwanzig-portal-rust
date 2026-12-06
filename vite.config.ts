@@ -41,7 +41,7 @@ export default defineConfig({
         tailwindcss(),
     ]),
     // Agent worktrees live under .claude/; their copies of the suite are not this checkout's tests.
-    test: { exclude: ['**/node_modules/**', '.claude/**'] },
+    test: { exclude: ['**/node_modules/**', '**/.claude/**', 'tools/parity/.work/**'] },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

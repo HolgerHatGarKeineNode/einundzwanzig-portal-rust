@@ -28,7 +28,9 @@ from .errors import HarnessError
 STORAGE_DIRS = ("app/public", "app/private", "framework/cache/data", "framework/sessions", "framework/views",
                 "framework/testing", "logs", "media-library/temp")
 PASSPORT_KEYS = ("oauth-private.key", "oauth-public.key")
-NOT_LINKED = {"storage", ".env", "public"}
+# .claude (agent worktrees) and tools (parity runs link back into the tree) are never app inputs;
+# linking them let test runners recurse into old runs.
+NOT_LINKED = {"storage", ".env", "public", ".claude", "tools"}
 BITFEST = os.path.join(NEW_ROOT, "public", "bitfest")
 
 
