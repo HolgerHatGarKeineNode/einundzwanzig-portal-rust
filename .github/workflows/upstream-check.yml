@@ -4,54 +4,54 @@
 name: upstream-check
 
 on:
-  schedule:
-    - cron: "0 6 * * 1"
-  workflow_dispatch:
+    schedule:
+        - cron: '0 6 * * 1'
+    workflow_dispatch:
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
 
-      - name: Check crates.io and npm
-        id: check
-        run: |
-          set +e
-          log="$RUNNER_TEMP/check.log"
-          python3 tools/upstream/check 2>&1 | tee "$log"
-          code=${PIPESTATUS[0]}
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          {
-            case "$code" in
-              0)  echo "### Upstream: up to date" ;;
-              10) echo "### Upstream: newer version found" ;;
-              *)  echo "### Upstream check failed (exit $code)" ;;
-            esac
-            echo
-            echo '```'
-            cat "$log"
-            echo '```'
-            if [ "$code" = 10 ]; then
-              echo
-              echo "Harvest report: artifact \`upstream-report\`. Next step: the \`upstream-harvest\` skill (.agents/skills/upstream-harvest/SKILL.md)."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+            - name: Check crates.io and npm
+              id: check
+              run: |
+                  set +e
+                  log="$RUNNER_TEMP/check.log"
+                  python3 tools/upstream/check 2>&1 | tee "$log"
+                  code=${PIPESTATUS[0]}
+                  echo "code=$code" >> "$GITHUB_OUTPUT"
+                  {
+                    case "$code" in
+                      0)  echo "### Upstream: up to date" ;;
+                      10) echo "### Upstream: newer version found" ;;
+                      *)  echo "### Upstream check failed (exit $code)" ;;
+                    esac
+                    echo
+                    echo '```'
+                    cat "$log"
+                    echo '```'
+                    if [ "$code" = 10 ]; then
+                      echo
+                      echo "Harvest report: artifact \`upstream-report\`. Next step: the \`upstream-harvest\` skill (.agents/skills/upstream-harvest/SKILL.md)."
+                    fi
+                  } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload harvest report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: upstream-report
-          path: tools/upstream/.work/report-*.md
-          if-no-files-found: ignore
+            - name: Upload harvest report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: upstream-report
+                  path: tools/upstream/.work/report-*.md
+                  if-no-files-found: ignore
 
-      - name: Fail on a newer version or a failed check
-        if: steps.check.outputs.code != '0'
-        run: |
-          echo "tools/upstream/check exited ${{ steps.check.outputs.code }} (10 = newer version, 1 = check failed)"
-          exit 1
+            - name: Fail on a newer version or a failed check
+              if: steps.check.outputs.code != '0'
+              run: |
+                  echo "tools/upstream/check exited ${{ steps.check.outputs.code }} (10 = newer version, 1 = check failed)"
+                  exit 1
