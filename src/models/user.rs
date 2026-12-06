@@ -258,19 +258,37 @@ impl User {
     }
 
     /// `whereBlind('public_key', 'public_key_index', $key)`: the user whose LNURL linking key it is.
+    /// Unlike PHP's unordered `first()`, a key several users share picks the oldest of them, and
+    /// a user without a key is never picked: `""` is the blind index of every `NULL` key.
     pub async fn find_by_public_key(key: &str) -> laravel::Result<Option<Self>> {
+        if key.is_empty() {
+            return Ok(None);
+        }
         let ciphersweet = laravel::resolve::<CipherSweet>().await?;
         let value = ciphersweet
             .field("users", "public_key")
             .blind_index("public_key_index", key)?;
 
-        Self::query()
-            .filter(db::raw!(
-                "EXISTS (SELECT 1 FROM blind_indexes b WHERE b.indexable_type = {MORPH_TYPE}
+        let users = Self::query()
+            .filter(
+                Self::public_key.is_not_null()
+                    & db::raw!(
+                        "EXISTS (SELECT 1 FROM blind_indexes b WHERE b.indexable_type = {MORPH_TYPE}
                     AND b.indexable_id = users.id AND b.name = 'public_key_index' AND b.value = {value})"
-            ))
-            .first()
-            .await
+                    ),
+            )
+            .order_by(Self::id)
+            .get()
+            .await?;
+        if users.len() > 1 {
+            let user_ids: Vec<i64> = users.iter().map(|user| user.id).collect();
+            tracing::warn!(
+                ?user_ids,
+                "LNURL linking key shared by several users; the oldest logs in"
+            );
+        }
+
+        Ok(users.into_iter().next())
     }
 
     /// `User::create` of a first login, a lecturer with a random name. spatie's `UsesCipherSweet`

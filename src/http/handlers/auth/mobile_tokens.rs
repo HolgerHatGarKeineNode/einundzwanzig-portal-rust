@@ -10,7 +10,7 @@ use super::mobile::{DEFAULT_DEVICE_NAME, device_name};
 use crate::http::guards::bearer_token;
 use crate::localization;
 use crate::login::nostr_profile::FetchNostrProfile;
-use crate::login::{CHALLENGE_TTL_SECONDS, is_hex, nostr};
+use crate::login::{self, CHALLENGE_TTL_SECONDS, is_hex, nostr};
 use crate::models::{PersonalAccessToken, User};
 use crate::php;
 
@@ -32,6 +32,9 @@ pub async fn nostr_callback(Query(input): Query<SignerCallback>) -> laravel::Res
         tracing::warn!(k1, "NIP-55 callback verification failed");
         return Ok(error("Signature was NOT VERIFIED"));
     };
+    if nostr::refuses_foreign_relay(&event, "api/nostr-login-callback") {
+        return Ok(error("Signature was NOT VERIFIED"));
+    }
 
     let user = nostr::find_or_create_user(&npub).await?;
     FetchNostrProfile::for_user(&user).dispatch().await?;
@@ -48,15 +51,15 @@ pub async fn challenge() -> laravel::Result<Response> {
 }
 
 /// `POST /api/mobile/token`, the released apps' exchange: the event must answer the `k1` the app
-/// chose itself. Kept as in the PHP app, so an event captured within five minutes still mints a
-/// token; [`nostr_token`] closes that with a server-issued challenge.
+/// chose itself. Unlike the PHP app, that `k1` buys one token only, so a captured event can't be
+/// traded again; any fresh `k1` still can, which [`nostr_token`]'s server-issued challenge closes.
 pub async fn store(Valid(body): Valid<TokenBody>) -> laravel::Result<Response> {
     let input = TokenRequest::validate(body).await?;
     if !is_hex(&input.k1) {
         return Ok(error("Invalid k1"));
     }
 
-    input.exchange().await
+    input.exchange("api/mobile/token", "Signature was NOT VERIFIED").await
 }
 
 /// `POST /api/mobile/nostr/token`: as [`store`], with a `k1` from [`challenge`], spent here.
@@ -69,7 +72,9 @@ pub async fn nostr_token(Valid(body): Valid<TokenBody>) -> laravel::Result<Respo
         return Ok(error("Unknown or expired challenge"));
     }
 
-    input.exchange().await
+    input
+        .exchange("api/mobile/nostr/token", "Unknown or expired challenge")
+        .await
 }
 
 /// `DELETE /api/mobile/token`: the bearer token of this request is revoked.
@@ -145,12 +150,19 @@ impl TokenRequest {
         })
     }
 
-    /// The event logs in (or creates) its author, who gets a token for this device.
-    async fn exchange(self) -> laravel::Result<Response> {
+    /// The event logs in (or creates) its author, who gets a token for this device. A `k1` that
+    /// already bought a token answers as `spent`, the endpoint's reason for an expired one.
+    async fn exchange(self, endpoint: &str, spent: &str) -> laravel::Result<Response> {
         let Ok(npub) = nostr::verify_event(&self.event, &self.k1) else {
             tracing::warn!(k1 = self.k1, "Mobile token exchange verification failed");
             return Ok(error("Signature was NOT VERIFIED"));
         };
+        if nostr::refuses_foreign_relay(&self.event, endpoint) {
+            return Ok(error("Signature was NOT VERIFIED"));
+        }
+        if !login::spend_k1(&self.k1).await? {
+            return Ok(error(spent));
+        }
         let user = nostr::find_or_create_user(&npub).await?;
         FetchNostrProfile::for_user(&user).dispatch().await?;
         let device = device_name(Some(&Value::String(

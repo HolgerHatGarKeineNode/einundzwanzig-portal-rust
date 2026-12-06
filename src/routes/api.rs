@@ -50,9 +50,13 @@ pub fn routes(route: &mut Router) {
         });
 
     // Signing in. Every answer is JSON, also to a wallet that doesn't ask for it, so these stay
-    // outside `html_errors_for_browsers`. The wallet callback and the error poll are unthrottled,
-    // as in the PHP app.
-    route.get("/lnurl-auth-callback", lightning::callback);
+    // outside `html_errors_for_browsers`. Unlike the PHP app, the wallet callback, which creates
+    // an account for every new key, is throttled per address under its own counter: 10 a minute
+    // is a login every six seconds after a burst of ten, also for a custodial wallet calling for
+    // all its users from one address. The error poll stays unthrottled, as in the PHP app.
+    route
+        .get("/lnurl-auth-callback", lightning::callback)
+        .middleware(Throttle::per_minute(10).bucket("lnurl-callback"));
     route.post("/check-auth-error", lightning::check_error);
     route.middleware(Throttle::per_minute(30)).group(|route| {
         route.get("/nostr-login-callback", mobile_tokens::nostr_callback);

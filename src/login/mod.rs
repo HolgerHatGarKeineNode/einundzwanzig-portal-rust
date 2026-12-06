@@ -60,6 +60,19 @@ pub async fn recent_login_key(k1: &str) -> laravel::Result<Option<crate::models:
         .await
 }
 
+/// Spends `k1` at the moment it buys a token or a session: `true` for the first caller only, and
+/// `false` for every later or concurrent one, since `cache::add` writes a missing key atomically.
+/// Unlike the PHP app, a `k1` buys one login, whichever endpoint it comes through.
+///
+/// A Nostr event is stale ten minutes after it was signed at the latest, but a wallet's LNURL
+/// signature carries no time at all and could be replayed whenever it leaked, so a spent `k1`
+/// stays spent for 30 days.
+pub async fn spend_k1(k1: &str) -> laravel::Result<bool> {
+    use laravel::prelude::*;
+
+    laravel::cache::add(&format!("login:k1:spent:{k1}"), true, 30.days()).await
+}
+
 /// `ctype_xdigit`: not empty, hex digits only, either case.
 pub fn is_hex(value: &str) -> bool {
     !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_hexdigit())

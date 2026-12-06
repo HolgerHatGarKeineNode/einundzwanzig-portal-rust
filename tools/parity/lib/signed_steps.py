@@ -4,7 +4,9 @@ A step that declares `nostr_event` gets the placeholder "{nostr-event}" filled p
 request goes out:
   {"as": <key label>, "challenge": <string, may hold {step:...} references; optional for semantic steps,
    which then read the challenge from the page>, "content": <event content, default "">,
-   "tamper": <bool, default False: the content is changed after signing, so the signature fails>}
+   "tamper": <bool, default False: the content is changed after signing, so the signature fails>,
+   "relay": <bool, default False: a NIP-42 relay tag naming the portal comes first, as the browser login page
+   adds it; NEW's POST /login/nostr requires it (owner decision A1 2026-12-06), OLD ignores it>}
 In a JSON body (or Livewire params) a value that is exactly "{nostr-event}" becomes the event object; in a
 path the placeholder becomes the event's JSON, percent-encoded. The event is a kind 22242 event with the
 challenge tag (NIP-42 shape, as both apps' NostrLogin::verifyEvent expect), created now: both apps refuse an
@@ -21,22 +23,26 @@ import time
 import urllib.parse
 
 from . import secp256k1
+from .client import HOST_HEADER
 
 PLACEHOLDER = "{nostr-event}"
 NOSTR_LOGIN_KIND = 22242
+PORTAL_RELAY = f"http://{HOST_HEADER}"
 _BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 
 
-def nostr_event(label, challenge, content="", tamper=False, now=None):
+def nostr_event(label, challenge, content="", tamper=False, now=None, relay=False):
     secret = secp256k1.secret_from_label(label)
-    event = secp256k1.nostr_event(secret, NOSTR_LOGIN_KIND, [["challenge", challenge]], content, int(now or time.time()))
+    tags = [["relay", PORTAL_RELAY]] * relay + [["challenge", challenge]]
+    event = secp256k1.nostr_event(secret, NOSTR_LOGIN_KIND, tags, content, int(now or time.time()))
     if tamper:
         event["content"] = content + " (tampered)"
     return event
 
 
 def event_for(spec, challenge, now=None):
-    return nostr_event(spec["as"], challenge, spec.get("content", ""), spec.get("tamper", False), now)
+    return nostr_event(spec["as"], challenge, spec.get("content", ""), spec.get("tamper", False), now,
+                       spec.get("relay", False))
 
 
 def fill_value(value, event):

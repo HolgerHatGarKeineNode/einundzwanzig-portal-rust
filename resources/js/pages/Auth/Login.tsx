@@ -119,7 +119,11 @@ export default function Login({
             signed = await window.nostr.signEvent({
                 kind: 22242,
                 created_at: Math.floor(Date.now() / 1000),
-                tags: [['challenge', nostrChallenge]],
+                // NIP-42: the server takes only an event naming this portal, never an AUTH signed for another relay.
+                tags: [
+                    ['relay', window.location.origin],
+                    ['challenge', nostrChallenge],
+                ],
                 content: '',
             });
         } catch (error) {

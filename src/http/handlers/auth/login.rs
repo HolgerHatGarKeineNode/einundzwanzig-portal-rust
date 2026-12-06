@@ -12,7 +12,7 @@ use super::{intended, lightning_qr_code};
 use crate::http::pages::choosers::{self, LanguageOption};
 use crate::http::pages::{Seo, Visit, seo};
 use crate::localization;
-use crate::login::nostr::{self, SESSION_CHALLENGE, SESSION_CHALLENGE_EXPIRES_AT};
+use crate::login::nostr::{self, Relay, SESSION_CHALLENGE, SESSION_CHALLENGE_EXPIRES_AT};
 use crate::login::nostr_profile::FetchNostrProfile;
 use crate::login::{self, CHALLENGE_TTL_SECONDS, LIGHTNING_K1, lnurl};
 use crate::models::User;
@@ -71,7 +71,8 @@ pub struct SignedEvent {
 }
 
 /// `loginListener`: the event must answer the session's unexpired challenge, which is then spent.
-/// A failure keeps the challenge, as in the PHP app, and reports `auth.failed` on `email`.
+/// A failure keeps the challenge, as in the PHP app, and reports `auth.failed` on `email`, or a
+/// reload hint for an event without a `relay` tag.
 pub async fn store(auth: Auth<User>, input: ValidRequest<SignedEvent>) -> laravel::Result<Response> {
     let (form, request) = input.into_parts();
     let session = request.session()?;
@@ -91,6 +92,19 @@ pub async fn store(auth: Auth<User>, input: ValidRequest<SignedEvent>) -> larave
     let Ok(npub) = nostr::verify_event(&event, &expected) else {
         invalid!(email => failed);
     };
+    // Unlike the PHP app, the event must name the portal (NIP-42 `relay`), so a relay AUTH a
+    // client signed for someone else's relay is no login here. A page cached from before that
+    // sends no tag and is asked to reload.
+    match nostr::relay(&event) {
+        Relay::Portal(_) => {}
+        Relay::Missing => {
+            invalid!(email => localization::trans("Die Anmeldeseite ist veraltet. Bitte lade die Seite neu und melde dich erneut an.").await?);
+        }
+        Relay::Foreign(host) => {
+            tracing::warn!(relay_host = host, "Nostr login event signed for a foreign relay");
+            invalid!(email => failed);
+        }
+    }
     session.forget(SESSION_CHALLENGE);
     session.forget(SESSION_CHALLENGE_EXPIRES_AT);
 

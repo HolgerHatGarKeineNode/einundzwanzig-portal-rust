@@ -133,6 +133,11 @@ impl Domain {
     }
 }
 
+/// Whether `host` is one the portals are served under, from the `DomainMiddleware` table above.
+pub fn is_portal_host(host: &str) -> bool {
+    PORTALS.iter().any(|portal| portal.host == host)
+}
+
 /// Whether `lang_country` is in the package's `allowed` list, as `LangCountrySwitchController`
 /// checks it.
 pub fn is_allowed_lang_country(lang_country: &str) -> bool {

@@ -68,3 +68,29 @@ test('the scroll lock of a Nostr login ends with the login page', async () => {
     container.remove();
     expect(document.body.style.overflow).toBe('');
 });
+
+// The server refuses a login event that does not name the portal (NIP-42 `relay`), so a relay AUTH a client signed for
+// another relay logs in nobody.
+test('the Nostr login event names this portal as its relay', async () => {
+    const signEvent = vi.fn(async (event: object) => ({ ...event, id: 'id', pubkey: 'pubkey', sig: 'sig' }));
+    window.nostr = { signEvent };
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(createElement(Login, props)));
+
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-busy]')?.click());
+
+    expect(signEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+            kind: 22242,
+            tags: [
+                ['relay', window.location.origin],
+                ['challenge', 'challenge'],
+            ],
+        }),
+    );
+
+    act(() => root.unmount());
+    container.remove();
+});

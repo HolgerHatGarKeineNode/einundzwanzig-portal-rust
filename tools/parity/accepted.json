@@ -761,6 +761,53 @@
       "reason": "P8 repair (owner 2026-12-01: P8 repair phase): without any address the service form reports `url_clearnet` \"Mindestens eine URL oder IP muss angegeben werden.\" (OLD's own key and text, app/Livewire/Forms/ServiceForm.php:125) instead of OLD's empty ValidationException, which saved nothing and said nothing.",
       "approved": "2026-12-01",
       "approved_by": "owner (P8 repair phase)"
+    },
+    {
+      "scenario": "auth:check-auth-error",
+      "step": "wallet",
+      "where": "header:x-ratelimit-limit",
+      "path": "",
+      "left": null,
+      "right": [
+        "10"
+      ],
+      "reason": "owner decision A1 2026-12-06 (login hardening, approved by the owner): NEW throttles GET api/lnurl-auth-callback per client address at 10 a minute under its own bucket (src/routes/api.rs), because every new key it sees creates an account; OLD has no throttle there. The framework's Throttle adds X-RateLimit-Limit: 10 (X-RateLimit-Remaining is compared only in throttle scenarios). The scenario sends two callbacks from one address, far below the limit.",
+      "approved": "2026-12-06"
+    },
+    {
+      "scenario": "auth:check-auth-error",
+      "step": "wallet-retired",
+      "where": "header:x-ratelimit-limit",
+      "path": "",
+      "left": null,
+      "right": [
+        "10"
+      ],
+      "reason": "owner decision A1 2026-12-06 (login hardening, approved by the owner): NEW throttles GET api/lnurl-auth-callback per client address at 10 a minute under its own bucket (src/routes/api.rs), because every new key it sees creates an account; OLD has no throttle there. The framework's Throttle adds X-RateLimit-Limit: 10 (X-RateLimit-Remaining is compared only in throttle scenarios). The scenario sends two callbacks from one address, far below the limit.",
+      "approved": "2026-12-06"
+    },
+    {
+      "scenario": "auth:mobile-token",
+      "step": "token-again",
+      "where": "status",
+      "left": 200,
+      "right": 400,
+      "reason": "owner decision A1 2026-12-06 (login hardening, approved by the owner): a k1 buys one token. OLD's POST api/mobile/token trades the same app-chosen k1 and event for a fresh token as often as it is posted within five minutes; NEW spends the k1 atomically when the first token is issued (src/login/mod.rs spend_k1) and answers the second exchange 400 {\"status\": \"ERROR\", \"reason\": \"Signature was NOT VERIFIED\"}, the answer of an expired event.",
+      "approved": "2026-12-06"
+    },
+    {
+      "scenario": "auth:mobile-token",
+      "step": "token-again",
+      "where": "body",
+      "reason": "owner decision A1 2026-12-06 (login hardening, approved by the owner): a k1 buys one token. OLD's POST api/mobile/token trades the same app-chosen k1 and event for a fresh token as often as it is posted within five minutes; NEW spends the k1 atomically when the first token is issued (src/login/mod.rs spend_k1) and answers the second exchange 400 {\"status\": \"ERROR\", \"reason\": \"Signature was NOT VERIFIED\"}, the answer of an expired event.",
+      "approved": "2026-12-06"
+    },
+    {
+      "scenario": "auth:mobile-token",
+      "where": "db:personal_access_tokens",
+      "kind": "id-allocation",
+      "reason": "owner decision A1 2026-12-06 (login hardening, approved by the owner): follows from the refused token-again step. OLD's second exchange deletes the device's first token and inserts another, so its one remaining row has the next id; NEW keeps the first token's row and id.",
+      "approved": "2026-12-06"
     }
   ]
 }

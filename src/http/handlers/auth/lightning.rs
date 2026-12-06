@@ -28,8 +28,8 @@ pub async fn show(request: Request) -> laravel::Result<Response> {
 }
 
 /// `completeLogin`: the `k1` must be this browser's (login CSRF) and signed within five minutes;
-/// its `LoginKey` is spent. A user without a Nostr identity goes on to link one, unless a page
-/// was waiting for the login.
+/// the `k1` is spent, so a replayed wallet callback signs nobody in again. A user without a Nostr
+/// identity goes on to link one, unless a page was waiting for the login.
 pub async fn complete(auth: Auth<User>, Params(k1): Params<String>, request: Request) -> laravel::Result<Response> {
     if !is_k1(&k1) {
         return Err(laravel::abort_with(404, ""));
@@ -45,6 +45,9 @@ pub async fn complete(auth: Auth<User>, Params(k1): Params<String>, request: Req
     let session = request.session()?;
     let own_k1 = session.get::<String>(LIGHTNING_K1).unwrap_or_default();
     if !bool::from(subtle::ConstantTimeEq::ct_eq(own_k1.as_bytes(), k1.as_bytes())) {
+        return to_login();
+    }
+    if !login::spend_k1(&k1).await? {
         return to_login();
     }
 
