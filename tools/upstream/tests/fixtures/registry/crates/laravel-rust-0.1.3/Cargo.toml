@@ -1,0 +1,5 @@
+[package]
+name = "laravel-rust"
+version = "0.1.3"
+license = "MIT"
+description = "Test fixture: a subset of the real laravel-rust 0.1.3 crate (docs, UPGRADE.md, LICENSE.md)."

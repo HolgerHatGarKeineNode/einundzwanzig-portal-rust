@@ -1,0 +1,12 @@
+{
+  "name": "@fluxui-dev/react",
+  "dist-tags": {
+    "latest": "0.0.1-beta"
+  },
+  "versions": {
+    "0.0.1-beta": {
+      "name": "@fluxui-dev/react",
+      "version": "0.0.1-beta"
+    }
+  }
+}
