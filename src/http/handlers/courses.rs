@@ -113,9 +113,7 @@ impl CourseDetails {
 
 /// The PHP app's `CourseController::show`: the course and its upcoming dates.
 pub async fn show(Params(id): Params<String>) -> laravel::Result<Json<CourseProfile>> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(crate::http::model_not_found("Course", id));
-    };
+    let key = crate::http::model_key("Course", &id)?;
     let course = Course::query()
         .with((Course::media, Course::lecturer.with(Lecturer::media)))
         .with(Course::course_events.query(|events| {
@@ -289,12 +287,9 @@ pub(crate) async fn save(course: &mut Course, fields: &CourseFields, user: &User
     Ok(())
 }
 
-/// Implicit route binding with Laravel's `ModelNotFoundException` message, also for a key that
-/// isn't a number (the PHP app let Postgres reject it with a 500).
+/// Implicit route binding with Laravel's `ModelNotFoundException` message.
 pub(crate) async fn find(id: &str) -> laravel::Result<Course> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(crate::http::model_not_found("Course", id));
-    };
+    let key = crate::http::model_key("Course", id)?;
 
     Course::find(key)
         .await?

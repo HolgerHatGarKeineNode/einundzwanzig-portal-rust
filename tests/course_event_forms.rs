@@ -354,3 +354,40 @@ async fn a_date_in_czechia_reports_its_missing_tag(app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_impossible_time_is_refused_and_a_skipped_hour_moves_forward(app: Application) -> laravel::Result<()> {
+    let owner = create!(User::factory() { timezone: "Europe/Berlin" }).await?;
+    let germany = create!(Country::factory() { code: "de" }).await?;
+    let city = create!(City::factory() { country: &germany }).await?;
+    let course = create!(Course::factory() { created_by: owner.id }).await?;
+    let store = format!("/de/course/{}/events", course.id);
+    let body = |date: &str, from_time: &str, to_time: &str| {
+        json!({
+            "fromDate": date, "fromTime": from_time, "toDate": date, "toTime": to_time,
+            "city_id": city.id.to_string(), "location": "VHS", "link": "https://example.org/kurs",
+            "tagIds": [], "osmPlace": {},
+        })
+    };
+
+    // The PHP app failed on both with a 500 (P8 repair).
+    inertia(app.post(&store), body("2027-03-28", "25:00", "9:00"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect()
+        .assert_invalid(&["fromTime", "toTime"])
+        .assert_invalid_messages(&[("fromTime", "H:i"), ("toTime", "H:i")]);
+    assert_eq!(CourseEvent::query().count().await?, 0);
+
+    // The `date` rule takes a month and day without leading zeros. Berlin skips 02:00 to 03:00 on
+    // 2027-03-28, and like Carbon the save reads 02:30 as 03:30 summer time.
+    inertia(app.post(&store), body("2027-3-28", "02:30", "04:00"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(app_url(&format!("de/course/{}", course.id)));
+    let event = CourseEvent::query().first().await?.unwrap();
+    assert_eq!(event.from.to_string(), "2027-03-28T01:30:00Z");
+    assert_eq!(event.to.to_string(), "2027-03-28T02:00:00Z");
+
+    Ok(())
+}

@@ -8487,7 +8487,8 @@
                         "examples": [
                             1
                         ],
-                        "minimum": 1
+                        "minimum": 1,
+                        "maximum": 365
                     },
                     "recurrence_end_date": {
                         "type": [
@@ -9268,7 +9269,8 @@
                         "examples": [
                             1
                         ],
-                        "minimum": 1
+                        "minimum": 1,
+                        "maximum": 365
                     },
                     "recurrence_end_date": {
                         "type": [

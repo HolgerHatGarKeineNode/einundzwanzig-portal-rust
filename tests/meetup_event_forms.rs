@@ -352,3 +352,46 @@ async fn a_link_takes_2048_characters_when_created_or_edited(app: Application) -
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_impossible_start_time_is_refused_and_a_skipped_hour_moves_forward(app: Application) -> laravel::Result<()> {
+    let (leader, meetup) = led_meetup("de").await?;
+
+    // The preview reads the time unchecked from the query; it crashed on an hour past 23.
+    app.get(format!(
+        "/de/meetup/{}/events/create?startDate=2030-10-14&startTime=25:00&endDate=2030-11-04&recurrenceType=weekly",
+        meetup.id
+    ))
+    .acting_as(&leader)
+    .await
+    .assert_inertia()
+    .reload_only(&["previewDates"])
+    .await
+    .has_count("previewDates", 0);
+
+    // The PHP app failed with a 500 (P8 repair).
+    let mut body = single_event();
+    body["startTime"] = json!("25:00");
+    inertia(app.post(format!("/de/meetup/{}/events", meetup.id)), body)
+        .acting_as(&leader)
+        .await
+        .assert_redirect()
+        .assert_invalid(&["startTime"])
+        .assert_invalid_messages(&[("startTime", "H:i")]);
+    assert_eq!(MeetupEvent::query().count().await?, 0);
+
+    // The `date` rule takes a month and day without leading zeros. Berlin skips 02:00 to 03:00 on
+    // 2027-03-28, and like Carbon the save reads 02:30 as 03:30 summer time.
+    let mut body = single_event();
+    body["startDate"] = json!("2027-3-28");
+    body["startTime"] = json!("02:30");
+    body["endTime"] = Value::Null;
+    inertia(app.post(format!("/de/meetup/{}/events", meetup.id)), body)
+        .acting_as(&leader)
+        .await
+        .assert_redirect_to(app_url("de/meetup/franken"));
+    let event = MeetupEvent::query().first().await?.unwrap();
+    assert_eq!(event.start.to_string(), "2027-03-28T01:30:00Z");
+
+    Ok(())
+}

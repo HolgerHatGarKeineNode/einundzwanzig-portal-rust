@@ -214,3 +214,22 @@ async fn my_cities_are_the_ones_i_added(app: Application) -> laravel::Result<()>
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_city_key_that_is_no_number_is_not_found(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    // The PHP app let Postgres reject the key with a 500 (P8 repair).
+    app.patch("/api/cities/abc")
+        .token(token(&user).await?)
+        .json(json!({}))
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model [App\\Models\\City] abc" }));
+    app.get("/api/my-cities/abc")
+        .token(token(&user).await?)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

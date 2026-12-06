@@ -129,12 +129,9 @@ pub async fn show(Params(id): Params<String>) -> laravel::Result<Json<LecturerPr
     }))
 }
 
-/// Implicit route binding with Laravel's `ModelNotFoundException` message, also for a key that
-/// isn't a number (the PHP app let Postgres reject it with a 500).
+/// Implicit route binding with Laravel's `ModelNotFoundException` message.
 pub(crate) async fn find(id: &str) -> laravel::Result<Lecturer> {
-    let Ok(key) = id.parse::<i64>() else {
-        return Err(crate::http::model_not_found("Lecturer", id));
-    };
+    let key = crate::http::model_key("Lecturer", id)?;
 
     Lecturer::query()
         .with(Lecturer::media)

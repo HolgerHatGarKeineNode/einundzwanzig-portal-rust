@@ -8,4 +8,4 @@ pub mod requests;
 pub mod resources;
 pub mod url;
 
-pub use model_not_found::model_not_found;
+pub use model_not_found::{model_key, model_not_found};

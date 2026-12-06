@@ -276,3 +276,28 @@ async fn the_leader_list_never_carries_an_email_address(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_meetup_or_leader_key_that_is_no_number_is_not_found(app: Application) -> laravel::Result<()> {
+    let creator = User::factory().create().await?;
+    let meetup = created_by(&creator).await?;
+
+    // The PHP app let Postgres reject these keys with a 500 (P8 repair).
+    app.patch("/api/meetup/abc")
+        .token(token(&creator).await?)
+        .json(json!({}))
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model [App\\Models\\Meetup] abc" }));
+    app.get("/api/my-meetups/abc")
+        .token(token(&creator).await?)
+        .await
+        .assert_not_found();
+    app.delete(format!("/api/meetup/{}/leaders/abc", meetup.id))
+        .token(token(&creator).await?)
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model [App\\Models\\User] abc" }));
+
+    Ok(())
+}
