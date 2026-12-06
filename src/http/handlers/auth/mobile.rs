@@ -184,7 +184,8 @@ pub async fn handoff(Query(query): Query<HandoffQuery>) -> laravel::Result<Respo
 }
 
 /// `GET /auth/mobile/signed/{payload}`: Amber's web fallback, the `k1` and then the URL-encoded
-/// signed event. The event logs in its author and the page hands the app a token.
+/// signed event. The event logs in its author and the page hands the app a token. The `k1` is
+/// spent here, so the `LoginKey` left for the polling page completes nothing more.
 pub async fn signed(Params(payload): Params<String>, request: Request) -> laravel::Result<Response> {
     let Some(k1) = payload.get(..64).filter(|k1| is_hex(k1)) else {
         return Ok(to_mobile_login().into_response());
@@ -197,6 +198,9 @@ pub async fn signed(Params(payload): Params<String>, request: Request) -> larave
         tracing::warn!(k1, "NIP-55 signed callback verification failed");
         return Ok(to_mobile_login().into_response());
     };
+    if nostr::refuses_foreign_relay(&event, "auth/mobile/signed") || !login::spend_k1(k1).await? {
+        return Ok(to_mobile_login().into_response());
+    }
 
     let user = nostr::find_or_create_user(&npub).await?;
     FetchNostrProfile::for_user(&user).dispatch().await?;
@@ -206,8 +210,9 @@ pub async fn signed(Params(payload): Params<String>, request: Request) -> larave
 }
 
 /// `GET /auth/mobile/complete/{k1}`: the user whose wallet or signer answered `k1` within five
-/// minutes gets a token. Unlike the PHP app, the `LoginKey` is spent, so a leaked `k1` mints no
-/// second token.
+/// minutes gets a token. Unlike the PHP app, the `k1` is spent, so a leaked `k1`, a replayed
+/// callback or a second completion running in parallel mints no second token. The status poll
+/// only reads, so it keeps answering until this completion.
 pub async fn complete(Params(k1): Params<String>, request: Request) -> laravel::Result<Response> {
     if !is_k1(&k1) {
         return Err(laravel::abort_with(404, ""));
@@ -218,6 +223,9 @@ pub async fn complete(Params(k1): Params<String>, request: Request) -> laravel::
     let Some(user) = User::find(login_key.user_id).await? else {
         return Ok(to_mobile_login().into_response());
     };
+    if !login::spend_k1(&k1).await? {
+        return Ok(to_mobile_login().into_response());
+    }
     LoginKey::query().filter(LoginKey::k1.eq(&k1)).delete().await?;
 
     Ok(issue_handoff(&user, &request).await?.into_response())

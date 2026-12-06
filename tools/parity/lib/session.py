@@ -27,7 +27,7 @@ import urllib.parse
 from http.cookies import SimpleCookie
 
 from . import secp256k1
-from .client import send
+from .client import HOST_HEADER, send
 from .errors import HarnessError
 
 LIVEWIRE_SCRIPT = re.compile(r"<script\b[^>]*\bdata-csrf=\"([^\"]*)\"[^>]*\bdata-update-uri=\"([^\"]*)\"", re.S)
@@ -205,8 +205,11 @@ def inertia_submit(session, method, path, body, page=None, step=""):
 # --- login flows ------------------------------------------------------------------------------------------
 
 def nostr_login_event(label, challenge, now=None):
+    """The browser login page's event, which names the portal as its NIP-42 relay: NEW requires the tag
+    (owner decision A1 2026-12-06), OLD reads only the challenge tag."""
     secret = secp256k1.secret_from_label(label)
-    return secp256k1.nostr_event(secret, NOSTR_LOGIN_KIND, [["challenge", challenge]], "", int(now or time.time()))
+    tags = [["relay", f"http://{HOST_HEADER}"], ["challenge", challenge]]
+    return secp256k1.nostr_event(secret, NOSTR_LOGIN_KIND, tags, "", int(now or time.time()))
 
 
 def lnurl_signature(label, k1):

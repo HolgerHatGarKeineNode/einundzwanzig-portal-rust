@@ -11,6 +11,9 @@ use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+mod log_capture;
+use log_capture::Logs;
+
 /// A key for the encrypted `email` and `public_key` columns a first login writes.
 fn app() -> Application {
     app::testing::configure()
@@ -27,11 +30,16 @@ fn app_url(path: &str) -> String {
 
 const SECRET: [u8; 32] = [7; 32];
 
-/// A kind-22242 event for `challenge`, signed as a NIP-07 extension signs it.
+/// A kind-22242 event for `challenge`, signed as a NIP-07 extension signs it for the login page,
+/// which names the portal as its relay.
 fn login_event(challenge: &str, created_at: i64) -> Value {
+    let origin = laravel::config().app.url.trim_end_matches('/').to_owned();
+    tagged_event(json!([["relay", origin], ["challenge", challenge]]), created_at)
+}
+
+fn tagged_event(tags: Value, created_at: i64) -> Value {
     let key = SigningKey::from_slice(&SECRET).unwrap();
     let pubkey = hex::encode(key.verifying_key().to_bytes());
-    let tags = json!([["challenge", challenge]]);
     let id = Sha256::digest(serde_json::to_string(&json!([0, pubkey, created_at, 22242, tags, ""])).unwrap());
     let sig = key.sign_raw(&id, &[0; 32]).unwrap();
 
@@ -226,6 +234,44 @@ async fn a_challenge_from_another_session_is_refused(app: Application) {
         .assert_guest();
 }
 
+/// A kind-22242 event with a `challenge` tag is also a NIP-42 relay AUTH, which clients sign
+/// unasked: a relay that hands out our challenge as its own would get back a login for us.
+#[laravel::test(app = app)]
+async fn a_nostr_login_must_name_the_portal_as_its_relay(app: Application) {
+    let (page, challenge) = login_page(&app).await;
+
+    let relay_auth = tagged_event(
+        json!([["relay", "wss://evil.example"], ["challenge", challenge]]),
+        now(),
+    );
+    app.post("/login/nostr")
+        .with_cookies_from(&page)
+        .json(json!({ "signed_event": relay_auth }))
+        .await
+        .assert_invalid_messages(&[("email", "Diese Kombination aus Zugangsdaten")])
+        .assert_guest();
+
+    // A login page cached from before the tag sends none; it is asked to reload.
+    app.post("/login/nostr")
+        .with_cookies_from(&page)
+        .json(json!({ "signed_event": tagged_event(json!([["challenge", challenge]]), now()) }))
+        .await
+        .assert_invalid_messages(&[("email", "Die Anmeldeseite ist veraltet.")])
+        .assert_guest();
+
+    // Any host of the portal table counts, not only the one the page was served under.
+    let portal = tagged_event(
+        json!([["relay", "wss://portal.eenentwintig.net"], ["challenge", challenge]]),
+        now(),
+    );
+    app.post("/login/nostr")
+        .with_cookies_from(&page)
+        .json(json!({ "signed_event": portal }))
+        .await
+        .assert_status(302)
+        .assert_authenticated();
+}
+
 #[laravel::test(app = app)]
 async fn signed_in_users_skip_the_login_page_and_can_log_out(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -407,6 +453,92 @@ async fn a_lightning_signature_expires_after_five_minutes(app: Application) {
         .await
         .assert_header("location", &app_url("login"))
         .assert_guest();
+}
+
+/// The callback answers a replayed wallet signature with a fresh `LoginKey`, as in the PHP app;
+/// the spent `k1` is what keeps it from signing anyone in a second time.
+#[laravel::test(app = app)]
+async fn a_replayed_wallet_callback_signs_nobody_in_again(app: Application) {
+    let wallet = valid_vector();
+    let browser = json!({ "lightning_login_k1": wallet.k1 });
+    let complete = app_url(&format!("auth/complete-lightning/{}", wallet.k1));
+    app.get(callback(&wallet)).await.assert_ok();
+    app.get(&complete)
+        .with_session(browser.clone())
+        .await
+        .assert_authenticated();
+
+    app.get(callback(&wallet)).await.assert_ok();
+    app.get(&complete)
+        .with_session(browser)
+        .await
+        .assert_status(302)
+        .assert_header("location", &app_url("login"))
+        .assert_guest();
+}
+
+/// Every new key the callback sees becomes an account, so it is throttled per address: ten a
+/// minute under its own counter, which the error poll beside it doesn't share.
+#[laravel::test(app = app)]
+async fn the_lnurl_callback_is_throttled_per_address(app: Application) {
+    let attempt = "/api/lnurl-auth-callback?tag=login&k1=nope";
+    for _ in 0..10 {
+        app.get(attempt)
+            .await
+            .assert_status(400)
+            .assert_header("x-ratelimit-limit", "10");
+    }
+    app.get(attempt).await.assert_status(429);
+    app.post("/api/check-auth-error")
+        .json(json!({ "k1": "ab".repeat(32), "elapsed_seconds": 4 }))
+        .await
+        .assert_ok();
+    app.get(attempt).with_ip([203, 0, 113, 7]).await.assert_status(400);
+
+    app.travel(1.minutes());
+    app.get(attempt).await.assert_status(400);
+}
+
+/// Prod has linking keys several accounts share. The PHP app's unordered `first()` picked any of
+/// them; the oldest is picked now, whatever order the rows come back in.
+#[laravel::test(app = app)]
+async fn a_linking_key_several_users_share_logs_in_the_oldest(app: Application) -> laravel::Result<()> {
+    let (logs, _capturing) = Logs::capture();
+    let wallet = valid_vector();
+    // The newer account is written first, so a scan in table order meets it before the oldest.
+    let mut newer = create!(User::factory() { id: 1_000_000 }).await?;
+    newer.assign_public_key(&wallet.key).await?;
+    let oldest = User::create_for_login("first@example.com", Some(&wallet.key), None).await?;
+    assert!(oldest.id < newer.id);
+
+    assert_eq!(
+        User::find_by_public_key(&wallet.key).await?.map(|user| user.id),
+        Some(oldest.id)
+    );
+    let shared = logs.warned("LNURL linking key shared by several users; the oldest logs in");
+    assert_eq!(shared.len(), 1, "{:?}", logs.warnings());
+    assert_eq!(
+        shared[0].field("user_ids"),
+        Some(format!("[{}, {}]", oldest.id, newer.id).as_str())
+    );
+
+    app.get(callback(&wallet)).await.assert_ok();
+    app.get(app_url(&format!("auth/complete-lightning/{}", wallet.k1)))
+        .with_session(json!({ "lightning_login_k1": wallet.k1 }))
+        .await
+        .assert_authenticated_as(&oldest);
+
+    Ok(())
+}
+
+/// A user without a linking key has the blind index of `""`, shared by every such user.
+#[laravel::test(app = app)]
+async fn no_key_finds_the_users_without_one(_app: Application) -> laravel::Result<()> {
+    User::create_for_login("keyless@example.com", None, None).await?;
+
+    assert!(User::find_by_public_key("").await?.is_none());
+
+    Ok(())
 }
 
 #[laravel::test(app = app)]

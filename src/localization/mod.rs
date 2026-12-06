@@ -18,7 +18,7 @@ use laravel::embed::Embedded;
 use laravel::str::Str;
 use serde_json::Value;
 
-pub use domain::{Domain, is_allowed_lang_country, preferred_lang_country, set_all_sessions};
+pub use domain::{Domain, is_allowed_lang_country, is_portal_host, preferred_lang_country, set_all_sessions};
 
 use crate::config::localization::Localization;
 

@@ -67,7 +67,7 @@ def auth_scenarios(ctx):
          "steps": [_lw("request", "owner", "/login", "auth.login", [["requestNostrChallenge", []]], guest=True),
                    _lw("login", "owner", "/login", "auth.login",
                        [["__dispatch", ["nostrLoggedIn", {"signedEvent": "{nostr-event}"}]]], guest=True,
-                       nostr_event={"as": "owner"})],
+                       nostr_event={"as": "owner", "relay": True})],
          "tables": [], "expect": {"broadcasts": 0, "webhooks": 0}},
         # The mobile page (guest): a new k1, the wallet answers it, the poll hands over the completion URL,
         # which shows the app's deep link with a token for the device the page was opened for.

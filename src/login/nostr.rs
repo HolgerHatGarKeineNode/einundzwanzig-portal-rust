@@ -4,6 +4,7 @@
 use bech32::{Bech32, Hrp};
 use k256::schnorr::{Signature, VerifyingKey};
 use laravel::cache;
+use laravel::http::client::reqwest;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -115,6 +116,69 @@ pub fn verify_event(event: &Value, expected_challenge: &str) -> Result<String, R
     }
 
     npub(pubkey).ok_or(Rejected)
+}
+
+/// What the first NIP-42 `relay` tag of a login event says about whom it was signed for. A
+/// kind-22242 event with a `challenge` tag is exactly a relay AUTH, which many clients sign
+/// unasked: a relay that passes our challenge on as its own would get back a login for us,
+/// unless the event has to name the portal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Relay {
+    /// No `relay` tag: the released apps' events, and the login page's before it named the portal.
+    Missing,
+    /// One of the portal's own hosts.
+    Portal(String),
+    /// Any other host; empty when the tag names no URL with a host.
+    Foreign(String),
+}
+
+pub fn relay(event: &Value) -> Relay {
+    let tag = event.get("tags").and_then(Value::as_array).and_then(|tags| {
+        tags.iter()
+            .filter_map(Value::as_array)
+            .find(|tag| tag.first().and_then(Value::as_str) == Some("relay"))
+    });
+    let Some(tag) = tag else {
+        return Relay::Missing;
+    };
+
+    let host = tag
+        .get(1)
+        .and_then(Value::as_str)
+        .and_then(|url| reqwest::Url::parse(url).ok())
+        .and_then(|url| url.host_str().map(str::to_owned))
+        .unwrap_or_default();
+    let is_app_host =
+        || reqwest::Url::parse(&laravel::config().app.url).is_ok_and(|url| url.host_str() == Some(host.as_str()));
+
+    if !host.is_empty() && (crate::localization::is_portal_host(&host) || is_app_host()) {
+        Relay::Portal(host)
+    } else {
+        Relay::Foreign(host)
+    }
+}
+
+/// The app sign-ins take events the apps build themselves, and no released app is known to add a
+/// `relay` tag, so none is required there. A `relay` tag is logged (its host and the tag names,
+/// nothing else of the event), and a foreign one refused once `MOBILE_TOKEN_REJECT_FOREIGN_RELAY`
+/// is set (docs/security/login-transition.md).
+pub fn refuses_foreign_relay(event: &Value, endpoint: &str) -> bool {
+    let (host, portal) = match relay(event) {
+        Relay::Missing => return false,
+        Relay::Portal(host) => (host, true),
+        Relay::Foreign(host) => (host, false),
+    };
+    let tags: Vec<&str> = event
+        .get("tags")
+        .and_then(Value::as_array)
+        .map(|tags| tags.iter().filter_map(|tag| tag.get(0)?.as_str()).collect())
+        .unwrap_or_default();
+    tracing::warn!(endpoint, host, portal, tags = ?tags, "mobile_token_relay_tag");
+
+    !portal
+        && laravel::config()
+            .section::<crate::config::login::LoginConfig>()
+            .mobile_token_reject_foreign_relay
 }
 
 /// BIP-340 over the 32-byte event id, as swentel's `SchnorrSignature::verify`.
