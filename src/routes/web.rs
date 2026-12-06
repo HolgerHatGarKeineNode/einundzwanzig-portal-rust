@@ -9,12 +9,12 @@ use crate::http::handlers::pages::{
 use crate::http::handlers::settings::{api_tokens, appearance, identity_proof, link_identity, profile, timezone};
 use crate::http::handlers::{api_docs, error_pages, images, lang_country_switch, meetup_calendars};
 use crate::http::middleware::{known_country, redirect_authenticated, redirect_guests, throttle_calendar};
-use crate::http::redirect_page::RedirectPage;
+use crate::http::redirect;
 use crate::http::url;
 use crate::php;
 
 pub fn routes(route: &mut Router) {
-    route.get("/", async || RedirectPage::to("welcome"));
+    route.get("/", async || redirect::on_site("welcome"));
     route.get("/welcome", welcome::show);
     route.get("/kaninchenbau", misc::kaninchenbau);
     route.get("/ki-assistent", misc::ki_assistent);
@@ -89,8 +89,8 @@ pub fn routes(route: &mut Router) {
         .middleware(known_country);
 
     route.middleware((redirect_guests, known_country)).group(|route| {
-        route.get("/dashboard", async || RedirectPage::to(url::to("de/dashboard")));
-        route.get("/{country}/settings", async || RedirectPage::to("settings/profile"));
+        route.get("/dashboard", async || redirect::on_site(url::to("de/dashboard")));
+        route.get("/{country}/settings", async || redirect::on_site("settings/profile"));
         route.get("/{country}/settings/profile", profile::show);
         route.put("/{country}/settings/profile", profile::update);
         route.delete("/{country}/settings/profile", profile::destroy);
@@ -259,13 +259,13 @@ pub fn routes(route: &mut Router) {
             async |Params(country): Params<String>| legacy_redirect(&country, "meetups"),
         );
         route.get("/{country}/venues", async |Params(country): Params<String>| {
-            RedirectPage::permanent(format!("/{}/courses", php::route_parameter(&country)))
+            redirect::on_site(format!("/{}/courses", php::route_parameter(&country))).map(Redirect::permanent)
         });
     });
 
     route.fallback(error_pages::fallback);
 }
 
-fn legacy_redirect(country: &str, page: &str) -> RedirectPage {
-    RedirectPage::to(url::to(&format!("{}/{page}", php::route_parameter(country))))
+fn legacy_redirect(country: &str, page: &str) -> laravel::Result<Redirect> {
+    redirect::on_site(url::to(&format!("{}/{page}", php::route_parameter(country))))
 }

@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use super::{INTENDED, error, intended, session_country};
-use crate::http::redirect_page::RedirectPage;
+use crate::http::redirect;
 use crate::localization;
 use crate::login::lnurl::{self, Verdict};
 use crate::login::{self, LIGHTNING_K1, is_hex, is_k1, recent_login_key};
@@ -34,7 +34,7 @@ pub async fn complete(auth: Auth<User>, Params(k1): Params<String>, request: Req
     if !is_k1(&k1) {
         return Err(laravel::abort_with(404, ""));
     }
-    let to_login = || Ok(RedirectPage::to(crate::http::url::to("login")).into_response());
+    let to_login = || redirect::on_site(crate::http::url::to("login")).map(IntoResponse::into_response);
 
     let Some(login_key) = recent_login_key(&k1).await? else {
         return to_login();
@@ -66,12 +66,12 @@ pub async fn complete(auth: Auth<User>, Params(k1): Params<String>, request: Req
     let country = php::route_parameter(&session_country(&request)?);
     if !was_waiting && user.nostr.is_none() {
         return Ok(
-            RedirectPage::to(crate::http::url::to(&format!("{country}/settings/link-identity"))).into_response(),
+            redirect::on_site(crate::http::url::to(&format!("{country}/settings/link-identity")))?.into_response(),
         );
     }
 
     let target = intended(&request, crate::http::url::to(&format!("{country}/dashboard")))?;
-    Ok(RedirectPage::to(target).into_response())
+    Ok(redirect::on_site(target)?.into_response())
 }
 
 #[laravel::query]

@@ -2,6 +2,7 @@
 //! owner creates one, only the date's owner edits it, as the PHP component's `authorizeManage`.
 
 use laravel::inertia::{self, Page, props};
+use laravel::model::ModelNotFound;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::DateTime;
@@ -221,7 +222,11 @@ fn belonging_to(event: CourseEvent, course: &Course) -> laravel::Result<CourseEv
     if event.course_id == course.id {
         Ok(event)
     } else {
-        Err(crate::http::model_not_found("CourseEvent", event.id.to_string()))
+        Err(ModelNotFound {
+            model: "CourseEvent",
+            key: Some(event.id.to_string()),
+        }
+        .into())
     }
 }
 

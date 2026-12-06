@@ -208,6 +208,15 @@ async fn editing_changes_this_date_only_and_never_another_meetups(app: Applicati
         .acting_as(&leader)
         .await
         .assert_not_found();
+    // The framework's `ModelNotFound` (owner decision B1 WP3).
+    app.get(format!("/de/meetup/{}/events/{}/edit", meetup.id, foreign.id))
+        .acting_as(&leader)
+        .header("accept", "application/json")
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({
+            "message": format!("No query results for model `MeetupEvent` with the key `{}`.", foreign.id)
+        }));
 
     let mut body = single_event();
     body["osmPlace"] = json!({ "osm_type": "node", "osm_id": 42 });

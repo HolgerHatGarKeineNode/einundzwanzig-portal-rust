@@ -2,6 +2,7 @@
 //! of them. Only who may edit the meetup reaches it, as the PHP component's `authorizeManage`.
 
 use laravel::inertia::{self, Page, props};
+use laravel::model::ModelNotFound;
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::{DateTime, Time};
@@ -339,7 +340,11 @@ pub(super) fn belonging_to(event: MeetupEvent, meetup: &Meetup) -> laravel::Resu
     if event.meetup_id == meetup.id {
         Ok(event)
     } else {
-        Err(crate::http::model_not_found("MeetupEvent", event.id.to_string()))
+        Err(ModelNotFound {
+            model: "MeetupEvent",
+            key: Some(event.id.to_string()),
+        }
+        .into())
     }
 }
 

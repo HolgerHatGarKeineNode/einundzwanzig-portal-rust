@@ -190,6 +190,12 @@ async fn the_event_page_shows_the_answers_and_ignores_the_slug(app: Application)
     app.get("/de/meetup/franken/event/99999999").await.assert_not_found();
     app.get("/de/meetup/franken/event/abc").await.assert_not_found();
     app.get("/de/meetup/meetup-events/l/abc").await.assert_not_found();
+    // The framework's `ModelNotFound` (owner decision B1 WP3).
+    app.get("/de/meetup/no-such-meetup")
+        .header("accept", "application/json")
+        .await
+        .assert_not_found()
+        .assert_exact_json(json!({ "message": "No query results for model `Meetup` with the key `no-such-meetup`." }));
 
     Ok(())
 }

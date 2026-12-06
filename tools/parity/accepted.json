@@ -1,5 +1,134 @@
 {
   "_doc": "Approved differences, applied in --read only (never in --selftest/--mutation-probe). Each entry: route (glob over the route-list key, e.g. \"GET|HEAD api/cities\", or a list of globs when one decision covers several routes; each glob of a list must get its own hit, else the entry is stale), where (status | header:<name> | body), path (JSONPath or ICS/image path, [*] = any array index or ICS key such as VEVENT[<uid>]; \"\" for status and headers), reason, approved (YYYY-MM-DD the deviation was approved; the reason must say who approved it: the owner or the console). Optional narrowing: when ({request header name: glob | null}, null = header absent, names case-insensitive), left / right (exact reported value of the difference). Matched diffs are listed in the report, never hidden. An entry is exercised when the run's corpus holds a request it applies to (route + when); an exercised entry with 0 hits is stale and fails the run, an unexercised one is listed as unexercised_accepted. write_entries: the same for --write (never --write-selftest/--write-mutation-probe), one scenario at a time: scenario (exact id), where, reason, approved (as above); with step, where is that step's response part (status | header:<name> | body | target), without step the difference's own where (db:<table>, broadcast, webhook, queue:<part>). Optional: kind, path (absent = any; a DB row matches by column), left / right. An entry whose scenario ran with 0 hits is stale and fails the run; an entry naming an unknown scenario stops the run. The deviations from the PHP portal that this file held until owner decision B1 (2026-12-06) are documented in docs/deviations.md.",
-  "entries": [],
-  "write_entries": []
+  "entries": [
+    {
+      "route": [
+        "GET|HEAD /",
+        "GET|HEAD dashboard",
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/meetup-events",
+        "GET|HEAD {country:code}/meetup/overview",
+        "GET|HEAD {country:code}/meetup/world",
+        "GET|HEAD {country:code}/settings",
+        "GET|HEAD {country:code}/venues"
+      ],
+      "where": "header:content-type",
+      "path": "",
+      "left": [
+        "text/html; charset=utf-8"
+      ],
+      "right": null,
+      "reason": "owner decision B1 WP3 2026-12-06: web redirects are the framework's Redirect, without Symfony's HTML redirect page; status and Location unchanged (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": [
+        "GET|HEAD /",
+        "GET|HEAD dashboard",
+        "GET|HEAD stream-calendar",
+        "GET|HEAD {country:code}/meetup/meetup-events",
+        "GET|HEAD {country:code}/meetup/overview",
+        "GET|HEAD {country:code}/meetup/world",
+        "GET|HEAD {country:code}/settings",
+        "GET|HEAD {country:code}/venues"
+      ],
+      "where": "body",
+      "path": "",
+      "right": "\"\"",
+      "reason": "owner decision B1 WP3 2026-12-06: web redirects are the framework's Redirect, without Symfony's HTML redirect page; status and Location unchanged (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": "ANY {fallback}",
+      "where": "status",
+      "path": "",
+      "left": 405,
+      "right": 419,
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a PUT without a CSRF token reaches the web group and gets its 419 with the session cookie and security headers instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": "ANY {fallback}",
+      "where": "header:allow",
+      "path": "",
+      "left": [
+        "GET, HEAD"
+      ],
+      "right": null,
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a PUT without a CSRF token reaches the web group and gets its 419 with the session cookie and security headers instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": "ANY {fallback}",
+      "where": "body",
+      "path": "$.message",
+      "left": "\"The PUT method is not supported for route de/settings/password. Supported methods: GET, HEAD.\"",
+      "right": "\"CSRF token mismatch.\"",
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a PUT without a CSRF token reaches the web group and gets its 419 with the session cookie and security headers instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": "ANY {fallback}",
+      "where": "header:set-cookie",
+      "path": "",
+      "left": [],
+      "right": [
+        "einundzwanzig_app_session=<session>; httponly; samesite=lax; path=/; max-age=<n>"
+      ],
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a PUT without a CSRF token reaches the web group and gets its 419 with the session cookie and security headers instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": "ANY {fallback}",
+      "where": "header:x-content-type-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "nosniff"
+      ],
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a PUT without a CSRF token reaches the web group and gets its 419 with the session cookie and security headers instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "route": "ANY {fallback}",
+      "where": "header:x-frame-options",
+      "path": "",
+      "left": null,
+      "right": [
+        "SAMEORIGIN"
+      ],
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a PUT without a CSRF token reaches the web group and gets its 419 with the session cookie and security headers instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    }
+  ],
+  "write_entries": [
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest-browser",
+      "where": "header:content-type",
+      "left": [
+        "text/html; charset=utf-8"
+      ],
+      "right": null,
+      "reason": "owner decision B1 WP3 2026-12-06: the guest redirect from the browser's authorize page is the framework's Redirect, without Symfony's HTML redirect page; status and Location unchanged (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "scenario": "mcp-oauth:oauth-authorization-errors",
+      "step": "guest-browser",
+      "where": "body",
+      "right": "\"\"",
+      "reason": "owner decision B1 WP3 2026-12-06: the guest redirect from the browser's authorize page is the framework's Redirect, without Symfony's HTML redirect page; status and Location unchanged (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    },
+    {
+      "scenario": "settings:livewire-profile-page",
+      "step": "password-update",
+      "where": "status",
+      "left": 405,
+      "right": 404,
+      "reason": "owner decision B1 WP3 2026-12-06: the web fallback takes every method, so a signed-in PUT with a CSRF token to the removed password page gets 404 instead of the router's 405 (docs/deviations.md, Native web behaviour)",
+      "approved": "2026-12-06"
+    }
+  ]
 }

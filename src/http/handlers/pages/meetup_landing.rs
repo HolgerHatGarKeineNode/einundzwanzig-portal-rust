@@ -2,6 +2,7 @@
 
 use laravel::config::Section;
 use laravel::inertia;
+use laravel::model::ModelNotFound;
 use laravel::prelude::*;
 use serde::Serialize;
 
@@ -70,7 +71,11 @@ pub async fn show(
     request: Request,
 ) -> laravel::Result<Response> {
     let Some((mut meetup, retired)) = Meetup::find_by_slug(&slug).await? else {
-        return Err(crate::http::model_not_found("Meetup", &slug));
+        return Err(ModelNotFound {
+            model: "Meetup",
+            key: Some(slug),
+        }
+        .into());
     };
     if retired && let Some(path) = current_path(request.path(), &slug, &meetup.slug) {
         let query = crate::php::query::normalize(request.uri().query().unwrap_or_default())

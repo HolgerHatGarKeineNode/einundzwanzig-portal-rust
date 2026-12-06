@@ -2,6 +2,7 @@
 
 use laravel::db;
 use laravel::inertia::{self, Page};
+use laravel::model::ModelNotFound;
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use serde::Serialize;
@@ -224,7 +225,11 @@ pub async fn show(mut course: Course, request: Request) -> laravel::Result<Page>
 pub async fn show_event(course: Course, request: Request) -> laravel::Result<Redirect> {
     let event: CourseEvent = request.model("event").await?;
     if event.course_id != course.id {
-        return Err(crate::http::model_not_found("CourseEvent", event.id));
+        return Err(ModelNotFound {
+            model: "CourseEvent",
+            key: Some(event.id.to_string()),
+        }
+        .into());
     }
 
     Ok(Redirect::to(

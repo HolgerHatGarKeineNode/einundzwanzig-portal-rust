@@ -3,7 +3,7 @@ pub mod handlers;
 pub mod middleware;
 mod model_not_found;
 pub mod pages;
-pub mod redirect_page;
+pub mod redirect;
 pub mod requests;
 pub mod resources;
 pub mod url;
