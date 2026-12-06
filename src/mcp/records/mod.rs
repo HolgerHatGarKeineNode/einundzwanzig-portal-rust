@@ -14,6 +14,8 @@ use laravel::db::sqlx::{AssertSqlSafe, Postgres};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+use crate::php::cast::truthy;
+
 pub use write::{SaveError, save};
 
 /// A model's raw attributes, column by column in table order.
@@ -161,7 +163,7 @@ fn binding(value: &Value) -> Result<Option<String>, &'static str> {
         Value::Null => Ok(None),
         Value::Bool(flag) => Ok(Some(if *flag { "1" } else { "0" }.to_owned())),
         Value::Array(_) | Value::Object(_) => Err("Array to string conversion"),
-        scalar => Ok(super::protocol::php_string(scalar)),
+        scalar => Ok(crate::php::cast::string(scalar)),
     }
 }
 
@@ -330,9 +332,9 @@ pub fn to_array(model: &Model, row: Row) -> laravel::Result<Row> {
 /// `castAttribute`, then `serializeDate` for a date cast.
 fn cast_for_array(cast: &str, value: Value) -> laravel::Result<Value> {
     Ok(match cast {
-        "int" | "integer" => Value::from(super::protocol::php_int(&value)),
+        "int" | "integer" => Value::from(crate::php::cast::int(&value)),
         "float" | "real" | "double" => crate::php::json::float(float(&value)),
-        "string" => super::protocol::php_string(&value).map_or(value, Value::String),
+        "string" => crate::php::cast::string(&value).map_or(value, Value::String),
         "bool" | "boolean" => Value::Bool(truthy(&value)),
         "array" | "json" => match &value {
             Value::String(text) => serde_json::from_str::<Value>(text)
@@ -343,7 +345,7 @@ fn cast_for_array(cast: &str, value: Value) -> laravel::Result<Value> {
         "date" | "datetime" | "immutable_date" | "immutable_datetime" if truthy(&value) => serialize_date(&value)?,
         cast if cast.starts_with("decimal:") => {
             let places = cast["decimal:".len()..].parse::<usize>().unwrap_or(0);
-            let text = super::protocol::php_string(&value).unwrap_or_default();
+            let text = crate::php::cast::string(&value).unwrap_or_default();
             Value::String(decimal(&text, places).ok_or_else(|| laravel::Error::msg("not a decimal"))?)
         }
         _ => value,
@@ -360,21 +362,9 @@ fn float(value: &Value) -> f64 {
     }
 }
 
-/// PHP's `(bool)`.
-fn truthy(value: &Value) -> bool {
-    match value {
-        Value::Null => false,
-        Value::Bool(flag) => *flag,
-        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
-        Value::String(text) => !text.is_empty() && text != "0",
-        Value::Array(list) => !list.is_empty(),
-        Value::Object(map) => !map.is_empty(),
-    }
-}
-
 /// Carbon's `toJSON()` of the date Eloquent parses from the column.
 fn serialize_date(value: &Value) -> laravel::Result<Value> {
-    let text = super::protocol::php_string(value).unwrap_or_default();
+    let text = crate::php::cast::string(value).unwrap_or_default();
     let date =
         crate::php::date::parse(&text).ok_or_else(|| laravel::Error::msg(format!("Could not parse '{text}'")))?;
     Ok(Value::String(date.strftime("%Y-%m-%dT%H:%M:%S%.6fZ").to_string()))

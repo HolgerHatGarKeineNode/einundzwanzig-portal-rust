@@ -332,9 +332,9 @@ async fn dispatch(
             Err(failure) => Err(failure),
         },
         "prompts/get" => match validate_string(request.params, "name").await? {
-            Ok(()) => Err(match request.get("name").and_then(Value::as_str) {
-                Some(name) if php_truthy(name) => Failure::invalid_params(format!("Prompt [{name}] not found.")),
-                _ => Failure::invalid_params("Missing [name] parameter."),
+            Ok(()) => Err(match crate::php::truthy(request.get("name").and_then(Value::as_str)) {
+                Some(name) => Failure::invalid_params(format!("Prompt [{name}] not found.")),
+                None => Failure::invalid_params("Missing [name] parameter."),
             }),
             Err(failure) => Err(failure),
         },
@@ -380,20 +380,15 @@ async fn call_tool(
 /// unknown; a non-empty string uri rides along as the error's data.
 fn read_resource(uri: Option<&Value>) -> Failure {
     let uri = uri.and_then(Value::as_str);
-    let failure = match uri {
-        Some(uri) if php_truthy(uri) => Failure::invalid_params(format!("Resource [{uri}] not found.")),
-        _ => Failure::invalid_params("Missing [uri] parameter."),
+    let failure = match crate::php::truthy(uri) {
+        Some(uri) => Failure::invalid_params(format!("Resource [{uri}] not found.")),
+        None => Failure::invalid_params("Missing [uri] parameter."),
     };
 
     match uri {
         Some(uri) if !uri.is_empty() => failure.with_data(json!({ "uri": uri })),
         _ => failure,
     }
-}
-
-/// A PHP string in boolean context: `""` and `"0"` are false.
-fn php_truthy(text: &str) -> bool {
-    !text.is_empty() && text != "0"
 }
 
 /// `$request->validate(['cursor' => ['nullable', 'string'], 'per_page' => ['nullable',
@@ -502,51 +497,11 @@ fn cursor_offset(cursor: &str) -> i64 {
         return 0;
     };
     let offset = match serde_json::from_slice::<Value>(&decoded) {
-        Ok(Value::Object(data)) => data.get("offset").map_or(0, php_int),
+        Ok(Value::Object(data)) => data.get("offset").map_or(0, crate::php::cast::int),
         _ => 0,
     };
 
     offset.max(0)
-}
-
-/// PHP's `(int)` cast of a decoded JSON value.
-pub(super) fn php_int(value: &Value) -> i64 {
-    match value {
-        Value::Number(number) => number.as_i64().unwrap_or_else(|| {
-            number
-                .as_f64()
-                .filter(|float| float.is_finite())
-                .map_or(0, |float| float as i64)
-        }),
-        Value::String(text) => crate::php::int_cast(text),
-        Value::Bool(flag) => i64::from(*flag),
-        Value::Array(list) => i64::from(!list.is_empty()),
-        Value::Object(map) => i64::from(!map.is_empty()),
-        Value::Null => 0,
-    }
-}
-
-/// A scalar the way PHP's string interpolation writes it; `None` for an array.
-pub(super) fn php_string(value: &Value) -> Option<String> {
-    match value {
-        Value::String(text) => Some(text.clone()),
-        Value::Number(number) => Some(match number.as_f64() {
-            Some(float) if !number.is_i64() && !number.is_u64() => php_float(float),
-            _ => number.to_string(),
-        }),
-        Value::Bool(true) => Some("1".to_owned()),
-        Value::Bool(false) | Value::Null => Some(String::new()),
-        Value::Array(_) | Value::Object(_) => None,
-    }
-}
-
-/// `(string) $float` under PHP 8: the shortest round-trip form, `1` for `1.0`.
-fn php_float(value: f64) -> String {
-    if value.fract() == 0.0 && value.abs() < 1e15 {
-        format!("{}", value as i64)
-    } else {
-        value.to_string()
-    }
 }
 
 /// `Server::send` of a result: a modern request's result gets `resultType`, the cache hints of a

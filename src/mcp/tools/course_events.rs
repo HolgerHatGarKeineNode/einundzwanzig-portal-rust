@@ -46,8 +46,7 @@ pub async fn list_mine(args: Args, user: &User) -> Result<Outcome, ToolError> {
         return error("Nicht authentifiziert.");
     }
     // `$request->filled('course_id')`, then `$request->integer('course_id')`.
-    let course_id =
-        filled(args.get("course_id")).then(|| args.get("course_id").map_or(0, super::super::protocol::php_int));
+    let course_id = filled(args.get("course_id")).then(|| args.get("course_id").map_or(0, crate::php::cast::int));
     let events = CourseEvent::query()
         .filter(CourseEvent::created_by.eq(user.id))
         .when_some(course_id, |query, course_id| {

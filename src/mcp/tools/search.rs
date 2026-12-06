@@ -94,7 +94,7 @@ pub async fn courses(args: Args) -> Result<Outcome, ToolError> {
     let (mut condition, mut bindings) = like_name(&args)?;
     // `when($userId !== null, where('created_by', (int) $userId))`, compiled before the search.
     if let Some(user_id) = args.get("user_id").filter(|value| !value.is_null()) {
-        let user_id = super::super::protocol::php_int(user_id);
+        let user_id = crate::php::cast::int(user_id);
         condition = match condition.strip_prefix(" where ") {
             Some(search) => format!(r#" where "created_by" = {user_id} and {search}"#),
             None => format!(r#" where "created_by" = {user_id}"#),

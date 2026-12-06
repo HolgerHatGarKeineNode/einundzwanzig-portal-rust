@@ -6,9 +6,10 @@ use laravel::db::sqlx::postgres::PgDatabaseError;
 use laravel::db::sqlx::{self, AssertSqlSafe, Postgres};
 use serde_json::{Map, Value};
 
-use super::{Column, Model, Row, binding, cast_for_array, parameter, quote, truthy};
+use super::{Column, Model, Row, binding, cast_for_array, parameter, quote};
 use crate::changes::Action;
 use crate::models::{City, Course, CourseEvent, Lecturer, Meetup, MeetupEvent, User};
+use crate::php::cast::{string_or_array, truthy};
 
 /// The backed enums among the casts, with their backing values.
 const ENUMS: [(&str, &[&str]); 2] = [
@@ -139,7 +140,7 @@ impl Record<'_> {
             return self.set_translatable(key, value);
         }
         let stored = if self.model.is_date(key) {
-            if php_empty(&value) {
+            if !truthy(&value) {
                 value
             } else {
                 Value::String(as_date_time(&value)?)
@@ -157,7 +158,7 @@ impl Record<'_> {
                     )));
                 }
                 scalar => {
-                    let text = php_string(scalar);
+                    let text = string_or_array(scalar);
                     if !cases.contains(&text.as_str()) {
                         return Err(SaveError::Thrown(format!(
                             "\"{text}\" is not a valid backing value for enum {class}"
@@ -266,7 +267,7 @@ impl Record<'_> {
             self.set_links(links)?;
         } else if self.is_dirty("link") {
             let link = self.get("link")?;
-            let url = (!link.is_null()).then(|| php_string(&link));
+            let url = (!link.is_null()).then(|| string_or_array(&link));
             let links = crate::models::with_first_link(&self.get("links")?, url.as_deref());
             self.set_links(links)?;
         }
@@ -275,7 +276,7 @@ impl Record<'_> {
             let was_cancelled = !self.original.get("cancelled_at").unwrap_or(&Value::Null).is_null();
             let is_cancelled = !self.get("cancelled_at")?.is_null();
             if was_cancelled != is_cancelled {
-                let offset = super::super::protocol::php_int(&self.get("calendar_sequence_offset")?);
+                let offset = crate::php::cast::int(&self.get("calendar_sequence_offset")?);
                 self.set("calendar_sequence_offset", Value::from(offset + 1))?;
             }
         }
@@ -300,9 +301,9 @@ impl Record<'_> {
         for (locale, name) in names {
             let filled = slugs
                 .get(&locale)
-                .is_some_and(|slug| !php_string(slug).trim().is_empty());
+                .is_some_and(|slug| !string_or_array(slug).trim().is_empty());
             if !filled {
-                let slug = crate::php::slug::english(&php_string(&name));
+                let slug = crate::php::slug::english(&string_or_array(&name));
                 self.set_translation("slug", &locale, Value::String(slug));
             }
         }
@@ -314,7 +315,7 @@ impl Record<'_> {
         for field in ["email", "public_key"] {
             let plaintext = match self.attributes.get(field) {
                 Some(Value::Null) | None => None,
-                Some(value) => Some(php_string(value)),
+                Some(value) => Some(string_or_array(value)),
             };
             if let Some(plaintext) = &plaintext {
                 let ciphertext = ciphersweet.field("users", field).encrypt(plaintext);
@@ -360,11 +361,11 @@ impl Record<'_> {
             .get("slug")
             .filter(|slug| !slug.is_null() && slug.as_str() != Some(""));
         let source = match custom {
-            Some(slug) => php_string(slug),
+            Some(slug) => string_or_array(slug),
             None if self.model.key == "city" => {
                 let country = code_of("countries", &self.get("country_id")?).await?;
                 let region = code_of("regions", &self.get("region_id")?).await?;
-                let name = Some(php_string(&self.get("name")?));
+                let name = Some(string_or_array(&self.get("name")?));
                 [country, region, name]
                     .into_iter()
                     .flatten()
@@ -372,7 +373,7 @@ impl Record<'_> {
                     .collect::<Vec<_>>()
                     .join(" ")
             }
-            None => php_string(&self.get("name")?),
+            None => string_or_array(&self.get("name")?),
         };
         let table = quote(&self.model.table);
         let slug = crate::php::slug::unique(&source, |slug| {
@@ -444,8 +445,10 @@ impl Record<'_> {
                 (Ok(current), Ok(original)) => identical(&current, &original),
                 _ => false,
             },
-            Some(cast) if ENUMS.iter().any(|(class, _)| *class == cast) => php_string(current) == php_string(original),
-            _ => is_numeric(current) && is_numeric(original) && php_string(current) == php_string(original),
+            Some(cast) if ENUMS.iter().any(|(class, _)| *class == cast) => {
+                string_or_array(current) == string_or_array(original)
+            }
+            _ => is_numeric(current) && is_numeric(original) && string_or_array(current) == string_or_array(original),
         }
     }
 
@@ -619,7 +622,7 @@ impl Record<'_> {
     /// The `created` listeners: the creator leads a new meetup, and the observed models record
     /// the change.
     async fn created(&self, user: &User) -> Result<(), SaveError> {
-        let id = super::super::protocol::php_int(self.attributes.get(&self.model.primary_key).unwrap_or(&Value::Null));
+        let id = crate::php::cast::int(self.attributes.get(&self.model.primary_key).unwrap_or(&Value::Null));
         if self.model.key == "meetup"
             && let Some(meetup) = Meetup::find(id).await?
             && meetup.created_by.is_some()
@@ -631,7 +634,7 @@ impl Record<'_> {
     }
 
     async fn updated(&self, user: &User) -> Result<(), SaveError> {
-        let id = super::super::protocol::php_int(self.original.get(&self.model.primary_key).unwrap_or(&Value::Null));
+        let id = crate::php::cast::int(self.original.get(&self.model.primary_key).unwrap_or(&Value::Null));
 
         record_change(&self.model.key, id, Action::Updated, user).await
     }
@@ -639,7 +642,7 @@ impl Record<'_> {
     /// The `saved` listeners: a meetup event recalculates its meetup's activity, a user's blind
     /// indexes follow the plaintext.
     async fn saved(&self, user: &User, key: &Value) -> Result<(), SaveError> {
-        let id = super::super::protocol::php_int(key);
+        let id = crate::php::cast::int(key);
         match self.model.key.as_str() {
             "meetup-event" => {
                 if let Some(event) = MeetupEvent::find(id).await? {
@@ -666,7 +669,7 @@ async fn code_of(table: &str, id: &Value) -> laravel::Result<Option<String>> {
     Ok(super::partial(table, &["code"], Some(id))
         .await?
         .get("code")
-        .map(php_string))
+        .map(string_or_array))
 }
 
 /// `ApiChangeObserver`: the six models whose writes the change feed and the webhooks carry.
@@ -755,7 +758,7 @@ fn as_date_time(value: &Value) -> Result<String, SaveError> {
         let timestamp = laravel::time::Timestamp::from_second(seconds).map_err(laravel::Error::from)?;
         return Ok(crate::php::date::sql(&timestamp));
     }
-    let text = php_string(value);
+    let text = string_or_array(value);
     if let Ok(seconds) = text.parse::<i64>() {
         let timestamp = laravel::time::Timestamp::from_second(seconds).map_err(laravel::Error::from)?;
         return Ok(crate::php::date::sql(&timestamp));
@@ -774,18 +777,6 @@ fn as_date_time(value: &Value) -> Result<String, SaveError> {
 /// A string as a SQL literal.
 fn literal(text: &str) -> String {
     format!("'{}'", text.replace('\'', "''"))
-}
-
-fn php_string(value: &Value) -> String {
-    match value {
-        Value::Array(_) | Value::Object(_) => "Array".to_owned(),
-        scalar => super::super::protocol::php_string(scalar).unwrap_or_default(),
-    }
-}
-
-/// PHP's `empty()`.
-fn php_empty(value: &Value) -> bool {
-    !truthy(value)
 }
 
 /// PHP's `===` on scalars, and on arrays key by key in order.

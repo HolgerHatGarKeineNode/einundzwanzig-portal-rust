@@ -2,6 +2,7 @@
 //! PHP-compatible counterpart for any of them; each function names the PHP function it reproduces.
 
 pub mod ascii;
+pub mod cast;
 pub mod date;
 pub mod filter;
 pub mod json;

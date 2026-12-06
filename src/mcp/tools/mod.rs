@@ -154,7 +154,7 @@ pub fn present(value: Option<&Value>) -> bool {
 
 /// A scalar coerced to a PHP string; an array is an exception.
 pub fn text(value: &Value) -> Result<String, ToolError> {
-    super::protocol::php_string(value).ok_or(ToolError::Internal)
+    crate::php::cast::string(value).ok_or(ToolError::Internal)
 }
 
 /// The key of `Model::find($value)` / `whereKey($value)` as PDO binds it against a `bigint`

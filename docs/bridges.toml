@@ -77,8 +77,8 @@ delete_when = "No stored hash is computed over PHP's JSON and API clients accept
 
 [[bridge]]
 id = "php-builtins"
-paths = ["src/php/mod.rs"]
-replaces = "PHP trim(), truthiness/empty(), (int) cast of is_numeric strings, urlencode()"
+paths = ["src/php/mod.rs", "src/php/cast.rs"]
+replaces = "PHP trim(), truthiness/empty(), (int) cast of is_numeric strings, urlencode(), and the (string), (int) and (bool) casts of decoded JSON values (string interpolation, $request->boolean())"
 gap = "Rust's str::trim strips Unicode whitespace; the framework has no PHP-compatible helpers"
 docs_checked = ["docs/strings.md"]
 delete_when = "Together with the last bridge that calls it."
@@ -378,7 +378,7 @@ cutover = "The SSRF guard is stricter than the PHP job: it pins the resolved IPs
 id = "laravel-sluggable"
 paths = ["src/php/slug.rs", "src/models/meetup.rs", "src/models/city.rs", "src/models/lecturer.rs"]
 replaces = "Illuminate\\Support\\Str::slug($title, '-', 'de') with voku/portable-ascii's German map, and spatie/laravel-sluggable's HasSlug on create (source cut to 250 bytes, -1, -2, ... suffix, never regenerated on update)"
-gap = "laravel::str has no slug helper and models have no sluggable behaviour"
+gap = "laravel::str has slug() and ascii() (strings.md), but slug() keeps accented letters (`\"Café\".slug()` is `café`) and ascii() takes no language, so voku's German map is never applied (`Köln` must become `koeln`) and stored slugs would change; ascii() also differs from PHP's default map (php-str-ascii). Model hooks can set a slug on create (models.md#hooks), but nothing cuts the source to 250 bytes or adds the -1, -2, ... suffix"
 docs_checked = ["docs/strings.md", "docs/models.md#hooks"]
 delete_when = "Stored slugs no longer need to match what the PHP app generated for the same name."
 

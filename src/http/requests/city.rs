@@ -8,6 +8,7 @@ use super::meetup_event::decimal;
 use crate::localization::{trans, trans_with};
 use crate::models::{City, Country, Region};
 use crate::osm::{self, Place};
+use crate::php::cast;
 use crate::php::validate::{self, Rule, Validator};
 
 const OSM_TYPES: &[&str] = &["node", "way", "relation"];
@@ -400,7 +401,7 @@ pub fn identity_changes(city: &City, input: &Map<String, Value>) -> Vec<&'static
                 (Value::Null, old) => old.is_some(),
                 (_, None) => true,
                 (Value::Array(_) | Value::Object(_), _) => true,
-                (new, Some(old)) => php_string(new) != old,
+                (new, Some(old)) => cast::scalar_string(new) != old,
             }
         })
         .collect()
@@ -454,21 +455,5 @@ pub fn from_place(name: &str, country_id: i64, place: &Place) -> CityFields {
         wikidata: Some(place.wikidata.clone()),
         wikipedia: Some(place.wikipedia.clone()),
         ..CityFields::default()
-    }
-}
-
-/// PHP's `(string)` cast of a scalar.
-fn php_string(value: &Value) -> String {
-    match value {
-        Value::Bool(true) => "1".to_owned(),
-        Value::Bool(false) | Value::Null => String::new(),
-        Value::Number(number) => match (number.as_i64(), number.as_f64()) {
-            (Some(int), _) => int.to_string(),
-            (None, Some(float)) if float.fract() == 0.0 && float.abs() < 1e15 => format!("{float:.0}"),
-            (None, Some(float)) => float.to_string(),
-            _ => number.to_string(),
-        },
-        Value::String(text) => text.clone(),
-        Value::Array(_) | Value::Object(_) => String::new(),
     }
 }

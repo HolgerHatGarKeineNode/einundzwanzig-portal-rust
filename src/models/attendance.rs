@@ -10,10 +10,11 @@ use std::collections::HashMap;
 use laravel::db::{self, col};
 use serde_json::Value;
 
-use super::meetup_event::{list_values, php_string};
+use super::meetup_event::list_values;
 use crate::models::{
     MeetupEvent, MeetupEventNostrRsvp, MeetupEventRsvpTime, NostrRsvpStatus, RsvpStatus, display_name,
 };
+use crate::php::cast;
 
 /// The four numbers a list shows of an event, detached from the event they were counted for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -105,7 +106,7 @@ impl<'a> Attendance<'a> {
                 let on_portal_list: Vec<i64> = [&event.attendees, &event.might_attendees]
                     .into_iter()
                     .flat_map(list_values)
-                    .filter_map(|entry| user_id_of(&php_string(Some(&entry))))
+                    .filter_map(|entry| user_id_of(&cast::display_string(&entry)))
                     .collect();
                 for rsvp in linked.iter().filter(|rsvp| rsvp.meetup_event_id == event.id) {
                     let Some(user_id) = rsvp.user_id else { continue };
@@ -136,7 +137,7 @@ impl<'a> Attendance<'a> {
         let holds = |list: &Option<Value>| {
             self.portal_entries(list)
                 .iter()
-                .any(|entry| user_id_of(&php_string(Some(entry))) == Some(user_id))
+                .any(|entry| user_id_of(&cast::display_string(entry)) == Some(user_id))
         };
         if holds(&self.event.attendees) {
             RsvpStatus::Attending
@@ -171,7 +172,7 @@ impl<'a> Attendance<'a> {
         self.attendee_entries()
             .iter()
             .map(|entry| {
-                let entry = php_string(Some(entry));
+                let entry = cast::display_string(entry);
                 let name = entry.split_once('|').map_or(entry.as_str(), |(_, name)| name);
                 display_name(name).unwrap_or_else(|| anonymous.to_owned())
             })
@@ -218,7 +219,9 @@ impl<'a> Attendance<'a> {
     fn portal_entries(&self, stored: &Option<Value>) -> Vec<Value> {
         list_values(stored)
             .into_iter()
-            .filter(|entry| user_id_of(&php_string(Some(entry))).is_none_or(|user| !self.overrides.contains_key(&user)))
+            .filter(|entry| {
+                user_id_of(&cast::display_string(entry)).is_none_or(|user| !self.overrides.contains_key(&user))
+            })
             .collect()
     }
 }
