@@ -304,10 +304,7 @@ impl Item {
     async fn store_status(self, status: String) -> laravel::Result<()> {
         match self {
             Self::Course(mut course) => {
-                let (name, description) = (
-                    php::label(&course.name),
-                    normalised_prose(course.description.as_deref()),
-                );
+                let (name, description) = (course.name.squish(), normalised_prose(course.description.as_deref()));
                 update!(course {
                     nostr_status: Some(status),
                     name: name,

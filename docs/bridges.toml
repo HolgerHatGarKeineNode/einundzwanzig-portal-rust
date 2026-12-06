@@ -90,6 +90,7 @@ replaces = "Illuminate\\Support\\Str::ascii (voku/portable-ascii, language en)"
 gap = "str .ascii() transliterates with deunicode, which differs from PHP (Str::ascii('東京') is '' in PHP, 'Dong Jing' in Rust)"
 docs_checked = ["docs/strings.md"]
 delete_when = "No stored Nostr payload hash or other persisted value depends on PHP's transliteration, i.e. after the cutover and one republish of the calendar from Rust."
+deferred = "Slugs must not change (owner decision B1), and the only other user, the Nostr t tags (src/nostr/topics.rs), feeds the payload hash that decides a republish; that is the nostr-specialist's call (P9 WP4, 2026-12-06)."
 
 [[bridge]]
 id = "php-json-encode"
@@ -168,9 +169,9 @@ delete_when = "The PHP app's jobs and failed_jobs tables are dropped after the c
 id = "ics-writer"
 paths = ["src/ics/mod.rs", "src/ics/timezone.rs", "src/ics/php_timezones.txt", "src/http/handlers/meetup_calendars.rs"]
 replaces = "spatie/icalendar-generator 3.3 (Calendar, Event, TimezoneRangeCollection, TimezoneTransitionsResolver, text/parameter escaping, 75-byte folding) and DateTimeZone::listIdentifiers() of PHP 8.5 / timezonedb 2026.6"
-gap = "The framework writes no iCalendar; jiff knows the transitions but not spatie's VTIMEZONE window (-270/+185 days), its offset format (floored hours: -03:30 is `-0430`) or PHP's identifier list without aliases"
+gap = "The framework writes no iCalendar; jiff knows the transitions but not spatie's VTIMEZONE window (-270/+185 days) or PHP's identifier list without aliases. Offsets are exact, UTC dates carry no VTIMEZONE and a repeated local time's second pass is written in UTC (owner decision B1, P9 WP4)"
 docs_checked = ["docs/responses.md", "docs/time.md"]
-delete_when = "Calendar subscribers no longer need byte-compatible feeds with the PHP app (P8 may switch to an iCalendar crate and correct the offset quirk), or the PHP app is gone and the feed format may change."
+delete_when = "An iCalendar crate writes VTIMEZONE components from the tz database, or the framework does; the PHP identifier list stays as long as the timezone picker offers PHP's identifiers."
 cutover = "The identifier list is PHP's; refresh php_timezones.txt from `php -r 'echo implode(\"\\n\", DateTimeZone::listIdentifiers());'` if the cutover PHP has another timezonedb. jiff's bundled tzdb (jiff-tzdb 1.0.0) is not the same release as PHP's 2026.6."
 
 [[bridge]]
@@ -240,7 +241,8 @@ paths = ["src/http/handlers/meetup_event_months.rs"]
 replaces = "Carbon::parse for /api/meetup-events/{date}: Y-m-d with day overflow, Y-m-d H:i[:s], today/tomorrow/yesterday/now/midnight, four digits as Hi of today"
 gap = "laravel::time parses ISO 8601 strictly (jiff); PHP's lenient date grammar has no counterpart"
 docs_checked = ["docs/time.md"]
-delete_when = "P8 restricts the route to strict Y-m-d and answers 400 for everything else."
+delete_when = "API v3 restricts the route to strict Y-m-d and answers 400 for everything else."
+deferred = "API v3 (owner decision B1): /api/meetup-events/{date} is the only route that takes a date address; strict Y-m-d would turn today's 200 for `2027-02-30` or `today` into a 400 (P9 WP4, 2026-12-06)."
 
 [[bridge]]
 id = "verein-gate-constant-time"
@@ -380,19 +382,11 @@ delete_when = "No client depends on the PHP app's exact 422 bodies any more (API
 
 [[bridge]]
 id = "php-label-normalisation"
-paths = ["src/php/mod.rs", "src/models/meetup_event.rs"]
-replaces = "MeetupEvent::booted() saving hook: Str::squish-like collapse of whitespace runs (except \\r\\n) plus PHP trim on title and location, trim on description, empty to null"
-gap = "No input normalisation in model hooks; the framework's trim middleware is not configured for these routes"
-docs_checked = ["docs/models.md#hooks"]
-delete_when = "The stored data no longer needs to match what the PHP app wrote for the same input."
-
-[[bridge]]
-id = "carbon-recurrence"
-paths = ["src/models/recurrence.rs"]
-replaces = "App\\Actions\\MeetupEvents\\ExpandRecurrenceSeries with Carbon's addMonths/addYears overflow (Jan 31 + 1 month = Mar 3) and the 100-occurrence cap"
-gap = "laravel::time (jiff) clamps month arithmetic to the month's last day"
-docs_checked = ["docs/time.md"]
-delete_when = "The owner accepts clamped month arithmetic for new series (a changed series layout, not a bug)."
+paths = ["src/php/mod.rs", "src/models/meetup.rs", "src/models/lecturer.rs", "src/mcp/records/write.rs"]
+replaces = "TextNormalizer::label (collapse of whitespace runs except \\r\\n, PHP trim), now only as the source a new meetup's or lecturer's slug is made from; stored labels are squished with the framework's squish() (owner decision B1, P9 WP4)"
+gap = "squish() also collapses line breaks and splits at U+3164/U+1160, so a slug made from the squished name would differ from the PHP app's for some inputs (a Hangul filler, a long name whose line breaks move the 250-byte cut)"
+docs_checked = ["docs/strings.md", "docs/models.md#hooks"]
+delete_when = "Together with laravel-sluggable: new slugs no longer need to match what the PHP app generated for the same name."
 
 [[bridge]]
 id = "change-recorder"

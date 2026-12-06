@@ -490,8 +490,8 @@ async fn the_list_names_meetups_without_the_einundzwanzig_prefix(app: Applicatio
             .iter()
             .find(|row| row["slug"] == format!("kurz-{index}"))
             .expect("listed");
-        // The stored name is a label already: `NormalizesText` collapsed the double space.
-        assert_eq!(row["name"], app::php::label(name), "{name}");
+        // The stored name is squished already: `NormalizesText` collapsed the double space.
+        assert_eq!(row["name"], name.squish(), "{name}");
         assert_eq!(row["short_name"], *shown, "{name}");
     }
 

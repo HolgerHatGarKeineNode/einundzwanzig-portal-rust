@@ -786,3 +786,27 @@ async fn my_course_events_are_listed_as_the_resource_plus_nostr_status(app: Appl
 
     Ok(())
 }
+
+/// Owner decision B1 (P9 WP4): the super-admin tools squish a label like every other write path,
+/// and a new record's slug is still the one the PHP rule gives the name it was sent with.
+#[laravel::test]
+async fn a_super_admin_record_gets_a_one_line_name_and_the_php_slug(app: Application) -> laravel::Result<()> {
+    let admin = super_admin().await?;
+    let city = City::factory().create().await?;
+
+    let (message, failed) = call(
+        &app,
+        &admin,
+        "super-admin-create-record-tool",
+        json!({"model": "meetups", "attributes": {"name": "Ein\u{3164}undzwanzig\r\nHof", "city_id": city.id}}),
+    )
+    .await?;
+    assert!(!failed, "{message}");
+
+    let meetup = Meetup::query().first().await?.unwrap();
+    // The framework's squish also splits at the Hangul filler, which the slug drops.
+    assert_eq!(meetup.name, "Ein undzwanzig Hof");
+    assert_eq!(meetup.slug, "einundzwanzig-hof");
+
+    Ok(())
+}

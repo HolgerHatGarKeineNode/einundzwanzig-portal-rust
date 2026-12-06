@@ -61,12 +61,32 @@ pub(super) fn component(name: &str, zone: &TimeZone, first: Timestamp, last: Tim
     lines
 }
 
-/// `TimezoneTransitionsResolver::resolveOffset` formatted as `%R%H%I`. The hours are floored and
-/// the minutes truncated, so a negative half-hour offset such as -03:30 reads `-0430`, as in PHP.
+/// RFC 5545's UTC offset: `+HHMM`, or `+HHMMSS` when there are seconds. The PHP app floored the
+/// hours, so -03:30 read `-0430` (owner decision B1, P9 WP4).
 fn offset(seconds: i32) -> String {
-    let hours = seconds.div_euclid(3600);
-    let minutes = (seconds / 60 % 60).abs();
-    let sign = if hours < 0 { '-' } else { '+' };
+    let sign = if seconds < 0 { '-' } else { '+' };
+    let seconds = seconds.unsigned_abs();
+    let hours_minutes = format!("{sign}{:02}{:02}", seconds / 3600, seconds / 60 % 60);
 
-    format!("{sign}{:02}{minutes:02}", hours.abs())
+    match seconds % 60 {
+        0 => hours_minutes,
+        rest => format!("{hours_minutes}{rest:02}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::offset;
+
+    #[test]
+    fn offsets_are_exact() {
+        assert_eq!(offset(0), "+0000");
+        assert_eq!(offset(3600), "+0100");
+        assert_eq!(offset(-12_600), "-0330");
+        assert_eq!(offset(-9_000), "-0230");
+        assert_eq!(offset(19_800), "+0530");
+        assert_eq!(offset(-3_600), "-0100");
+        assert_eq!(offset(3_208), "+005328");
+        assert_eq!(offset(-1), "-000001");
+    }
 }

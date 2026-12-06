@@ -56,7 +56,9 @@ pub fn str_trim(value: &str) -> &str {
 }
 
 /// The PHP app's `TextNormalizer::label`: `trim(preg_replace('/[^\S\r\n]+/u', ' ', $value))`, each
-/// run of whitespace other than line breaks as one space, after `without_line_separators`.
+/// run of whitespace other than line breaks as one space, after `without_line_separators`. Stored
+/// labels are squished natively (owner decision B1, P9 WP4); only a new slug is still made from
+/// this form of the name, so it stays the slug the PHP app made.
 pub fn label(value: &str) -> String {
     let mut collapsed = String::with_capacity(value.len());
     let mut in_run = false;

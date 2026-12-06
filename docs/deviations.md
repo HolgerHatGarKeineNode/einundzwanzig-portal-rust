@@ -65,6 +65,10 @@ with the framework's behaviour. The API keeps its own (`docs/bridges.toml`, `def
   token it gets `419`, otherwise it gets `404`. `OPTIONS` gets `404`. The PHP portal answered `405` with
   `Allow: GET, HEAD`, and `OPTIONS` with `200`. The `419` keeps `Cache-Control: no-cache, private`.
   Unknown `/api/…` paths keep the `405`.
+- **Write parity calibration.** The write scenario `settings:livewire-profile-page` sends
+  `PUT /de/settings/password`, a path this app does not route. Since the promotion to 3139bbd the
+  reference answers it with the `404` above, so the scenario expects `404`. It expected the PHP
+  portal's `405` until P9 WP4 corrected it (owner decision B1, 2026-12-06).
 - **A `%2F` in the country segment.** It is no longer refused before the route's own middleware. The
   country binder (`known_country`) answers `404` for any code that no country carries, and no code
   holds a slash. One visible change: a guest on a signed-in page with such a segment
@@ -79,6 +83,42 @@ with the framework's behaviour. The API keeps its own (`docs/bridges.toml`, `def
   own stays. `CacheHeaders` covers only successful `GET`s, and an error page carries the signed-in
   user's shared props, while a `404` is heuristically cacheable. Guests keep `redirect()->guest()`: a
   refused form post remembers the page it came from, which the native `Authenticate` does not.
+
+## Native data shapes (owner decision B1, P9 WP4)
+
+P9 WP4 replaced shims that only reproduced PHP quirks in the shape of stored and served data. The
+API keeps its shape, field names, formats, status codes and messages; where these rules apply, only
+the values change.
+
+- **Monthly series at the month's end.** A new monthly, custom or yearly series counts each
+  occurrence from its first one. A month without the start's day takes its last day, and the next
+  month returns to the start's day: January 31st → February 28th (29th in a leap year) → March 31st →
+  April 30th. A yearly series from February 29th falls on February 28th and returns to the 29th in leap
+  years. Carbon overflowed into the next month (January 31st → March 3rd) and stayed on that day. This
+  applies to series created from now on (`POST /api/meetup-events` with `recurrence_type`, the series
+  form), and to the series form's default end date (six months ahead). Stored events are not
+  rewritten.
+- **Labels on one line.** Names, titles, locations and lecturer subtitles are squished on every save
+  with the framework's `squish()`: every run of whitespace, line breaks included, becomes one space,
+  and the ends are trimmed. The PHP portal kept line breaks inside a label. This covers the API, the
+  web forms, the super-admin MCP tools and the Nostr publish commands, which save the text normalised
+  as the model does. Descriptions and intros keep their line breaks. Stored rows are not rewritten; a
+  stored label with a line break becomes one line the next time its record is saved. The meetup name
+  uniqueness check compares the squished name.
+- **Slugs unchanged.** A new meetup's or lecturer's slug is still made from the name as the PHP portal
+  normalised it, so the same input gets the same slug, also where the squished name differs (a Hangul
+  filler U+3164, which `squish()` treats as a space, or a name longer than 250 bytes whose line breaks
+  moved the cut). Stored slugs are never regenerated.
+- **iCalendar offsets and zones.** `TZOFFSETFROM`/`TZOFFSETTO` are exact: Newfoundland's -03:30 and
+  -02:30 read `-0330` and `-0230`, where the PHP portal floored the hours to `-0430` and `-0330`. The
+  feed writes a VTIMEZONE only for the `TZID` its dates reference: none for `timezone=UTC`, and no
+  longer an unreferenced `TZID:UTC` component beside the feed's own zone (DTSTAMP is in UTC with `Z`).
+  A local time that the autumn change repeats means its first pass (RFC 5545 3.3.5), so a date in the
+  second pass is written in UTC with `Z`. UIDs stay `meetup-event-{id}@einundzwanzig.space`.
+- **Kept.** `/api/meetup-events/{date}` keeps Carbon's lenient date parsing (`2027-02-30` rolls over,
+  `today` works) until API v3; it is the only route that takes a date address. The ASCII
+  transliteration (voku's map) stays for slugs and for the Nostr `t` tags, whose payload hash decides
+  a republish (`docs/bridges.toml`, `deferred`).
 
 ## API authentication
 

@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 
 use laravel::db;
 use laravel::http::UploadedFile;
+use laravel::str::Str;
 use regex::Regex;
 use serde_json::{Map, Value};
 
@@ -174,7 +175,7 @@ async fn unique_name(validator: &mut Validator<'_>, name: Option<&Value>, ignore
     let Some(name) = name.and_then(Value::as_str) else {
         return Ok(());
     };
-    let wanted = crate::php::label(name).to_lowercase();
+    let wanted = name.squish().to_lowercase();
     if wanted.is_empty() {
         return Ok(());
     }
