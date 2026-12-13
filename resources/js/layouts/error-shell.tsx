@@ -8,7 +8,6 @@ const statusPhrases: Record<number, string> = {
     402: 'Payment Required',
     403: 'Forbidden',
     404: 'Not Found',
-    419: 'Page Expired',
     429: 'Too Many Requests',
     500: 'Server Error',
     503: 'Service Unavailable',
@@ -27,15 +26,19 @@ function phrases(t: Translate): Record<string, string> {
     };
 }
 
+/** The framework's `TokenMismatch`: a form whose CSRF check failed is refused with a `403` carrying this message. */
+const tokenMismatch = 'CSRF token mismatch.';
+
 /** What to do next, for the codes a visitor meets; shown where the message would only repeat the title. */
-function help(status: number, t: Translate): string | undefined {
+function help(status: number, expired: boolean, t: Translate): string | undefined {
+    if (expired) {
+        return t('Your session has expired. Reload the page and try again.');
+    }
     switch (status) {
         case 403:
             return t('You lack the rights for this page.');
         case 404:
             return t('This page does not exist at this address. Check the link or start over on the home page.');
-        case 419:
-            return t('Your session has expired. Reload the page and try again.');
         case 429:
             return t('Wait a moment and then try again.');
         case 500:
@@ -55,11 +58,12 @@ type ErrorShellProps = { status: number; message: string };
 export function ErrorShell({ status, message }: ErrorShellProps) {
     const { t } = useTranslator();
     const translated = phrases(t);
-    const said = translated[message] ?? message;
-    const title = translated[statusPhrases[status]] ?? said;
+    const expired = status === 403 && message === tokenMismatch;
+    const said = expired ? '' : (translated[message] ?? message);
+    const title = expired ? translated['Page Expired'] : (translated[statusPhrases[status]] ?? said);
     // The message stands only when it says something the title does not: an empty one (a bare `abort(403)`) or one
     // that repeats the title ("Nicht gefunden" twice in the old views) gives way to the line on what to do next.
-    const detail = said !== '' && said !== title ? said : help(status, t);
+    const detail = said !== '' && said !== title ? said : help(status, expired, t);
 
     return (
         <div className="flex min-h-dvh items-center justify-center bg-surface p-4 sm:p-8">

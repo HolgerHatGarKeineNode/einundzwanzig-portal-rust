@@ -10,7 +10,7 @@ mod write;
 
 use std::sync::LazyLock;
 
-use laravel::db::sqlx::{AssertSqlSafe, Postgres};
+use laravel::db::AssertSqlSafe;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -187,7 +187,7 @@ async fn fetch(
         list.join(", "),
         quote(&model.table)
     );
-    let mut query = laravel::db::default_connection_for::<Postgres>()?.query(AssertSqlSafe(sql));
+    let mut query = laravel::db::default_connection()?.query(AssertSqlSafe(sql));
     for binding in bindings {
         query = query.bind(binding.clone());
     }

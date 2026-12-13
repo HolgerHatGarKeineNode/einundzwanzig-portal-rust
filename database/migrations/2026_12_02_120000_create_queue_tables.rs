@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // The PHP app owns `jobs` (integer timestamps) and `failed_jobs` in the shared database, so the
 // framework's queue tables, the batch tables included, carry a `queue_` prefix (src/config/queue.rs).
@@ -7,7 +7,7 @@ use laravel::db::AnyTransaction;
 // only its own files that have no row yet and ignores the other's rows, so this migration gets
 // the next batch number. A later `php artisan migrate:rollback` of that batch only reports
 // "Migration not found" for it. Sessions and cache live in Redis and need no tables.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("queue_jobs", |table| {
             table.id();

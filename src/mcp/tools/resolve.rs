@@ -2,7 +2,7 @@
 //! the choices instead of an error code. Every lookup runs the PHP trait's SQL on the model's
 //! table, so the matches and their order are the database's, as in the PHP app.
 
-use laravel::db::sqlx::{AssertSqlSafe, Postgres};
+use laravel::db::AssertSqlSafe;
 use serde_json::{Map, Value};
 
 use super::{Args, ToolError, present, text};
@@ -257,7 +257,7 @@ async fn options_error(scope: &Scope, label: &str) -> Result<String, ToolError> 
 /// every input goes through a text binding, which Postgres casts like PHP's PDO string parameters.
 pub async fn rows(sql: String, bindings: &[String]) -> laravel::Result<Vec<Map<String, Value>>> {
     let wrapped = format!("SELECT COALESCE(json_agg(row_to_json(r)), '[]'::json) FROM ({sql}) r");
-    let mut query = laravel::db::default_connection_for::<Postgres>()?.query(AssertSqlSafe(wrapped));
+    let mut query = laravel::db::default_connection()?.query(AssertSqlSafe(wrapped));
     for binding in bindings {
         query = query.bind(binding.clone());
     }
