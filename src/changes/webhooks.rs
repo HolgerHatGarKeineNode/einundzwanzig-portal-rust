@@ -56,7 +56,10 @@ impl DeliverWebhook {
             delivery.payload["action"].as_str().unwrap_or_default()
         );
 
+        // Discord and Slack webhook URLs carry their secret in the path; failed deliveries are
+        // logged and stored, so errors keep only scheme and host.
         let response = client::post(&subscription.url)
+            .redact_url()
             .configure_transport(move |transport| {
                 let transport = transport.redirect(reqwest::redirect::Policy::none());
                 match &host {
