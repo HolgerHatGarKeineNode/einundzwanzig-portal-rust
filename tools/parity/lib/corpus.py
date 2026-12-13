@@ -316,7 +316,7 @@ def _public_files(b, bitfest_files):
     for name in bitfest_files:
         b.add(f"public:bitfest/{name}", route, f"/bitfest/{quote(name)}", {})
     # A file the deck lacks is no static file on either side: both answer it from the fallback route.
-    b.add("public:bitfest/missing", "ANY {fallback}", "/bitfest/assets/parity-does-not-exist.js", {})
+    b.add("public:bitfest/missing", "GET|HEAD {fallback}", "/bitfest/assets/parity-does-not-exist.js", {})
 
 
 def _ics(b, sql, one, country):
@@ -427,14 +427,14 @@ def _error_pages(b):
         b.add(f"error/{code}", route, f"/error/{code}", {})
     for code in ("404", "500", "503"):
         b.add(f"error/{code}#json", route, f"/error/{code}")
-    fallback = "ANY {fallback}"
+    fallback = "GET|HEAD {fallback}"
     b.add("fallback", fallback, "/parity-no-such-page", {})
     b.add("fallback#json", fallback, "/parity-no-such-page")
     b.add("fallback:error/abc", fallback, "/error/abc", {})
-    b.add("api-fallback", "ANY api/{fallback}", "/api/parity-no-such-endpoint")
-    b.add("api-fallback#post", "ANY api/{fallback}", "/api/parity-no-such-endpoint", method="POST")
+    b.add("api-fallback", "GET|HEAD api/{fallback}", "/api/parity-no-such-endpoint")
+    b.add("api-fallback#post", "GET|HEAD api/{fallback}", "/api/parity-no-such-endpoint", method="POST")
     # OLD 593480a removed the password settings page; the path now reaches the fallback (a PUT: no verb).
     b.add("fallback:settings/password", fallback, "/de/settings/password", {})
     b.add("fallback:settings/password#json", fallback, "/de/settings/password")
     b.add("fallback:settings/password#put", fallback, "/de/settings/password", method="PUT")
-    b.add("up", "ANY {fallback}", "/up", {})
+    b.add("up", "GET|HEAD {fallback}", "/up", {})

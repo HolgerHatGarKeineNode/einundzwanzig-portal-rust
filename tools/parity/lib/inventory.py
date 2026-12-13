@@ -27,7 +27,7 @@ import re
 
 SCOPE = [r"^api/", r"^mcp$", r"^\.well-known/", r"^oauth/"]
 # Measured 2026-12-06 on the route:list of c7d48cc (the reference pinned for B1): 62 API routes (api/{fallback}
-# included), 116 GET routes (the two ANY fallbacks included).
+# included), 116 GET routes (the two fallbacks included; GET|HEAD since laravel-rust 0.3.0, ANY before).
 API_ROUTE_FLOOR = 62
 GET_ROUTE_FLOOR = 116
 

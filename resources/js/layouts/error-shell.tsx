@@ -8,6 +8,7 @@ const statusPhrases: Record<number, string> = {
     402: 'Payment Required',
     403: 'Forbidden',
     404: 'Not Found',
+    419: 'Page Expired',
     429: 'Too Many Requests',
     500: 'Server Error',
     503: 'Service Unavailable',
@@ -39,6 +40,8 @@ function help(status: number, expired: boolean, t: Translate): string | undefine
             return t('You lack the rights for this page.');
         case 404:
             return t('This page does not exist at this address. Check the link or start over on the home page.');
+        case 419:
+            return t('Your session has expired. Reload the page and try again.');
         case 429:
             return t('Wait a moment and then try again.');
         case 500:

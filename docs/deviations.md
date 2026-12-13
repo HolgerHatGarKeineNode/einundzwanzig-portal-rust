@@ -93,6 +93,8 @@ annehmen"). This includes the one API change below, ahead of API v3.
 - **CSRF refusal is `403`.** A state-changing web request that fails the CSRF check gets `403` with
   `X-CSRF-Error: token-mismatch` and the message `CSRF token mismatch.`, where it got `419 Page
   Expired`. The error page still reads "Page Expired" (`resources/js/layouts/error-shell.tsx`).
+  The framework also dropped its `419 Page Expired` reason phrase, so `GET /error/419` keeps its
+  status and page text but its `<title>` reads "Error" instead of "Page Expired".
 - **Unknown paths take only `GET` and `HEAD`.** Any other method on an unknown path gets a `404`
   before the middleware runs, so a forged form to a missing page is a `404`, not a CSRF refusal. On
   the web that was the CSRF `419` or a `404`; under `/api` it was PHP's `405` with `Allow: GET, HEAD`
