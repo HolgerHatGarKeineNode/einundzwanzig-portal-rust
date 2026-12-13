@@ -79,12 +79,13 @@ pub struct NostrConfig {
 }
 
 impl NostrConfig {
-    /// The PHP config's `array_filter(array_map('trim', explode(',', ..)))` over its default.
+    /// The PHP config's `array_filter(array_map('trim', explode(',', ..)))` over its default,
+    /// without nostr.einundzwanzig.space: a paid relay the portal is not meant to use (owner,
+    /// 2026-12-13); it refused every event with "NIP-05 verification needed".
     pub fn relays(&self) -> Vec<String> {
         relay_list(
             &self.relays,
             &[
-                "wss://nostr.einundzwanzig.space",
                 "wss://nos.lol",
                 "wss://relay.primal.net",
                 "wss://relay.damus.io",
@@ -132,14 +133,14 @@ impl NostrConfig {
     /// The four relays production's `noscl` published the latest announcement to, widened by
     /// those the twenty-one-esports league publishes to from production. All of them answered a
     /// REQ from the portal's server three times out of three on 2026-12-04; relay.damus.io is
-    /// left out (one failed handshake there, and it answered the league's server with 403).
+    /// left out (one failed handshake there, and it answered the league's server with 403), and
+    /// so is the paid nostr.einundzwanzig.space (see [`Self::relays`]).
     pub fn note_relays(&self) -> Vec<String> {
         relay_list(
             &self.note_relays,
             &[
                 "wss://relay.primal.net",
                 "wss://nos.lol",
-                "wss://nostr.einundzwanzig.space",
                 "wss://nostr.mom",
                 "wss://relay.ditto.pub",
                 "wss://relay.snort.social",
