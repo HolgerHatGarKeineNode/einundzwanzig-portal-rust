@@ -26,8 +26,8 @@
 #           src/php/json.rs, services/passport.rs -> src/http/guards/passport.rs, the Sanctum
 #           bearer parsing of gate 3 -> src/http/guards/sanctum.rs); each must be in a bridge
 
-framework = "laravel-rust 0.2.0"
-checked_on = "2026-12-06"
+framework = "laravel-rust 0.3.0"
+checked_on = "2026-12-13"
 scope = ["src/php/", "src/ciphersweet.rs", "src/ics/", "src/http/guards/", "src/oauth/", "src/mcp/", "src/nostr/"]
 audit = [
     "src/php/ascii.rs",
@@ -210,19 +210,10 @@ delete_when = "API v3 accepts the framework's 404 message; then the API handlers
 deferred = "API v3 (owner decision B1): the message is in the JSON body of every API 404 for a missing record (P9 WP3, 2026-12-06)."
 
 [[bridge]]
-id = "api-fallback-methods"
-paths = ["src/http/middleware/mod.rs", "src/app.rs"]
-replaces = "Laravel's router on an unmatched API path: the PHP fallback route is GET|HEAD only, so any other method gets 405 with `Allow: GET, HEAD` and OPTIONS a 200 that lists both"
-gap = "A fallback route takes every method (routing.md#fallback-routes), so the API fallback would answer 404. The web group uses the native fallback since P9 WP3 (owner decision B1); the api group keeps the middleware `fallback_methods`"
-docs_checked = ["docs/routing.md#fallback-routes"]
-delete_when = "API v3 accepts a 404 for every method on an unknown API path."
-deferred = "API v3 (owner decision B1): status, Allow header and message of a non-GET request to an unknown API path (P9 WP3, 2026-12-06)."
-
-[[bridge]]
 id = "default-cache-control"
 paths = ["src/http/middleware/mod.rs", "src/app.rs", "src/routes/passport.rs"]
 replaces = "Symfony's ResponseHeaderBag default `Cache-Control: no-cache, private` on every response that sets none, redirects and error pages included (a 301 drops it)"
-gap = "CacheHeaders sets Cache-Control only on successful GET and HEAD responses (middleware.md#cache-headers), and the framework sets none by default. On the web group that would leave error pages and the 419 bare, and the Inertia error page carries the signed-in user's shared props: a 404 is heuristically cacheable (RFC 9111 4.2.2), so a personalised page could be kept. The api group and the OAuth token endpoints keep the header for their clients"
+gap = "CacheHeaders sets Cache-Control only on successful GET and HEAD responses (middleware.md#cache-headers), and the framework sets none by default. On the web group that would leave error pages and the CSRF 403 bare, and the Inertia error page carries the signed-in user's shared props: a 404 is heuristically cacheable (RFC 9111 4.2.2), so a personalised page could be kept. The api group and the OAuth token endpoints keep the header for their clients"
 docs_checked = ["docs/middleware.md#cache-headers", "docs/errors.md#error-pages"]
 delete_when = "Web: CacheHeaders or the framework covers error and redirect responses. API and token endpoints: API v3."
 deferred = "API v3 (owner decision B1) for the api group and /oauth/token, /oauth/device/code; on the web group kept because the native replacement would leave personalised error pages cacheable (P9 WP3, 2026-12-06)."
