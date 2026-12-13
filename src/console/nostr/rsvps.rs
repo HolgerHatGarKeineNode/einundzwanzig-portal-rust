@@ -43,7 +43,7 @@ use crate::config::services::NostrConfig;
 use crate::models::{Meetup, MeetupEvent, MeetupEventNostrRsvp};
 use crate::nostr::event::parse_keys;
 use crate::nostr::rsvp::{self, DEFAULT_MAX_VERIFICATIONS, KIND_DELETION, KIND_RSVP, Stored, Target};
-use crate::nostr::{calendar, relay};
+use crate::nostr::{calendar, outbox, relay};
 use crate::php;
 
 const COORDINATES_PER_FILTER: usize = 20;
@@ -97,8 +97,7 @@ async fn ingest(
         return Ok(FAILURE);
     };
     let publishers = vec![keys.public_key().to_hex()];
-    let relays = config.relays();
-    if relays.is_empty() {
+    if config.relays().is_empty() {
         console.error("No relays configured (NOSTR_RELAYS).");
         return Ok(FAILURE);
     }
@@ -110,6 +109,10 @@ async fn ingest(
         console.info("No published upcoming meetup event accepts Nostr RSVPs.");
         return Ok(SUCCESS);
     }
+    // An RSVP that p-tags the portal goes to its inbox (NIP-65); one without that tag, and every
+    // withdrawal, stays in the responder's outbox, which the configured relays stand in for.
+    let inbox = outbox::read_relays(&keys.public_key(), &config, config.relays()).await;
+    let relays = relay::normalise_list(&[inbox, config.relays()].concat());
     let scope_ids: Vec<i64> = scope.iter().map(|(id, _)| *id).collect();
     let scope_coordinates: Vec<String> = scope.into_iter().map(|(_, coordinate)| coordinate).collect();
 

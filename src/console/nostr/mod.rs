@@ -1,6 +1,7 @@
 mod nip52;
 mod notes;
 mod rebroadcast;
+mod relay_list;
 mod rsvps;
 mod whoami;
 

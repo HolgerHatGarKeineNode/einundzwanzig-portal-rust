@@ -20,7 +20,7 @@ use crate::config::services::NostrConfig;
 use crate::localization::{self, Translator};
 use crate::models::{City, Course, CourseEvent, Meetup, MeetupEvent};
 use crate::nostr::event::{parse_keys, sign};
-use crate::nostr::{Payload, relay};
+use crate::nostr::{Payload, outbox, relay};
 use crate::php;
 
 /// Per relay; all relays are asked at once.
@@ -124,7 +124,8 @@ async fn announce(text: &str) -> Result<String, &'static str> {
         content: text.to_owned(),
     };
     let event = sign(&payload, unix_seconds(laravel::now().timestamp()), &keys);
-    let deliveries = relay::publish(&event, &config.note_relays(), RELAY_TIMEOUT).await;
+    let relays = outbox::write_relays(&keys.public_key(), &config, config.note_relays()).await;
+    let deliveries = relay::publish(&event, &relays, RELAY_TIMEOUT).await;
     if !relay::any_accepted(&deliveries) {
         return Err("no relay accepted the note.");
     }

@@ -21,6 +21,7 @@ use crate::http::url;
 use crate::localization::{trans, trans_with};
 use crate::models::{City, Country, Meetup, MeetupPolicy, MeetupSlugRedirect, User};
 use crate::nostr::address::{self, AddressState};
+use crate::nostr::outbox;
 use crate::php::validate::Validator;
 
 /// `RateLimiter::tooManyAttempts(Meetup::updateRateLimitKey($id), 10)`, hit for an hour.
@@ -210,7 +211,11 @@ pub async fn edit(
         created_at: meetup.created_at.map(LocalMoment::of),
         updated_at: meetup.updated_at.map(LocalMoment::of),
         // As if publishing were on: the page follows the switch before it is saved.
-        nostr_address: address::state(meetup.nostr_coordinate.as_deref(), true, nostr.relays()),
+        nostr_address: address::state(
+            meetup.nostr_coordinate.as_deref(),
+            true,
+            outbox::cached_write_relays(nostr.publisher(), nostr.relays()).await,
+        ),
     };
     let leaders = leader_rows(&meetup).await?;
     let slug = SlugField {

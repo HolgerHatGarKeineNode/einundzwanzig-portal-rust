@@ -8,7 +8,7 @@ mod log_capture;
 use std::sync::LazyLock;
 
 use app::models::{City, Country, Meetup, MeetupEvent};
-use fake_relay::{Answer, FakeRelay, test_key};
+use fake_relay::{Answer, FakeRelay, signed_with_tags, test_key};
 use k256::schnorr::SigningKey;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -50,6 +50,44 @@ static LOCALES: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
 static REFUSED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Refuse));
 static TITLED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
 static UNTRANSLATED: LazyLock<Rig> = LazyLock::new(|| Rig::new(Answer::Accept));
+
+/// The note key's NIP-65 relay list on a directory relay: the outbox is `outbox`, an older list
+/// named `stale`, and `Rig::relay` is only the configured stand-in.
+struct Outbox {
+    rig: Rig,
+    outbox: FakeRelay,
+    stale: FakeRelay,
+    directory: FakeRelay,
+}
+
+static OUTBOX: LazyLock<Outbox> = LazyLock::new(|| {
+    let rig = Rig::new(Answer::Accept);
+    let outbox = FakeRelay::answering(Answer::Accept);
+    let stale = FakeRelay::answering(Answer::Accept);
+    let list = |created_at, url: &str, marker: &str| {
+        let tag = ["r", url, marker]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .map(str::to_owned)
+            .collect();
+        signed_with_tags(&rig.key, 10002, created_at, &[tag], "")
+    };
+    let directory = FakeRelay::matching(vec![
+        list(1_700_000_000, &stale.url, ""),
+        list(1_800_000_000, &outbox.url, "write"),
+    ]);
+
+    Outbox {
+        rig,
+        outbox,
+        stale,
+        directory,
+    }
+});
+
+fn outbox_app() -> Application {
+    OUTBOX.rig.app(&[("NOSTR_RELAYS", OUTBOX.directory.url.as_str())])
+}
 
 fn locales_app() -> Application {
     LOCALES.app(&[])
@@ -175,6 +213,26 @@ async fn a_locale_without_a_translation_gets_no_text_and_publishes_nothing(app: 
     let notes = UNTRANSLATED.notes();
     assert_eq!(notes.len(), 1);
     assert!(notes[0].contains("hat einen neuen Termin eingestellt:"), "{}", notes[0]);
+
+    Ok(())
+}
+
+/// NIP-65: a key's events go to the relays its newest relay list names for writing; the configured
+/// note relays only stand in while no list is found.
+#[laravel::test(app = outbox_app)]
+async fn a_note_goes_to_the_outbox_of_its_key(app: Application) -> laravel::Result<()> {
+    let meetup = meetup_in("de").await?;
+    create!(MeetupEvent::factory() { meetup: &meetup, start: laravel::now().plus(1.day()) }).await?;
+
+    app.command("nostr:publish --model=MeetupEvent")
+        .await
+        .assert_successful();
+
+    assert_eq!(OUTBOX.outbox.published().len(), 1);
+    assert!(OUTBOX.stale.published().is_empty());
+    assert!(OUTBOX.rig.relay.published().is_empty());
+    assert!(OUTBOX.directory.published().is_empty());
+    assert_eq!(OUTBOX.directory.relay_list_lookups().len(), 1);
 
     Ok(())
 }

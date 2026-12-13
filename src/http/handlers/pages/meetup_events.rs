@@ -16,6 +16,7 @@ use crate::http::pages::{self, LocalMoment, OsmPlace, Seo, UserCard, Visit, seo}
 use crate::localization::trans;
 use crate::models::{Attendance, City, Meetup, MeetupEvent, MeetupPolicy, User, display_name};
 use crate::nostr::address::{self, AddressState};
+use crate::nostr::outbox;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -153,7 +154,7 @@ pub async fn show(meetup_event: MeetupEvent, nostr: Section<NostrConfig>, reques
                 nostr_address: address::state(
                     event.nostr_coordinate.as_deref(),
                     meetup.nostr_publishing_enabled,
-                    nostr.relays(),
+                    outbox::cached_write_relays(nostr.publisher(), nostr.relays()).await,
                 ),
             },
             meetup: EventMeetup {

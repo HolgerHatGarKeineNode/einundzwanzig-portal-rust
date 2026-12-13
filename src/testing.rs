@@ -27,6 +27,7 @@ pub fn environment() -> ApplicationBuilder {
         ("INERTIA_SSR", "false"),
         ("MAIL_MAILER", "log"),
         // No test reaches a real Nostr relay: "," is an empty list, while "" would mean the default.
+        ("NOSTR_INDEXER_RELAYS", ","),
         ("NOSTR_NOTE_NSEC", ""),
         ("NOSTR_NOTE_RELAYS", ","),
         ("NOSTR_PROFILE_RELAYS", ","),

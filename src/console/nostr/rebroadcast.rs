@@ -19,7 +19,7 @@ use crate::config::services::NostrConfig;
 use crate::models::{City, Meetup, MeetupEvent};
 use crate::nostr::event::{parse_keys, sign};
 use crate::nostr::relay;
-use crate::nostr::{Payload, calendar};
+use crate::nostr::{Payload, calendar, outbox};
 use crate::php;
 
 /// The `d` tags asked for in one filter, and so the records checked per batch.
@@ -68,15 +68,15 @@ async fn rebroadcast(
         console.error(format!("Unsupported model: {model}"));
         return Ok(FAILURE);
     }
-    let relays = config.publish_relays();
-    if relays.is_empty() {
-        console.error("No relays configured (NOSTR_RELAYS).");
-        return Ok(FAILURE);
-    }
     let Some(keys) = parse_keys(secret) else {
         console.error(UNDECODABLE_KEY);
         return Ok(FAILURE);
     };
+    let relays = outbox::write_relays(&keys.public_key(), &config, config.publish_relays()).await;
+    if relays.is_empty() {
+        console.error("No relays configured (NOSTR_RELAYS).");
+        return Ok(FAILURE);
+    }
 
     let max_seconds = php::int_cast(&max_seconds).max(0);
     let mut run = Run {

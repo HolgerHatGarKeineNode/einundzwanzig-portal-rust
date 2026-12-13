@@ -303,10 +303,19 @@ pub fn normalise_list(urls: &[String]) -> Vec<String> {
 /// Ask every relay for the filter; per relay, in the given order, the events whose id and
 /// signature check out. A relay that fails or runs out of time contributes what it sent so far.
 pub async fn query(relays: &[String], filter: &Filter, timeout: Duration) -> Vec<Vec<Event>> {
+    join_all(relays.iter().map(|relay| query_relay(relay, filter, timeout)))
+        .await
+        .into_iter()
+        .map(|(events, _)| events)
+        .collect()
+}
+
+/// `query`, and per relay whether it answered completely, with an `EOSE` in time.
+pub async fn query_answered(relays: &[String], filter: &Filter, timeout: Duration) -> Vec<(Vec<Event>, bool)> {
     join_all(relays.iter().map(|relay| query_relay(relay, filter, timeout))).await
 }
 
-async fn query_relay(relay: &str, filter: &Filter, timeout: Duration) -> Vec<Event> {
+async fn query_relay(relay: &str, filter: &Filter, timeout: Duration) -> (Vec<Event>, bool) {
     let mut events = Vec::new();
     let outcome = tokio::time::timeout(
         timeout,
@@ -319,13 +328,19 @@ async fn query_relay(relay: &str, filter: &Filter, timeout: Duration) -> Vec<Eve
         ),
     )
     .await;
-    match outcome {
-        Ok(Ok(End::Silent)) | Err(_) => tracing::warn!(relay, "Nostr relay query timed out"),
-        Ok(Ok(_)) => {}
-        Ok(Err(error)) => tracing::warn!(relay, %error, "Nostr relay query failed"),
-    }
+    let answered = match outcome {
+        Ok(Ok(End::Silent)) | Err(_) => {
+            tracing::warn!(relay, "Nostr relay query timed out");
+            false
+        }
+        Ok(Ok(end)) => matches!(end, End::StoredEvents),
+        Ok(Err(error)) => {
+            tracing::warn!(relay, %error, "Nostr relay query failed");
+            false
+        }
+    };
 
-    events
+    (events, answered)
 }
 
 /// What one relay holds for a filter, the PHP `NostrRelayReadResult`: complete only when the relay

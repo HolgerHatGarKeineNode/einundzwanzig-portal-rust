@@ -51,7 +51,8 @@ pub struct ImageConfig {
 
 #[derive(Clone, Section)]
 pub struct NostrConfig {
-    /// The relays the calendar is published to and that an address names as hints.
+    /// The relays that stand in for the publishing key's NIP-65 outbox and inbox while no relay
+    /// answers with its relay list (see [`crate::nostr::outbox`]), and that are asked for it.
     #[env("NOSTR_RELAYS", separator = ",")]
     pub relays: Option<Vec<String>>,
     /// The calendar's signing key, `nsec1…` or hex. Never printed; `nostr:whoami` shows its npub.
@@ -76,6 +77,9 @@ pub struct NostrConfig {
     /// The relays of the kind-1 announcements, which `noscl` kept in the same file.
     #[env("NOSTR_NOTE_RELAYS", separator = ",")]
     pub note_relays: Option<Vec<String>>,
+    /// Directories that keep everyone's NIP-65 relay list, asked for it besides `NOSTR_RELAYS`.
+    #[env("NOSTR_INDEXER_RELAYS", separator = ",")]
+    pub indexer_relays: Option<Vec<String>>,
 }
 
 impl NostrConfig {
@@ -96,15 +100,30 @@ impl NostrConfig {
         )
     }
 
-    /// `NostrRelays::all`: the relays the calendar goes to, each URL in one spelling and once.
+    /// `NostrRelays::all`: the configured relays, each URL in one spelling and once.
     pub fn publish_relays(&self) -> Vec<String> {
         crate::nostr::relay::normalise_list(&self.relays())
     }
 
+    /// Where a key's NIP-65 relay list is looked up: the configured relays and the indexers.
+    pub fn lookup_relays(&self) -> Vec<String> {
+        let indexers = relay_list(
+            &self.indexer_relays,
+            &["wss://purplepag.es", "wss://indexer.coracle.social"],
+        );
+        crate::nostr::relay::normalise_list(&[self.relays(), indexers].concat())
+    }
+
+    /// The public key of `NOSTR_PUBLISHER_NSEC`, when it is set and valid.
+    pub fn publisher(&self) -> Option<nostr::key::PublicKey> {
+        let secret = crate::php::truthy(self.publisher_key.as_deref())?;
+        crate::nostr::event::parse_keys(secret).map(|keys| keys.public_key())
+    }
+
     /// `NostrRelays::quorum`: the configured quorum, at least one and at most every relay.
-    pub fn quorum(&self) -> usize {
+    pub fn quorum(&self, relays: usize) -> usize {
         let configured = self.publish_quorum.as_deref().map_or(2, crate::php::int_cast);
-        let relays = i64::try_from(self.publish_relays().len()).unwrap_or(i64::MAX);
+        let relays = i64::try_from(relays).unwrap_or(i64::MAX);
 
         usize::try_from(configured.min(relays).max(1)).unwrap_or(1)
     }

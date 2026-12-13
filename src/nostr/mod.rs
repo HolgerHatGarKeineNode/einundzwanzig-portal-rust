@@ -5,6 +5,7 @@ pub mod address;
 pub mod calendar;
 pub mod event;
 pub mod geohash;
+pub mod outbox;
 pub mod relay;
 pub mod rsvp;
 pub mod timezone;

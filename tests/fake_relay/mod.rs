@@ -125,10 +125,11 @@ impl FakeRelay {
     }
 
     /// Answer no frame of this type (`"EVENT"`, `"REQ"`) until `release`, so a test can act at the
-    /// moment the client waits for that answer instead of guessing it with a sleep.
+    /// moment the client waits for that answer instead of guessing it with a sleep. A relay list
+    /// lookup is answered at once: it is not the read a test waits for.
     pub fn hold_answers_to(&self, frame_type: &str) {
         let frame_type = frame_type.to_owned();
-        self.hold_answers_where(move |frame| frame[0] == frame_type.as_str());
+        self.hold_answers_where(move |frame| frame[0] == frame_type.as_str() && !is_relay_list_lookup(frame));
     }
 
     /// Answer no frame for which `held` is true until `release`.
@@ -142,9 +143,10 @@ impl FakeRelay {
         self.state.released.notify_all();
     }
 
-    /// Resolves once a frame of this type has been received.
+    /// Resolves once a frame of this type has been received, a relay list lookup aside.
     pub async fn received(&self, frame_type: &str) {
-        self.received_where(|frame| frame[0] == frame_type).await;
+        self.received_where(|frame| frame[0] == frame_type && !is_relay_list_lookup(frame))
+            .await;
     }
 
     /// Resolves once a frame for which `wanted` is true has been received.
@@ -176,12 +178,22 @@ impl FakeRelay {
         *self.state.hang_up_from.lock().unwrap() = index;
     }
 
-    /// The filters of every `REQ`, one list per subscription.
+    /// The filters of every `REQ`, one list per subscription, without the lookups of the
+    /// publishing key's relay list (see [`FakeRelay::relay_list_lookups`]).
     pub fn requests(&self) -> Vec<Vec<Value>> {
         self.frames()
             .into_iter()
-            .filter(|frame| frame[0] == "REQ")
+            .filter(|frame| frame[0] == "REQ" && !is_relay_list_lookup(frame))
             .map(|frame| frame.as_array().unwrap()[2..].to_vec())
+            .collect()
+    }
+
+    /// The `REQ`s for a NIP-65 relay list (kind 10002), which every publishing command sends first.
+    pub fn relay_list_lookups(&self) -> Vec<Value> {
+        self.frames()
+            .into_iter()
+            .filter(|frame| frame[0] == "REQ" && is_relay_list_lookup(frame))
+            .map(|frame| frame[2].clone())
             .collect()
     }
 
@@ -199,14 +211,18 @@ impl FakeRelay {
             .collect()
     }
 
-    /// The filters of every subscription opened on this relay.
+    /// The filters of every subscription opened on this relay, without the relay list lookups.
     pub fn filters(&self) -> Vec<Value> {
         self.frames()
             .into_iter()
-            .filter(|frame| frame[0] == "REQ")
+            .filter(|frame| frame[0] == "REQ" && !is_relay_list_lookup(frame))
             .map(|frame| frame[2].clone())
             .collect()
     }
+}
+
+fn is_relay_list_lookup(frame: &Value) -> bool {
+    frame[2]["kinds"] == json!([10002])
 }
 
 /// A `ws://` URL on which nothing listens, so connecting fails at once.
@@ -241,6 +257,27 @@ fn serve(stream: TcpStream, state: &State) {
             socket.send(Message::text(frame.to_string()))
         };
         match frame[0].as_str() {
+            // The publishing key's relay list: what matches, and none of a test's scripted answers.
+            Some("REQ") if is_relay_list_lookup(&frame) => {
+                let subscription = &frame[1];
+                let filter = &frame[2];
+                let events: Vec<Value> = state
+                    .events
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .filter(|event| matches(event, filter))
+                    .cloned()
+                    .collect();
+                for event in events {
+                    if reply(&mut socket, json!(["EVENT", subscription, event])).is_err() {
+                        return;
+                    }
+                }
+                if reply(&mut socket, json!(["EOSE", subscription])).is_err() {
+                    return;
+                }
+            }
             Some("REQ") => {
                 let subscription = &frame[1];
                 let filters = &frame.as_array().unwrap()[2..];
@@ -265,7 +302,7 @@ fn serve(stream: TcpStream, state: &State) {
                     .lock()
                     .unwrap()
                     .iter()
-                    .filter(|frame| frame[0] == "REQ")
+                    .filter(|frame| frame[0] == "REQ" && !is_relay_list_lookup(frame))
                     .count()
                     - 1;
                 if state.hang_up_from.lock().unwrap().is_some_and(|from| index >= from) {

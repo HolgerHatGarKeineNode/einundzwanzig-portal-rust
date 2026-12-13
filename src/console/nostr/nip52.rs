@@ -22,7 +22,7 @@ use crate::config::services::NostrConfig;
 use crate::models::{City, Meetup, MeetupEvent};
 use crate::nostr::event::{parse_keys, sign};
 use crate::nostr::relay::{Broadcast, Transmitter};
-use crate::nostr::{Payload, calendar};
+use crate::nostr::{Payload, calendar, outbox};
 use crate::php;
 
 /// A run starts every five minutes; it stops starting new transmissions well before the next.
@@ -100,12 +100,13 @@ async fn publish(
         return Ok(FAILURE);
     };
 
+    let relays = outbox::write_relays(&keys.public_key(), &config, config.publish_relays()).await;
     let mut run = PublishRun {
         model,
         pubkey: keys.public_key().to_hex(),
         keys,
-        quorum: config.quorum(),
-        relays: config.publish_relays(),
+        quorum: config.quorum(relays.len()),
+        relays,
         sender: Sender::new(&sleep),
         started_at: laravel::now().timestamp(),
         meetups_with_new_events: Vec::new(),
@@ -407,7 +408,8 @@ async fn republish(
         format!("DRY RUN — would republish {} record(s).", records.len())
     });
 
-    let (quorum, relays, mut sender) = (config.quorum(), config.publish_relays(), Sender::new(&sleep));
+    let relays = outbox::write_relays(&keys.public_key(), &config, config.publish_relays()).await;
+    let (quorum, mut sender) = (config.quorum(relays.len()), Sender::new(&sleep));
     let (mut sent, mut failed) = (0, 0);
     for record in &records {
         let payload = record.payload(&pubkey).await?;
