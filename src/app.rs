@@ -3,8 +3,8 @@ use laravel::http::middleware::SecurityHeaders;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{
-    HandleInertiaRequests, default_cache_control, deny_framing, fallback_methods, localize, public_images_first,
-    set_api_locale, set_timezone,
+    HandleInertiaRequests, default_cache_control, deny_framing, localize, public_images_first, set_api_locale,
+    set_timezone,
 };
 use crate::models::User;
 use crate::routes;
@@ -43,7 +43,7 @@ pub fn configure() -> ApplicationBuilder {
                 .remove::<SecurityHeaders>()
                 .append(public_images_first)
                 .web(|web| {
-                    // Outermost, so the responses the group's own middleware answers early (a 419
+                    // Outermost, so the responses the group's own middleware answers early (a 403
                     // from the CSRF check) carry Symfony's default too.
                     web.prepend(SecurityHeaders)
                         .prepend(default_cache_control)
@@ -53,9 +53,7 @@ pub fn configure() -> ApplicationBuilder {
                         .append(inertia::middleware(HandleInertiaRequests));
                 })
                 .api(|api| {
-                    api.append(set_api_locale)
-                        .append(default_cache_control)
-                        .append(fallback_methods);
+                    api.append(set_api_locale).append(default_cache_control);
                 });
         })
 }

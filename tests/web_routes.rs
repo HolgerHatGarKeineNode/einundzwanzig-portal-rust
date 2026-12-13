@@ -267,11 +267,7 @@ async fn there_is_no_password_page(app: Application) -> laravel::Result<()> {
     ] {
         app.get(path).await.assert_not_found();
         app.get(path).acting_as(&user).await.assert_not_found();
-        app.put(path)
-            .acting_as(&user)
-            .await
-            .assert_not_found()
-            .assert_header_missing("allow");
+        app.put(path).acting_as(&user).await.assert_not_found();
     }
 
     Ok(())
@@ -298,41 +294,12 @@ async fn a_country_segment_that_no_country_carries_is_not_found(app: Application
     Ok(())
 }
 
-/// The web fallback route takes every method, as the framework's router does (owner decision B1
-/// WP3): a request that changes state passes the CSRF check first, then finds nothing. The `419`
-/// keeps `no-cache, private`, so no cache stores it.
+/// The fallback route takes only `GET` and `HEAD` (laravel-rust 0.3.0, routing.md#fallback-routes):
+/// any other method on an unknown path is not found before the CSRF check runs, so a forged form
+/// to a missing page is a `404`, not a CSRF refusal.
 #[laravel::test]
 async fn unmatched_web_paths_answer_every_method_with_not_found(app: Application) {
     for path in ["/parity-no-such-page", "/de/settings/password"] {
-        for method in [Method::GET, Method::HEAD, Method::OPTIONS] {
-            app.request(method, path)
-                .await
-                .assert_not_found()
-                .assert_header_missing("allow");
-        }
-        for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
-            app.request(method.clone(), path)
-                .header("accept", "application/json")
-                .await
-                .assert_not_found()
-                .assert_header_missing("allow")
-                .assert_header("cache-control", "no-cache, private")
-                .assert_json(json!({ "message": "" }));
-            app.request(method, path)
-                .header("accept", "application/json")
-                .header("sec-fetch-site", "cross-site")
-                .await
-                .assert_status(419)
-                .assert_header("cache-control", "no-cache, private");
-        }
-    }
-}
-
-/// The PHP app's API fallback route is `GET|HEAD` only: Laravel's router answers every other
-/// method on an unmatched path itself. It stays so until API v3 (owner decision B1).
-#[laravel::test]
-async fn unmatched_api_paths_answer_other_methods_as_laravels_router_does(app: Application) {
-    for (path, route) in [("/api/no-such-page", "api/no-such-page")] {
         for method in [Method::GET, Method::HEAD] {
             app.request(method, path)
                 .await
@@ -340,32 +307,41 @@ async fn unmatched_api_paths_answer_other_methods_as_laravels_router_does(app: A
                 .assert_header_missing("allow");
         }
         for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
-            let message =
-                format!("The {method} method is not supported for route {route}. Supported methods: GET, HEAD.");
             app.request(method.clone(), path)
+                .header("accept", "application/json")
+                .await
+                .assert_not_found()
+                .assert_json(json!({ "message": "Not Found" }));
+            app.request(method, path)
                 .header("accept", "application/json")
                 .header("sec-fetch-site", "cross-site")
                 .await
-                .assert_status(405)
-                .assert_header("allow", "GET, HEAD")
-                .assert_header("cache-control", "no-cache, private")
-                .assert_header_missing("set-cookie")
-                .assert_json(json!({ "message": message }));
-            app.request(method, path)
-                .await
-                .assert_status(405)
-                .assert_header("allow", "GET, HEAD")
-                .assert_header_missing("set-cookie");
+                .assert_not_found();
         }
-        let options = app.request(Method::OPTIONS, path).await;
-        options
-            .assert_ok()
-            .assert_header("allow", "GET,HEAD")
-            .assert_header("content-type", "text/html; charset=utf-8")
-            .assert_header("cache-control", "no-cache, private")
-            .assert_header_missing("set-cookie");
-        assert_eq!(options.text(), "", "OPTIONS {path}");
     }
+}
+
+/// Unknown API paths are not found for every method, as JSON without a session cookie. Until
+/// laravel-rust 0.3.0 other methods got PHP's `405`; the owner adopted the native `404` (2026-12-13).
+#[laravel::test]
+async fn unmatched_api_paths_answer_every_method_with_json_not_found(app: Application) {
+    for method in [
+        Method::GET,
+        Method::HEAD,
+        Method::POST,
+        Method::PUT,
+        Method::PATCH,
+        Method::DELETE,
+    ] {
+        app.request(method.clone(), "/api/no-such-page")
+            .await
+            .assert_not_found()
+            .assert_header_missing("set-cookie");
+    }
+    app.post("/api/no-such-page")
+        .await
+        .assert_not_found()
+        .assert_json(json!({ "message": "Not Found" }));
 }
 
 /// The binder runs where `SubstituteBindings` sorts in the PHP app, after `auth` and `throttle`:

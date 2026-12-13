@@ -2,8 +2,7 @@
 //! model listeners of the PHP app (`saving`, `creating`, `created`, `updated`, `saved`), the
 //! timestamps, and only the dirty columns written.
 
-use laravel::db::sqlx::postgres::PgDatabaseError;
-use laravel::db::sqlx::{self, AssertSqlSafe, Postgres};
+use laravel::db::{AssertSqlSafe, DatabaseError, ServerError};
 use laravel::str::Str;
 use serde_json::{Map, Value};
 
@@ -500,7 +499,7 @@ impl Record<'_> {
                 ),
             )
         };
-        let mut query = laravel::db::default_connection_for::<Postgres>()?.query(AssertSqlSafe(format!(
+        let mut query = laravel::db::default_connection()?.query(AssertSqlSafe(format!(
             "with r as ({sql}) select row_to_json(r)->{} from r",
             literal(&self.model.primary_key)
         )));
@@ -537,7 +536,7 @@ impl Record<'_> {
             logged_assignments.join(", ")
         );
 
-        let mut query = laravel::db::default_connection_for::<Postgres>()?.query(AssertSqlSafe(sql));
+        let mut query = laravel::db::default_connection()?.query(AssertSqlSafe(sql));
         for binding in &bindings {
             query = query.bind(binding.clone());
         }
@@ -563,18 +562,12 @@ impl Record<'_> {
         let Some(postgres) = postgres_error(&error) else {
             return SaveError::Failed(error);
         };
+        let code = sqlstate(postgres);
         let mut message = format!(
-            "SQLSTATE[{}]: {}: 7 ERROR:  {}",
-            postgres.code(),
-            condition_name(postgres.code()),
-            postgres.message()
+            "SQLSTATE[{code}]: {}: 7 ERROR:  {}",
+            condition_name(code),
+            postgres.message
         );
-        if let Some(detail) = postgres.detail() {
-            message.push_str(&format!("\nDETAIL:  {detail}"));
-        }
-        if let Some(hint) = postgres.hint() {
-            message.push_str(&format!("\nHINT:  {hint}"));
-        }
         if let Some(index) = self.unconvertible_parameter(postgres, columns, bindings).await {
             message.push_str(&format!("\nCONTEXT:  unnamed portal parameter ${index} = '...'"));
         }
@@ -604,14 +597,14 @@ impl Record<'_> {
     /// are text cast in the SQL, which fails the same way but without saying where.
     async fn unconvertible_parameter(
         &self,
-        failure: &PgDatabaseError,
+        failure: &ServerError,
         columns: &[String],
         bindings: &[Option<String>],
     ) -> Option<usize> {
-        if !failure.code().starts_with("22") {
+        if !sqlstate(failure).starts_with("22") {
             return None;
         }
-        let connection = laravel::db::default_connection_for::<Postgres>().ok()?;
+        let connection = laravel::db::default_connection().ok()?;
         for (index, (column, binding)) in columns.iter().zip(bindings).enumerate() {
             let (Some(column), Some(value)) = (self.column(column), binding) else {
                 continue;
@@ -623,7 +616,7 @@ impl Record<'_> {
                 .await;
             let Err(error) = probe else { continue };
             let refused = postgres_error(&error)
-                .is_some_and(|probe| probe.code() == failure.code() && probe.message() == failure.message());
+                .is_some_and(|probe| probe.code == failure.code && probe.message == failure.message);
             return refused.then_some(index + 1);
         }
 
@@ -724,11 +717,12 @@ async fn record_change(key: &str, id: i64, action: Action, user: &User) -> Resul
 }
 
 /// The Postgres error behind a failed query, if the database raised it.
-fn postgres_error(error: &laravel::Error) -> Option<&PgDatabaseError> {
-    match error.downcast_ref::<sqlx::Error>()? {
-        sqlx::Error::Database(database) => database.try_downcast_ref::<PgDatabaseError>(),
-        _ => None,
-    }
+fn postgres_error(error: &laravel::Error) -> Option<&ServerError> {
+    error.downcast_ref::<DatabaseError>()?.as_server_error()
+}
+
+fn sqlstate(error: &ServerError) -> &str {
+    error.code.as_deref().unwrap_or_default()
 }
 
 /// PDO's names of the SQLSTATEs a write can raise.

@@ -84,6 +84,29 @@ with the framework's behaviour. The API keeps its own (`docs/bridges.toml`, `def
   user's shared props, while a `404` is heuristically cacheable. Guests keep `redirect()->guest()`: a
   refused form post remembers the page it came from, which the native `Authenticate` does not.
 
+## laravel-rust 0.3.0 (owner decision 2026-12-13, P9)
+
+The owner adopted the framework's new behaviour instead of keeping the old answers with new bridges
+(panel, 2026-12-13, „1": "Upgrade mit dem P10-Loop zu Ende führen und das Framework-Verhalten nativ
+annehmen"). This includes the one API change below, ahead of API v3.
+
+- **CSRF refusal is `403`.** A state-changing web request that fails the CSRF check gets `403` with
+  `X-CSRF-Error: token-mismatch` and the message `CSRF token mismatch.`, where it got `419 Page
+  Expired`. The error page still reads "Page Expired" (`resources/js/layouts/error-shell.tsx`).
+  The framework also dropped its `419 Page Expired` reason phrase, so `GET /error/419` keeps its
+  status and page text but its `<title>` reads "Error" instead of "Page Expired".
+- **Unknown paths take only `GET` and `HEAD`.** Any other method on an unknown path gets a `404`
+  before the middleware runs, so a forged form to a missing page is a `404`, not a CSRF refusal. On
+  the web that was the CSRF `419` or a `404`; under `/api` it was PHP's `405` with `Allow: GET, HEAD`
+  and "The POST method is not supported for route …", and `OPTIONS` got a `200`. The bridge
+  `api-fallback-methods` is gone.
+- **A wrong method on an API route is a JSON `405`.** For example `POST /api/version`, a `GET` route,
+  answers `{"message":"Method Not Allowed"}` where it answered an HTML page. The API fallback keeps
+  `{"message": ""}` for an unknown path on `GET` and `HEAD` (API v3, owner decision B1).
+- **No `DETAIL` or `HINT` in database errors.** The framework's `ServerError` carries the message and
+  SQLSTATE but not Postgres' detail and hint, so the error text of the MCP `super-admin-*` write tools
+  loses its `DETAIL:` and `HINT:` lines (for example the key of a unique violation).
+
 ## Native data shapes (owner decision B1, P9 WP4)
 
 P9 WP4 replaced shims that only reproduced PHP quirks in the shape of stored and served data. The

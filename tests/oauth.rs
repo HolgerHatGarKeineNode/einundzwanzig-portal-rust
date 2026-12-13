@@ -409,14 +409,16 @@ async fn the_transient_cookie_signs_the_browser_in_to_mcp_with_its_csrf_token(ap
     Ok(())
 }
 
-/// The web group's CSRF check answers before any route middleware; the response still carries
-/// Symfony's default `Cache-Control`, as every response of the PHP app does.
+/// The web group's CSRF check answers before any route middleware (laravel-rust 0.3.0: `403` with
+/// `TokenMismatch`); the response still carries Symfony's default `Cache-Control`, as every response
+/// of the PHP app does.
 #[laravel::test]
 async fn a_forged_refresh_is_refused_with_the_default_cache_control(app: Application) {
     app.post("/oauth/token/refresh")
         .header("sec-fetch-site", "cross-site")
         .await
-        .assert_status(419)
+        .assert_status(403)
+        .assert_header("x-csrf-error", "token-mismatch")
         .assert_header("cache-control", "no-cache, private");
 }
 
@@ -561,7 +563,9 @@ async fn the_consent_pages_refuse_to_be_framed(app: Application) -> laravel::Res
         .acting_as(&user)
         .header("sec-fetch-site", "cross-site")
         .await;
-    forged.assert_status(419);
+    forged
+        .assert_status(403)
+        .assert_header("x-csrf-error", "token-mismatch");
     assert_eq!(framing(&forged), denied, "the CSRF refusal");
 
     let same_origin = (Some("SAMEORIGIN"), Vec::<&str>::new());

@@ -29,7 +29,6 @@ from . import images, semantic, signed_steps, storage_roots
 from .client import next_source_ip, send
 from .errors import HarnessError
 from .servers import migrate, new_env, start_app
-from .sinks import WebhookSink
 
 DRAIN_TIMEOUT_S = 300  # hang guard only
 PORT_BASE = 8100
@@ -720,7 +719,3 @@ def probe_verdict(result):
     return {"planted": sorted(planted), "reported": sorted(reported), "missed": sorted(planted - reported),
             "unexpected": sorted(reported - planted), "control_reported": sorted(control & reported),
             "ok": planted == reported and not (control & reported) and not result["calibration_failures"]}
-
-
-def start_webhook_sink(cert, key):
-    return WebhookSink(cert, key).start()

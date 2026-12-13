@@ -11,7 +11,6 @@ use laravel::http::middleware::Throttle;
 use laravel::http::{HeaderValue, Method, Next, middleware};
 use laravel::prelude::*;
 
-use crate::http::handlers::error_pages;
 use crate::http::pages::country_is;
 use crate::models::Country;
 
@@ -23,38 +22,6 @@ pub use locale::{localize, set_api_locale, set_timezone};
 pub use mcp::{mcp_origin, mcp_transport};
 pub use pkce::enforce_pkce_s256;
 pub use verein_gate::verein_gate_token;
-
-/// The PHP app's API fallback route takes only `GET` and `HEAD`, so Laravel's router answers any
-/// other method on an unmatched API path itself: a `405` naming both verbs, and for `OPTIONS` a
-/// `200` that lists them. The framework's fallback takes every method; the web group uses it as it
-/// is (owner decision B1), the API keeps this until API v3.
-#[middleware]
-pub async fn fallback_methods(request: Request, next: Next) -> laravel::Result<Response> {
-    let method = request.method().clone();
-    // `route_is` never matches a fallback, whose handler the router keeps apart; its name still does.
-    let fallback = request
-        .current_route()
-        .is_some_and(|route| route.handler() == std::any::type_name_of_val(&error_pages::fallback));
-    if !fallback || method == Method::GET || method == Method::HEAD {
-        return Ok(next.run(request).await);
-    }
-    if method == Method::OPTIONS {
-        return Ok(Response::new(String::new())
-            .with_header("allow", "GET,HEAD")
-            .with_header("content-type", "text/html; charset=utf-8"));
-    }
-
-    // `Request::path()`: the raw path without its outer slashes, `/` for the root.
-    let path = match request.uri().path().trim_matches('/') {
-        "" => "/",
-        path => path,
-    };
-    Err(laravel::abort_with(
-        405,
-        format!("The {method} method is not supported for route {path}. Supported methods: GET, HEAD."),
-    )
-    .with_header("allow", "GET, HEAD"))
-}
 
 /// OLD's web server answers a file below `public/` before PHP runs, so `public/img/*` wins over
 /// the `img/{path}` Glide route and carries no session or security headers. The framework routes
@@ -83,7 +50,7 @@ const CONSENT_PATHS: [&str; 3] = ["/oauth/authorize", "/oauth/device", "/oauth/d
 
 /// laravel/mcp's `AddAuthorizationFramingHeaders` (v1.2.1): the OAuth consent pages may not be
 /// framed, or another site could trick a user into approving a client. The PHP app pushes it as
-/// global middleware matched by route name, so it wraps every answer of those routes, a 419 from
+/// global middleware matched by route name, so it wraps every answer of those routes, a 403 from
 /// the CSRF check too; hence the outermost web middleware, matched by the routes' paths. The
 /// framing header replaces `SecurityHeaders`' `SAMEORIGIN`; the policy is appended.
 #[middleware]
@@ -106,7 +73,7 @@ pub async fn deny_framing(request: Request, next: Next) -> Response {
 
 /// Symfony's default for responses without a `Cache-Control` header, which every response of the
 /// PHP API carries. `CacheHeaders` writes `private, no-cache` and only on successful `GET`s, so on
-/// the web group an error page, which carries the signed-in user's shared props, and the CSRF `419`
+/// the web group an error page, which carries the signed-in user's shared props, and the CSRF `403`
 /// would go out without any.
 #[middleware]
 pub async fn default_cache_control(request: Request, next: Next) -> Response {
