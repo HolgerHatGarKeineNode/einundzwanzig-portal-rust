@@ -606,7 +606,7 @@ def oauth_scenarios(ctx):
         _scenario("oauth-transient-token", [
             _login("login", "owner"),
             _transient("refresh", "owner", list_meetups),
-            _http("guest", "POST", "/oauth/token/refresh", None, status=419),
+            _http("guest", "POST", "/oauth/token/refresh", None, status=403),
         ], [], covers=("route:POST oauth/token/refresh", MCP)),
         # Tokens issued before the run (rows in every clone before the sides run) keep working on either side.
         {**_scenario("oauth-seeded-token", [
