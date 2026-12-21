@@ -110,7 +110,7 @@ def summary(kind: str, code: int, output: str, report: str | None) -> tuple[str,
         body = [l for l in output.splitlines() if l.startswith(("bridges:", "release notes:"))]
         if report:
             body.append(f"Report: {report}")
-        body.append("Next: /upstream-harvest in Claude Code")
+        body.append("Next: /upstream-harvest in Claude Code writes the upgrade plan")
         return title, "\n".join(body)
     tail = [l for l in output.splitlines() if l.strip()][-3:]
     return f"Upstream check failed (exit {code})", "\n".join(tail)

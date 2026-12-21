@@ -46,4 +46,4 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
-- `upstream-harvest` — Reacting to a new laravel-rust release: `tools/upstream/check`, pin bump on a branch, gates, replacing bridges from `docs/bridges.toml` with native features.
+- `upstream-harvest` — Planning the adoption of a new laravel-rust release: `tools/upstream/check`, release-note inventory, a throwaway compile spike, a verdict per flagged bridge in `docs/bridges.toml`, and a phased plan in `docs/plans/`. Changes no code.
