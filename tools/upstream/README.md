@@ -102,11 +102,26 @@ gets a bridge entry or an exemption.
 
 ## Schedule
 
-`.github/workflows/upstream-check.yml` runs `check` every Monday at 06:00 UTC and on demand
-(`workflow_dispatch`). It uploads the report as the artifact `upstream-report`, writes the output to
-the job summary, and fails when the exit code is not 0, so a new version (10) or a broken check (1)
-shows up as a failed run that GitHub notifies the owner about. No secrets, no issues or PRs,
-`permissions: contents: read`.
+The project runs no CI, so the schedule is a systemd user timer on the owner's machine:
+
+```sh
+tools/upstream/scheduled install   # write and enable the timer (Mondays 06:00 local, catches up after downtime)
+tools/upstream/scheduled status    # next run and the last run's output
+tools/upstream/scheduled run       # one run now, as the timer does it
+tools/upstream/scheduled remove    # disable and delete the timer
+```
+
+`install` writes `einundzwanzig-portal-upstream-check.{service,timer}` to `~/.config/systemd/user/`,
+pointing at this checkout. Each run keeps its output in `.work/last-run.log` and the report in
+`.work/report-<new>.md`, and raises a desktop notification (`notify-send`):
+
+| check exit | notification | unit result |
+|---|---|---|
+| 0 up to date | none; the remembered finding is cleared | success |
+| 10 new version | once per finding: the same "new version" lines stay quiet next week, a newer release notifies again | success |
+| 1 error | every run, urgency critical | failed (`systemctl --user --failed`) |
+
+Without a desktop session the message goes to the journal: `journalctl --user -u einundzwanzig-portal-upstream-check`.
 
 ## Tests
 
