@@ -1,6 +1,6 @@
 ---
 name: upstream-harvest
-description: Reacts to a new laravel-rust (or @fluxui-dev/react) release - runs tools/upstream/check, reads the harvest report, bumps the pin on a branch, gates it with cargo and the parity harness, and replaces bridges with new native features one at a time. Use when the weekly upstream check fails, a new laravel-rust version is announced, or the owner asks to harvest upstream changes.
+description: Reacts to a new laravel-rust (or @fluxui-dev/react) release - runs tools/upstream/check, reads the harvest report, bumps the pin on a branch, gates it with cargo and the parity harness, and replaces bridges with new native features one at a time. Use when the weekly upstream timer (tools/upstream/scheduled) reports a new version, a new laravel-rust version is announced, or the owner asks to harvest upstream changes.
 ---
 
 # Upstream Harvest
